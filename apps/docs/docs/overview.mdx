@@ -1,0 +1,79 @@
+---
+id: overview
+title: Overview
+description: Host lightweight cookie and consent banners for multiple websites from one self-hosted Cloudflare Worker with zero third-party SaaS scripts.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - overview
+  - cookie banner
+  - consent management
+  - cloudflare workers
+  - gpc
+  - self-hosted
+tags:
+  - overview
+  - getting-started
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Host lightweight cookie and consent banners for every site you run on your own Cloudflare account, without loading a third-party consent script.
+
+## What Is This?
+
+**CookieGate** runs as a self-hosted Cloudflare <Terminology title="Your CookieGate deployment running on Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> that serves one or more cookie consent banners from a single <Terminology title="The gitignored JSON file holding your settings and banners" to="/docs/reference/terminology#cloudflare-and-deploy">config</Terminology>.
+
+Optional tracking starts off by default, <Terminology title="Browser privacy header signaling no tracking or sale" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> works automatically, and anonymous consent records live in your own <Terminology title="Cloudflare key-value store holding anonymous consent logs" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> namespace. You manage banners, inspect 30-day summaries, and deploy with the `cookiegate` (`cg`) CLI.
+
+## Why Use CookieGate?
+
+1. Hosts multiple site banners from one Worker deployment so you manage origins, copy, and policy versions in one place.
+2. Keeps optional tracking tags (such as Google Analytics and Microsoft Clarity) off by default and applies saved choices per tag.
+3. Honors <Terminology title="Browser privacy header signaling no tracking or sale" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> (`Sec-GPC: 1`) automatically without extra browser scripts.
+4. Stores anonymous consent records in your own <Terminology title="Cloudflare key-value store holding anonymous consent logs" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> namespace without collecting IP addresses, emails, user agents, or page URLs.
+5. Deploys with a single `cg deploy` command that provisions KV storage, attaches your custom domain, and syncs `ADMIN_TOKEN` with zero manual `wrangler.toml` editing.
+
+## Key Capabilities
+
+- **Multi-banner hosting** — Define multiple <Terminology title="One site's consent prompt, origins, and policy settings" to="/docs/reference/terminology#banners-and-consent">banners</Terminology> in one `config.json`, each with its own `allowed_origins`, design, tracking tags, and `policy_version`.
+- **Zero-tracking start** — By default, optional tags start off in both modes. Set [`opt_out_default_on`](./features/consent-and-compliance.mdx) to `true` per opt-out banner for eligible fresh visits only. A default is never recorded as acceptance.
+- **Four isolated designs** — Pick `minimal-bar`, `floating-card`, `frosted-glass`, or `docs-native` inside a <Terminology title="Browser isolation boundary keeping site CSS off the banner" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology> container with zero runtime dependencies.
+- **Embedded Markdown policies** — Link an external HTTPS privacy policy or embed Markdown rendered inside the Preferences modal and at `/v1/banners/:id/privacy-policy`.
+- **Multi-worker XDG folders** — Keep separate production, staging, or client Workers under `~/.config/cookiegate/<folder>/` with per-folder `.env` overrides.
+- **Privacy-safe logs and CLI** — Filter 30-day consent summaries and export formula-safe CSV files from the interactive menu or direct CLI commands.
+
+## How It Works
+
+```mermaid
+flowchart LR
+    Visitor[Site Visitor] --> Site[Your Website]
+    Site -->|Loads /v1/banner.js| Worker[CookieGate Worker]
+    Worker -->|Returns banner config + region| Site
+    Visitor -->|Accepts, rejects, or customizes| Site
+    Site -->|Starts or stops optional tags| Tags[Tracking Tags]
+    Site -->|POST /v1/consent| Worker
+    Worker -->|Stores anonymous record| KV[(CONSENT_LOGS KV)]
+```
+
+When a visitor loads your page, the deferred `/v1/banner.js` script fetches your banner's public settings and coarse Cloudflare region from your <Terminology title="Your CookieGate deployment running on Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology>.
+
+Optional tags stay off until CookieGate reports permission through `window.CookieGateOptions.onChange` or `window.CookieGate.subscribe()`. When the visitor saves a choice, the browser sends an anonymous decision to `POST /v1/consent`, which writes a privacy-safe record to <Terminology title="Cloudflare key-value store holding anonymous consent logs" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology>.
+
+:::info
+CookieGate hosts your consent banners, policy route, and consent log API. Your website itself continues hosting its own pages and starts or stops optional scripts in response to CookieGate's consent callbacks.
+:::
+
+## What You Will Need
+
+- **Node.js** — v22, v24, or v26.
+- **Cloudflare account** — The free plan covers Workers and Workers KV for most sites.
+- **A domain on Cloudflare** — A subdomain such as `consent.example.com` on a zone in your Cloudflare account for `settings.base_domain`.
+- **Cloudflare API token** — Scoped to Workers Scripts, Workers KV Storage, and Workers Routes (created during [Deployment](/docs/getting-started/deployment/)).
+
+## Next Steps
+
+- **[Quick Start](/docs/getting-started/quick-start/)** — Install the CLI, create your first banner, deploy the Worker, and embed it on your site.
+- **[Deployment](/docs/getting-started/deployment/)** — Review required Cloudflare API token permissions and what `cg deploy` provisions.
+- **[Multi-Worker Folders](/docs/getting-started/multi-worker/)** — Manage separate Workers and credentials under `~/.config/cookiegate/`.
+- **[Banners and Designs](/docs/features/banners-and-designs/)** — Preview all four designs and configure privacy policies.

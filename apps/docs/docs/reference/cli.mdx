@@ -1,0 +1,107 @@
+---
+id: cli
+title: CLI Reference
+description: Reference every cookiegate and cg subcommand, interactive menu workflow, worker folder flag, and consent log filter option.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - cli
+  - cg
+  - commands
+  - interactive menu
+  - flags
+tags:
+  - reference
+  - cli
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Use the `cookiegate` binary or its short `cg` alias to manage worker folders, edit banners, generate deployment bundles, deploy to Cloudflare, and audit consent logs.
+
+## Interactive Menu
+
+Run `cookiegate` or `cg` with no arguments to open the guided terminal menu:
+
+```bash
+cg
+```
+
+When multiple <Terminology title="An isolated XDG config folder under ~/.config/cookiegate/" to="/docs/reference/terminology#logs-and-cli">worker folders</Terminology> or local `config.json` files exist, the menu starts with a config picker. From the main menu you can manage banners, inspect or export consent logs, validate `config.json`, edit settings, generate `wrangler.toml`, deploy to Cloudflare, or switch worker folders.
+
+## Top-Level Commands
+
+Every direct command accepts `-c, --config <path>` or `-w, --worker <name>` (except `worker list`, `worker create`, and `init`).
+
+| Command                   | Description                                                               |
+|---------------------------|---------------------------------------------------------------------------|
+| `cg worker list`          | List named XDG worker folders under `~/.config/cookiegate/`.              |
+| `cg worker create <name>` | Create `~/.config/cookiegate/<name>/config.json` with a starter banner.   |
+| `cg init`                 | Write a starter `config.json` (`-o, --output <path>`, `-f, --force`).     |
+| `cg validate`             | Validate `config.json` against the strict Zod schema.                     |
+| `cg generate`             | Emit gitignored `wrangler.toml` and `.wrangler/cookiegate/` bundle files. |
+| `cg deploy`               | Verify token and zone, provision KV, generate bundle, deploy, sync token. |
+| `cg banner list`          | Print configured banners from the active `config.json`.                   |
+| `cg banner add`           | Add a hosted banner (`--id`, `--name`, `--entity-name` required).         |
+| `cg banner edit`          | Update an existing banner by `--id`.                                      |
+| `cg banner remove`        | Remove a banner by `--id`.                                                |
+| `cg settings show`        | Print `worker_name`, `base_domain`, `log_retention_days`, `max_records`.  |
+| `cg settings edit`        | Update global `settings` fields in `config.json`.                         |
+| `cg snippet`              | Print the embed snippet for `--banner-id` (optional `--endpoint`).        |
+| `cg logs summary`         | Print 30-day consent summary counts and percentages.                      |
+| `cg logs list`            | Render filtered consent records as a terminal table.                      |
+| `cg logs export`          | Export filtered consent records as formula-safe CSV (`-o, --output`).     |
+
+## Banner Flags (`banner add` and `banner edit`)
+
+| Flag                                               | Description                                                                       |
+|----------------------------------------------------|-----------------------------------------------------------------------------------|
+| `--id <id>`                                        | Unique lowercase banner slug (required).                                          |
+| `--name <name>`                                    | Internal display name shown in the CLI and interactive menu.                      |
+| `--entity-name <name>`                             | Organization name displayed in the banner and hosted privacy policy page.         |
+| `--privacy-url <url>`                              | External `https://` privacy policy URL.                                           |
+| `--embedded-policy-title <title>`                  | Title for an inline Markdown privacy policy.                                      |
+| `--embedded-policy-updated <date>`                 | Calendar date (`YYYY-MM-DD`) for an inline Markdown privacy policy.               |
+| `--embedded-policy-body <body>`                    | Markdown body for an inline privacy policy.                                       |
+| `--terms-url <url>`                                | Optional `https://` Terms of Use link.                                            |
+| `--policy-version <version>`                       | Version string saved with decisions; bump to re-prompt returning visitors.        |
+| `--origin <origin>`                                | Allowed origin for `banner add` (repeatable).                                     |
+| `--add-origin <origin>`                            | Add an allowed origin in `banner edit` (repeatable).                              |
+| `--remove-origin <origin>`                         | Remove an allowed origin in `banner edit` (repeatable).                           |
+| `--opt-out-default-on` / `--no-opt-out-default-on` | Enable or disable automatic starts on eligible opt-out visits. Defaults to off.   |
+| `--default-mode <mode>`                            | Consent mode: `opt-in` or `opt-out`.                                              |
+| `--design <design>`                                | Visual preset: `minimal-bar`, `floating-card`, `frosted-glass`, or `docs-native`. |
+| `--position <position>`                            | Placement: `bottom-bar`, `bottom-left`, or `bottom-right`.                        |
+| `--mask` / `--no-mask`                             | Dim or skip dimming the page behind a dismissible banner.                         |
+| `--dismissible` / `--no-dismissible`               | Allow closing without deciding, or require a choice in a native `<dialog>` modal. |
+| `--show-location` / `--no-show-location`           | Show or hide coarse Cloudflare country and region codes in the prompt.            |
+| `--reject-all <mode>`                              | Show Reject all `always` or `as-required`.                                        |
+| `--honor-gpc` / `--no-honor-gpc`                   | Honor or ignore Global Privacy Control (`Sec-GPC: 1`) signals.                    |
+| `--tags <keys>`                                    | Comma-separated optional tracking tag keys (`banner add` and `banner edit`).      |
+
+## Settings Flags (`settings edit`)
+
+| Flag                          | Description                                                     |
+|-------------------------------|-----------------------------------------------------------------|
+| `--worker-name <name>`        | Set `settings.worker_name`.                                     |
+| `--base-domain <domain>`      | Set `settings.base_domain` (for example `consent.example.com`). |
+| `--log-retention-days <days>` | Set `settings.log_retention_days` (integer days).               |
+| `--max-records <count>`       | Set `settings.max_records` (integer per-banner cap).            |
+
+## Log Filter Flags (`logs summary`, `logs list`, `logs export`)
+
+| Flag                  | Description                                                                          |
+|-----------------------|--------------------------------------------------------------------------------------|
+| `--file <path>`       | Read consent records from a local JSON file instead of a live Worker.                |
+| `--endpoint <url>`    | Live Worker `https://` URL (defaults to `https://<settings.base_domain>`).           |
+| `--token <token>`     | Admin Bearer token (prefer `COOKIEGATE_ADMIN_TOKEN` in `.env` over CLI flags).       |
+| `--banner-id <id>`    | Filter records for one banner ID.                                                    |
+| `--from <date>`       | Lower UTC bound (`YYYY-MM-DD` or ISO-8601).                                          |
+| `--to <date>`         | Upper UTC bound (`YYYY-MM-DD` or ISO-8601).                                          |
+| `--method <method>`   | Filter by `accept-all`, `reject-all`, `custom`, or `default`.                        |
+| `--reason <reason>`   | Filter by `region`, `gpc`, `new-choice-added`, `asked-again`, or `not-all-accepted`. |
+| `--tag <key>`         | Filter by optional tracking tag key (pair with `--state`).                           |
+| `--state <state>`     | Require the `--tag` key to be `on` or `off`.                                         |
+| `--country <code>`    | Filter by coarse ISO country or country-region code (`US`, `US-CA`, `DE`).           |
+| `--id <prefix>`       | Match records whose anonymous `consent_id` starts with the given prefix.             |
+| `-o, --output <path>` | Write CSV output to a file (`logs export` only).                                     |

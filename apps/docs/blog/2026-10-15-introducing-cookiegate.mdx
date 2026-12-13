@@ -1,0 +1,38 @@
+---
+title: Introducing CookieGate
+description: Host multi-banner cookie and consent prompts for all your websites on one self-hosted Cloudflare Worker with zero third-party SaaS scripts.
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cookie consent
+  - cloudflare workers
+  - self-hosted
+  - privacy
+tags:
+  - release
+  - privacy
+  - cloudflare workers
+---
+
+Every time we launched a new documentation site or web app, we ran into the same friction: adding a cookie consent banner meant either paying per domain for a heavy third-party script or copy-pasting a fragile modal into every repository.
+
+We built **CookieGate** to replace that pattern with a single Cloudflare Worker you own.
+
+{/* truncate */}
+
+## One Worker for Every Site Banner
+
+Instead of managing separate SaaS dashboards or per-domain subscriptions, CookieGate reads one `config.json` file and serves distinct banners by `data-banner-id`.
+
+Each banner owns its own `allowed_origins` allowlist, visual design, copy, optional tracking tags, regional rules, and privacy policy source. Adding a new site means adding one banner entry, running `cg deploy`, and pasting a small deferred `<script>` tag.
+
+## Built Inside Shadow DOM
+
+Consent prompts often break when host site stylesheets override button padding, link contrast, or z-index rules.
+
+CookieGate serves `/v1/banner.js` with zero third-party runtime dependencies and renders all four built-in designs (`minimal-bar`, `floating-card`, `frosted-glass`, and `docs-native`) inside an isolated Shadow DOM container that adapts to light and dark color schemes automatically.
+
+## Start With One Command
+
+Install the CLI globally or run it via `npx`, create a worker folder, and follow the [Quick Start](/docs/getting-started/quick-start/) guide to deploy your first banner in a few minutes.

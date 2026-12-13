@@ -1,0 +1,43 @@
+---
+title: Zero-Tracking Start, GPC, and Privacy-Safe KV Logs
+description: How CookieGate keeps optional tracking off on fresh visits, honors Global Privacy Control automatically, and records consent without PII.
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cipa
+  - gpc
+  - consent logs
+  - cloudflare kv
+  - privacy
+tags:
+  - privacy
+  - compliance
+  - architecture
+---
+
+A consent banner that loads tracking scripts first and asks permission afterward defeats its own purpose. CookieGate was designed around a stricter rule: optional tracking starts off by default, regardless of whether the banner is in `opt-in` or `opt-out` mode.
+
+{/* truncate */}
+
+## Why Fresh Visits Start Off by Default
+
+Version 1.0.0 adds a per-banner exception for eligible opt-out visits with `opt_out_default_on: true`. The following describes the default configuration.
+
+On a first visit with no matching saved choice for the active `banner_id` and `policy_version`, `window.CookieGateOptions.onChange` reports every optional tracking tag as off.
+
+Google Analytics, Microsoft Clarity, and any custom tracking tags only turn on once the visitor makes an explicit choice or returns with a matching saved decision. If you exclude sensitive pages like `/checkout` via `disabledUrls`, CookieGate keeps optional tags off on those routes locally without ever sending visited URLs to the Worker.
+
+## Automatic Global Privacy Control
+
+When `honor_gpc` is enabled, CookieGate checks both `navigator.globalPrivacyControl` in the browser and `Sec-GPC: 1` on the request.
+
+If a visitor's browser sends GPC, optional tags stay off even when an older saved acceptance exists in `localStorage`. The resulting consent record logs `method: "default"` and `reason: "gpc"` so 30-day summaries show exactly how many visits were protected by GPC.
+
+## Audit Trails Without Collecting PII
+
+Compliance teams often need proof of consent rates without turning the log store into another personal data liability.
+
+When `CONSENT_LOGS` is bound in Cloudflare KV, `POST /v1/consent` strictly rejects unknown payload keys and writes only an anonymous UUID (`consent_id`), timestamp, method, reason, `policy_version`, coarse Cloudflare country/region code, and per-tag choices. IP addresses, emails, user agents, and page URLs are never stored.
+
+Read [Consent and Compliance](/docs/features/consent-and-compliance/) and [Consent Logs](/docs/features/consent-logs/) for the full schema and CSV export flags.

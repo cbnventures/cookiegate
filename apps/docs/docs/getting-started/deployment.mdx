@@ -1,0 +1,80 @@
+---
+id: deployment
+title: Deployment
+description: Set up Cloudflare API token permissions and deploy CookieGate with one command that provisions KV, custom domains, and Worker secrets.
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - deployment
+  - cloudflare api token
+  - wrangler
+  - consent logs kv
+  - custom domain
+tags:
+  - getting-started
+  - deployment
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Deploy CookieGate straight from the CLI with automatic Cloudflare KV provisioning, custom domain routing, and secret syncing.
+
+## Why Use `cg deploy`?
+
+1. Eliminates manual `wrangler.toml` files so every worker folder generates its own isolated deployment config on demand.
+2. Bundles `config.json` directly into the Worker via `createWorker(config)` so multi-banner configs never hit Cloudflare's 5 KB `[vars]` limit.
+3. Provisions and reuses the `CONSENT_LOGS` <Terminology title="Cloudflare key-value store holding anonymous consent logs" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> namespace automatically.
+4. Syncs `ADMIN_TOKEN` to the deployed Worker so `cg logs` works immediately after deployment.
+
+## API Token Permissions
+
+Create a custom <Terminology title="Scoped Cloudflare credential used by cg deploy" to="/docs/reference/terminology#cloudflare-and-deploy">API token</Terminology> at [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) with these three permissions:
+
+| Scope   | Resource           | Access | Purpose                                                                 |
+|---------|--------------------|--------|-------------------------------------------------------------------------|
+| Account | Workers Scripts    | Edit   | Upload the bundled Worker script and sync the `ADMIN_TOKEN` secret.     |
+| Account | Workers KV Storage | Edit   | List existing namespaces and create `<worker_name>-consent-logs` KV.    |
+| Zone    | Workers Routes     | Edit   | Resolve the zone for `settings.base_domain` and bind the custom domain. |
+
+Save the token as `CLOUDFLARE_API_TOKEN` in `~/.config/cookiegate/.env` (shared across workers) or in a worker folder's `.env` file (per-worker override). During an interactive deploy from `cg`, CookieGate prompts for the token if it is missing and saves it with `0600` file permissions.
+
+## What `cg deploy` Does
+
+```mermaid
+sequenceDiagram
+    participant CLI as cookiegate CLI
+    participant CF as Cloudflare API
+    participant W as Packaged Wrangler
+
+    CLI->>CLI: Validate config.json & settings.base_domain
+    CLI->>CF: Verify CLOUDFLARE_API_TOKEN
+    CLI->>CF: Resolve zone for base_domain & check permissions
+    CLI->>CF: Find or create <worker_name>-consent-logs KV
+    CLI->>CLI: Write wrangler.toml & .wrangler/cookiegate/{worker.js, config.json}
+    CLI->>W: Deploy Worker + custom_domain route
+    W->>CF: Upload bundled Worker script
+    CLI->>CF: Sync ADMIN_TOKEN secret
+```
+
+Each step runs automatically in order:
+
+- **Config validation** — Parses `config.json` against the strict Zod schema and confirms `settings.base_domain` is set.
+- **Zone and permission check** — Walks domain suffixes of `settings.base_domain` to locate the matching Cloudflare zone and verifies all three token permissions.
+- **KV provisioning** — Lists account KV namespaces and reuses `<worker_name>-consent-logs` if present, or creates it automatically.
+- **Bundle generation** — Writes gitignored `wrangler.toml` beside `config.json` and emits `.wrangler/cookiegate/worker.js` and `.wrangler/cookiegate/config.json` importing `createWorker(config)`.
+- **Wrangler deploy** — Runs the packaged `wrangler deploy --config` binary to publish the Worker and attach `settings.base_domain` as a `custom_domain = true` route.
+- **Admin token sync** — Uploads `COOKIEGATE_ADMIN_TOKEN` as the Worker's `ADMIN_TOKEN` secret. In interactive mode, if neither `COOKIEGATE_ADMIN_TOKEN` nor a remote `ADMIN_TOKEN` exists, CookieGate generates a 32-byte random hex token and saves it to `.env`.
+
+:::warning
+In non-interactive CLI runs (`cg deploy`), `CLOUDFLARE_API_TOKEN` must already be set in `.env` or the process environment. If `COOKIEGATE_ADMIN_TOKEN` is unset and no remote `ADMIN_TOKEN` exists yet, non-interactive deploy warns and skips secret upload until you set `COOKIEGATE_ADMIN_TOKEN` or deploy interactively.
+:::
+
+## Generating Files Without Deploying
+
+Run `cg generate` to inspect the generated `wrangler.toml` and `.wrangler/cookiegate/` bundle locally without contacting Cloudflare:
+
+```bash
+cg generate --worker main
+```
+
+Both `wrangler.toml` and `.wrangler/` are gitignored and regenerated on every `cg generate` or `cg deploy` run. Do not hand-edit them.

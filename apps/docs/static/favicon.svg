@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg">
+  <title>CookieGate Favicon</title>
+  <rect x="0" y="0" width="1024" height="1024" rx="228" ry="228" fill="#3B0A18"/>
+  <g transform="translate(144, 144) scale(0.71875)">
+    <path d="M512 64 L876 204 C896 212 910 232 910 254 L910 516 C910 738 742 894 528 962 C518 965 506 965 496 962 C282 894 114 738 114 516 L114 254 C114 232 128 212 148 204 L512 64 Z" fill="#E11D48"/>
+    <path d="M512 132 L826 252 C838 257 846 268 846 281 L846 512 C846 696 705 828 522 889 C515 891 509 891 502 889 C319 828 178 696 178 512 L178 281 C178 268 186 257 198 252 L512 132 Z" fill="#9F1239"/>
+    <path d="M512 288 C536 288 559 292 581 300 C577 328 594 355 622 363 C634 366 647 366 658 362 C674 388 698 402 726 400 C733 422 736 445 736 470 C736 594 636 694 512 694 C388 694 288 594 288 470 C288 369 388 288 512 288 Z" fill="#FFFFFF"/>
+    <circle cx="430" cy="420" r="28" fill="#D97706"/>
+    <circle cx="548" cy="456" r="24" fill="#D97706"/>
+    <circle cx="468" cy="560" r="30" fill="#D97706"/>
+    <circle cx="604" cy="548" r="22" fill="#D97706"/>
+    <circle cx="512" cy="756" r="76" fill="#D97706"/>
+    <path d="M476 756 L502 782 L552 730" stroke="#FFFFFF" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

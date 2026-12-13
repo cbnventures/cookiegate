@@ -1,0 +1,84 @@
+{
+  "settings": {
+    "worker_name": "cookiegate",
+    "base_domain": "consent.example.com",
+    "log_retention_days": 1095,
+    "max_records": 20000
+  },
+  "banners": [
+    {
+      "id": "main-site",
+      "name": "Main Website",
+      "entity_name": "Example Organization",
+      "privacy_policy_url": "https://example.com/privacy",
+      "terms_url": "https://example.com/terms",
+      "policy_version": "2026-12-12",
+      "allowed_origins": [
+        "https://example.com"
+      ],
+      "default_mode": "opt-in",
+      "opt_in_regions": [
+        "AT",
+        "BE",
+        "BG",
+        "HR",
+        "CY",
+        "CZ",
+        "DK",
+        "EE",
+        "FI",
+        "FR",
+        "DE",
+        "GR",
+        "HU",
+        "IS",
+        "IE",
+        "IT",
+        "LV",
+        "LI",
+        "LT",
+        "LU",
+        "MT",
+        "NL",
+        "NO",
+        "PL",
+        "PT",
+        "RO",
+        "SK",
+        "SI",
+        "ES",
+        "SE",
+        "GB",
+        "CA-QC"
+      ],
+      "mask": false,
+      "dismissible": true,
+      "show_location": false,
+      "reject_all": "always",
+      "opt_out_default_on": false,
+      "honor_gpc": true,
+      "design": "docs-native",
+      "position": "bottom-right",
+      "tags": [
+        {
+          "key": "google_analytics",
+          "label": "Google Analytics",
+          "description": "Measures page views and traffic trends on this site."
+        },
+        {
+          "key": "microsoft_clarity",
+          "label": "Microsoft Clarity",
+          "description": "Records anonymized clicks and scrolling to help improve site usability."
+        }
+      ],
+      "banner": {
+        "title": "Your privacy choices",
+        "description": "Review which optional cookies and similar technologies are active. You can reject all or change individual settings.",
+        "accept_all_label": "Accept all",
+        "reject_all_label": "Reject all",
+        "preferences_label": "Preferences",
+        "save_label": "Save preferences"
+      }
+    }
+  ]
+}

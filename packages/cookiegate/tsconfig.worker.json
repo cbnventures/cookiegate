@@ -1,0 +1,31 @@
+{
+  "extends": [
+    "@cbnventures/nova/presets/tsconfig/dx-essentials.json",
+    "@cbnventures/nova/presets/tsconfig/dx-strict.json",
+    "@cbnventures/nova/presets/tsconfig/role-source.json",
+    "@cbnventures/nova/presets/tsconfig/runtime-cloudflare-workers.json"
+  ],
+  "compilerOptions": {
+    "rootDir": "./src",
+    "types": [],
+    "noEmitOnError": false,
+    "outDir": "./build"
+  },
+  "include": [
+    "./worker-configuration.d.ts",
+    "./src/lib/**/*.ts",
+    "./src/worker/**/*.ts",
+    "./src/types/shared.d.ts",
+    "./src/types/lib/**/*.d.ts",
+    "./src/types/worker/**/*.d.ts"
+  ],
+  "exclude": [
+    "./src/**/*.test.ts",
+    "./src/lib/cloudflare.ts",
+    "./src/lib/package-runtime.ts",
+    "./src/lib/wrangler.ts",
+    "./src/types/lib/cloudflare.d.ts",
+    "./src/types/lib/package-runtime.d.ts",
+    "./src/types/lib/wrangler.d.ts"
+  ]
+}

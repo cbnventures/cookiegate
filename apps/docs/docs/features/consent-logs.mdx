@@ -1,0 +1,96 @@
+---
+id: consent-logs
+title: Consent Logs
+description: Record anonymous consent decisions in Cloudflare KV without PII, view 30-day summaries, filter records, and export formula-safe CSV files.
+sidebar_position: 4
+keywords:
+  - cookiegate
+  - consent logs
+  - cloudflare kv
+  - csv export
+  - admin token
+  - audit trail
+tags:
+  - features
+  - logs
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Store anonymous <Terminology title="Anonymous JSON audit entry written to CONSENT_LOGS KV" to="/docs/reference/terminology#banners-and-consent">consent records</Terminology> in your own <Terminology title="Cloudflare key-value store holding anonymous consent logs" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> namespace, inspect 30-day summary percentages, and export formula-safe CSV reports from the CLI or interactive menu.
+
+## Privacy-Safe KV Schema
+
+When `CONSENT_LOGS` is bound (provisioned automatically by `cg deploy` as `<worker_name>-consent-logs`), the Worker stores records per banner under `consent_bucket:<banner_id>` with an expiration TTL matching `settings.log_retention_days` (default `1095` days).
+
+When a bucket exceeds `settings.max_records` (default `20000`), pruning drops expired entries first and then trims superseded rows while keeping each browser's most recent decision.
+
+| Field            | Description                                                                                    |
+|------------------|------------------------------------------------------------------------------------------------|
+| `id`             | Server-generated UUID for the individual log entry.                                            |
+| `banner_id`      | Banner slug that received the decision.                                                        |
+| `consent_id`     | Anonymous browser-generated UUID v4 stored in `localStorage` under the banner key.             |
+| `recorded_at`    | ISO-8601 UTC timestamp (client timestamp within 24 hours of server time, else server UTC).     |
+| `method`         | One of `accept-all`, `reject-all`, `custom`, or `default`.                                     |
+| `reason`         | Empty string or one of `region`, `gpc`, `new-choice-added`, `asked-again`, `not-all-accepted`. |
+| `policy_version` | Active `policy_version` string at the time of the decision.                                    |
+| `country`        | Coarse two-letter Cloudflare country code (empty when unavailable).                            |
+| `region`         | Coarse Cloudflare region code (empty when unavailable).                                        |
+| `choices`        | Map of configured tag keys to `true`, `false`, or `null`.                                      |
+
+:::info
+`POST /v1/consent` rejects unrecognized payload keys. IP addresses, email addresses, user-agent headers, and visited page URLs are never collected or written to KV.
+:::
+
+## Authentication with `ADMIN_TOKEN`
+
+`GET /v1/admin/consents` requires `Authorization: Bearer <token>` matching the Worker's `ADMIN_TOKEN` secret.
+
+- `cg deploy` syncs `COOKIEGATE_ADMIN_TOKEN` from your active `.env` file to the Worker's `ADMIN_TOKEN` secret automatically.
+- `cg logs` reads `COOKIEGATE_ADMIN_TOKEN` from your active worker folder's `.env` (or shared root `.env`) and defaults `--endpoint` to `https://<settings.base_domain>`, so you rarely need to pass `--token` or `--endpoint` on the command line.
+
+:::warning
+Avoid passing `--token` directly in shell commands so your admin secret stays out of shell history. Store `COOKIEGATE_ADMIN_TOKEN` in `.env` with `0600` permissions instead.
+:::
+
+## Viewing 30-Day Summaries
+
+Run `cg logs summary` to calculate rolling 30-day counts and one-decimal percentages across filtered records:
+
+```bash
+cg logs summary --worker main --banner-id main-site
+```
+
+The summary breaks decisions into three groups:
+
+- **Accept all** — Full acceptance count and percentage.
+- **Everything off** — Combined count and percentage split into **Reject all**, **Region** default, and **GPC** default.
+- **Own choices** — Custom per-tag selections.
+
+## Filtering and Listing Records
+
+All three `logs` subcommands (`summary`, `list`, and `export`) accept identical filter flags:
+
+```bash
+cg logs list --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --country US-CA \
+  --tag google_analytics \
+  --state on
+```
+
+To inspect an offline backup instead of a live Worker, pass `--file ./records.json`.
+
+## Formula-Safe CSV Export
+
+Export filtered consent records to stdout or a file:
+
+```bash
+cg logs export --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --output consent-log.csv
+```
+
+Any cell starting with spreadsheet formula characters (`=`, `+`, `-`, `@`, tab, or newline) is prefixed with a single quote before RFC 4180 quoting so exported files open safely in Excel, Numbers, and Google Sheets.

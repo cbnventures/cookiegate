@@ -1,0 +1,62 @@
+---
+id: architecture
+title: Architecture
+description: Understand how CookieGate bundles config.json into the Worker without hitting the 5 KB vars cap, and review every Worker HTTP endpoint.
+sidebar_position: 3
+keywords:
+  - cookiegate
+  - architecture
+  - createWorker
+  - endpoints
+  - wrangler
+  - cloudflare workers
+tags:
+  - reference
+  - architecture
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Inspect how CookieGate builds self-contained Worker bundles from `config.json` and exposes its public banner and authenticated admin HTTP routes.
+
+## Bundled Worker Config (`createWorker`)
+
+Cloudflare Workers enforce a 5 KB limit per `[vars]` text binding in `wrangler.toml`, which multi-banner configs with embedded Markdown policies quickly exceed.
+
+Instead of serializing JSON into `[vars]`, `cg generate` and `cg deploy` write two generated files inside `.wrangler/cookiegate/` beside your `config.json`:
+
+- **`.wrangler/cookiegate/config.json`** — The validated copy of your Worker configuration.
+- **`.wrangler/cookiegate/worker.js`** — A generated entry module that imports `createWorker` from the installed `cookiegate` package and exports `createWorker(config)`.
+
+```mermaid
+flowchart LR
+    Config[config.json] -->|cg generate / cg deploy| Bundle[.wrangler/cookiegate/worker.js + config.json]
+    Config -->|cg generate / cg deploy| Toml[wrangler.toml]
+    Bundle --> Wrangler[Packaged Wrangler]
+    Toml --> Wrangler
+    Wrangler -->|Deploys bundle + custom_domain| Edge[Cloudflare Edge Worker]
+    Edge -->|Reads/Writes| KV[(CONSENT_LOGS KV)]
+```
+
+Because Wrangler bundles the static JSON import directly into the Worker script, your configuration ships inside the Worker with zero runtime JSON parsing overhead and no 5 KB `[vars]` cap.
+
+## Worker HTTP Endpoints
+
+Every deployed CookieGate <Terminology title="Your CookieGate deployment running on Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> exposes public banner routes and one Bearer-authenticated admin endpoint:
+
+| Method | Path                             | Purpose                                                                                                |
+|--------|----------------------------------|--------------------------------------------------------------------------------------------------------|
+| `GET`  | `/`                              | Serve the minimal Worker status landing page (`HEAD` is also supported).                               |
+| `GET`  | `/health`                        | Return `{ ok: true, service: "cookiegate", banner_count }` for uptime checks.                          |
+| `GET`  | `/v1/banner.js`                  | Serve the zero-dependency Shadow DOM banner script (`Cache-Control: public, max-age=300`).             |
+| `GET`  | `/v1/banners/:id/config`         | Return public banner config, coarse Cloudflare country/region, and `requires_opt_in` with strict CORS. |
+| `GET`  | `/v1/config?banner_id=:id`       | Query-parameter alias for `/v1/banners/:id/config`.                                                    |
+| `GET`  | `/v1/banners/:id/privacy-policy` | Render an escaped standalone HTML policy page or return a `302` redirect to `privacy_policy_url`.      |
+| `POST` | `/v1/consent`                    | Validate origin, policy version, GPC rules, and payload, then write a `ConsentRecord` to KV.           |
+| `GET`  | `/v1/admin/consents`             | Return filtered JSON summary + records or CSV when authorized with `Authorization: Bearer <token>`.    |
+
+## Origin and Privacy Boundaries
+
+- **Strict origin allowlists** — `/v1/banners/:id/config` and `POST /v1/consent` check the `Origin` header against the banner's `allowed_origins` list (`https://` or `http://localhost`).
+- **No page URLs in requests** — Setting `referrerpolicy="no-referrer"` on the `<script>` tag keeps visited URLs out of Worker logs, and `POST /v1/consent` rejects any unexpected JSON keys.
+- **Shadow DOM isolation** — `/v1/banner.js` renders inside an isolated <Terminology title="Browser isolation boundary keeping site CSS off the banner" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology> root with host-synced `data-cg-theme` attributes, inherited `--cg-*` CSS custom properties, and explicit `::part(...)` hooks. Optional `stylesheets` URLs are validated fail-closed (`https:` or same-origin/localhost `http:` only), and `customCss` is inserted strictly via `textContent`.

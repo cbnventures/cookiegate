@@ -1,0 +1,144 @@
+---
+id: quick-start
+title: Quick Start
+description: Install the CookieGate CLI, create a worker folder, customize your first consent banner, deploy to Cloudflare, and embed the script tag.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - quick start
+  - install
+  - deploy
+  - snippet
+  - cloudflare workers
+tags:
+  - getting-started
+  - quickstart
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Install the CLI, create a starter banner configuration, deploy your Worker to Cloudflare, and paste the embed tag into your site.
+
+## 1. Install the CLI
+
+Install `cookiegate` globally to use both `cookiegate` and the short `cg` alias, or run commands directly with `npx`.
+
+<Tabs groupId="install-state">
+  <TabItem value="global" label="Installed (cookiegate / cg)" default>
+
+    ```bash
+    npm install -g cookiegate
+    ```
+
+  </TabItem>
+  <TabItem value="npx" label="npx (no install)">
+
+    ```bash
+    npx cookiegate --version
+    ```
+
+  </TabItem>
+</Tabs>
+
+## 2. Create a Config File
+
+Create a named <Terminology title="An isolated XDG config folder under ~/.config/cookiegate/" to="/docs/reference/terminology#logs-and-cli">worker folder</Terminology> under `~/.config/cookiegate/`, or initialize `config.json` in your current directory.
+
+<Tabs groupId="install-state">
+  <TabItem value="global" label="Installed (cookiegate / cg)" default>
+
+    ```bash
+    # Create a named XDG worker folder (~/.config/cookiegate/main/config.json)
+    cg worker create main
+
+    # Or write config.json in the current directory
+    cg init
+    ```
+
+  </TabItem>
+  <TabItem value="npx" label="npx (no install)">
+
+    ```bash
+    # Create a named XDG worker folder (~/.config/cookiegate/main/config.json)
+    npx cookiegate worker create main
+
+    # Or write config.json in the current directory
+    npx cookiegate init
+    ```
+
+  </TabItem>
+</Tabs>
+
+## 3. Configure Your Domain and Banner
+
+Set `settings.base_domain` to the hostname where your <Terminology title="Your CookieGate deployment running on Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> will live (for example `consent.example.com`), then update the starter `main-site` banner with your organization name, allowed origin, and privacy policy URL.
+
+```bash
+cg settings edit --worker main --base-domain consent.example.com
+
+cg banner edit --worker main \
+  --id main-site \
+  --name "Main Website" \
+  --entity-name "Acme Inc." \
+  --privacy-url https://example.com/privacy \
+  --add-origin https://example.com
+```
+
+:::tip
+Run `cg` (or `cookiegate`) with no arguments to open the interactive menu and edit settings, banners, and designs through guided prompts.
+:::
+
+Validate the configuration before deploying:
+
+```bash
+cg validate --worker main
+```
+
+## 4. Deploy to Cloudflare
+
+Run `cg deploy` interactively (via the menu) or after setting `CLOUDFLARE_API_TOKEN` in your `.env` file.
+
+```bash
+cg deploy --worker main
+```
+
+`cg deploy` verifies your Cloudflare token and zone, creates or reuses the `<worker_name>-consent-logs` <Terminology title="Cloudflare key-value store holding anonymous consent logs" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> namespace, generates a gitignored `wrangler.toml` and bundled config beside `config.json`, deploys via packaged Wrangler, attaches `settings.base_domain`, and syncs `ADMIN_TOKEN`.
+
+See [Deployment](/docs/getting-started/deployment/) for the exact Cloudflare API token permissions.
+
+## 5. Embed the Banner on Your Site
+
+Print the ready-to-paste host listener and deferred script tag for your banner:
+
+```bash
+cg snippet --worker main --banner-id main-site
+```
+
+Paste the snippet into your site `<head>` and wire your per-tag loaders inside `onChange`:
+
+```html
+<script>
+  window.CookieGateOptions = {
+    onChange: function (state) {
+      window.setTagEnabled("google_analytics", state.choices["google_analytics"] === true);
+      window.setTagEnabled("microsoft_clarity", state.choices["microsoft_clarity"] === true);
+    },
+  };
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+```
+
+Keep `referrerpolicy="no-referrer"` on the script tag so the initial request never sends the visitor's page URL to the Worker.
+
+## Next Steps
+
+- **[Deployment](/docs/getting-started/deployment/)** — Configure Cloudflare token scopes and `ADMIN_TOKEN` secret syncing.
+- **[Banners and Designs](/docs/features/banners-and-designs/)** — Pick a visual preset and embed a Markdown privacy policy.
+- **[Connecting Sites](/docs/features/connecting-sites/)** — Exclude sensitive URLs and wire up Docusaurus or SPA routers.

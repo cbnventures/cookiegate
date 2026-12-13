@@ -1,0 +1,69 @@
+---
+id: consent-and-compliance
+title: Consent and Compliance
+description: Enforce zero-tracking start for CIPA, regional opt-in rules for GDPR, automatic Global Privacy Control handling, and policy version re-prompting.
+sidebar_position: 3
+keywords:
+  - cookiegate
+  - cipa
+  - gdpr
+  - gpc
+  - opt-in regions
+  - tracking tags
+tags:
+  - features
+  - compliance
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Keep optional tracking off by default on fresh visits, enforce regional opt-in requirements, and honor Global Privacy Control automatically across every banner.
+
+## Zero-Tracking Start (CIPA § 631)
+
+By default, on a fresh visit with no matching saved decision, CookieGate starts with every optional tracking tag turned **off** in both `opt-in` and `opt-out` modes.
+
+- With that default, optional tags such as Google Analytics, Microsoft Clarity, and any custom tracking tags remain blocked until the visitor explicitly grants them or a matching saved decision for the current `banner_id` and <Terminology title="Version string that triggers re-prompting when changed" to="/docs/reference/terminology#privacy-and-compliance">policy version</Terminology> applies.
+- Strictly necessary storage stays active and is never listed as an optional toggle.
+
+### Optional opt-out start
+
+Set `"default_mode": "opt-out"` and `"opt_out_default_on": true` on the same banner to enable optional tags before a decision. The switch defaults to `false` independently of `honor_gpc` (default `true`). Only use this setting where your policy permits collection before a choice.
+
+The Worker must identify a country outside the opt-in list and resolve any applicable subdivision rule. With the starter list, a fresh US visit qualifies. Germany, Quebec, a Canadian visit missing its province, unknown locations and failed configuration loads stay off. Excluded pages and honored GPC block every tag. A current saved refusal or custom choice takes priority. Stale or unreadable decisions keep defaults off.
+
+The banner remains visible with **Reject all**. Dismissing it leaves defaults unchanged. Effective choices can be true while `decided` is false. CookieGate neither stores nor posts an acceptance for this start. Rejecting stops every connected tag. Switching a tag off stops it immediately on this page. Save preferences to persist the selection. Switching a tag on waits for Save. [Connect teardown handlers](./connecting-sites.mdx) before enabling this setting.
+
+## Regional Opt-In Rules
+
+Each banner declares a `default_mode` (`"opt-in"` or `"opt-out"`) and an `opt_in_regions` list of ISO country or country-region codes.
+
+- By default, `opt_in_regions` includes 32 regions covering the EU/EEA, `GB` (United Kingdom), and `CA-QC` (Quebec).
+- When `/v1/banners/:id/config` runs on Cloudflare, the Worker reads Cloudflare's coarse country and region metadata and returns `requires_opt_in: true` whenever `default_mode` is `"opt-in"`, the visitor's region matches `opt_in_regions`, or location is unavailable.
+- Even when `reject_all` is set to `"as-required"`, equal **Accept all** and **Reject all** buttons stay visible in opt-in mode, configured `opt_in_regions`, and uncertain locations.
+
+## Global Privacy Control (GPC)
+
+When `honor_gpc` is `true` (the default), CookieGate checks both the browser's `navigator.globalPrivacyControl` signal and the `Sec-GPC: 1` request header.
+
+- An active <Terminology title="Browser privacy header signaling no tracking or sale" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> signal keeps every optional tag off, even if the browser holds an earlier saved acceptance.
+- Consent records written while GPC is active record `method: "default"` and `reason: "gpc"` so audits clearly distinguish GPC blocks from manual rejections.
+
+## Optional Tracking Tags
+
+By default, every starter banner creates two individual tracking tags:
+
+| Key                 | Label             | Default Description                                                     |
+|---------------------|-------------------|-------------------------------------------------------------------------|
+| `google_analytics`  | Google Analytics  | Measures page views and traffic trends on this site.                    |
+| `microsoft_clarity` | Microsoft Clarity | Records anonymized clicks and scrolling to help improve site usability. |
+
+Tag keys must begin with a lowercase letter, contain only lowercase letters, digits, underscores, or hyphens, and be unique within each banner. Update a banner's tag keys via `config.json` or `cg banner edit --id <id> --tags google_analytics,microsoft_clarity,linkedin_insight`.
+
+## Policy Versions and Re-Prompting
+
+Saved visitor decisions are keyed to both `banner_id` and `policy_version`.
+
+- Changing `policy_version` (for example from `"2026-12-12"` to `"2027-01-15"`) invalidates prior saved choices and prompts returning visitors to decide again.
+- A new tag missing from a saved decision stays off. Change `policy_version` to prompt again.
+- Changing `embedded_privacy_policy.last_updated` updates the display date inside the policy modal without forcing a re-prompt.

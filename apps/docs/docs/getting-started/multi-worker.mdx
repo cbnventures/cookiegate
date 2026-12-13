@@ -1,0 +1,90 @@
+---
+id: multi-worker
+title: Multi-Worker Folders
+description: Manage separate CookieGate Workers for production, staging, or clients using XDG config folders and per-folder .env overrides.
+sidebar_position: 3
+keywords:
+  - cookiegate
+  - multi-worker
+  - xdg
+  - config folders
+  - env overrides
+  - staging
+tags:
+  - getting-started
+  - configuration
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Run separate CookieGate <Terminology title="Your CookieGate deployment running on Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Workers</Terminology> for staging, production, or different clients from a single CLI installation using named XDG <Terminology title="An isolated XDG config folder under ~/.config/cookiegate/" to="/docs/reference/terminology#logs-and-cli">worker folders</Terminology>.
+
+## Why Use Multi-Worker Folders?
+
+1. Separates staging and production Workers so you can test banner changes safely before touching live sites.
+2. Isolates client or organization Cloudflare accounts using per-folder `.env` credentials.
+3. Keeps every Worker's `config.json`, generated `wrangler.toml`, and `.wrangler/cookiegate/` bundle in its own clean directory.
+
+## How Config Discovery Works
+
+When you run a command without `--config` or `--worker`, CookieGate searches for `config.json` in this exact priority order:
+
+1. **Current working directory** (`./config.json`)
+2. **Project root** (nearest parent directory containing `package.json` or `.git`)
+3. **XDG root config directory** (`~/.config/cookiegate/config.json`, legacy single-worker location)
+4. **Named XDG worker subdirectories** (`~/.config/cookiegate/<folder>/config.json`)
+
+If no `config.json` exists anywhere yet, CookieGate seeds `~/.config/cookiegate/config.json` from `config.sample.json` on first run.
+
+## Creating and Listing Worker Folders
+
+Worker folder names must be lowercase slugs matching `/^[a-z0-9][a-z0-9_-]{0,63}$/` (for example `main`, `staging`, or `client-acme`).
+
+```bash
+# Create a new worker folder with a starter config.json
+cg worker create staging
+
+# List all named worker folders under ~/.config/cookiegate/
+cg worker list
+```
+
+`cg worker create <name>` writes `~/.config/cookiegate/<name>/config.json` with `settings.worker_name` pre-set to `<name>`.
+
+## Targeting a Worker Folder
+
+Pass `-w, --worker <name>` to any CLI command, or pass `-c, --config <path>` for a custom file path:
+
+```bash
+cg validate --worker staging
+cg banner list --worker staging
+cg deploy --worker staging
+cg logs summary --worker staging
+```
+
+In the interactive menu (`cg`), CookieGate shows a **Worker Folder** picker at startup whenever multiple configs are discovered, and lets you switch or create folders from the main menu.
+
+## Per-Folder `.env` Overrides
+
+CookieGate loads `.env` files in priority order so per-worker credentials override shared defaults while still inheriting fallback values:
+
+1. **Active config directory** (`~/.config/cookiegate/<folder>/.env`)
+2. **Current working directory** (`./.env`)
+3. **Project root** (`<repo>/.env`)
+4. **Shared XDG root** (`~/.config/cookiegate/.env`)
+
+```text title="~/.config/cookiegate/"
+~/.config/cookiegate/
+├── .env                  # Shared CLOUDFLARE_API_TOKEN fallback
+├── main/
+│   ├── config.json       # Production banners and settings
+│   ├── .env              # Production COOKIEGATE_ADMIN_TOKEN
+│   ├── wrangler.toml     # Generated (gitignored)
+│   └── .wrangler/        # Generated bundle
+└── client-acme/
+    ├── config.json       # Client banners and settings
+    └── .env              # Client-specific CLOUDFLARE_API_TOKEN + COOKIEGATE_ADMIN_TOKEN
+```
+
+:::tip
+Keep your default `CLOUDFLARE_API_TOKEN` in `~/.config/cookiegate/.env`, and place per-worker `COOKIEGATE_ADMIN_TOKEN` (or a separate client Cloudflare token) inside each worker folder's `.env` file.
+:::

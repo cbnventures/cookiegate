@@ -1,0 +1,971 @@
+import {
+  computeConsentSummary,
+  exportConsentRecordsCsv,
+  filterConsentRecords,
+  parseConsentSubmission,
+  pruneConsentRecords,
+  resolveRecordedAt,
+} from '../lib/consent-log.js';
+import {
+  createDefaultConfig,
+  findBannerById,
+  isValidBannerId,
+  parseConfig,
+  requiresOptIn,
+} from '../lib/schema.js';
+import { renderBannerScript } from './banner-script.js';
+import { landingPage } from './landing-page.js';
+
+import type {
+  Worker_Index_Banner,
+  Worker_Index_Boolean,
+  Worker_Index_Cf,
+  Worker_Index_Config,
+  Worker_Index_Date,
+  Worker_Index_EmbeddedPolicy,
+  Worker_Index_Env,
+  Worker_Index_Filters,
+  Worker_Index_Geo,
+  Worker_Index_Handler,
+  Worker_Index_Headers,
+  Worker_Index_KvListResult,
+  Worker_Index_KvNamespace,
+  Worker_Index_Method,
+  Worker_Index_Number,
+  Worker_Index_OptionalBanner,
+  Worker_Index_OptionalConfig,
+  Worker_Index_OptionalString,
+  Worker_Index_OptionalSubmission,
+  Worker_Index_Origin,
+  Worker_Index_Reason,
+  Worker_Index_Record,
+  Worker_Index_Records,
+  Worker_Index_RecordsPromise,
+  Worker_Index_Request,
+  Worker_Index_Response,
+  Worker_Index_ResponsePromise,
+  Worker_Index_State,
+  Worker_Index_String,
+  Worker_Index_StringList,
+  Worker_Index_StringSet,
+  Worker_Index_Summary,
+  Worker_Index_TextEncoder,
+  Worker_Index_Uint8Array,
+  Worker_Index_Unknown,
+  Worker_Index_Url,
+} from '../types/worker/index.d.ts';
+
+/**
+ * Index - Match Banner Route.
+ *
+ * Parses /v1/banners/:bannerId/<suffix> paths without regex literals and
+ * validates the extracted banner slug before returning it.
+ *
+ * @param {Worker_Index_String} pathname - Pathname.
+ * @param {Worker_Index_String} suffix   - Suffix.
+ *
+ * @returns {Worker_Index_OptionalString}
+ *
+ * @since 1.0.0
+ */
+function matchBannerRoute(pathname: Worker_Index_String, suffix: Worker_Index_String): Worker_Index_OptionalString {
+  const prefix: Worker_Index_String = '/v1/banners/';
+  const ending: Worker_Index_String = `/${suffix}`;
+
+  if (pathname.startsWith(prefix) === false || pathname.endsWith(ending) === false) {
+    return undefined;
+  }
+
+  const candidate: Worker_Index_String = pathname.slice(prefix.length, pathname.length - ending.length);
+
+  if (candidate.includes('/') === true || isValidBannerId(candidate) === false) {
+    return undefined;
+  }
+
+  return candidate;
+}
+
+/**
+ * Index - Resolve Bundled Config.
+ *
+ * Validates the bundled multi-banner CookieGate configuration passed into
+ * createWorker, falling back to generic defaults when omitted.
+ *
+ * @param {Worker_Index_Unknown} rawConfig - Raw config.
+ *
+ * @returns {Worker_Index_Config}
+ *
+ * @since 1.0.0
+ */
+function resolveBundledConfig(rawConfig: Worker_Index_Unknown): Worker_Index_Config {
+  if (rawConfig === undefined) {
+    return createDefaultConfig();
+  }
+
+  return parseConfig(rawConfig);
+}
+
+/**
+ * Index - Detect Geo.
+ *
+ * Extracts coarse ISO country and region codes from Cloudflare request
+ * metadata without ever reading IP addresses or user-agent headers.
+ *
+ * @param {Worker_Index_Request} request - Request.
+ *
+ * @returns {Worker_Index_Geo}
+ *
+ * @since 1.0.0
+ */
+function detectGeo(request: Worker_Index_Request): Worker_Index_Geo {
+  const cf: Worker_Index_Cf = Reflect.get(request, 'cf') as Worker_Index_Cf;
+  const country: Worker_Index_String = (cf !== undefined && typeof cf['country'] === 'string') ? cf['country'].trim().toUpperCase() : '';
+  const region: Worker_Index_String = (cf !== undefined && typeof cf['regionCode'] === 'string') ? cf['regionCode'].trim().toUpperCase() : '';
+
+  return {
+    country,
+    region,
+  };
+}
+
+/**
+ * Index - Is Allowed Origin For Banner.
+ *
+ * Performs exact-match origin verification against a banner's allowed_origins.
+ * Missing or empty origins are always rejected to enforce strict CORS.
+ *
+ * @param {Worker_Index_Origin} origin - Origin.
+ * @param {Worker_Index_Banner} banner - Banner.
+ *
+ * @returns {Worker_Index_Boolean}
+ *
+ * @since 1.0.0
+ */
+function isAllowedOriginForBanner(origin: Worker_Index_Origin, banner: Worker_Index_Banner): Worker_Index_Boolean {
+  if (origin === null || origin === '') {
+    return false;
+  }
+
+  return banner['allowed_origins'].includes(origin);
+}
+
+/**
+ * Index - Is Allowed Origin Any Banner.
+ *
+ * Checks whether an origin is listed in any configured banner for CORS
+ * preflight requests where the request body is not yet present.
+ *
+ * @param {Worker_Index_Origin} origin - Origin.
+ * @param {Worker_Index_Config} config - Config.
+ *
+ * @returns {Worker_Index_Boolean}
+ *
+ * @since 1.0.0
+ */
+function isAllowedOriginAnyBanner(origin: Worker_Index_Origin, config: Worker_Index_Config): Worker_Index_Boolean {
+  if (origin === null || origin === '') {
+    return false;
+  }
+
+  return config['banners'].some((banner) => banner['allowed_origins'].includes(origin));
+}
+
+/**
+ * Index - Constant Time Equal.
+ *
+ * Compares two UTF-8 strings over their full length without short-circuiting.
+ * Protects admin Bearer token authentication against timing side channels.
+ *
+ * @param {Worker_Index_String} left  - Left.
+ * @param {Worker_Index_String} right - Right.
+ *
+ * @returns {Worker_Index_Boolean}
+ *
+ * @since 1.0.0
+ */
+function constantTimeEqual(left: Worker_Index_String, right: Worker_Index_String): Worker_Index_Boolean {
+  const encoder: Worker_Index_TextEncoder = new TextEncoder();
+  const leftBytes: Worker_Index_Uint8Array = encoder.encode(left);
+  const rightBytes: Worker_Index_Uint8Array = encoder.encode(right);
+  const maxLength: Worker_Index_Number = Math.max(leftBytes.length, rightBytes.length);
+
+  let mismatch: Worker_Index_Number = (leftBytes.length === rightBytes.length) ? 0 : 1;
+
+  for (let i: Worker_Index_Number = 0; i < maxLength; i += 1) {
+    const a: Worker_Index_Number = leftBytes[i] ?? 0;
+    const b: Worker_Index_Number = rightBytes[i] ?? 0;
+
+    if (a !== b) {
+      mismatch += 1;
+    }
+  }
+
+  return mismatch === 0;
+}
+
+/**
+ * Index - Escape HTML.
+ *
+ * Escapes HTML special characters to prevent XSS in rendered policy pages.
+ * Ensures user-authored policy titles and bodies render strictly as text.
+ *
+ * @param {Worker_Index_String} value - Value.
+ *
+ * @returns {Worker_Index_String}
+ *
+ * @since 1.0.0
+ */
+function escapeHtml(value: Worker_Index_String): Worker_Index_String {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll('\'', '&#39;');
+}
+
+/**
+ * Index - Render Embedded Policy Page.
+ *
+ * Renders a standalone, light/dark-mode-aware HTML page for a banner's
+ * embedded privacy policy with strict CSP and escaping.
+ *
+ * @param {Worker_Index_Banner} banner - Banner.
+ *
+ * @returns {Worker_Index_Response}
+ *
+ * @since 1.0.0
+ */
+function renderEmbeddedPolicyPage(banner: Worker_Index_Banner): Worker_Index_Response {
+  const embedded: Worker_Index_EmbeddedPolicy = banner['embedded_privacy_policy'];
+
+  if (embedded === undefined) {
+    if (banner['privacy_policy_url'] !== undefined) {
+      return Response.redirect(banner['privacy_policy_url'], 302);
+    }
+
+    return Response.json({
+      status: 'error',
+      message: 'Privacy policy not found',
+    }, {
+      status: 404,
+    });
+  }
+
+  const updatedLabel: Worker_Index_String = (embedded['last_updated'] === undefined) ? '' : ` · Last updated ${escapeHtml(embedded['last_updated'])}`;
+  const safeTitle: Worker_Index_String = escapeHtml(embedded['title']);
+  const safeEntity: Worker_Index_String = escapeHtml(banner['entity_name']);
+  const safeVersion: Worker_Index_String = escapeHtml(banner['policy_version']);
+  const safeBody: Worker_Index_String = escapeHtml(embedded['body'])
+    .split('\n\n')
+    .map((paragraph) => `<p>${paragraph.replaceAll('\n', '<br />')}</p>`)
+    .join('\n');
+
+  const safeLang: Worker_Index_String = escapeHtml(banner['default_locale'] ?? 'en');
+  const html: Worker_Index_String = [
+    '<!doctype html>',
+    `<html lang="${safeLang}">`,
+    '<head>',
+    '  <meta charset="utf-8" />',
+    '  <meta name="viewport" content="width=device-width, initial-scale=1" />',
+    `  <title>${safeTitle}</title>`,
+    '  <style>',
+    '    :root { color-scheme: light dark; --bg: #ffffff; --fg: #0f172a; --muted: #475569; --border: #e2e8f0; }',
+    '    @media (prefers-color-scheme: dark) { :root { --bg: #0f172a; --fg: #f8fafc; --muted: #94a3b8; --border: #334155; } }',
+    '    body { margin: 0; padding: 32px 20px; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, Segoe UI, sans-serif; line-height: 1.6; }',
+    '    main { max-width: 720px; margin: 0 auto; }',
+    '    header { padding-bottom: 16px; margin-bottom: 24px; border-bottom: 1px solid var(--border); }',
+    '    h1 { margin: 0 0 8px; font-size: 28px; line-height: 1.25; }',
+    '    .meta { margin: 0; font-size: 14px; color: var(--muted); }',
+    '    p { margin: 0 0 16px; font-size: 16px; }',
+    '  </style>',
+    '</head>',
+    '<body>',
+    '  <main>',
+    '    <header>',
+    `      <h1>${safeTitle}</h1>`,
+    `      <p class="meta">${safeEntity} · Policy version ${safeVersion}${updatedLabel}</p>`,
+    '    </header>',
+    `    <article>${safeBody}</article>`,
+    '  </main>',
+    '</body>',
+    '</html>',
+  ].join('\n');
+
+  return new Response(html, {
+    status: 200,
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Content-Security-Policy': 'default-src \'none\'; base-uri \'none\'; form-action \'none\'; frame-ancestors \'none\'; style-src \'unsafe-inline\'',
+      'Referrer-Policy': 'no-referrer',
+      'X-Content-Type-Options': 'nosniff',
+      'X-Frame-Options': 'DENY',
+    },
+  });
+}
+
+/**
+ * Index - Handle Banner Config Get.
+ *
+ * Returns the public configuration for a single banner along with coarse geo
+ * detection and strict per-banner CORS headers.
+ *
+ * @param {Worker_Index_Request} request  - Request.
+ * @param {Worker_Index_Config}  config   - Config.
+ * @param {Worker_Index_String}  bannerId - Banner id.
+ * @param {Worker_Index_Origin}  origin   - Origin.
+ *
+ * @returns {Worker_Index_Response}
+ *
+ * @since 1.0.0
+ */
+function handleBannerConfigGet(
+  request: Worker_Index_Request,
+  config: Worker_Index_Config,
+  bannerId: Worker_Index_String,
+  origin: Worker_Index_Origin,
+): Worker_Index_Response {
+  const banner: Worker_Index_OptionalBanner = findBannerById(config, bannerId);
+
+  if (banner === undefined) {
+    return Response.json({
+      status: 'error',
+      message: 'Banner not found',
+    }, {
+      status: 404,
+      headers: {
+        'X-Content-Type-Options': 'nosniff',
+      },
+    });
+  }
+
+  const geo: Worker_Index_Geo = detectGeo(request);
+  const headers: Worker_Index_Headers = {
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
+  };
+
+  if (isAllowedOriginForBanner(origin, banner) === true && origin !== null) {
+    Reflect.set(headers, 'Access-Control-Allow-Origin', origin);
+    Reflect.set(headers, 'Vary', 'Origin');
+  }
+
+  return Response.json({
+    id: banner['id'],
+    name: banner['name'],
+    entity_name: banner['entity_name'],
+    ...((banner['privacy_policy_url'] !== undefined) ? { privacy_policy_url: banner['privacy_policy_url'] } : {}),
+    ...((banner['embedded_privacy_policy'] !== undefined) ? { embedded_privacy_policy: banner['embedded_privacy_policy'] } : {}),
+    ...((banner['terms_url'] !== undefined) ? { terms_url: banner['terms_url'] } : {}),
+    policy_version: banner['policy_version'],
+    mask: banner['mask'] === true || banner['dismissible'] === false,
+    dismissible: banner['dismissible'],
+    show_location: banner['show_location'],
+    reject_all: banner['reject_all'],
+    default_mode: banner['default_mode'],
+    opt_out_default_on: banner['opt_out_default_on'],
+    gpc_detected: request['headers'].get('Sec-GPC') === '1',
+    honor_gpc: banner['honor_gpc'],
+    design: banner['design'],
+    position: banner['position'],
+    tags: banner['tags'],
+    banner: banner['banner'],
+    default_locale: banner['default_locale'] ?? 'en',
+    ...((banner['translations'] !== undefined) ? { translations: banner['translations'] } : {}),
+    country: geo['country'],
+    region: geo['region'],
+    requires_opt_in: requiresOptIn(geo['country'], geo['region'], banner),
+  }, {
+    status: 200,
+    headers,
+  });
+}
+
+/**
+ * Index - Handle Consent Post.
+ *
+ * Validates banner_id, per-banner origin, and strict consent payload, then
+ * persists a privacy-safe ConsentRecord to KV when CONSENT_LOGS is bound.
+ *
+ * @param {Worker_Index_Request} request - Request.
+ * @param {Worker_Index_Env}     env     - Env.
+ * @param {Worker_Index_Config}  config  - Config.
+ * @param {Worker_Index_Origin}  origin  - Origin.
+ *
+ * @returns {Worker_Index_ResponsePromise}
+ *
+ * @since 1.0.0
+ */
+async function handleConsentPost(
+  request: Worker_Index_Request,
+  env: Worker_Index_Env,
+  config: Worker_Index_Config,
+  origin: Worker_Index_Origin,
+): Worker_Index_ResponsePromise {
+  let rawBody: Worker_Index_Unknown = undefined;
+
+  try {
+    rawBody = await request.json();
+  } catch {
+    return Response.json({
+      status: 'error',
+      message: 'Invalid JSON payload',
+    }, {
+      status: 400,
+    });
+  }
+
+  const rawBannerId: Worker_Index_Unknown = (
+    rawBody !== null
+    && typeof rawBody === 'object'
+  ) ? Reflect.get(rawBody, 'banner_id') : undefined;
+
+  if (typeof rawBannerId !== 'string' || rawBannerId.trim() === '') {
+    return Response.json({
+      status: 'error',
+      message: 'Missing banner_id',
+    }, {
+      status: 400,
+    });
+  }
+
+  const banner: Worker_Index_OptionalBanner = findBannerById(config, rawBannerId);
+
+  if (banner === undefined) {
+    return Response.json({
+      status: 'error',
+      message: 'Banner not found',
+    }, {
+      status: 404,
+    });
+  }
+
+  if (isAllowedOriginForBanner(origin, banner) === false || origin === null) {
+    return Response.json({
+      status: 'error',
+      message: 'Origin not allowed',
+    }, {
+      status: 403,
+    });
+  }
+
+  let payload: Worker_Index_OptionalSubmission = undefined;
+
+  try {
+    const allowedKeys: Worker_Index_StringList = banner['tags'].map((tag) => tag['key']);
+
+    payload = parseConsentSubmission(rawBody, allowedKeys);
+  } catch {
+    return Response.json({
+      status: 'error',
+      message: 'Invalid consent payload',
+    }, {
+      status: 400,
+    });
+  }
+
+  if (payload['policy_version'] !== banner['policy_version']) {
+    return Response.json({
+      status: 'error',
+      message: 'Policy version mismatch',
+    }, {
+      status: 400,
+    });
+  }
+
+  if (
+    banner['honor_gpc'] === true
+    && request['headers'].get('Sec-GPC') === '1'
+    && (
+      payload['method'] === 'accept-all'
+      || Object.values(payload['choices']).some((value) => value === true) === true
+    )
+  ) {
+    return Response.json({
+      status: 'error',
+      message: 'Affirmative consent rejected while Global Privacy Control is active',
+    }, {
+      status: 400,
+    });
+  }
+
+  const geo: Worker_Index_Geo = detectGeo(request);
+  const now: Worker_Index_Date = new Date();
+  const recordedAt: Worker_Index_String = resolveRecordedAt(payload['recorded_at'], now);
+  const id: Worker_Index_String = crypto.randomUUID();
+  const record: Worker_Index_Record = {
+    id,
+    banner_id: payload['banner_id'],
+    consent_id: payload['consent_id'],
+    recorded_at: recordedAt,
+    method: payload['method'],
+    reason: payload['reason'],
+    policy_version: payload['policy_version'],
+    country: geo['country'],
+    region: geo['region'],
+    choices: payload['choices'],
+  };
+
+  let logged: Worker_Index_Boolean = false;
+
+  if (env !== undefined && env['CONSENT_LOGS'] !== undefined) {
+    const bucketKey: Worker_Index_String = `consent_bucket:${payload['banner_id']}`;
+    const existingRaw: Worker_Index_Origin = await env['CONSENT_LOGS'].get(bucketKey);
+
+    let existingRecords: Worker_Index_Records = [];
+
+    if (existingRaw !== null) {
+      try {
+        const parsedExisting: Worker_Index_Unknown = JSON.parse(existingRaw);
+
+        if (Array.isArray(parsedExisting) === true) {
+          existingRecords = parsedExisting as Worker_Index_Records;
+        }
+      } catch {
+        existingRecords = [];
+      }
+    }
+
+    const prunedBucket: Worker_Index_Records = pruneConsentRecords([
+      record,
+      ...existingRecords,
+    ], {
+      maxRecords: config['settings']['max_records'],
+      retentionDays: config['settings']['log_retention_days'],
+      now,
+    });
+    const ttlSeconds: Worker_Index_Number = config['settings']['log_retention_days'] * 86400;
+
+    await env['CONSENT_LOGS'].put(bucketKey, JSON.stringify(prunedBucket), {
+      expirationTtl: ttlSeconds,
+    });
+    logged = true;
+  }
+
+  return Response.json({
+    ok: true,
+    logged,
+    record,
+  }, {
+    status: 201,
+    headers: {
+      'Access-Control-Allow-Origin': origin,
+      'Vary': 'Origin',
+      'X-Content-Type-Options': 'nosniff',
+    },
+  });
+}
+
+/**
+ * Index - List Consent Records From Kv.
+ *
+ * Reads all consent records stored under the consent_bucket: prefix in KV.
+ * Malformed entries are ignored so admin queries remain resilient.
+ *
+ * @param {Worker_Index_KvNamespace} kv - Kv.
+ *
+ * @returns {Worker_Index_RecordsPromise}
+ *
+ * @since 1.0.0
+ */
+async function listConsentRecordsFromKv(kv: Worker_Index_KvNamespace): Worker_Index_RecordsPromise {
+  const records: Worker_Index_Records = [];
+
+  let cursor: Worker_Index_OptionalString = undefined;
+  let complete: Worker_Index_Boolean = false;
+
+  while (complete === false) {
+    const page: Worker_Index_KvListResult = await kv.list({
+      prefix: 'consent_bucket:',
+      ...((cursor !== undefined) ? { cursor } : {}),
+    }) as Worker_Index_KvListResult;
+
+    for (const key of page['keys']) {
+      const raw: Worker_Index_Origin = await kv.get(key['name']);
+
+      if (raw === null) {
+        continue;
+      }
+
+      try {
+        const parsed: Worker_Index_Unknown = JSON.parse(raw);
+
+        if (Array.isArray(parsed) === true) {
+          for (const entry of parsed as Worker_Index_Records) {
+            if (typeof entry['consent_id'] === 'string' && typeof entry['recorded_at'] === 'string') {
+              records.push(entry);
+            }
+          }
+        }
+      } catch {
+        // Skip malformed bucket entries.
+      }
+    }
+
+    complete = page['list_complete'] === true;
+    cursor = page['cursor'];
+  }
+
+  return records;
+}
+
+/**
+ * Index - Handle Admin Consents Get.
+ *
+ * Authenticates the caller via constant-time Bearer token comparison, reads
+ * and filters consent records, and returns either JSON summary + rows or CSV.
+ *
+ * @param {Worker_Index_Request} request - Request.
+ * @param {Worker_Index_Env}     env     - Env.
+ * @param {Worker_Index_Config}  config  - Config.
+ * @param {Worker_Index_Url}     url     - Url.
+ *
+ * @returns {Worker_Index_ResponsePromise}
+ *
+ * @since 1.0.0
+ */
+async function handleAdminConsentsGet(
+  request: Worker_Index_Request,
+  env: Worker_Index_Env,
+  config: Worker_Index_Config,
+  url: Worker_Index_Url,
+): Worker_Index_ResponsePromise {
+  const adminToken: Worker_Index_OptionalString = (env !== undefined) ? env['ADMIN_TOKEN'] : undefined;
+
+  if (adminToken === undefined || adminToken.trim() === '') {
+    return Response.json({
+      status: 'error',
+      message: 'ADMIN_TOKEN is not configured',
+    }, {
+      status: 503,
+      headers: {
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff',
+      },
+    });
+  }
+
+  const authHeader: Worker_Index_Origin = request['headers'].get('Authorization');
+  const providedToken: Worker_Index_String = (authHeader !== null && authHeader.startsWith('Bearer ') === true) ? authHeader.slice('Bearer '.length).trim() : '';
+
+  if (providedToken === '' || constantTimeEqual(providedToken, adminToken.trim()) === false) {
+    return Response.json({
+      status: 'error',
+      message: 'Unauthorized',
+    }, {
+      status: 401,
+      headers: {
+        'Cache-Control': 'no-store',
+        'WWW-Authenticate': 'Bearer',
+        'X-Content-Type-Options': 'nosniff',
+      },
+    });
+  }
+
+  const now: Worker_Index_Date = new Date();
+  const rawRecords: Worker_Index_Records = (env !== undefined && env['CONSENT_LOGS'] !== undefined) ? await listConsentRecordsFromKv(env['CONSENT_LOGS']) : [];
+  const prunedRecords: Worker_Index_Records = pruneConsentRecords(rawRecords, {
+    maxRecords: config['settings']['max_records'],
+    retentionDays: config['settings']['log_retention_days'],
+    now,
+  });
+
+  const methodParam: Worker_Index_Origin = url.searchParams.get('method');
+  const reasonParam: Worker_Index_Origin = url.searchParams.get('reason');
+  const stateParam: Worker_Index_Origin = url.searchParams.get('state');
+  const isValidMethod: Worker_Index_Boolean = methodParam === 'accept-all'
+    || methodParam === 'reject-all'
+    || methodParam === 'custom'
+    || methodParam === 'default';
+  const isValidReason: Worker_Index_Boolean = reasonParam === ''
+    || reasonParam === 'region'
+    || reasonParam === 'gpc'
+    || reasonParam === 'new-choice-added'
+    || reasonParam === 'asked-again'
+    || reasonParam === 'not-all-accepted';
+  const filters: Worker_Index_Filters = {
+    bannerId: url.searchParams.get('banner_id') ?? undefined,
+    from: url.searchParams.get('from') ?? undefined,
+    to: url.searchParams.get('to') ?? undefined,
+    method: (isValidMethod === true) ? methodParam as Worker_Index_Method : undefined,
+    reason: (isValidReason === true) ? reasonParam as Worker_Index_Reason : undefined,
+    tag: url.searchParams.get('tag') ?? undefined,
+    state: (stateParam === 'on' || stateParam === 'off') ? stateParam as Worker_Index_State : undefined,
+    country: url.searchParams.get('country') ?? undefined,
+    consentIdPrefix: url.searchParams.get('id') ?? undefined,
+  };
+
+  const filteredRecords: Worker_Index_Records = filterConsentRecords(prunedRecords, filters);
+  const format: Worker_Index_String = (url.searchParams.get('format') ?? 'json').toLowerCase();
+
+  if (format === 'csv') {
+    const keySet: Worker_Index_StringSet = new Set();
+
+    for (const banner of config['banners']) {
+      for (const tag of banner['tags']) {
+        keySet.add(tag['key']);
+      }
+    }
+
+    for (const record of filteredRecords) {
+      for (const key of Object.keys(record['choices'])) {
+        keySet.add(key);
+      }
+    }
+
+    const csv: Worker_Index_String = exportConsentRecordsCsv(filteredRecords, [...keySet]);
+    const dateStamp: Worker_Index_String = now.toISOString().slice(0, 10);
+
+    return new Response(csv, {
+      status: 200,
+      headers: {
+        'Content-Type': 'text/csv; charset=utf-8',
+        'Content-Disposition': `attachment; filename="consent-log-${dateStamp}.csv"`,
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff',
+      },
+    });
+  }
+
+  const summary: Worker_Index_Summary = computeConsentSummary(filteredRecords, now, 30);
+
+  return Response.json({
+    summary,
+    records: filteredRecords,
+    total: filteredRecords.length,
+  }, {
+    status: 200,
+    headers: {
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+    },
+  });
+}
+
+/**
+ * Index - Create Worker.
+ *
+ * Builds the multi-banner CookieGate Cloudflare Worker handler with a bundled
+ * configuration object instead of relying on 5 KB environment variable caps.
+ *
+ * @param {Worker_Index_Unknown} [rawConfig] - Raw config.
+ *
+ * @returns {Worker_Index_Handler}
+ *
+ * @since 1.0.0
+ */
+export function createWorker(rawConfig?: Worker_Index_Unknown): Worker_Index_Handler {
+  let cachedConfig: Worker_Index_OptionalConfig = undefined;
+  let configValid: Worker_Index_Boolean = false;
+
+  try {
+    cachedConfig = resolveBundledConfig(rawConfig);
+    configValid = true;
+  } catch {
+    configValid = false;
+  }
+
+  return {
+    async fetch(request: Worker_Index_Request, env?: Worker_Index_Env): Worker_Index_ResponsePromise {
+      const url: Worker_Index_Url = new URL(request['url']);
+
+      if (configValid === false || cachedConfig === undefined) {
+        return Response.json({
+          status: 'error',
+          message: 'Invalid CookieGate configuration',
+        }, {
+          status: 500,
+        });
+      }
+
+      const config: Worker_Index_Config = cachedConfig;
+
+      if (url.pathname === '/') {
+        if (request['method'] !== 'GET' && request['method'] !== 'HEAD') {
+          return Response.json({
+            status: 'error',
+            message: 'Method not allowed',
+          }, {
+            status: 405,
+            headers: { Allow: 'GET, HEAD' },
+          });
+        }
+
+        return landingPage('CookieGate', 'https://github.com/cbnventures/cookiegate', request['method'] === 'HEAD');
+      }
+
+      if (url.pathname === '/health') {
+        if (request['method'] !== 'GET') {
+          return Response.json({
+            status: 'error',
+            message: 'Method not allowed',
+          }, {
+            status: 405,
+            headers: { Allow: 'GET' },
+          });
+        }
+
+        return Response.json({
+          ok: true,
+          service: 'cookiegate',
+          banner_count: config['banners'].length,
+        }, {
+          status: 200,
+          headers: { 'X-Content-Type-Options': 'nosniff' },
+        });
+      }
+
+      const origin: Worker_Index_Origin = request['headers'].get('Origin');
+      const bannerConfigId: Worker_Index_OptionalString = matchBannerRoute(url.pathname, 'config');
+
+      if (bannerConfigId !== undefined) {
+        if (request['method'] !== 'GET') {
+          return Response.json({
+            status: 'error',
+            message: 'Method not allowed',
+          }, {
+            status: 405,
+            headers: { Allow: 'GET' },
+          });
+        }
+
+        return handleBannerConfigGet(request, config, bannerConfigId, origin);
+      }
+
+      if (url.pathname === '/v1/config') {
+        if (request['method'] !== 'GET') {
+          return Response.json({
+            status: 'error',
+            message: 'Method not allowed',
+          }, {
+            status: 405,
+            headers: { Allow: 'GET' },
+          });
+        }
+
+        const queryBannerId: Worker_Index_String = url.searchParams.get('banner_id') ?? '';
+
+        return handleBannerConfigGet(request, config, queryBannerId, origin);
+      }
+
+      const bannerPolicyId: Worker_Index_OptionalString = matchBannerRoute(url.pathname, 'privacy-policy');
+
+      if (bannerPolicyId !== undefined) {
+        if (request['method'] !== 'GET') {
+          return Response.json({
+            status: 'error',
+            message: 'Method not allowed',
+          }, {
+            status: 405,
+            headers: { Allow: 'GET' },
+          });
+        }
+
+        const banner: Worker_Index_OptionalBanner = findBannerById(config, bannerPolicyId);
+
+        if (banner === undefined) {
+          return Response.json({
+            status: 'error',
+            message: 'Banner not found',
+          }, {
+            status: 404,
+            headers: { 'X-Content-Type-Options': 'nosniff' },
+          });
+        }
+
+        return renderEmbeddedPolicyPage(banner);
+      }
+
+      if (url.pathname === '/v1/banner.js') {
+        if (request['method'] !== 'GET') {
+          return Response.json({
+            status: 'error',
+            message: 'Method not allowed',
+          }, {
+            status: 405,
+            headers: { Allow: 'GET' },
+          });
+        }
+
+        const script: Worker_Index_String = renderBannerScript(url.origin);
+
+        return new Response(script, {
+          status: 200,
+          headers: {
+            'Content-Type': 'application/javascript; charset=utf-8',
+            'Cache-Control': 'public, max-age=300',
+            'X-Content-Type-Options': 'nosniff',
+          },
+        });
+      }
+
+      if (url.pathname === '/v1/consent') {
+        if (request['method'] === 'OPTIONS') {
+          if (isAllowedOriginAnyBanner(origin, config) === false || origin === null) {
+            return Response.json({
+              status: 'error',
+              message: 'Origin not allowed',
+            }, {
+              status: 403,
+            });
+          }
+
+          return new Response(null, {
+            status: 204,
+            headers: {
+              'Access-Control-Allow-Origin': origin,
+              'Access-Control-Allow-Methods': 'POST, OPTIONS',
+              'Access-Control-Allow-Headers': 'Content-Type',
+              'Vary': 'Origin',
+            },
+          });
+        }
+
+        if (request['method'] === 'POST') {
+          return handleConsentPost(request, env, config, origin);
+        }
+
+        return Response.json({
+          status: 'error',
+          message: 'Method not allowed',
+        }, {
+          status: 405,
+          headers: { Allow: 'POST, OPTIONS' },
+        });
+      }
+
+      if (url.pathname === '/v1/admin/consents') {
+        if (request['method'] !== 'GET') {
+          return Response.json({
+            status: 'error',
+            message: 'Method not allowed',
+          }, {
+            status: 405,
+            headers: { Allow: 'GET' },
+          });
+        }
+
+        return handleAdminConsentsGet(request, env, config, url);
+      }
+
+      return Response.json({
+        status: 'error',
+        message: 'Not found',
+      }, {
+        status: 404,
+      });
+    },
+  };
+}
+
+/**
+ * Index - Handler.
+ *
+ * Default CookieGate Cloudflare Worker handler initialized with generic
+ * starter defaults when invoked without a generated bundle wrapper.
+ *
+ * @since 0.0.0
+ */
+const handler: Worker_Index_Handler = createWorker();
+
+export default handler;

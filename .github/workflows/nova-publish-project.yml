@@ -1,0 +1,90 @@
+# Repository-owned. npm Trusted Publishing is bound to this filename.
+name: CookieGate CI and npm release
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cookiegate-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm install --no-audit
+      - run: npm audit --audit-level=high
+      - run: npm run check
+      - run: npm run build -- --workspace cookiegate --workspace cookiegate-docs --artifact cookiegate --artifact documentation
+      - name: Verify package and rehearse publication
+        working-directory: build/cookiegate
+        run: |
+          set -euo pipefail
+          test "$(node -p "require('./package.json').name")" = cookiegate
+          version=$(node -p "require('./package.json').version")
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            test "$GITHUB_REF_NAME" = "v$version"
+          fi
+          test -z "$(find . -type l -print -quit)"
+          npm pack --ignore-scripts
+          archive="cookiegate-$version.tgz"
+          tar -tzf "$archive" > "$RUNNER_TEMP/contents"
+          for file in README.md LICENSE build/LICENSE.nova package.json build/cli/index.js build/worker/index.js build/config.sample.json; do
+            grep -Fx "package/$file" "$RUNNER_TEMP/contents"
+          done
+          test "$(wc -l < "$RUNNER_TEMP/contents")" -eq 7
+          node build/cli/index.js validate -c build/config.sample.json
+          npm publish --dry-run --access public "$archive"
+          sha512sum "$archive"
+      - name: Test a standalone installation
+        run: |
+          set -euo pipefail
+          archive=$(realpath build/cookiegate/cookiegate-*.tgz)
+          cd "$(mktemp -d)"
+          export XDG_CONFIG_HOME="$PWD/config"
+          echo '{"private":true}' > package.json
+          npm install --ignore-scripts --no-audit "$archive"
+          npm audit --omit=dev --audit-level=high
+          node_modules/.bin/cg worker create smoke
+          node_modules/.bin/cookiegate validate -w smoke
+          node_modules/.bin/cg generate -w smoke
+          node --input-type=module -e "import worker from './node_modules/cookiegate/build/worker/index.js'; if (typeof worker.fetch !== 'function') process.exit(1)"
+      - uses: actions/upload-artifact@v7
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        with:
+          name: npm-package
+          path: build/cookiegate/cookiegate-*.tgz
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: verify
+    if: github.repository == 'cbnventures/cookiegate' && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: npm-package
+      - run: npm publish --provenance --access public cookiegate-*.tgz

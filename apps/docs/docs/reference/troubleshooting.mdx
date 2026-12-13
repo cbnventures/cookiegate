@@ -1,0 +1,60 @@
+---
+id: troubleshooting
+title: Troubleshooting
+description: Resolve common CookieGate deployment, Cloudflare API token, CORS origin, ADMIN_TOKEN, GPC override, and SPA route exclusion issues.
+sidebar_position: 5
+keywords:
+  - cookiegate
+  - troubleshooting
+  - errors
+  - cors
+  - api token
+  - admin token
+tags:
+  - reference
+  - troubleshooting
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Diagnose and fix common setup, deployment, origin allowlist, and consent log errors.
+
+## `settings.base_domain is required before deploying`
+
+`cg deploy` attaches a Cloudflare custom domain route using `settings.base_domain` and refuses to deploy when it is blank.
+
+- Set the hostname via `cg settings edit --base-domain consent.example.com` (or inside `config.json`).
+- Make sure the apex domain (`example.com`) already exists as a zone in your Cloudflare account.
+
+## Missing Cloudflare API Token Permissions
+
+If `cg deploy` reports missing permissions, open [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) and verify your <Terminology title="Scoped Cloudflare credential used by cg deploy" to="/docs/reference/terminology#cloudflare-and-deploy">API token</Terminology> grants all three scopes:
+
+- `Account > Workers Scripts > Edit`
+- `Account > Workers KV Storage > Edit`
+- `Zone > Workers Routes > Edit` (scoped to the zone containing `settings.base_domain`)
+
+## Banner Does Not Appear or CORS Fails
+
+`/v1/banners/:id/config` and `POST /v1/consent` only allow origins listed in that banner's `allowed_origins` array.
+
+- Check that the scheme, hostname, and port match your site's `window.location.origin` exactly (for example `https://docs.example.com` or `http://localhost:3000`, with no trailing slash).
+- Confirm `data-banner-id` on your `<script>` tag matches an `id` in `config.json`, then re-run `cg deploy`.
+
+## `cg logs` Returns `401 Unauthorized`
+
+`GET /v1/admin/consents` checks `Authorization: Bearer <token>` against the Worker's `ADMIN_TOKEN` secret.
+
+- Verify `COOKIEGATE_ADMIN_TOKEN` is set in your worker folder's `.env` (or shared `~/.config/cookiegate/.env`).
+- Re-run `cg deploy` so the Worker's `ADMIN_TOKEN` secret matches your local `COOKIEGATE_ADMIN_TOKEN`.
+
+## Optional Tags Stay Off After Clicking Accept All
+
+Two built-in privacy protections intentionally override stored acceptance:
+
+- **Global Privacy Control** — If the browser sends `navigator.globalPrivacyControl === true` or `Sec-GPC: 1` and `honor_gpc` is `true`, CookieGate keeps optional tags off.
+- **Excluded URLs** — If the current route matches an entry in `window.CookieGateOptions.disabledUrls`, optional tags remain off locally until the visitor navigates to an allowed route.
+
+## Custom SPA Router Does Not Re-Check `disabledUrls`
+
+CookieGate hooks `history.pushState`, `history.replaceState`, `popstate`, and `hashchange` automatically. If a custom router changes views without using the History API, call `window.CookieGate.refresh()` after each route transition.

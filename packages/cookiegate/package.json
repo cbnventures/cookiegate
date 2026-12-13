@@ -1,0 +1,104 @@
+{
+  "name": "cookiegate",
+  "version": "1.0.0",
+  "description": "Self-hosted Cloudflare Workers cookie and consent banner for any website",
+  "keywords": [
+    "cookie-banner",
+    "cookie-consent",
+    "gdpr",
+    "ccpa",
+    "privacy",
+    "cloudflare-workers",
+    "serverless",
+    "self-hosted"
+  ],
+  "license": "MIT",
+  "homepage": "https://cookiegate.cbnventures.io/",
+  "bugs": {
+    "email": "bugs@cbnventures.io",
+    "url": "https://github.com/cbnventures/cookiegate/issues"
+  },
+  "author": {
+    "name": "CBN Ventures",
+    "email": "contact@cbnventures.io",
+    "url": "https://www.cbnventures.io/"
+  },
+  "contributors": [
+    {
+      "name": "Jacky Liang",
+      "email": "hello@mrjackyliang.com",
+      "url": "https://www.mrjackyliang.com/"
+    }
+  ],
+  "funding": [
+    "https://github.com/sponsors/cbnventures",
+    "https://www.paypal.com/biz/profile/cbnventures"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cbnventures/cookiegate.git",
+    "directory": "packages/cookiegate"
+  },
+  "type": "module",
+  "files": [
+    "build/cli/index.js",
+    "build/worker/index.js",
+    "build/config.sample.json",
+    "build/LICENSE.nova"
+  ],
+  "bin": {
+    "cookiegate": "build/cli/index.js",
+    "cg": "build/cli/index.js"
+  },
+  "scripts": {
+    "dev": "nova utility run-scripts --parallel --node-env development \"dev:*\"",
+    "dev:cli": "tsx src/cli/index.ts",
+    "prod": "nova utility run-scripts --sequential --node-env production \"prod:*\"",
+    "prod:cli": "npm run build && node ./build/cli/index.js",
+    "check": "nova utility run-scripts --sequential \"check:*\"",
+    "check:lint": "eslint ./ --max-warnings=0",
+    "check:types-cli": "nova utility type-check --project tsconfig.cli.json",
+    "check:types-worker": "nova utility type-check --project tsconfig.worker.json",
+    "check:types-config": "nova utility type-check --project tsconfig.config.json",
+    "check:types-tests": "nova utility type-check --project tsconfig.tests.json",
+    "check:coverage": "vitest run --coverage",
+    "build": "nova utility run-scripts --sequential --node-env production \"build:*\"",
+    "build:reset": "shx rm -rf ./build",
+    "build:transpile-cli": "nova utility transpile --project tsconfig.cli.json",
+    "build:transpile-worker": "nova utility transpile --project tsconfig.worker.json",
+    "build:bundle-cli": "esbuild src/cli/index.ts --bundle --format=esm --platform=node --target=node22 --external:chalk --external:commander --external:prompts --external:wrangler --external:zod --outfile=build/cli/index.js",
+    "build:bundle-worker": "esbuild src/worker/index.ts --bundle --platform=neutral --format=esm --target=es2022 --external:zod --outfile=build/worker/index.js",
+    "build:copy-license": "shx cp ../../node_modules/@cbnventures/nova/LICENSE ./build/LICENSE.nova",
+    "build:copy-config": "shx cp ../../config.sample.json ./build/config.sample.json",
+    "build:permissions": "shx chmod +x ./build/cli/index.js",
+    "deploy": "nova utility run-scripts --sequential --node-env production \"deploy:*\"",
+    "deploy:worker": "node ./build/cli/index.js deploy",
+    "clean": "nova utility run-scripts --sequential \"clean:*\"",
+    "clean:build": "shx rm -rf ./build",
+    "clean:wrangler": "shx rm -rf ./.wrangler",
+    "manage": "tsx src/cli/index.ts"
+  },
+  "engines": {
+    "node": "^22 || ^24 || ^26"
+  },
+  "dependencies": {
+    "chalk": "5.6.2",
+    "commander": "15.0.0",
+    "prompts": "2.4.2",
+    "wrangler": "4.173.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@cbnventures/nova": "0.62.2",
+    "@cloudflare/workers-types": "5.20261030.1",
+    "@types/node": "24.19.2",
+    "@types/prompts": "2.4.9",
+    "@vitest/coverage-v8": "4.1.12",
+    "eslint": "9.39.5",
+    "shx": "0.4.0",
+    "tsx": "4.23.15",
+    "typescript": "6.0.3",
+    "vitest": "4.1.12",
+    "esbuild": "0.28.2"
+  }
+}

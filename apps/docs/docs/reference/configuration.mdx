@@ -1,0 +1,99 @@
+---
+id: configuration
+title: Configuration
+description: Reference every field in CookieGate's config.json schema, starter config.sample.json defaults, and .env environment variables.
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - config.json
+  - configuration
+  - settings
+  - banners
+  - env variables
+tags:
+  - reference
+  - configuration
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Configure global Worker settings, per-banner behavior, origins, designs, and privacy policies in a gitignored `config.json` file.
+
+## Top-Level Structure
+
+Every `config.json` (documented by the repository's `config.sample.json`) has two top-level keys:
+
+- **`settings`** — Worker name, custom base domain, KV retention days, and per-banner record cap.
+- **`banners`** — Non-empty array of <Terminology title="One site's consent prompt, origins, and policy settings" to="/docs/reference/terminology#banners-and-consent">banner</Terminology> definitions, each with a unique lowercase `id`.
+
+```json title="config.json"
+{
+  "settings": {
+    "worker_name": "cookiegate",
+    "base_domain": "consent.example.com",
+    "log_retention_days": 1095,
+    "max_records": 20000
+  },
+  "banners": [
+    {
+      "id": "main-site",
+      "name": "Main Website",
+      "entity_name": "Example Organization",
+      "privacy_policy_url": "https://example.com/privacy",
+      "terms_url": "https://example.com/terms",
+      "policy_version": "2026-12-12",
+      "allowed_origins": ["https://example.com"],
+      "default_mode": "opt-in",
+      "opt_out_default_on": false,
+      "honor_gpc": true,
+      "design": "docs-native",
+      "position": "bottom-right"
+    }
+  ]
+}
+```
+
+## `settings` Fields
+
+| Field                         | Type     | Default                 | Description                                                                     |
+|-------------------------------|----------|-------------------------|---------------------------------------------------------------------------------|
+| `settings.worker_name`        | `string` | `"cookiegate"`          | Cloudflare Worker script name and prefix for `<worker_name>-consent-logs` KV.   |
+| `settings.base_domain`        | `string` | `"consent.example.com"` | Custom hostname attached to the Worker during `cg deploy` (required to deploy). |
+| `settings.log_retention_days` | `number` | `1095`                  | Days to retain consent records in Cloudflare KV before expiration.              |
+| `settings.max_records`        | `number` | `20000`                 | Maximum consent records retained per banner bucket before pruning.              |
+
+## `banners[]` Fields
+
+| Field                     | Type       | Default                                 | Description                                                                                                                  |
+|---------------------------|------------|-----------------------------------------|------------------------------------------------------------------------------------------------------------------------------|
+| `id`                      | `string`   | `"main-site"`                           | Lowercase slug (`a-z`, `0-9`, `_`, `-`, max 64 chars) passed to `data-banner-id`.                                            |
+| `name`                    | `string`   | `"Main Website"`                        | Internal display name shown in the CLI and interactive menu.                                                                 |
+| `entity_name`             | `string`   | `"Example Organization"`                | Organization name shown in the banner and hosted privacy policy page.                                                        |
+| `allowed_origins`         | `string[]` | `["https://example.com"]`               | Exact `https://` or `http://localhost` origins allowed for CORS and `POST /v1/consent`.                                      |
+| `policy_version`          | `string`   | `"2026-12-12"`                          | Version string stored with decisions; change it to prompt returning visitors again.                                          |
+| `default_mode`            | `string`   | `"opt-in"`                              | `"opt-in"` or `"opt-out"`. Both modes default to off.                                                                        |
+| `opt_out_default_on`      | `boolean`  | `false`                                 | Start tags on only for fresh, eligible opt-out visits. Saved choices, exclusions and honored GPC take priority.              |
+| `opt_in_regions`          | `string[]` | 32 regions (EU/EEA, `GB`, `CA-QC`)      | ISO country or country-region codes that always require opt-in even in `opt-out` mode.                                       |
+| `honor_gpc`               | `boolean`  | `true`                                  | When `true`, an active Global Privacy Control signal blocks optional tags.                                                   |
+| `design`                  | `string`   | `"docs-native"`                         | Visual preset: `minimal-bar`, `floating-card`, `frosted-glass`, or `docs-native`.                                            |
+| `position`                | `string`   | `"bottom-right"`                        | Screen placement: `bottom-bar`, `bottom-left`, or `bottom-right`.                                                            |
+| `mask`                    | `boolean`  | `false`                                 | Dim the page behind a dismissible prompt.                                                                                    |
+| `dismissible`             | `boolean`  | `true`                                  | Allow closing without deciding; `false` opens a native `<dialog>` modal and dims the page.                                   |
+| `reject_all`              | `string`   | `"always"`                              | `"always"` shows Reject all everywhere; `"as-required"` omits it only in known opt-out regions without automatic activation. |
+| `show_location`           | `boolean`  | `false`                                 | Display coarse Cloudflare country and region codes in the prompt (display only).                                             |
+| `privacy_policy_url`      | `string`   | `"https://example.com/privacy"`         | External `https://` privacy policy URL. Required unless `embedded_privacy_policy` is set.                                    |
+| `embedded_privacy_policy` | `object`   | —                                       | Inline `{ title, body, last_updated }` (`YYYY-MM-DD`) rendered in the modal and Worker route.                                |
+| `terms_url`               | `string`   | `"https://example.com/terms"`           | Optional `https://` Terms of Use link.                                                                                       |
+| `tags`                    | `array`    | `google_analytics`, `microsoft_clarity` | Flat list of optional tracking tags shown in Preferences (`{ key, label, description }`, unique keys).                       |
+| `banner`                  | `object`   | Standard neutral copy                   | Custom labels for `title`, `description`, `accept_all_label`, `reject_all_label`, `preferences_label`, and `save_label`.     |
+| `default_locale`          | `string`   | `"en"`                                  | Default BCP-47 locale tag used when auto-detection finds no page or browser language.                                        |
+| `translations`            | `object`   | —                                       | Optional map keyed by BCP-47 locale tag overriding `banner`, `tags`, legal links, `embedded_privacy_policy`, or `ui`.        |
+
+## Environment Variables (`.env`)
+
+Store credentials in `~/.config/cookiegate/.env` (shared) or `~/.config/cookiegate/<folder>/.env` (per-worker override):
+
+| Variable                 | Required     | Sensitive | Purpose                                                                                 |
+|--------------------------|--------------|-----------|-----------------------------------------------------------------------------------------|
+| `CLOUDFLARE_API_TOKEN`   | For `deploy` | Yes       | Cloudflare API token for zone lookup, KV provisioning, Worker upload, and secret sync.  |
+| `COOKIEGATE_ADMIN_TOKEN` | For `logs`   | Yes       | Bearer token uploaded as `ADMIN_TOKEN` on the Worker and read by `cg logs` subcommands. |

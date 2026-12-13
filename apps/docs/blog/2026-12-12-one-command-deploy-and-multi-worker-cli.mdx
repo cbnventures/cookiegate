@@ -1,0 +1,44 @@
+---
+title: One-Command Deploy and Multi-Worker CLI
+description: Deploy CookieGate without hand-editing wrangler.toml using bundled Worker configs, automatic KV provisioning, and XDG worker folders.
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cli
+  - cg deploy
+  - multi-worker
+  - xdg
+  - wrangler
+tags:
+  - release
+  - cli
+  - deployment
+---
+
+Deploying a Cloudflare Worker by hand usually means juggling `wrangler.toml`, copying KV namespace IDs, running `wrangler secret put`, and worrying about Cloudflare's 5 KB `[vars]` limit once your configuration grows.
+
+CookieGate's `cookiegate` (`cg`) CLI removes all of that boilerplate with one-command deploys and isolated multi-worker XDG folders.
+
+{/* truncate */}
+
+## Bundled Config Without the 5 KB `[vars]` Cap
+
+Earlier Cloudflare Worker setups often stuffed JSON config strings into `[vars]`, which breaks as soon as you host several banners or embed a full Markdown privacy policy.
+
+`cg generate` and `cg deploy` instead emit `.wrangler/cookiegate/config.json` and `.wrangler/cookiegate/worker.js` calling `createWorker(config)`. Wrangler bundles that module directly into the uploaded Worker, keeping `wrangler.toml` gitignored and removing the 5 KB variable ceiling completely.
+
+## One Command From Validation to Live Domain
+
+Running `cg deploy` handles the full provisioning lifecycle automatically:
+
+1. Validates `config.json` and checks `settings.base_domain`.
+2. Verifies your `CLOUDFLARE_API_TOKEN`, locates the Cloudflare zone, and checks Workers Scripts, KV Storage, and Workers Routes permissions.
+3. Reuses or creates the `<worker_name>-consent-logs` KV namespace and binds it as `CONSENT_LOGS`.
+4. Generates `wrangler.toml`, deploys via the packaged Wrangler binary, attaches your custom domain, and syncs `ADMIN_TOKEN`.
+
+## Separate Staging, Production, and Client Workers
+
+With `cg worker create <name>`, each deployment gets its own folder under `~/.config/cookiegate/<name>/` with its own `config.json` and optional `.env` overrides while falling back to your shared `~/.config/cookiegate/.env`.
+
+See [Deployment](/docs/getting-started/deployment/) and [Multi-Worker Folders](/docs/getting-started/multi-worker/) to set up your first worker folder.

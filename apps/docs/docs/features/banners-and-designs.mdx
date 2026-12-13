@@ -1,0 +1,165 @@
+---
+id: banners-and-designs
+title: Banners and Designs
+description: Choose from four Shadow DOM banner designs, configure prompt positioning and modal behavior, and attach external or embedded Markdown privacy policies.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - banners
+  - designs
+  - shadow dom
+  - privacy policy
+  - preferences
+tags:
+  - features
+  - designs
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+import minimalBarPreview from './_assets_/banners-and-designs-1.png';
+import floatingCardPreview from './_assets_/banners-and-designs-2.png';
+import frostedGlassPreview from './_assets_/banners-and-designs-3.png';
+import docsNativePreview from './_assets_/banners-and-designs-4.png';
+import preferencesPreview from './_assets_/banners-and-designs-5.png';
+import policyModalPreview from './_assets_/banners-and-designs-6.png';
+
+Pick a visual preset, control how the prompt appears on screen, and supply an external HTTPS link or an embedded Markdown privacy policy for each banner.
+
+## Why Use Built-In Shadow DOM Designs?
+
+1. Isolates banner styles inside a <Terminology title="Browser isolation boundary keeping site CSS off the banner" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology> container so host CSS never breaks button layout or contrast.
+2. Adapts automatically to light and dark color schemes with zero third-party CSS frameworks.
+3. Lets each <Terminology title="One site's consent prompt, origins, and policy settings" to="/docs/reference/terminology#banners-and-consent">banner</Terminology> in `config.json` choose its own design, placement, copy, and modal behavior independently.
+
+## Four Built-In Designs
+
+Set `design` per banner in `config.json` or with `cg banner edit --id <id> --design <name>`.
+
+### Minimal Bar (`minimal-bar`)
+
+A full-width bottom bar with compact horizontal action buttons.
+
+<img src={minimalBarPreview} alt="Minimal Bar cookie consent banner preview" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Floating Card (`floating-card`)
+
+An elevated corner card with clear spacing and subtle depth.
+
+<img src={floatingCardPreview} alt="Floating Card cookie consent banner preview" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Frosted Glass (`frosted-glass`)
+
+A translucent surface with backdrop blur over the page behind it.
+
+<img src={frostedGlassPreview} alt="Frosted Glass cookie consent banner preview" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Docs Native (`docs-native`)
+
+The default compact card styled to sit cleanly beside technical documentation.
+
+<img src={docsNativePreview} alt="Docs Native cookie consent banner preview" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Preferences Panel
+
+Clicking **Preferences** expands flat per-tag toggles for each configured tracking tag and always includes refusal controls regardless of the `reject_all` setting.
+
+<img src={preferencesPreview} alt="CookieGate Preferences drawer preview" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Embedded Privacy Policy Modal
+
+Clicking **Privacy Policy** opens the rendered Markdown policy inside a scrollable modal with its `last_updated` date and a fixed header **Close** button.
+
+<img src={policyModalPreview} alt="CookieGate embedded Markdown privacy policy modal preview" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+## Light and Dark Mode
+
+CookieGate syncs with your site's active color mode by default (`theme: 'auto'`) or lets you lock a specific scheme:
+
+- **Automatic resolution (`theme: 'auto'`)** — Checks `<html data-theme>`, `<html data-color-mode>`, and `<html class="dark">` / `<html class="light">` first, then falls back to `prefers-color-scheme`.
+- **Live host sync** — A `MutationObserver` on `<html>` and a `matchMedia` listener update `data-cg-theme="light" | "dark"` inside the Shadow DOM as soon as a visitor toggles your site's theme.
+- **Explicit override** — Pass `theme: 'light'` or `theme: 'dark'` in `window.CookieGateOptions`, or call `window.CookieGate.setTheme('light' | 'dark' | 'auto')` at runtime.
+
+## Site Style Injection and Custom Themes
+
+All four built-in designs work out of the box in light and dark modes, and you can layer or replace styles from your host site:
+
+- **CSS Custom Properties** — Set variables on `:root` or `#cookiegate-root` to inherit across the Shadow DOM boundary: `--cg-bg`, `--cg-surface`, `--cg-fg`, `--cg-muted`, `--cg-accent`, `--cg-accent-fg`, `--cg-border`, `--cg-radius`, `--cg-shadow`, `--cg-font`, `--cg-mask-bg`, `--cg-glass-bg`, `--cg-btn-bg`, `--cg-btn-hover`, `--cg-btn-border`, and `--cg-focus`.
+- **Shadow Parts (`::part`)** — Target elements directly from host CSS using `#cookiegate-root::part(...)`: `root`, `mask`, `card`, `header`, `title`, `description`, `location`, `links`, `actions`, `button`, `button-accept`, `button-reject`, `button-preferences`, `button-save`, `preferences`, `tag`, `toggle`, `modal`, `modal-header`, `modal-body`, and `modal-close`.
+- **Injected CSS and Stylesheets** — Pass `customCss` (inserted via `textContent`), `stylesheets` (array of stylesheet URLs), and `styleMode` in `window.CookieGateOptions`:
+  - `'extend'` (default) loads CookieGate's built-in theme first, then layers `stylesheets` and `customCss` on top.
+  - `'replace'` omits the built-in visual skin (keeping only `[hidden]` and `box-sizing: border-box`) so your site can supply a complete design from scratch.
+  - Stylesheet URLs are validated fail-closed: only `https:` URLs and same-origin or `localhost` / `127.0.0.1` `http:` URLs are attached; `javascript:`, `data:`, `blob:`, and invalid URLs are rejected.
+
+```js
+window.CookieGateOptions = {
+  theme: 'auto', // 'auto' | 'light' | 'dark'
+  styleMode: 'extend', // 'extend' | 'replace'
+  stylesheets: ['/assets/cookiegate-theme.css'],
+  customCss: '.cg-card { border-radius: 16px; }',
+  onChange: function (state) {
+    window.setTagEnabled('google_analytics', state.choices['google_analytics'] === true);
+  },
+};
+```
+
+## Multi-Language (i18n) and RTL
+
+CookieGate supports localized banners, tags, legal links, and built-in UI chrome with automatic right-to-left (RTL) mirroring:
+
+- **Automatic locale detection (`locale: 'auto'`)** — Resolves in priority order: explicit `CookieGateOptions.locale` / `window.CookieGate.setLocale(tag)` -> host `<html lang="...">` (watched live via `MutationObserver`) -> `navigator.languages` / `navigator.language` -> banner `default_locale` (`"en"`).
+- **Exact-to-primary fallback** — Matches the normalized full BCP-47 tag first (for example, `fr-ca`), then the primary language subtag (`fr`), then falls back to base banner copy.
+- **Built-in UI chrome** — Ships default labels (Privacy Policy, Terms, Dismiss, Close, Location, Policy version, Required, GPC/blocked notices, Last updated) for 12 languages (`en`, `es`, `fr`, `de`, `pt`, `it`, `nl`, `pl`, `ja`, `ko`, `zh`, `ar`) with English fallback.
+- **Config and host overrides** — Define `default_locale` and `translations` per banner in `config.json`, or pass `CookieGateOptions.translations` from your site (for example, Docusaurus i18n) to override `banner`, `tags`, `privacy_policy_url`, `terms_url`, `embedded_privacy_policy`, or `ui` labels per locale.
+- **RTL layout mirroring** — Sets `lang` and `dir="rtl"` automatically on the Shadow DOM wrapper for `ar`, `he`, `fa`, and `ur` so text flow, lists, and toggle switches mirror cleanly.
+- **Privacy-safe logging** — `/v1/consent` payloads stay unchanged and never send browser locale or language headers to Cloudflare KV.
+
+```js
+window.CookieGateOptions = {
+  locale: 'auto', // 'auto' or BCP-47 tag (e.g. 'fr', 'fr-CA', 'ar')
+  translations: {
+    fr: {
+      banner: {
+        title: 'Vos choix de confidentialité',
+        accept_all_label: 'Tout accepter',
+        reject_all_label: 'Tout refuser',
+      },
+      tags: {
+        google_analytics: { label: 'Google Analytics', description: 'Mesure anonyme des visites.' },
+      },
+    },
+  },
+  onChange: function (state) {
+    window.setTagEnabled('google_analytics', state.choices['google_analytics'] === true);
+  },
+};
+```
+
+## Prompt Placement and Behavior
+
+Configure placement and interaction rules per banner via `config.json` or `cg banner edit`:
+
+```bash
+cg banner edit --id main-site \
+  --design docs-native \
+  --position bottom-right \
+  --no-dismissible \
+  --show-location \
+  --reject-all as-required
+```
+
+- **Position (`position`)** — Place the prompt at `bottom-bar`, `bottom-left`, or `bottom-right` (default `bottom-right`).
+- **Dismissal (`dismissible`)** — Defaults to `true`. Set `false` (`--no-dismissible`) to open the banner in a native `<dialog>` modal that makes the page behind it inert and dimmed even when `mask` is `false`.
+- **Backdrop dimming (`mask`)** — Defaults to `false`. With `dismissible: true` and `mask: true`, clicking the backdrop or pressing Escape closes the prompt without granting consent.
+- **Refusal button (`reject_all`)** — `"always"` (default) shows **Reject all** on the first screen everywhere. `"as-required"` keeps equal **Accept all** and **Reject all** buttons in opt-in mode, configured `opt_in_regions`, and uncertain locations, omitting the first-screen button only in known opt-out regions without automatic activation.
+- **Location display (`show_location`)** — Defaults to `false`. When `true`, displays the coarse Cloudflare country and region code detected for the request (display only).
+
+## Privacy Policy Modes
+
+Every banner requires at least one of `privacy_policy_url` or `embedded_privacy_policy`.
+
+- **External URL (`privacy_policy_url`)** — Must be an `https://` URL. Visiting `/v1/banners/:id/privacy-policy` returns a `302` redirect to that URL when no embedded policy is set.
+- **Embedded Markdown (`embedded_privacy_policy`)** — Provide `{ title, body, last_updated }` with a `YYYY-MM-DD` calendar date. CookieGate renders the policy inside the banner modal and serves an escaped, light/dark-aware HTML page at `/v1/banners/:id/privacy-policy`.
+
+:::tip
+Updating `last_updated` refreshes the date shown in the modal without resetting saved choices. Change `policy_version` when returning visitors need to decide again.
+:::

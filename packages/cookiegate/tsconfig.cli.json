@@ -1,0 +1,25 @@
+{
+  "extends": [
+    "@cbnventures/nova/presets/tsconfig/dx-essentials.json",
+    "@cbnventures/nova/presets/tsconfig/dx-strict.json",
+    "@cbnventures/nova/presets/tsconfig/role-source.json",
+    "@cbnventures/nova/presets/tsconfig/runtime-node.json"
+  ],
+  "compilerOptions": {
+    "rootDir": "./src",
+    "types": [
+      "node"
+    ],
+    "noEmitOnError": false,
+    "outDir": "./build"
+  },
+  "include": [
+    "./src/cli/**/*.ts",
+    "./src/lib/**/*.ts",
+    "./src/types/**/*.d.ts"
+  ],
+  "exclude": [
+    "./src/**/*.test.ts",
+    "./src/types/worker/**/*.d.ts"
+  ]
+}
