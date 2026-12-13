@@ -23,15 +23,15 @@ Inspect how CookieGate builds self-contained Worker bundles from `config.json` a
 
 Cloudflare Workers enforce a 5 KB limit per `[vars]` text binding in `wrangler.toml`, which multi-banner configs with embedded Markdown policies quickly exceed.
 
-Instead of serializing JSON into `[vars]`, `cg generate` and `cg deploy` write two generated files inside `.wrangler/cookiegate/` beside your `config.json`:
+Instead of serializing JSON into `[vars]`, `npx cookiegate generate` and `npx cookiegate deploy` write two generated files inside `.wrangler/cookiegate/` beside your `config.json`:
 
 - **`.wrangler/cookiegate/config.json`** — The validated copy of your Worker configuration.
-- **`.wrangler/cookiegate/worker.js`** — A generated entry module that imports `createWorker` from the installed `cookiegate` package and exports `createWorker(config)`.
+- **`.wrangler/cookiegate/worker.js`** — A generated entry module that imports `createWorker` from the `cookiegate` package and exports `createWorker(config)`.
 
 ```mermaid
 flowchart LR
-    Config[config.json] -->|cg generate / cg deploy| Bundle[.wrangler/cookiegate/worker.js + config.json]
-    Config -->|cg generate / cg deploy| Toml[wrangler.toml]
+    Config[config.json] -->|npx cookiegate generate / deploy| Bundle[.wrangler/cookiegate/worker.js + config.json]
+    Config -->|npx cookiegate generate / deploy| Toml[wrangler.toml]
     Bundle --> Wrangler[Packaged Wrangler]
     Toml --> Wrangler
     Wrangler -->|Deploys bundle + custom_domain| Edge[Cloudflare Edge Worker]

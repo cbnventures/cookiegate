@@ -6,18 +6,18 @@
     "@cbnventures/nova/presets/tsconfig/runtime-cloudflare-workers.json"
   ],
   "compilerOptions": {
-    "rootDir": "./src",
-    "types": [],
     "noEmitOnError": false,
-    "outDir": "./build"
+    "outDir": "./build",
+    "rootDir": "./src",
+    "types": []
   },
   "include": [
-    "./worker-configuration.d.ts",
     "./src/lib/**/*.ts",
-    "./src/worker/**/*.ts",
-    "./src/types/shared.d.ts",
     "./src/types/lib/**/*.d.ts",
-    "./src/types/worker/**/*.d.ts"
+    "./src/types/shared.d.ts",
+    "./src/types/worker/**/*.d.ts",
+    "./src/worker/**/*.ts",
+    "./worker-configuration.d.ts"
   ],
   "exclude": [
     "./src/**/*.test.ts",

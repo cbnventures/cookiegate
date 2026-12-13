@@ -21,7 +21,7 @@ Store anonymous <Terminology title="Anonymous JSON audit entry written to CONSEN
 
 ## Privacy-Safe KV Schema
 
-When `CONSENT_LOGS` is bound (provisioned automatically by `cg deploy` as `<worker_name>-consent-logs`), the Worker stores records per banner under `consent_bucket:<banner_id>` with an expiration TTL matching `settings.log_retention_days` (default `1095` days).
+When `CONSENT_LOGS` is bound (provisioned automatically by `npx cookiegate deploy` as `<worker_name>-consent-logs`), the Worker stores records per banner under `consent_bucket:<banner_id>` with an expiration TTL matching `settings.log_retention_days` (default `1095` days).
 
 When a bucket exceeds `settings.max_records` (default `20000`), pruning drops expired entries first and then trims superseded rows while keeping each browser's most recent decision.
 
@@ -46,8 +46,8 @@ When a bucket exceeds `settings.max_records` (default `20000`), pruning drops ex
 
 `GET /v1/admin/consents` requires `Authorization: Bearer <token>` matching the Worker's `ADMIN_TOKEN` secret.
 
-- `cg deploy` syncs `COOKIEGATE_ADMIN_TOKEN` from your active `.env` file to the Worker's `ADMIN_TOKEN` secret automatically.
-- `cg logs` reads `COOKIEGATE_ADMIN_TOKEN` from your active worker folder's `.env` (or shared root `.env`) and defaults `--endpoint` to `https://<settings.base_domain>`, so you rarely need to pass `--token` or `--endpoint` on the command line.
+- `npx cookiegate deploy` syncs `COOKIEGATE_ADMIN_TOKEN` from your active `.env` file to the Worker's `ADMIN_TOKEN` secret automatically.
+- `npx cookiegate logs` reads `COOKIEGATE_ADMIN_TOKEN` from your active worker folder's `.env` (or shared root `.env`) and defaults `--endpoint` to `https://<settings.base_domain>`, so you rarely need to pass `--token` or `--endpoint` on the command line.
 
 :::warning
 Avoid passing `--token` directly in shell commands so your admin secret stays out of shell history. Store `COOKIEGATE_ADMIN_TOKEN` in `.env` with `0600` permissions instead.
@@ -55,10 +55,10 @@ Avoid passing `--token` directly in shell commands so your admin secret stays ou
 
 ## Viewing 30-Day Summaries
 
-Run `cg logs summary` to calculate rolling 30-day counts and one-decimal percentages across filtered records:
+Run `npx cookiegate logs summary` to calculate rolling 30-day counts and one-decimal percentages across filtered records:
 
 ```bash
-cg logs summary --worker main --banner-id main-site
+npx cookiegate logs summary --worker main --banner-id main-site
 ```
 
 The summary breaks decisions into three groups:
@@ -72,7 +72,7 @@ The summary breaks decisions into three groups:
 All three `logs` subcommands (`summary`, `list`, and `export`) accept identical filter flags:
 
 ```bash
-cg logs list --worker main \
+npx cookiegate logs list --worker main \
   --banner-id main-site \
   --from 2026-12-01 \
   --country US-CA \
@@ -87,7 +87,7 @@ To inspect an offline backup instead of a live Worker, pass `--file ./records.js
 Export filtered consent records to stdout or a file:
 
 ```bash
-cg logs export --worker main \
+npx cookiegate logs export --worker main \
   --banner-id main-site \
   --from 2026-12-01 \
   --output consent-log.csv

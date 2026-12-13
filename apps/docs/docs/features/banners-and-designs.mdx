@@ -33,7 +33,7 @@ Pick a visual preset, control how the prompt appears on screen, and supply an ex
 
 ## Four Built-In Designs
 
-Set `design` per banner in `config.json` or with `cg banner edit --id <id> --design <name>`.
+Set `design` per banner in `config.json` or with `npx cookiegate banner edit --id <id> --design <name>`.
 
 ### Minimal Bar (`minimal-bar`)
 
@@ -136,10 +136,10 @@ window.CookieGateOptions = {
 
 ## Prompt Placement and Behavior
 
-Configure placement and interaction rules per banner via `config.json` or `cg banner edit`:
+Configure placement and interaction rules per banner via `config.json` or `npx cookiegate banner edit`:
 
 ```bash
-cg banner edit --id main-site \
+npx cookiegate banner edit --id main-site \
   --design docs-native \
   --position bottom-right \
   --no-dismissible \

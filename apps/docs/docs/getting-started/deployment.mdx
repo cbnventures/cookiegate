@@ -19,16 +19,16 @@ import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
 
 Deploy CookieGate straight from the CLI with automatic Cloudflare KV provisioning, custom domain routing, and secret syncing.
 
-## Why Use `cg deploy`?
+## Why Use `npx cookiegate deploy`?
 
 1. Eliminates manual `wrangler.toml` files so every worker folder generates its own isolated deployment config on demand.
 2. Bundles `config.json` directly into the Worker via `createWorker(config)` so multi-banner configs never hit Cloudflare's 5 KB `[vars]` limit.
 3. Provisions and reuses the `CONSENT_LOGS` <Terminology title="Cloudflare key-value store holding anonymous consent logs" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> namespace automatically.
-4. Syncs `ADMIN_TOKEN` to the deployed Worker so `cg logs` works immediately after deployment.
+4. Syncs `ADMIN_TOKEN` to the deployed Worker so `npx cookiegate logs` works immediately after deployment.
 
 ## API Token Permissions
 
-Create a custom <Terminology title="Scoped Cloudflare credential used by cg deploy" to="/docs/reference/terminology#cloudflare-and-deploy">API token</Terminology> at [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) with these three permissions:
+Create a custom <Terminology title="Scoped Cloudflare credential used by npx cookiegate deploy" to="/docs/reference/terminology#cloudflare-and-deploy">API token</Terminology> at [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) with these three permissions:
 
 | Scope   | Resource           | Access | Purpose                                                                 |
 |---------|--------------------|--------|-------------------------------------------------------------------------|
@@ -36,9 +36,9 @@ Create a custom <Terminology title="Scoped Cloudflare credential used by cg depl
 | Account | Workers KV Storage | Edit   | List existing namespaces and create `<worker_name>-consent-logs` KV.    |
 | Zone    | Workers Routes     | Edit   | Resolve the zone for `settings.base_domain` and bind the custom domain. |
 
-Save the token as `CLOUDFLARE_API_TOKEN` in `~/.config/cookiegate/.env` (shared across workers) or in a worker folder's `.env` file (per-worker override). During an interactive deploy from `cg`, CookieGate prompts for the token if it is missing and saves it with `0600` file permissions.
+Save the token as `CLOUDFLARE_API_TOKEN` in `~/.config/cookiegate/.env` (shared across workers) or in a worker folder's `.env` file (per-worker override). During an interactive deploy from `npx cookiegate`, CookieGate prompts for the token if it is missing and saves it with `0600` file permissions.
 
-## What `cg deploy` Does
+## What `npx cookiegate deploy` Does
 
 ```mermaid
 sequenceDiagram
@@ -66,15 +66,15 @@ Each step runs automatically in order:
 - **Admin token sync** — Uploads `COOKIEGATE_ADMIN_TOKEN` as the Worker's `ADMIN_TOKEN` secret. In interactive mode, if neither `COOKIEGATE_ADMIN_TOKEN` nor a remote `ADMIN_TOKEN` exists, CookieGate generates a 32-byte random hex token and saves it to `.env`.
 
 :::warning
-In non-interactive CLI runs (`cg deploy`), `CLOUDFLARE_API_TOKEN` must already be set in `.env` or the process environment. If `COOKIEGATE_ADMIN_TOKEN` is unset and no remote `ADMIN_TOKEN` exists yet, non-interactive deploy warns and skips secret upload until you set `COOKIEGATE_ADMIN_TOKEN` or deploy interactively.
+In non-interactive CLI runs (`npx cookiegate deploy`), `CLOUDFLARE_API_TOKEN` must already be set in `.env` or the process environment. If `COOKIEGATE_ADMIN_TOKEN` is unset and no remote `ADMIN_TOKEN` exists yet, non-interactive deploy warns and skips secret upload until you set `COOKIEGATE_ADMIN_TOKEN` or deploy interactively.
 :::
 
 ## Generating Files Without Deploying
 
-Run `cg generate` to inspect the generated `wrangler.toml` and `.wrangler/cookiegate/` bundle locally without contacting Cloudflare:
+Run `npx cookiegate generate` to inspect the generated `wrangler.toml` and `.wrangler/cookiegate/` bundle locally without contacting Cloudflare:
 
 ```bash
-cg generate --worker main
+npx cookiegate generate --worker main
 ```
 
-Both `wrangler.toml` and `.wrangler/` are gitignored and regenerated on every `cg generate` or `cg deploy` run. Do not hand-edit them.
+Both `wrangler.toml` and `.wrangler/` are gitignored and regenerated on every `npx cookiegate generate` or `npx cookiegate deploy` run. Do not hand-edit them.

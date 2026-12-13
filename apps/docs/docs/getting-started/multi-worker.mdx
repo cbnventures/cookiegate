@@ -17,7 +17,7 @@ tags:
 
 import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
 
-Run separate CookieGate <Terminology title="Your CookieGate deployment running on Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Workers</Terminology> for staging, production, or different clients from a single CLI installation using named XDG <Terminology title="An isolated XDG config folder under ~/.config/cookiegate/" to="/docs/reference/terminology#logs-and-cli">worker folders</Terminology>.
+Run separate CookieGate <Terminology title="Your CookieGate deployment running on Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Workers</Terminology> for staging, production, or different clients from one CLI using named XDG <Terminology title="An isolated XDG config folder under ~/.config/cookiegate/" to="/docs/reference/terminology#logs-and-cli">worker folders</Terminology>.
 
 ## Why Use Multi-Worker Folders?
 
@@ -42,26 +42,26 @@ Worker folder names must be lowercase slugs matching `/^[a-z0-9][a-z0-9_-]{0,63}
 
 ```bash
 # Create a new worker folder with a starter config.json
-cg worker create staging
+npx cookiegate worker create staging
 
 # List all named worker folders under ~/.config/cookiegate/
-cg worker list
+npx cookiegate worker list
 ```
 
-`cg worker create <name>` writes `~/.config/cookiegate/<name>/config.json` with `settings.worker_name` pre-set to `<name>`.
+`npx cookiegate worker create <name>` writes `~/.config/cookiegate/<name>/config.json` with `settings.worker_name` pre-set to `<name>`.
 
 ## Targeting a Worker Folder
 
 Pass `-w, --worker <name>` to any CLI command, or pass `-c, --config <path>` for a custom file path:
 
 ```bash
-cg validate --worker staging
-cg banner list --worker staging
-cg deploy --worker staging
-cg logs summary --worker staging
+npx cookiegate validate --worker staging
+npx cookiegate banner list --worker staging
+npx cookiegate deploy --worker staging
+npx cookiegate logs summary --worker staging
 ```
 
-In the interactive menu (`cg`), CookieGate shows a **Worker Folder** picker at startup whenever multiple configs are discovered, and lets you switch or create folders from the main menu.
+In the interactive menu (`npx cookiegate`), CookieGate shows a **Worker Folder** picker at startup whenever multiple configs are discovered, and lets you switch or create folders from the main menu.
 
 ## Per-Folder `.env` Overrides
 

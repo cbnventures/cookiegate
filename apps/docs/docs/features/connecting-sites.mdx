@@ -24,10 +24,10 @@ Connect any website or Docusaurus app to your CookieGate Worker so optional scri
 Ensure your site's exact origin is listed in `allowed_origins` for the target <Terminology title="One site's consent prompt, origins, and policy settings" to="/docs/reference/terminology#banners-and-consent">banner</Terminology>, then print its embed tag:
 
 ```bash
-cg snippet --banner-id main-site
+npx cookiegate snippet --banner-id main-site
 ```
 
-By default, `cg snippet` uses `https://<settings.base_domain>` from your active `config.json`. Pass `--endpoint https://...` to override the URL.
+By default, `npx cookiegate snippet` uses `https://<settings.base_domain>` from your active `config.json`. Pass `--endpoint https://...` to override the URL.
 
 ```html
 <!-- Define setTagEnabled on your site. Keep optional tags off until granted. -->

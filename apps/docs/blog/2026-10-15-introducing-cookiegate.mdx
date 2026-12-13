@@ -25,7 +25,7 @@ We built **CookieGate** to replace that pattern with a single Cloudflare Worker 
 
 Instead of managing separate SaaS dashboards or per-domain subscriptions, CookieGate reads one `config.json` file and serves distinct banners by `data-banner-id`.
 
-Each banner owns its own `allowed_origins` allowlist, visual design, copy, optional tracking tags, regional rules, and privacy policy source. Adding a new site means adding one banner entry, running `cg deploy`, and pasting a small deferred `<script>` tag.
+Each banner owns its own `allowed_origins` allowlist, visual design, copy, optional tracking tags, regional rules, and privacy policy source. Adding a new site means adding one banner entry, running `npx cookiegate deploy`, and pasting a small deferred `<script>` tag.
 
 ## Built Inside Shadow DOM
 
@@ -35,4 +35,4 @@ CookieGate serves `/v1/banner.js` with zero third-party runtime dependencies and
 
 ## Start With One Command
 
-Install the CLI globally or run it via `npx`, create a worker folder, and follow the [Quick Start](/docs/getting-started/quick-start/) guide to deploy your first banner in a few minutes.
+Run the CLI directly with `npx cookiegate` (or install it globally if you prefer), create a worker folder, and follow the [Quick Start](/docs/getting-started/quick-start/) guide to deploy your first banner in a few minutes.

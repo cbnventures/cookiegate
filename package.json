@@ -42,7 +42,7 @@
     "@cbnventures/nova": "0.62.2"
   },
   "devDependencies": {
-    "@types/node": "24.19.2",
+    "@types/node": "24.9.1",
     "eslint": "9.39.5",
     "jiti": "2.7.0",
     "prompts": "2.4.2",
@@ -50,15 +50,6 @@
     "vitest": "4.1.12"
   },
   "overrides": {
-    "css-what": "8.1.0",
-    "katex": "0.19.1",
-    "serialize-javascript": "7.1.5",
-    "tinypool": "2.2.0",
-    "websocket-driver": "0.8.3",
-    "sockjs": {
-      "uuid": "11.1.1"
-    },
-    "glob@10": "15.0.3",
-    "minimatch@>=7 <11.0.8": "11.0.12"
+    "webpack": ">=5.95.0 <5.106.0"
   }
 }

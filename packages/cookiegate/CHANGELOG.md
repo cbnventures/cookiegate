@@ -1,5 +1,14 @@
 # cookiegate
 
+## 1.0.2 - 2026-12-13
+
+### UPDATED
+- Use `npx cookiegate` across CLI guidance, generated worker comments, and documentation examples while keeping global installation optional.
+- Align dependency pins, TypeScript project configs, Vitest settings, and ESLint ignores with Nova conventions.
+
+### ADDED
+- Fail-closed CookieGate consent gating for documentation analytics when the CookieGate endpoint and banner ID are configured.
+
 ## 1.0.1 - 2026-12-13
 
 ### UPDATED

@@ -6,13 +6,13 @@
     "@cbnventures/nova/presets/tsconfig/runtime-node.json"
   ],
   "compilerOptions": {
+    "noEmitOnError": false,
+    "outDir": "./build",
     "rootDir": "./src",
     "types": [
       "@types/node",
       "@types/prompts"
-    ],
-    "noEmitOnError": false,
-    "outDir": "./build"
+    ]
   },
   "include": [
     "./src/cli/**/*.ts",

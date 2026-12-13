@@ -24,7 +24,7 @@ Host lightweight cookie and consent banners for every site you run on your own C
 
 **CookieGate** runs as a self-hosted Cloudflare <Terminology title="Your CookieGate deployment running on Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> that serves one or more cookie consent banners from a single <Terminology title="The gitignored JSON file holding your settings and banners" to="/docs/reference/terminology#cloudflare-and-deploy">config</Terminology>.
 
-Optional tracking starts off by default, <Terminology title="Browser privacy header signaling no tracking or sale" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> works automatically, and anonymous consent records live in your own <Terminology title="Cloudflare key-value store holding anonymous consent logs" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> namespace. You manage banners, inspect 30-day summaries, and deploy with the `cookiegate` (`cg`) CLI.
+Optional tracking starts off by default, <Terminology title="Browser privacy header signaling no tracking or sale" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> works automatically, and anonymous consent records live in your own <Terminology title="Cloudflare key-value store holding anonymous consent logs" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> namespace. You manage banners, inspect 30-day summaries, and deploy with `npx cookiegate` without installing anything.
 
 ## Why Use CookieGate?
 
@@ -32,7 +32,7 @@ Optional tracking starts off by default, <Terminology title="Browser privacy hea
 2. Keeps optional tracking tags (such as Google Analytics and Microsoft Clarity) off by default and applies saved choices per tag.
 3. Honors <Terminology title="Browser privacy header signaling no tracking or sale" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> (`Sec-GPC: 1`) automatically without extra browser scripts.
 4. Stores anonymous consent records in your own <Terminology title="Cloudflare key-value store holding anonymous consent logs" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> namespace without collecting IP addresses, emails, user agents, or page URLs.
-5. Deploys with a single `cg deploy` command that provisions KV storage, attaches your custom domain, and syncs `ADMIN_TOKEN` with zero manual `wrangler.toml` editing.
+5. Deploys with a single `npx cookiegate deploy` command that provisions KV storage, attaches your custom domain, and syncs `ADMIN_TOKEN` with zero manual `wrangler.toml` editing.
 
 ## Key Capabilities
 
@@ -73,7 +73,7 @@ CookieGate hosts your consent banners, policy route, and consent log API. Your w
 
 ## Next Steps
 
-- **[Quick Start](/docs/getting-started/quick-start/)** — Install the CLI, create your first banner, deploy the Worker, and embed it on your site.
-- **[Deployment](/docs/getting-started/deployment/)** — Review required Cloudflare API token permissions and what `cg deploy` provisions.
+- **[Quick Start](/docs/getting-started/quick-start/)** — Run the CLI with `npx`, create your first banner, deploy the Worker, and embed it on your site.
+- **[Deployment](/docs/getting-started/deployment/)** — Review required Cloudflare API token permissions and what `npx cookiegate deploy` provisions.
 - **[Multi-Worker Folders](/docs/getting-started/multi-worker/)** — Manage separate Workers and credentials under `~/.config/cookiegate/`.
 - **[Banners and Designs](/docs/features/banners-and-designs/)** — Preview all four designs and configure privacy policies.

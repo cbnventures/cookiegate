@@ -115,22 +115,22 @@ function Home(): Pages_Index_Home_Returns {
           , then print a ready-to-paste host listener and deferred script tag
           with
           {' '}
-          <code>cg snippet</code>
+          <code>npx cookiegate snippet</code>
           .
         </>
       ),
       linkTo: '/docs/features/connecting-sites/',
       linkLabel: 'Connect a Site',
       alt: 'Adding a CookieGate banner and printing its embed snippet',
-      terminalTitle: 'cookiegate — cg snippet — 80×24',
+      terminalTitle: 'cookiegate — npx cookiegate snippet — 80×24',
       output: [
-        '$ cg banner add --id docs-site --name "Docs" \\',
+        '$ npx cookiegate banner add --id docs-site --name "Docs" \\',
         '    --entity-name "Example Org" \\',
         '    --origin https://docs.example.com \\',
         '    --privacy-url https://example.com/privacy',
         'INFO Added banner "docs-site".',
         '',
-        '$ cg snippet --banner-id docs-site',
+        '$ npx cookiegate snippet --banner-id docs-site',
         '<script>',
         '  window.CookieGateOptions = {',
         '    onChange: function (state) {',
@@ -151,11 +151,7 @@ function Home(): Pages_Index_Home_Returns {
         <>
           Run
           {' '}
-          <code>cookiegate</code>
-          {' '}
-          or
-          {' '}
-          <code>cg</code>
+          <code>npx cookiegate</code>
           {' '}
           with no arguments to pick a worker folder, edit banners, inspect
           30-day consent summaries, or deploy straight to Cloudflare.
@@ -164,7 +160,7 @@ function Home(): Pages_Index_Home_Returns {
       linkTo: '/docs/reference/cli/',
       linkLabel: 'Read the CLI Reference',
       alt: 'CookieGate interactive terminal menu',
-      terminalTitle: 'cookiegate — cg — 80×24',
+      terminalTitle: 'cookiegate — npx cookiegate — 80×24',
       output: [
         '╭────────────────────────────────────────────────╮',
         '│                   CookieGate                   │',
@@ -202,9 +198,9 @@ function Home(): Pages_Index_Home_Returns {
       linkTo: '/docs/getting-started/deployment/',
       linkLabel: 'Deploy to Cloudflare',
       alt: 'Deploying a CookieGate Worker to Cloudflare from the CLI',
-      terminalTitle: 'cookiegate — cg deploy — 80×26',
+      terminalTitle: 'cookiegate — npx cookiegate deploy — 80×26',
       output: [
-        '$ cg deploy',
+        '$ npx cookiegate deploy',
         'INFO Validating config.json...',
         'INFO Checking Cloudflare authentication...',
         'INFO Authenticated with Cloudflare.',
@@ -261,14 +257,14 @@ function Home(): Pages_Index_Home_Returns {
                 </span>
                 <span className={styles['termLine']}>&nbsp;</span>
                 <span className={styles['termLine']}><span className={styles['termDim']}># After — one Worker you own on Cloudflare</span></span>
-                <span className={styles['termLine']}>$ cg worker create main</span>
+                <span className={styles['termLine']}>$ npx cookiegate worker create main</span>
                 <span className={styles['termLine']}>
                   <span className={styles['termDim']}>INFO</span>
                   {' '}
                   Created worker folder &quot;main&quot;.
                 </span>
                 <span className={styles['termLine']}>&nbsp;</span>
-                <span className={styles['termLine']}>$ cg deploy --worker main</span>
+                <span className={styles['termLine']}>$ npx cookiegate deploy --worker main</span>
                 <span className={styles['termLine']}><span className={styles['termDim']}>&hellip;</span></span>
                 <span className={styles['termLine']}>
                   <span className={styles['termDim']}>INFO</span>
@@ -283,7 +279,7 @@ function Home(): Pages_Index_Home_Returns {
         </div>
       </Canvas>
       <main>
-        <InstallStrip command="npm install -g cookiegate" copyTarget="block" />
+        <InstallStrip command="npx cookiegate" copyTarget="block" />
         <Features
           items={[
             {
@@ -314,7 +310,7 @@ function Home(): Pages_Index_Home_Returns {
             {
               icon: 'lucide:database',
               title: 'One-Command Deploy & KV Logs',
-              description: 'Run cg deploy to provision CONSENT_LOGS KV, attach your custom domain, and sync ADMIN_TOKEN without hand-editing wrangler.toml, then export formula-safe CSV logs.',
+              description: 'Run npx cookiegate deploy to provision CONSENT_LOGS KV, attach your custom domain, and sync ADMIN_TOKEN without hand-editing wrangler.toml, then export formula-safe CSV logs.',
             },
           ]}
         />

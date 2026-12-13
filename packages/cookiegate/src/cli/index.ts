@@ -163,7 +163,7 @@ export function createProgram(): Cli_Index_Program {
       const folders: Cli_Index_StringList = listWorkerFolders();
 
       if (folders.length === 0) {
-        Logger.info('No named worker folders found. Run "cookiegate worker create <name>" to create one.');
+        Logger.info('No named worker folders found. Run "npx cookiegate worker create <name>" to create one.');
 
         return;
       }

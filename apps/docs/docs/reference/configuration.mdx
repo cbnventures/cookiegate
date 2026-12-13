@@ -55,12 +55,12 @@ Every `config.json` (documented by the repository's `config.sample.json`) has tw
 
 ## `settings` Fields
 
-| Field                         | Type     | Default                 | Description                                                                     |
-|-------------------------------|----------|-------------------------|---------------------------------------------------------------------------------|
-| `settings.worker_name`        | `string` | `"cookiegate"`          | Cloudflare Worker script name and prefix for `<worker_name>-consent-logs` KV.   |
-| `settings.base_domain`        | `string` | `"consent.example.com"` | Custom hostname attached to the Worker during `cg deploy` (required to deploy). |
-| `settings.log_retention_days` | `number` | `1095`                  | Days to retain consent records in Cloudflare KV before expiration.              |
-| `settings.max_records`        | `number` | `20000`                 | Maximum consent records retained per banner bucket before pruning.              |
+| Field                         | Type     | Default                 | Description                                                                                 |
+|-------------------------------|----------|-------------------------|---------------------------------------------------------------------------------------------|
+| `settings.worker_name`        | `string` | `"cookiegate"`          | Cloudflare Worker script name and prefix for `<worker_name>-consent-logs` KV.               |
+| `settings.base_domain`        | `string` | `"consent.example.com"` | Custom hostname attached to the Worker during `npx cookiegate deploy` (required to deploy). |
+| `settings.log_retention_days` | `number` | `1095`                  | Days to retain consent records in Cloudflare KV before expiration.                          |
+| `settings.max_records`        | `number` | `20000`                 | Maximum consent records retained per banner bucket before pruning.                          |
 
 ## `banners[]` Fields
 
@@ -93,7 +93,7 @@ Every `config.json` (documented by the repository's `config.sample.json`) has tw
 
 Store credentials in `~/.config/cookiegate/.env` (shared) or `~/.config/cookiegate/<folder>/.env` (per-worker override):
 
-| Variable                 | Required     | Sensitive | Purpose                                                                                 |
-|--------------------------|--------------|-----------|-----------------------------------------------------------------------------------------|
-| `CLOUDFLARE_API_TOKEN`   | For `deploy` | Yes       | Cloudflare API token for zone lookup, KV provisioning, Worker upload, and secret sync.  |
-| `COOKIEGATE_ADMIN_TOKEN` | For `logs`   | Yes       | Bearer token uploaded as `ADMIN_TOKEN` on the Worker and read by `cg logs` subcommands. |
+| Variable                 | Required     | Sensitive | Purpose                                                                                             |
+|--------------------------|--------------|-----------|-----------------------------------------------------------------------------------------------------|
+| `CLOUDFLARE_API_TOKEN`   | For `deploy` | Yes       | Cloudflare API token for zone lookup, KV provisioning, Worker upload, and secret sync.              |
+| `COOKIEGATE_ADMIN_TOKEN` | For `logs`   | Yes       | Bearer token uploaded as `ADMIN_TOKEN` on the Worker and read by `npx cookiegate logs` subcommands. |

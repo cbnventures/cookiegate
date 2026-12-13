@@ -1,12 +1,12 @@
 ---
 id: quick-start
 title: Quick Start
-description: Install the CookieGate CLI, create a worker folder, customize your first consent banner, deploy to Cloudflare, and embed the script tag.
+description: Run the CookieGate CLI with npx, create a worker folder, customize your first consent banner, deploy to Cloudflare, and embed the script tag.
 sidebar_position: 1
 keywords:
   - cookiegate
   - quick start
-  - install
+  - npx
   - deploy
   - snippet
   - cloudflare workers
@@ -19,24 +19,24 @@ import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
 
-Install the CLI, create a starter banner configuration, deploy your Worker to Cloudflare, and paste the embed tag into your site.
+Run the CLI with `npx`, create a starter banner configuration, deploy your Worker to Cloudflare, and paste the embed tag into your site.
 
-## 1. Install the CLI
+## 1. Run the CLI
 
-Install `cookiegate` globally to use both `cookiegate` and the short `cg` alias, or run commands directly with `npx`.
+Run CookieGate directly with `npx` without installing anything. If you prefer to install it globally, `npm install -g cookiegate` also makes the `cookiegate` and short `cg` commands available directly.
 
 <Tabs groupId="install-state">
-  <TabItem value="global" label="Installed (cookiegate / cg)" default>
-
-    ```bash
-    npm install -g cookiegate
-    ```
-
-  </TabItem>
-  <TabItem value="npx" label="npx (no install)">
+  <TabItem value="npx" label="npx (no install)" default>
 
     ```bash
     npx cookiegate --version
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="Optional global install (cookiegate / cg)">
+
+    ```bash
+    npm install -g cookiegate
     ```
 
   </TabItem>
@@ -47,18 +47,7 @@ Install `cookiegate` globally to use both `cookiegate` and the short `cg` alias,
 Create a named <Terminology title="An isolated XDG config folder under ~/.config/cookiegate/" to="/docs/reference/terminology#logs-and-cli">worker folder</Terminology> under `~/.config/cookiegate/`, or initialize `config.json` in your current directory.
 
 <Tabs groupId="install-state">
-  <TabItem value="global" label="Installed (cookiegate / cg)" default>
-
-    ```bash
-    # Create a named XDG worker folder (~/.config/cookiegate/main/config.json)
-    cg worker create main
-
-    # Or write config.json in the current directory
-    cg init
-    ```
-
-  </TabItem>
-  <TabItem value="npx" label="npx (no install)">
+  <TabItem value="npx" label="npx (no install)" default>
 
     ```bash
     # Create a named XDG worker folder (~/.config/cookiegate/main/config.json)
@@ -69,6 +58,17 @@ Create a named <Terminology title="An isolated XDG config folder under ~/.config
     ```
 
   </TabItem>
+  <TabItem value="global" label="Optional global install (cookiegate / cg)">
+
+    ```bash
+    # Create a named XDG worker folder (~/.config/cookiegate/main/config.json)
+    cg worker create main
+
+    # Or write config.json in the current directory
+    cg init
+    ```
+
+  </TabItem>
 </Tabs>
 
 ## 3. Configure Your Domain and Banner
@@ -76,9 +76,9 @@ Create a named <Terminology title="An isolated XDG config folder under ~/.config
 Set `settings.base_domain` to the hostname where your <Terminology title="Your CookieGate deployment running on Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> will live (for example `consent.example.com`), then update the starter `main-site` banner with your organization name, allowed origin, and privacy policy URL.
 
 ```bash
-cg settings edit --worker main --base-domain consent.example.com
+npx cookiegate settings edit --worker main --base-domain consent.example.com
 
-cg banner edit --worker main \
+npx cookiegate banner edit --worker main \
   --id main-site \
   --name "Main Website" \
   --entity-name "Acme Inc." \
@@ -87,24 +87,24 @@ cg banner edit --worker main \
 ```
 
 :::tip
-Run `cg` (or `cookiegate`) with no arguments to open the interactive menu and edit settings, banners, and designs through guided prompts.
+Run `npx cookiegate` with no arguments to open the interactive menu and edit settings, banners, and designs through guided prompts. If you installed the package globally, you can run `cookiegate` or `cg` directly.
 :::
 
 Validate the configuration before deploying:
 
 ```bash
-cg validate --worker main
+npx cookiegate validate --worker main
 ```
 
 ## 4. Deploy to Cloudflare
 
-Run `cg deploy` interactively (via the menu) or after setting `CLOUDFLARE_API_TOKEN` in your `.env` file.
+Run `npx cookiegate deploy` interactively (via the menu) or after setting `CLOUDFLARE_API_TOKEN` in your `.env` file.
 
 ```bash
-cg deploy --worker main
+npx cookiegate deploy --worker main
 ```
 
-`cg deploy` verifies your Cloudflare token and zone, creates or reuses the `<worker_name>-consent-logs` <Terminology title="Cloudflare key-value store holding anonymous consent logs" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> namespace, generates a gitignored `wrangler.toml` and bundled config beside `config.json`, deploys via packaged Wrangler, attaches `settings.base_domain`, and syncs `ADMIN_TOKEN`.
+`npx cookiegate deploy` verifies your Cloudflare token and zone, creates or reuses the `<worker_name>-consent-logs` <Terminology title="Cloudflare key-value store holding anonymous consent logs" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> namespace, generates a gitignored `wrangler.toml` and bundled config beside `config.json`, deploys via packaged Wrangler, attaches `settings.base_domain`, and syncs `ADMIN_TOKEN`.
 
 See [Deployment](/docs/getting-started/deployment/) for the exact Cloudflare API token permissions.
 
@@ -113,7 +113,7 @@ See [Deployment](/docs/getting-started/deployment/) for the exact Cloudflare API
 Print the ready-to-paste host listener and deferred script tag for your banner:
 
 ```bash
-cg snippet --worker main --banner-id main-site
+npx cookiegate snippet --worker main --banner-id main-site
 ```
 
 Paste the snippet into your site `<head>` and wire your per-tag loaders inside `onChange`:

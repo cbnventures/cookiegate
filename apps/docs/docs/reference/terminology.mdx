@@ -30,7 +30,7 @@ Throughout the docs, you will see <Terminology title="A quick reminder, right wh
 |--------------------|-------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | **banner**         | consent prompt    | One entry in `config.json`'s `banners` array. Defines a site's `id`, `allowed_origins`, visual design, optional tracking tags, copy, and privacy policy source.           |
 | **Shadow DOM**     | isolated DOM root | Browser boundary that separates CookieGate's banner markup and styles from the host website's CSS so page styles never distort the consent UI.                            |
-| **embed snippet**  | host loader tag   | The `window.CookieGateOptions` callback block and deferred `<script>` tag printed by `cg snippet` that connects a website to a hosted banner ID.                          |
+| **embed snippet**  | host loader tag   | The `window.CookieGateOptions` callback block and deferred `<script>` tag printed by `npx cookiegate snippet` that connects a website to a hosted banner ID.              |
 | **consent record** | audit log entry   | An anonymous JSON object stored in `CONSENT_LOGS` recording `banner_id`, `consent_id`, `recorded_at`, `method`, `reason`, `policy_version`, coarse region, and `choices`. |
 
 ## Privacy and Compliance
@@ -44,16 +44,16 @@ Throughout the docs, you will see <Terminology title="A quick reminder, right wh
 
 ## Cloudflare and Deploy
 
-| Term              | Also known as     | Definition                                                                                                                                                |
-|-------------------|-------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------|
-| **Worker**        | Cloudflare Worker | Your self-hosted CookieGate deployment on Cloudflare's edge network serving `/v1/banner.js`, banner configs, privacy policies, and consent log endpoints. |
-| **Cloudflare KV** | `CONSENT_LOGS`    | Key-value namespace named `<worker_name>-consent-logs` that `cg deploy` provisions automatically to retain anonymous consent records per banner bucket.   |
-| **API token**     | Cloudflare token  | Scoped Cloudflare credential stored as `CLOUDFLARE_API_TOKEN` with Workers Scripts, Workers KV Storage, and Workers Routes edit permissions.              |
-| **config**        | `config.json`     | Gitignored JSON file containing `settings` and `banners`. Bundled into `.wrangler/cookiegate/config.json` during `cg generate` and `cg deploy`.           |
+| Term              | Also known as     | Definition                                                                                                                                                              |
+|-------------------|-------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Worker**        | Cloudflare Worker | Your self-hosted CookieGate deployment on Cloudflare's edge network serving `/v1/banner.js`, banner configs, privacy policies, and consent log endpoints.               |
+| **Cloudflare KV** | `CONSENT_LOGS`    | Key-value namespace named `<worker_name>-consent-logs` that `npx cookiegate deploy` provisions automatically to retain anonymous consent records per banner bucket.     |
+| **API token**     | Cloudflare token  | Scoped Cloudflare credential stored as `CLOUDFLARE_API_TOKEN` with Workers Scripts, Workers KV Storage, and Workers Routes edit permissions.                            |
+| **config**        | `config.json`     | Gitignored JSON file containing `settings` and `banners`. Bundled into `.wrangler/cookiegate/config.json` during `npx cookiegate generate` and `npx cookiegate deploy`. |
 
 ## Logs and CLI
 
-| Term              | Also known as      | Definition                                                                                                                                                   |
-|-------------------|--------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| **worker folder** | XDG config subdir  | A named directory at `~/.config/cookiegate/<folder>/` created with `cg worker create <name>` holding an isolated Worker's `config.json` and optional `.env`. |
-| **ADMIN_TOKEN**   | admin Bearer token | Worker secret synced from `COOKIEGATE_ADMIN_TOKEN` during `cg deploy` that authorizes `GET /v1/admin/consents` requests from `cg logs`.                      |
+| Term              | Also known as      | Definition                                                                                                                                                               |
+|-------------------|--------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **worker folder** | XDG config subdir  | A named directory at `~/.config/cookiegate/<folder>/` created with `npx cookiegate worker create <name>` holding an isolated Worker's `config.json` and optional `.env`. |
+| **ADMIN_TOKEN**   | admin Bearer token | Worker secret synced from `COOKIEGATE_ADMIN_TOKEN` during `npx cookiegate deploy` that authorizes `GET /v1/admin/consents` requests from `npx cookiegate logs`.          |
