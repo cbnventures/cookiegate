@@ -1,6 +1,6 @@
 {
   "name": "cookiegate",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Self-hosted Cloudflare Workers cookie and consent banner for any website",
   "keywords": [
     "cookie-banner",

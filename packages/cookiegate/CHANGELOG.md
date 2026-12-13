@@ -1,5 +1,13 @@
 # cookiegate
 
+## 1.0.1 - 2026-12-13
+
+### UPDATED
+- Align package metadata, TypeScript project configs, and GitHub publish workflows with Nova conventions for OIDC Trusted Publishing and Cloudflare Pages docs deployment.
+
+### ADDED
+- Include the MIT LICENSE file and package verification script in the published npm package.
+
 ## 1.0.0 - 2026-12-13
 
 ### ADDED
