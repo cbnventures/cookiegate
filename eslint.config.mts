@@ -48,6 +48,28 @@ export default [
   },
   ...novaRules,
   {
+    name: 'custom-nova-rules',
+    files: [
+      '**/*.cjs',
+      '**/*.cts',
+      '**/*.js',
+      '**/*.jsx',
+      '**/*.mjs',
+      '**/*.mts',
+      '**/*.ts',
+      '**/*.tsx',
+    ],
+    rules: {
+      '@cbnventures/nova/no-regex-literals': [
+        'error',
+        {
+          ignoreFiles: [],
+          regexFile: './scripts/lib/regex.mjs',
+        },
+      ],
+    },
+  },
+  {
     name: 'scripts-overrides',
     files: ['scripts/**/*.mjs'],
     rules: {

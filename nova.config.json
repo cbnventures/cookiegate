@@ -173,7 +173,57 @@
       ]
     }
   },
-  "workflows": [],
+  "workflows": [
+    {
+      "template": "check-sponsor-gated-issues",
+      "name": "sponsor-check",
+      "triggers": [
+        "issue-comment",
+        "issues"
+      ],
+      "runsOn": "ubuntu-24.04",
+      "timeoutMinutes": 5
+    },
+    {
+      "template": "lock-inactive-issues",
+      "name": "lock-inactive",
+      "triggers": [
+        "schedule-weekly"
+      ],
+      "runsOn": "ubuntu-24.04",
+      "timeoutMinutes": 5
+    },
+    {
+      "template": "publish",
+      "name": "project",
+      "triggers": [
+        "tag-push"
+      ],
+      "runsOn": "ubuntu-24.04",
+      "timeoutMinutes": 60,
+      "build": [
+        "./packages/cookiegate",
+        "./apps/docs"
+      ],
+      "deploy": [
+        {
+          "to": "npm",
+          "path": "./packages/cookiegate",
+          "artifact": "cookiegate"
+        },
+        {
+          "to": "github-packages",
+          "path": "./packages/cookiegate",
+          "artifact": "cookiegate"
+        },
+        {
+          "to": "cloudflare-pages",
+          "path": "./apps/docs",
+          "artifact": "documentation"
+        }
+      ]
+    }
+  ],
   "urls": {
     "homepage": "https://cookiegate.cbnventures.io/",
     "repository": "git+https://github.com/cbnventures/cookiegate.git",
@@ -224,19 +274,19 @@
       ],
       "sources": [
         {
-          "from": "./packages/cookiegate/package.json",
-          "to": "./package.json"
-        },
-        {
           "from": "./packages/cookiegate/build",
           "to": "./build"
         },
         {
-          "from": "./README.md",
+          "from": "./packages/cookiegate/package.json",
+          "to": "./package.json"
+        },
+        {
+          "from": "./packages/cookiegate/README.md",
           "to": "./README.md"
         },
         {
-          "from": "./LICENSE",
+          "from": "./packages/cookiegate/LICENSE",
           "to": "./LICENSE"
         }
       ]
@@ -261,7 +311,8 @@
       "patterns": [
         "!worker-configuration.d.ts",
         "wrangler.toml",
-        "config.json"
+        "config.json",
+        "tail-logs.jsonl"
       ]
     }
   },
@@ -270,6 +321,19 @@
     "codex"
   ],
   "recipes": {
+    "docker": {
+      "sync-image": {
+        "enabled": true
+      }
+    },
+    "docker-hub": {
+      "sync-identity": {
+        "enabled": true
+      },
+      "sync-policies": {
+        "enabled": true
+      }
+    },
     "github": {
       "sync-actions": {
         "enabled": true
@@ -290,6 +354,11 @@
         "enabled": true
       },
       "sync-security": {
+        "enabled": true
+      }
+    },
+    "github-action": {
+      "sync-identity": {
         "enabled": true
       }
     },
@@ -326,6 +395,11 @@
         "enabled": true
       }
     },
+    "pfsense": {
+      "sync-identity": {
+        "enabled": true
+      }
+    },
     "read-me": {
       "update-badges": {
         "enabled": true
@@ -345,6 +419,11 @@
     },
     "tsconfig": {
       "sync-references": {
+        "enabled": true
+      }
+    },
+    "xcodegen": {
+      "exclude-agent-folders": {
         "enabled": true
       }
     },
@@ -489,7 +568,13 @@
     },
     "workspaces": {
       "./": {
-        "prefix": "ROOT_"
+        "prefix": "ROOT_",
+        "variables": [
+          {
+            "key": "CLOUDFLARE_API_TOKEN",
+            "reach": "local"
+          }
+        ]
       },
       "./apps/docs": {
         "prefix": "DOCS_"
@@ -498,7 +583,11 @@
         "prefix": "COOKIEGATE_"
       }
     },
-    "workflows": {}
+    "workflows": {
+      "sponsor-check": {
+        "prefix": "SGS_"
+      }
+    }
   },
   "settings": {
     "changelog": {

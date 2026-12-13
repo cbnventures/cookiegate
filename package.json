@@ -19,20 +19,22 @@
     "changelog": "nova utility changelog",
     "recipes": "nova utility run-recipes --replace-file",
     "manage": "npm run manage --workspace packages/cookiegate",
+    "tail": "node ./scripts/tail-logs.mjs",
     "postinstall": "node ./scripts/link-nova.mjs"
   },
   "allowScripts": {
+    "core-js": true,
+    "es5-ext": false,
     "esbuild": true,
     "fsevents": true,
-    "workerd": true,
-    "core-js": true,
-    "es5-ext": false
+    "unrs-resolver": true,
+    "workerd": true
   },
   "workspaces": [
-    "apps/*",
-    "packages/*"
+    "./apps/*",
+    "./packages/*"
   ],
-  "packageManager": "npm@11.21.1",
+  "packageManager": "npm@11.21.3",
   "engines": {
     "node": "^22 || ^24 || ^26"
   },
@@ -43,6 +45,7 @@
     "@types/node": "24.19.2",
     "eslint": "9.39.5",
     "jiti": "2.7.0",
+    "prompts": "2.4.2",
     "typescript": "6.0.3",
     "vitest": "4.1.12"
   },

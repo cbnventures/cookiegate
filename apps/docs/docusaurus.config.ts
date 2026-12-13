@@ -1,5 +1,3 @@
-import { execFileSync } from 'node:child_process';
-
 import { NovaIdentity } from '@cbnventures/nova/toolkit';
 
 import type { DocusaurusNovaConfig } from '@cbnventures/docusaurus-preset-nova/types/config';
@@ -13,27 +11,6 @@ import type { DocusaurusNovaConfig } from '@cbnventures/docusaurus-preset-nova/t
  * @since 0.0.0
  */
 const identity = new NovaIdentity().forDocs();
-
-/**
- * Docusaurus - Has Git History.
- *
- * Detects whether the repository has at least one commit so Docusaurus last-update
- * git metadata enables automatically once history exists without failing on an unborn branch.
- *
- * @since 0.0.0
- */
-let hasGitHistory = false;
-
-try {
-  execFileSync('git', [
-    'rev-parse',
-    '--verify',
-    'HEAD',
-  ], { stdio: 'ignore' });
-  hasGitHistory = true;
-} catch {
-  hasGitHistory = false;
-}
 
 /**
  * Docusaurus - Config.
@@ -209,8 +186,8 @@ const config: DocusaurusNovaConfig = {
           routeBasePath: 'docs',
           sidebarPath: './sidebars.ts',
           editUrl: 'https://github.com/cbnventures/cookiegate/tree/main/apps/docs/',
-          showLastUpdateTime: hasGitHistory,
-          showLastUpdateAuthor: hasGitHistory,
+          showLastUpdateTime: true,
+          showLastUpdateAuthor: true,
           lastVersion: 'current',
           versions: {
             current: {
@@ -240,11 +217,11 @@ const config: DocusaurusNovaConfig = {
         },
         pages: {
           editUrl: 'https://github.com/cbnventures/cookiegate/tree/main/apps/docs/',
-          showLastUpdateTime: hasGitHistory,
-          showLastUpdateAuthor: hasGitHistory,
+          showLastUpdateTime: true,
+          showLastUpdateAuthor: true,
         },
         sitemap: {
-          lastmod: (hasGitHistory === true) ? 'date' : null,
+          lastmod: 'date',
           changefreq: 'weekly',
           priority: 0.5,
           ignorePatterns: ['/docs/tags/**'],
