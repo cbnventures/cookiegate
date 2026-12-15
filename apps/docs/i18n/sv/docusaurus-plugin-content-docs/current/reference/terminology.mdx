@@ -1,0 +1,60 @@
+---
+id: terminology
+title: Terminologi
+description: Definitioner av banner, Shadow DOM, Global Privacy Control, policyversion, Worker, Cloudflare KV och Worker-mapp i CookieGate-dokumentationen.
+sidebar_position: 4
+keywords:
+  - cookiegate
+  - terminologi
+  - ordlista
+  - banner
+  - gpc
+  - shadow dom
+  - cloudflare kv
+tags:
+  - reference
+  - glossary
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Korta, praktiska definitioner av begreppen kring bannrar, efterlevnad, Cloudflare och CLI som används i CookieGate-dokumentationen.
+
+:::tip[Ordlistetermer]
+Genom hela dokumentationen ser du <Terminology title="En snabb påminnelse, precis där du läser" to="/docs/reference/terminology">markerade termer</Terminology> med en prickad understrykning. Håll muspekaren över valfri term för en snabb förklaring, eller klicka för att hoppa till den fullständiga definitionen.
+:::
+
+## Bannrar och samtycke \{#banners-and-consent}
+
+| Term               | Kallas även       | Definition                                                                                                                                                                       |
+|--------------------|-------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **banner**         | samtyckesprompt   | En post i `banners`-listan i `config.json`. Definierar en webbplats `id`, `allowed_origins`, visuella design, valfria spårningstaggar, texter och källa för integritetspolicy.   |
+| **Shadow DOM**     | isolerad DOM-rot  | Webbläsargräns som separerar CookieGates bannerkod och stilar från värdwebbplatsens CSS så att sidans stilar aldrig påverkar samtyckesgränssnittet.                              |
+| **inbäddningskod** | värdladdartagg    | `window.CookieGateOptions`-callbackblocket och den fördröjda `<script>`-taggen som skrivs ut av `npx cookiegate snippet` för att koppla en webbplats till ett driftat banner-ID. |
+| **samtyckespost**  | revisionsloggpost | Ett anonymt JSON-objekt som lagras i `CONSENT_LOGS` och registrerar `banner_id`, `consent_id`, `recorded_at`, `method`, `reason`, `policy_version`, grov region och `choices`.   |
+
+## Integritet och efterlevnad \{#privacy-and-compliance}
+
+| Term                          | Kallas även     | Definition                                                                                                                                                                                              |
+|-------------------------------|-----------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Global Privacy Control**    | GPC             | En webbläsarinställning (`navigator.globalPrivacyControl` och `Sec-GPC: 1`) som signalerar att valfri spårning måste förbli avstängd. Respekteras automatiskt när `honor_gpc` är `true`.                |
+| **policyversion**             | versionsstämpel | Strängen `policy_version` som sparas tillsammans med varje besökarbeslut. När den ändras ogiltigförklaras äldre sparade val så att återkommande besökare får frågan på nytt.                            |
+| **opt-in-region**             | reglerat område | En ISO-lands- eller lands- och regionkod i `opt_in_regions` (33 standardregioner för EU/EES, `GB`, `CH` och `CA-QC`) där `requires_opt_in` alltid är `true` även i `opt-out`-läge.                      |
+| **integritetsförinställning** | startprofil     | En av fyra startprofiler för integritet (`strict`, `balanced`, `permissive` eller `custom`) som sätter standardsamtyckesregler i `config.json`; explicita fält åsidosätter alltid förinställningen.     |
+| **spårningsfri start**        | avstängd start  | Standardbeteendet (om inte besöket omfattas av `opt_out_default_on`) där nya besök börjar med alla valfria spårningstaggar avstängda i både `opt-in`- och `opt-out`-läge tills besökaren tar ställning. |
+
+## Cloudflare och driftsättning \{#cloudflare-and-deploy}
+
+| Term              | Kallas även       | Definition                                                                                                                                                                   |
+|-------------------|-------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Worker**        | Cloudflare Worker | Din egenhostade CookieGate-driftsättning på Cloudflares edge-nätverk som levererar `/v1/banner.js`, bannerkonfigurationer, integritetspolicyer och samtyckesloggslutpunkter. |
+| **Cloudflare KV** | `CONSENT_LOGS`    | Nyckel-värde-namnrymd med namnet `<worker_name>-consent-logs` som `npx cookiegate deploy` skapar automatiskt för att spara anonyma samtyckesposter per bannerbucket.         |
+| **API-token**     | Cloudflare-token  | Begränsad Cloudflare-inloggningsuppgift som sparas som `CLOUDFLARE_API_TOKEN` med redigeringsbehörighet för Workers Scripts, Workers KV Storage och Workers Routes.          |
+| **konfiguration** | `config.json`     | Git-ignorerad JSON-fil med `settings` och `banners`. Paketeras in i `.wrangler/cookiegate/config.json` under `npx cookiegate generate` och `npx cookiegate deploy`.          |
+
+## Loggar och CLI \{#logs-and-cli}
+
+| Term            | Kallas även            | Definition                                                                                                                                                                    |
+|-----------------|------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Worker-mapp** | XDG-konfigurationsmapp | En namngiven katalog på `~/.config/cookiegate/<folder>/` skapad med `npx cookiegate worker create <name>` som innehåller en isolerad Workers `config.json` och valfri `.env`. |
+| **ADMIN_TOKEN** | admin-Bearer-token     | Worker-hemlighet som synkas från `COOKIEGATE_ADMIN_TOKEN` under `npx cookiegate deploy` och auktoriserar `GET /v1/admin/consents`-förfrågningar från `npx cookiegate logs`.   |

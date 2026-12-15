@@ -1,0 +1,79 @@
+---
+id: overview
+title: 概览
+description: 通过单个自托管 Cloudflare Worker 为多个网站提供轻量级 Cookie 与隐私同意横幅，零第三方 SaaS 脚本。
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - overview
+  - cookie banner
+  - consent management
+  - cloudflare workers
+  - gpc
+  - self-hosted
+tags:
+  - overview
+  - getting-started
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+在您自己的 Cloudflare 账户上为您运营的每一个网站托管轻量级 Cookie 与隐私同意横幅，无需加载第三方同意管理脚本。
+
+## CookieGate 是什么？ \{#what-is-this}
+
+**CookieGate** 以自托管 Cloudflare <Terminology title="运行在 Cloudflare Workers 上的 CookieGate 部署实例" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> 形式运行，通过单一 <Terminology title="已加入 .gitignore、保存全部设置与横幅配置的 JSON 文件" to="/docs/reference/terminology#cloudflare-and-deploy">配置文件</Terminology> 提供一个或多个 Cookie 同意横幅。
+
+可选追踪默认关闭，<Terminology title="声明拒绝追踪或出售个人数据的浏览器隐私请求头" to="/docs/reference/terminology#privacy-and-compliance">全球隐私控制（GPC）</Terminology> 自动生效，匿名同意记录保存在您自己的 <Terminology title="用于存储匿名同意日志的 Cloudflare 键值存储" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> 命名空间中。无需安装任何依赖，直接通过 `npx cookiegate` 即可管理横幅、查看 30 天摘要并完成部署。
+
+## 为什么选择 CookieGate？ \{#why-use-cookiegate}
+
+1. 通过单个 Worker 部署同时托管多个站点的横幅，集中管理允许来源、文案与政策版本。
+2. 默认关闭可选追踪标签（例如 Google Analytics 和 Microsoft Clarity），并按标签维度应用访客已保存的选择。
+3. 自动遵循 <Terminology title="声明拒绝追踪或出售个人数据的浏览器隐私请求头" to="/docs/reference/terminology#privacy-and-compliance">全球隐私控制（GPC）</Terminology>（`Sec-GPC: 1`），无需额外的浏览器脚本。
+4. 将匿名同意记录存储在您自己的 <Terminology title="用于存储匿名同意日志的 Cloudflare 键值存储" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> 命名空间中，不收集 IP 地址、电子邮箱、User-Agent 或页面 URL。
+5. 只需一条 `npx cookiegate deploy` 命令即可完成部署，自动创建 KV 存储、绑定自定义域名（或免费的 workers.dev 地址）并同步 `ADMIN_TOKEN`，无需手动编辑 `wrangler.toml`。
+
+## 核心能力 \{#key-capabilities}
+
+- **多横幅托管** — 在同一份 `config.json` 中定义多个 <Terminology title="单个网站的同意提示横幅、允许来源与隐私政策配置" to="/docs/reference/terminology#banners-and-consent">横幅</Terminology>，每个横幅可独立配置 `allowed_origins`、外观设计、追踪标签及 `policy_version`。
+- **零追踪启动** — 默认情况下，两种模式下的可选标签均处于关闭状态。仅在符合条件的选择退出（opt-out）横幅上将 [`opt_out_default_on`](./features/consent-and-compliance.mdx) 设为 `true` 时，才会在首次合规访问时默认启用；默认状态绝不会被记录为“已接受”。
+- **四种隔离样式设计** — 可选 `minimal-bar`、`floating-card`、`frosted-glass` 或 `docs-native`，均渲染于 <Terminology title="隔离站点 CSS、避免破坏横幅样式的浏览器隔离边界" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology> 容器中，零运行时依赖。
+- **内嵌 Markdown 隐私政策** — 既可链接外部 HTTPS 隐私政策，也可内嵌 Markdown 文档，同时在偏好设置弹窗及 `/v1/banners/:id/privacy-policy` 路由中渲染。
+- **多 Worker XDG 目录** — 在 `~/.config/cookiegate/<folder>/` 下隔离管理生产、预发布或客户专属 Worker，支持目录级 `.env` 覆盖。
+- **保护隐私的日志与 CLI** — 通过交互式菜单或直接执行 CLI 命令，筛选 30 天同意摘要并导出防公式注入的 CSV 文件。
+
+## 工作原理 \{#how-it-works}
+
+```mermaid
+flowchart LR
+    Visitor[站点访客] --> Site[您的网站]
+    Site -->|加载 /v1/banner.js| Worker[CookieGate Worker]
+    Worker -->|返回横幅配置 + 地区信息| Site
+    Visitor -->|接受、拒绝或自定义| Site
+    Site -->|启停可选标签| Tags[追踪标签]
+    Site -->|POST /v1/consent| Worker
+    Worker -->|写入匿名记录| KV[(CONSENT_LOGS KV)]
+```
+
+当访客打开您的页面时，延迟加载的 `/v1/banner.js` 脚本会从您的 <Terminology title="运行在 Cloudflare Workers 上的 CookieGate 部署实例" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> 获取该横幅的公开配置以及 Cloudflare 提供的粗粒度地区信息。
+
+在 CookieGate 通过 `window.CookieGateOptions.onChange` 或 `window.CookieGate.subscribe()` 通知许可状态之前，可选标签会保持关闭。访客保存选择后，浏览器会向 `POST /v1/consent` 发送匿名决策，Worker 随后将保护隐私的记录写入 <Terminology title="用于存储匿名同意日志的 Cloudflare 键值存储" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology>。
+
+:::info
+CookieGate 负责托管您的同意横幅、隐私政策路由以及同意日志 API。您的网站本身仍由原有平台托管，只需根据 CookieGate 的同意回调来启动或停止可选脚本。
+:::
+
+## 准备工作 \{#what-you-will-need}
+
+- **Node.js** — v22、v24 或 v26。
+- **Cloudflare 账户** — 免费套餐即可满足大多数站点的 Workers 与 Workers KV 需求。
+- **托管在 Cloudflare 上的域名（可选）** — 例如 `consent.example.com`，需属于您 Cloudflare 账户下的某个区域（Zone），用作 `settings.base_domain`。没有域名时，CookieGate 会运行在免费的 `workers.dev` 地址上。
+- **Cloudflare API 令牌** — 具备 Workers Scripts、Workers KV Storage 权限，使用自定义域名时还需 Workers Routes 权限（详见[部署](/docs/getting-started/deployment/)）。
+
+## 后续步骤 \{#next-steps}
+
+- **[快速开始](/docs/getting-started/quick-start/)** — 使用 `npx` 运行 CLI、创建首个横幅、部署 Worker 并嵌入您的网站。
+- **[部署](/docs/getting-started/deployment/)** — 查看所需的 Cloudflare API 令牌权限以及 `npx cookiegate deploy` 自动配置的资源。
+- **[多 Worker 目录](/docs/getting-started/multi-worker/)** — 在 `~/.config/cookiegate/` 下管理多个独立的 Worker 与凭据。
+- **[横幅与设计](/docs/features/banners-and-designs/)** — 预览全部四种外观设计并配置隐私政策。

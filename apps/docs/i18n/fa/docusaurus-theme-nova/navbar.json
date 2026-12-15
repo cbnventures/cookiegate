@@ -1,0 +1,42 @@
+{
+  "item.label.Docs": {
+    "message": "مستندات",
+    "description": "Navbar item with label \"Docs\""
+  },
+  "item.label.Overview": {
+    "message": "مرور کلی",
+    "description": "Navbar item with label \"Overview\""
+  },
+  "item.label.Features": {
+    "message": "ویژگی‌ها",
+    "description": "Navbar item with label \"Features\""
+  },
+  "item.label.Reference": {
+    "message": "مرجع",
+    "description": "Navbar item with label \"Reference\""
+  },
+  "item.label.Quick Start": {
+    "message": "شروع سریع",
+    "description": "Navbar item with label \"Quick Start\""
+  },
+  "item.label.Blog": {
+    "message": "وبلاگ",
+    "description": "Navbar item with label \"Blog\""
+  },
+  "item.label.Resources": {
+    "message": "منابع",
+    "description": "Navbar item with label \"Resources\""
+  },
+  "item.label.Troubleshooting": {
+    "message": "عیب‌یابی",
+    "description": "Navbar item with label \"Troubleshooting\""
+  },
+  "item.label.Changelog": {
+    "message": "تغییرات نسخه‌ها",
+    "description": "Navbar item with label \"Changelog\""
+  },
+  "item.label.Report an Issue": {
+    "message": "گزارش مشکل",
+    "description": "Navbar item with label \"Report an Issue\""
+  }
+}

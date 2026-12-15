@@ -1,0 +1,79 @@
+---
+id: overview
+title: Ülevaade
+description: Majuta kergeid küpsise- ja nõusolekubännereid mitmele veebisaidile ühest isemajutatud Cloudflare Workerist ilma ühegi kolmanda osapoole SaaS-skriptita.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - overview
+  - cookie banner
+  - consent management
+  - cloudflare workers
+  - gpc
+  - self-hosted
+tags:
+  - overview
+  - getting-started
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Majuta kergeid küpsise- ja nõusolekubännereid igale oma veebisaidile enda Cloudflare'i kontol ilma kolmanda osapoole nõusolekuskripti laadimata.
+
+## Mis see on? \{#what-is-this}
+
+**CookieGate** töötab isemajutatud Cloudflare'i <Terminology title="Sinu CookieGate'i juurutus Cloudflare Workersis" to="/docs/reference/terminology#cloudflare-and-deploy">Workerina</Terminology>, mis teenindab üht või mitut küpsisenõusoleku bännerit ühest <Terminology title="Gitist välja jäetud JSON-fail, mis sisaldab sinu seadeid ja bännereid" to="/docs/reference/terminology#cloudflare-and-deploy">seadistusfailist</Terminology>.
+
+Valikuline jälgimine on vaikimisi välja lülitatud, <Terminology title="Brauseri privaatsuspäis, mis annab märku jälgimise ja andmete müügi keelamisest" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> töötab automaatselt ning anonüümsed nõusolekukirjed asuvad sinu enda <Terminology title="Cloudflare'i võti-väärtus hoidla anonüümsete nõusolekulogide talletamiseks" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> nimeruumis. Bännerite haldamine, 30 päeva kokkuvõtete vaatamine ja juurutamine käib käsuga `npx cookiegate` ilma midagi paigaldamata.
+
+## Miks kasutada CookieGate'i? \{#why-use-cookiegate}
+
+1. Majutab mitme saidi bännereid ühest Workerist, nii et saad päritolusid, tekste ja poliitikaversioone hallata ühest kohast.
+2. Hoiab valikulised jälgimismärgendid (näiteks Google Analytics ja Microsoft Clarity) vaikimisi välja lülitatuna ja rakendab salvestatud valikuid märgendipõhiselt.
+3. Austab <Terminology title="Brauseri privaatsuspäis, mis annab märku jälgimise ja andmete müügi keelamisest" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> (`Sec-GPC: 1`) signaali automaatselt ilma lisaskriptideta.
+4. Talletab anonüümsed nõusolekukirjed sinu enda <Terminology title="Cloudflare'i võti-väärtus hoidla anonüümsete nõusolekulogide talletamiseks" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> nimeruumis, kogumata IP-aadresse, e-posti aadresse, brauseri kasutajaagente või lehe URL-e.
+5. Juurutab üheainsa käsuga `npx cookiegate deploy`, mis loob KV-hoidla, seob kohandatud domeeni (või tasuta workers.dev aadressi) ja sünkroonib `ADMIN_TOKEN` väärtuse ilma `wrangler.toml` faili käsitsi muutmata.
+
+## Peamised võimalused \{#key-capabilities}
+
+- **Mitme bänneri majutus** — Määratle ühes `config.json` failis mitu <Terminology title="Ühe saidi nõusolekuaken, päritolud ja poliitikaseaded" to="/docs/reference/terminology#banners-and-consent">bännerit</Terminology>, igal oma `allowed_origins`, kujundus, jälgimismärgendid ja `policy_version`.
+- **Jälgimisvaba algus** — Vaikimisi on valikulised märgendid mõlemas režiimis välja lülitatud. Määra [`opt_out_default_on`](./features/consent-and-compliance.mdx) väärtuseks `true` iga opt-out bänneri jaoks ainult sobivate esmakülastuste puhul. Vaikeseadet ei salvestata kunagi nõustumisena.
+- **Neli isoleeritud kujundust** — Vali `minimal-bar`, `floating-card`, `frosted-glass` või `docs-native` <Terminology title="Brauseri isolatsioonipiir, mis hoiab saidi CSS-i bännerist eemal" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology> konteineris ilma ühegi käitusaja sõltuvuseta.
+- **Manustatud Markdown-poliitikad** — Lingi väline HTTPS privaatsuspoliitika või manusta Markdown, mis kuvatakse Eelistuste aknas ja aadressil `/v1/banners/:id/privacy-policy`.
+- **Mitme workeri XDG-kaustad** — Hoia eraldi toodangu-, testimis- või kliendi-Workereid kaustas `~/.config/cookiegate/<folder>/` koos kaustapõhiste `.env` ülekirjutustega.
+- **Privaatsust hoidvad logid ja CLI** — Filtreeri 30 päeva nõusolekukokkuvõtteid ja ekspordi valemikindlaid CSV-faile interaktiivsest menüüst või otse käsurealt.
+
+## Kuidas see töötab \{#how-it-works}
+
+```mermaid
+flowchart LR
+    Visitor[Saidi külastaja] --> Site[Sinu veebisait]
+    Site -->|Laadib /v1/banner.js| Worker[CookieGate Worker]
+    Worker -->|Tagastab bänneri seaded + piirkonna| Site
+    Visitor -->|Nõustub, keeldub või kohandab| Site
+    Site -->|Käivitab või peatab valikulised märgendid| Tags[Jälgimismärgendid]
+    Site -->|POST /v1/consent| Worker
+    Worker -->|Salvestab anonüümse kirje| KV[(CONSENT_LOGS KV)]
+```
+
+Kui külastaja avab sinu lehe, küsib viivitatud `/v1/banner.js` skript sinu <Terminology title="Sinu CookieGate'i juurutus Cloudflare Workersis" to="/docs/reference/terminology#cloudflare-and-deploy">Workerist</Terminology> bänneri avalikud seaded ja Cloudflare'i ligikaudse piirkonna.
+
+Valikulised märgendid jäävad välja lülitatuks, kuni CookieGate annab loast teada `window.CookieGateOptions.onChange` või `window.CookieGate.subscribe()` kaudu. Kui külastaja salvestab valiku, saadab brauser anonüümse otsuse aadressile `POST /v1/consent`, mis kirjutab privaatsust hoidva kirje <Terminology title="Cloudflare'i võti-väärtus hoidla anonüümsete nõusolekulogide talletamiseks" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> hoidlasse.
+
+:::info
+CookieGate majutab sinu nõusolekubännereid, poliitika marsruuti ja nõusolekulogide API-t. Sinu veebisait majutab endiselt oma lehti ise ning käivitab või peatab valikulised skriptid vastavalt CookieGate'i nõusoleku tagasikutsetele.
+:::
+
+## Mida sul vaja läheb \{#what-you-will-need}
+
+- **Node.js** — v22, v24 või v26.
+- **Cloudflare'i konto** — Tasuta pakett katab enamiku saitide jaoks nii Workersi kui ka Workers KV vajadused.
+- **Domeen Cloudflare'is (valikuline)** — Alamdomeen (nt `consent.example.com`) sinu Cloudflare'i konto tsoonis väärtuse `settings.base_domain` jaoks. Ilma selleta töötab CookieGate tasuta `workers.dev` aadressil.
+- **Cloudflare'i API-tõend** — Õigustega Workers Scripts, Workers KV Storage ja (kohandatud domeeni korral) Workers Routes jaoks (luuakse [juurutamise](/docs/getting-started/deployment/) käigus).
+
+## Järgmised sammud \{#next-steps}
+
+- **[Kiirstart](/docs/getting-started/quick-start/)** — Käivita CLI käsuga `npx`, loo esimene bänner, juuruta Worker ja manusta see oma saidile.
+- **[Juurutamine](/docs/getting-started/deployment/)** — Vaata üle vajalikud Cloudflare'i API-tõendi õigused ja mida `npx cookiegate deploy` seadistab.
+- **[Mitme workeri kaustad](/docs/getting-started/multi-worker/)** — Halda eraldi Workereid ja volitusi kaustas `~/.config/cookiegate/`.
+- **[Bännerid ja kujundused](/docs/features/banners-and-designs/)** — Tutvu kõigi nelja kujundusega ja seadista privaatsuspoliitikad.

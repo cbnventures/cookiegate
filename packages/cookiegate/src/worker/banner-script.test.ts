@@ -17,6 +17,7 @@ describe('CookieGate banner script', () => {
     'auto-header',
     'auto-refused',
     'auto-unknown',
+    'auto-unknown-opt-out',
     'auto-mode',
     'auto-region',
     'auto-invalid',
@@ -28,7 +29,6 @@ describe('CookieGate banner script', () => {
     'log-ignored',
     'dismiss',
     'mandatory',
-    'mask',
     'stored',
     'gpc',
     'network',
@@ -36,6 +36,10 @@ describe('CookieGate banner script', () => {
     'unknown',
     'opt-in',
     'always',
+    'preferences-only',
+    'reject-region',
+    'reject-region-off',
+    'reject-region-no-opt-in',
   ])('applies effective choices and navigation rules for %s', async (scenario) => {
     const script: Worker_BannerScriptTest_Script = renderBannerScript('https://consent.example.com');
 
@@ -68,10 +72,13 @@ describe('CookieGate banner script', () => {
           honor_gpc:scenario!=='log-ignored', requires_opt_in:false, country:'US', region:'NY', show_location:true,
           reject_all:'as-required', dismissible:!forced
         };
-        if (scenario==='unknown') config.country='XX';
+        if (scenario==='unknown') { config.country='XX'; config.requires_opt_in=true; }
         if (scenario==='opt-in') config.requires_opt_in=true;
         if (scenario==='always') config.reject_all='always';
-        if (scenario==='mask') config.mask=true;
+        if (scenario==='preferences-only') { config.reject_all='preferences-only'; config.requires_opt_in=true; }
+        if (scenario==='reject-region') { config.requires_opt_in=true; config.requires_reject_all=true; }
+        if (scenario==='reject-region-off') { config.requires_opt_in=true; config.requires_reject_all=false; }
+        if (scenario==='reject-region-no-opt-in') config.requires_reject_all=true;
         const changes = [], events = {}, requests = [];
         const location = new URL('https://site.test/private?secret#secret');
         const history = {
@@ -94,18 +101,19 @@ describe('CookieGate banner script', () => {
           body:tree(), addEventListener(){},removeEventListener(){},
           querySelectorAll(){throw Error('legacy activation');}
         };
-        let saved = stored ? JSON.stringify({consent_id:'abc',policy_version:'1',decided:true,choices:{google_analytics:true}}) : null;
+        let saved = stored ? JSON.stringify({consent_id:'abc',policy_version:'1',decided:true,decided_at:new Date().toISOString(),choices:{google_analytics:true}}) : null;
         const localStorage = {getItem:()=>saved,setItem:(k,v)=>{saved=v;},removeItem:()=>{saved=null;}};
         if (scenario.startsWith('auto-')) {
           Object.assign(config, {
             default_mode:scenario==='auto-mode'?'opt-in':'opt-out',
+            unknown_region_mode:scenario==='auto-unknown-opt-out'?'opt-out':'opt-in',
             opt_out_default_on:scenario==='auto-invalid'?'true':true,
-            country:scenario==='auto-unknown'?'ZZ':'US',
+            country:['auto-unknown','auto-unknown-opt-out'].includes(scenario)?'ZZ':'US',
             requires_opt_in:scenario==='auto-region',
             gpc_detected:['auto-header','auto-ignored'].includes(scenario),
             honor_gpc:scenario!=='auto-ignored'
           });
-          if (scenario==='auto-refused') saved=JSON.stringify({consent_id:'abc',policy_version:'1',decided:true,choices:{google_analytics:false}});
+          if (scenario==='auto-refused') saved=JSON.stringify({consent_id:'abc',policy_version:'1',decided:true,decided_at:new Date().toISOString(),choices:{google_analytics:false}});
         }
         const fetch = async (url,opts) => {
           requests.push([url,opts]);
@@ -128,13 +136,15 @@ describe('CookieGate banner script', () => {
           api.onConsent('google_analytics',()=>{active++;return ()=>{active--;}});
           expect(active).toBe(0);
           history.pushState(null,'','/public');
-          const enabled=['auto-on','auto-ignored','auto-toggle'].includes(scenario);
+          const enabled=['auto-on','auto-ignored','auto-toggle','auto-unknown-opt-out'].includes(scenario);
           expect(api.hasConsent('google_analytics')).toBe(enabled);
           expect(active).toBe(Number(enabled));
           if (enabled) {
             expect(saved).toBeNull();
             expect(requests).toHaveLength(1);
             expect(api.getState().decided).toBe(false);
+            // reject_all: 'as-required' must NOT force Reject all onto the main bar solely because defaultOn is true.
+            expect(action('reject-all')).toBeUndefined();
             history.pushState(null,'','/private');
             expect(active).toBe(0);
             history.pushState(null,'','/public');
@@ -148,7 +158,10 @@ describe('CookieGate banner script', () => {
               expect(active).toBe(0);
               expect(saved).toBeNull();
               action('save').click();
-            } else action('reject-all').click();
+            } else {
+              api.openPreferences();
+              action('reject-all').click();
+            }
             expect(active).toBe(0);
             expect(JSON.parse(saved).choices.google_analytics).toBe(false);
             events.pageshow({persisted:true});
@@ -196,14 +209,14 @@ describe('CookieGate banner script', () => {
         }
         if (!stored) {
           expect(!!action('dismiss')).toBe(!forced);
-          expect(nodes(shadow).some(n=>n.modal)).toBe(forced || scenario==='mask');
+          expect(nodes(shadow).some(n=>n.modal)).toBe(forced);
           if (forced) {
             let cancelled=false;
             nodes(shadow).find(n=>n.modal).cancel({preventDefault(){cancelled=true;}});
             expect(cancelled).toBe(true);
           }
           expect(nodes(shadow).some(n=>n.textContent?.includes('US-NY'))).toBe(scenario!=='unknown');
-          expect(!!action('reject-all')).toBe(['opt-in','unknown','always'].includes(scenario));
+          expect(!!action('reject-all')).toBe(['opt-in','unknown','always','reject-region'].includes(scenario));
           if (!forced) {
             action('dismiss').click();
             expect(JSON.parse(saved)?.decided).toBeFalsy();
@@ -223,8 +236,8 @@ describe('CookieGate banner script', () => {
           expect(nodes(shadow).find(n=>n.textContent==='Close').focused).toBe(true);
           nodes(shadow).find(n=>n.textContent==='Close').click();
           const cardNode = nodes(shadow).find(n=>n.class==='cg-card');
-          expect(cardNode.role).toBe(forced || scenario==='mask' ? undefined : 'dialog');
-          expect(cardNode['aria-modal']).toBe(forced || scenario==='mask' ? undefined : 'false');
+          expect(cardNode.role).toBe(forced ? undefined : 'dialog');
+          expect(cardNode['aria-modal']).toBe(forced ? undefined : 'false');
           action('preferences').click();
           expect(action('preferences').focused).toBe(true);
           action('accept-all').click();
@@ -284,7 +297,7 @@ describe('CookieGate banner script', () => {
         const keys = ['google_analytics', 'meta_pixel'];
         const saved = JSON.stringify({
           consent_id: '82b7286a-04fc-45e2-9e0d-56e09391f4f1',
-          policy_version: '1', decided: true, choices: { google_analytics: true, meta_pixel: true }
+          policy_version: '1', decided: true, decided_at: new Date().toISOString(), choices: { google_analytics: true, meta_pixel: true }
         });
         for (const legacy of [true, false]) {
           const callbacks = [], executions = [], insertions = [], updates = [], late = [];
@@ -355,6 +368,172 @@ describe('CookieGate banner script', () => {
       runInNewContext,
       expect,
       scenario,
+    });
+
+    return;
+  });
+
+  it.each([
+    [
+      'fresh within the 365-day limit',
+      10,
+      365,
+      true,
+    ],
+    [
+      'older than the 365-day limit',
+      400,
+      365,
+      false,
+    ],
+    [
+      'older than a custom 30-day limit',
+      40,
+      30,
+      false,
+    ],
+    [
+      'within a custom 30-day limit',
+      20,
+      30,
+      true,
+    ],
+    [
+      'older than 365 days with no limit in config',
+      400,
+      undefined,
+      false,
+    ],
+    [
+      'within 365 days with no limit in config',
+      100,
+      undefined,
+      true,
+    ],
+    [
+      'saved without a timestamp',
+      null,
+      365,
+      false,
+    ],
+    [
+      'saved with an invalid timestamp',
+      'invalid',
+      365,
+      false,
+    ],
+    [
+      'saved with a future timestamp',
+      -5,
+      365,
+      false,
+    ],
+    [
+      'within 365 days when the limit in config is 0',
+      100,
+      0,
+      true,
+    ],
+    [
+      'older than 365 days when the limit in config is 0',
+      400,
+      0,
+      false,
+    ],
+    [
+      'within 365 days when the limit in config is a string',
+      100,
+      '30',
+      true,
+    ],
+    [
+      'a rejection within the limit in an opt-out default-on region',
+      10,
+      365,
+      true,
+    ],
+    [
+      'a rejection older than the limit in an opt-out default-on region',
+      400,
+      365,
+      false,
+    ],
+  ])('keeps or re-asks a saved decision that is %s', async (label, ageDays, maxAgeDays, kept) => {
+    const script: Worker_BannerScriptTest_Script = renderBannerScript('https://consent.example.com');
+
+    await runInNewContext(String.raw`
+      (async function () {
+        const tree = () => ({
+          childNodes: [],
+          get firstChild() { return this.childNodes[0]; },
+          appendChild(n) { this.childNodes.push(n); },
+          removeChild(n) { this.childNodes.splice(this.childNodes.indexOf(n),1); },
+          setAttribute(k,v) { this[k]=v; },
+          addEventListener(k,v) { this[k]=v; },
+          focus() {},
+          attachShadow() { return shadow; },
+          showModal() {},
+          close() {},
+        });
+        const shadow = tree();
+        const nodes = node => [node, ...node.childNodes.flatMap(nodes)];
+        const action = key => nodes(shadow).find(n => n['data-cg-action']===key);
+        const decidedAt = ageDays === null ? undefined : ageDays === 'invalid' ? 'invalid' : new Date(Date.now() - ageDays * 86400000).toISOString();
+        const optOutRegion = label.includes('opt-out default-on region');
+        let saved = JSON.stringify({consent_id:'abc',policy_version:'1',decided:true,decided_at:decidedAt,choices:{google_analytics:!optOutRegion}});
+        let removed = false;
+        const localStorage = {getItem:()=>saved,setItem:(k,v)=>{saved=v;},removeItem:()=>{saved=null;removed=true;}};
+        const config = {
+          id:'test', policy_version:'1', banner:{}, tags:[{key:'google_analytics'}],
+          honor_gpc:true, requires_opt_in:true, country:'DE', region:'BE', reject_all:'always', dismissible:true
+        };
+        if (maxAgeDays !== undefined) config.consent_max_age_days = maxAgeDays;
+        if (optOutRegion) {
+          Object.assign(config, {
+            default_mode:'opt-out', opt_out_default_on:true, unknown_region_mode:'opt-in',
+            requires_opt_in:false, country:'US', region:'NY', gpc_detected:false
+          });
+        }
+        const location = new URL('https://site.test/');
+        const history = {pushState(){}, replaceState(){}};
+        const navigator = {globalPrivacyControl:false};
+        const window = {location, history, addEventListener(){}, CookieGateOptions:{}};
+        const document = {
+          currentScript:{getAttribute:k => k==='data-banner-id'?'test':null},
+          createElement:tag => Object.assign(tree(),{tag}),
+          createTextNode:textContent => Object.assign(tree(),{textContent}),
+          body:tree(), addEventListener(){}, removeEventListener(){},
+        };
+        const fetch = async () => ({ok:true,json:async()=>config});
+        ${script}
+        const api = window.CookieGate;
+        await new Promise(resolve=>setTimeout(resolve,0));
+        expect(api.getState().status).toBe('ready');
+        expect(api.getState().decided).toBe(kept);
+        expect(api.hasConsent('google_analytics')).toBe(optOutRegion ? !kept : kept);
+        expect(!!action('accept-all')).toBe(!kept);
+        expect(removed).toBe(!kept);
+        if (kept) expect(JSON.parse(saved).consent_id).toBe('abc');
+        else expect(saved === null ? null : JSON.parse(saved).consent_id).not.toBe('abc');
+        const before = Date.now();
+        api.openPreferences();
+        action('accept-all').click();
+        const stored = JSON.parse(saved);
+        expect(stored.decided).toBe(true);
+        expect(typeof stored.decided_at).toBe('string');
+        expect(Date.parse(stored.decided_at)).toBeGreaterThanOrEqual(before - 1000);
+        expect(Date.parse(stored.decided_at)).toBeLessThanOrEqual(Date.now());
+        expect(api.hasConsent('google_analytics')).toBe(true);
+      })()
+    `, {
+      URL,
+      Date,
+      setTimeout,
+      expect,
+      label,
+      ageDays,
+      maxAgeDays,
+      kept,
     });
 
     return;
@@ -649,7 +828,8 @@ describe('CookieGate banner script', () => {
               id: 'test', policy_version: '1', banner: {},
               tags: [{ key: 'google_analytics', label: 'Google Analytics', description: 'Measures page views.' }],
               honor_gpc: false, requires_opt_in: true, country: 'US', region: 'CA', show_location: true,
-              mask: true, reject_all: 'always', dismissible: true, design: 'docs-native', position: 'bottom-right',
+              reject_all: 'always', dismissible: false, design: 'docs-native', position: 'bottom-right',
+              terms_url: 'https://example.com/terms',
             }),
           });
           const navigator = {};
@@ -657,14 +837,17 @@ describe('CookieGate banner script', () => {
           await new Promise(resolve => setTimeout(resolve, 0));
 
           window.CookieGate.openPreferences();
+          const linkParts = nodes(shadow).filter(n => n.class === 'cg-link').map(n => n.part);
+          const versionPart = nodes(shadow).find(n => n.class === 'cg-meta').part;
           nodes(shadow).find(n => n['data-cg-action'] === 'open-policy').click();
+          const modalTitlePart = nodes(shadow).find(n => n.tag === 'h2' && (n.part || '').split(/\s+/).includes('modal-title'));
 
           const all = nodes(shadow);
           const links = all.filter(n => n.tag === 'link');
           const styles = all.filter(n => n.tag === 'style');
           const parts = new Set(all.flatMap(n => (n.part ? n.part.split(/\s+/) : [])));
 
-          return { links, styles, parts };
+          return { links, styles, parts, linkParts, versionPart, modalTitlePart };
         };
 
         const extended = await runScenario('extend');
@@ -690,9 +873,20 @@ describe('CookieGate banner script', () => {
           'links', 'actions', 'button', 'button-accept', 'button-reject',
           'button-preferences', 'button-save', 'preferences', 'tag',
           'toggle', 'modal', 'modal-header', 'modal-body', 'modal-close',
+          'modal-title', 'policy-version', 'link', 'link-policy', 'link-terms',
         ]) {
           expect(extended.parts.has(requiredPart)).toBe(true);
         }
+
+        expect(extended.linkParts).toEqual(['link link-policy', 'link link-terms']);
+        expect(extended.versionPart).toBe('policy-version');
+        expect(extended.modalTitlePart).toBeDefined();
+
+        const css = extended.styles[0].textContent;
+        expect(css).toContain('.cg-toggle { appearance: none; -webkit-appearance: none; position: relative; width: 42px; height: 24px; border-radius: 9999px; background: var(--cg-toggle-off-bg, var(--_cg-toggle-bg)); border: 1px solid var(--cg-toggle-border, var(--cg-border, var(--_cg-border)));');
+        expect(css).toContain('background: var(--cg-toggle-knob, var(--_cg-toggle-knob));');
+        expect(css).toContain('.cg-btn:enabled:hover { background: var(--cg-btn-hover, var(--_cg-btn-hover)); border-color: var(--cg-btn-hover-border, var(--cg-accent, var(--_cg-btn-border))); }');
+        expect(css).toContain('outline: var(--cg-focus-width, 3px) solid var(--cg-focus, var(--cg-accent, var(--_cg-focus))); outline-offset: var(--cg-focus-offset, 2px);');
 
         const replaced = await runScenario('replace');
         expect(replaced.styles).toHaveLength(2);
@@ -804,8 +998,8 @@ describe('CookieGate banner script', () => {
         expect(wrap().getAttribute('dir')).toBe('ltr');
         expect(byPart('title').textContent).toBe('Préférences Québec');
         expect(byPart('button-accept').textContent).toBe('Tout accepter');
-        expect(byPart('location').getAttribute('aria-label')).toBe('Emplacement: CA-QC');
-        expect(nodes(shadow).some(n => n.textContent === 'Fermer' || n.textContent === 'Ignorer')).toBe(true);
+        expect(byPart('location').getAttribute('aria-label')).toBe('Localisation: CA-QC');
+        expect(nodes(shadow).some(n => n.textContent === 'Fermer' || n.textContent === 'Masquer')).toBe(true);
 
         window.CookieGate.openPreferences();
         expect(nodes(shadow).some(n => n.textContent === 'Google Analytics CA')).toBe(true);
@@ -828,11 +1022,11 @@ describe('CookieGate banner script', () => {
         expect(byPart('title').textContent).toBe('خيارات الخصوصية');
         expect(byPart('button-accept').textContent).toBe('قبول الكل');
 
-        // 3. Explicit setLocale('he') sets RTL and falls back cleanly to base copy
+        // 3. Explicit setLocale('he') sets RTL and resolves built-in Hebrew default copy
         window.CookieGate.setLocale('he');
         expect(wrap().getAttribute('lang')).toBe('he');
         expect(wrap().getAttribute('dir')).toBe('rtl');
-        expect(byPart('title').textContent).toBe('Your privacy choices');
+        expect(byPart('title').textContent).toBe('העדפות הפרטיות שלך');
 
         // 4. Returning to 'auto' with no <html lang> falls back to navigator.languages ('de-DE' -> built-in 'de' UI chrome)
         docEl.removeAttribute('lang');
@@ -847,6 +1041,586 @@ describe('CookieGate banner script', () => {
         const body = JSON.parse(post[1].body);
         expect(body.locale).toBeUndefined();
         expect(Object.keys(body).sort()).toEqual(['banner_id', 'choices', 'consent_id', 'method', 'policy_version', 'reason', 'recorded_at']);
+      })()
+    `, {
+      URL,
+      setTimeout,
+      expect,
+    });
+
+    return;
+  });
+
+  it('applies config.theme and validates host-site presentation overrides while keeping compliance settings admin-only', async () => {
+    const script: Worker_BannerScriptTest_Script = renderBannerScript('https://consent.example.com');
+
+    await runInNewContext(String.raw`
+      (async function () {
+        const runCase = async (hostOptions, serverOverrides = {}) => {
+          const makeNode = () => ({
+            childNodes: [],
+            attrs: {},
+            get firstChild() { return this.childNodes[0]; },
+            appendChild(n) { this.childNodes.push(n); },
+            removeChild(n) { this.childNodes.splice(this.childNodes.indexOf(n), 1); },
+            setAttribute(k, v) { this.attrs[k] = v; this[k] = v; },
+            getAttribute(k) { return this.attrs[k] ?? null; },
+            addEventListener(k, v) { this[k] = v; },
+            focus() { this.focused = true; },
+            attachShadow() { return shadow; },
+            showModal() { this.modal = true; },
+            close() {},
+          });
+          const shadow = makeNode();
+          const nodes = (node) => [node, ...node.childNodes.flatMap(nodes)];
+          const window = {
+            location: new URL('https://site.test/'),
+            addEventListener() {},
+            matchMedia: () => ({ matches: false, addEventListener() {} }),
+            CookieGateOptions: hostOptions,
+          };
+          const document = {
+            documentElement: { getAttribute() { return null; } },
+            currentScript: { getAttribute: (k) => (k === 'data-banner-id' ? 'test' : null) },
+            createElement: (tag) => Object.assign(makeNode(), { tag }),
+            createTextNode: (textContent) => Object.assign(makeNode(), { textContent }),
+            body: makeNode(),
+            addEventListener() {},
+            removeEventListener() {},
+            querySelectorAll() { return []; },
+          };
+          const localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+          const fetch = async () => ({
+            ok: true,
+            json: async () => ({
+              id: 'test',
+              entity_name: 'Admin Org',
+              policy_version: '2026-12-14',
+              privacy_policy_url: 'https://site.test/privacy',
+              banner: { title: 'Your privacy choices' },
+              tags: [{ key: 'google_analytics', label: 'Google Analytics', description: 'Analytics.' }],
+              default_mode: 'opt-in',
+              unknown_region_mode: 'opt-in',
+              opt_out_default_on: false,
+              honor_gpc: true,
+              requires_opt_in: true,
+              country: 'US',
+              region: 'CA',
+              show_location: false,
+              reject_all: 'always',
+              dismissible: true,
+              theme: 'dark',
+              design: 'docs-native',
+              position: 'bottom-right',
+              ...serverOverrides,
+            }),
+          });
+          const navigator = {};
+          ${script}
+          await new Promise((resolve) => setTimeout(resolve, 0));
+          return { shadow, nodes: nodes(shadow), api: window.CookieGate };
+        };
+
+        // 1. Admin config.theme ('dark') applies when host options.theme is omitted.
+        const fromAdmin = await runCase({});
+        const adminWrap = fromAdmin.nodes.find((n) => n.part === 'root');
+        expect(adminWrap['data-cg-theme']).toBe('dark');
+        expect(adminWrap.class).toContain('cg-design-docs-native');
+        expect(adminWrap.class).toContain('cg-pos-bottom-right');
+        expect(fromAdmin.nodes.some((n) => n.modal)).toBe(false);
+        expect(fromAdmin.nodes.some((n) => n.part === 'location')).toBe(false);
+        expect(fromAdmin.nodes.filter((n) => n.class === 'cg-link').map((n) => n.part)).toEqual(['link link-privacy', 'link link-dismiss']);
+
+        // 2. Host presentation overrides apply when valid; compliance overrides are ignored.
+        const fromHost = await runCase({
+          theme: 'light',
+          design: 'floating-card',
+          position: 'bottom-left',
+          dismissible: false,
+          showLocation: true,
+          // Attempted admin-only overrides must be ignored:
+          reject_all: 'preferences-only',
+          honor_gpc: false,
+          default_mode: 'opt-out',
+          opt_out_default_on: true,
+          entity_name: 'Spoofed Org',
+        });
+        const hostWrap = fromHost.nodes.find((n) => n.part === 'root');
+        expect(hostWrap['data-cg-theme']).toBe('light');
+        expect(hostWrap.class).toContain('cg-design-floating-card');
+        expect(hostWrap.class).toContain('cg-pos-bottom-left');
+        expect(fromHost.nodes.some((n) => n.modal)).toBe(true);
+        expect(fromHost.nodes.some((n) => n['data-cg-action'] === 'dismiss')).toBe(false);
+        expect(fromHost.nodes.some((n) => n.part === 'location')).toBe(true);
+        // Privacy Policy link remains inside the modal dialog and clickable before consenting.
+        const policyLink = fromHost.nodes.find((n) => n.tag === 'a' && n.href === 'https://site.test/privacy');
+        expect(policyLink).toBeDefined();
+        // Compliance settings stayed admin-only:
+        expect(fromHost.nodes.some((n) => n['data-cg-action'] === 'reject-all')).toBe(true);
+        expect(fromHost.nodes.find((n) => n.part === 'description').textContent).toContain('Admin Org');
+        expect(fromHost.api.hasConsent('google_analytics')).toBe(false);
+
+        // 3. Invalid host presentation values (including prototype keys) fall back safely to server config.
+        const invalidHost = await runCase({
+          theme: 'neon',
+          design: 'constructor',
+          position: 'toString',
+          dismissible: 'no',
+          showLocation: 'yes',
+        });
+        const fallbackWrap = invalidHost.nodes.find((n) => n.part === 'root');
+        expect(fallbackWrap['data-cg-theme']).toBe('dark');
+        expect(fallbackWrap.class).toContain('cg-design-docs-native');
+        expect(fallbackWrap.class).toContain('cg-pos-bottom-right');
+        expect(invalidHost.nodes.some((n) => n.modal)).toBe(false);
+        expect(invalidHost.nodes.some((n) => n.part === 'location')).toBe(false);
+      })()
+    `, {
+      URL,
+      setTimeout,
+      expect,
+    });
+
+    return;
+  });
+
+  it.each([
+    'design:docs-native',
+    'design:minimal-bar',
+    'design:floating-card',
+    'design:frosted-glass',
+    'position:bottom-right',
+    'position:bottom-left',
+    'position:bottom-bar',
+    'defaults',
+    'rerender',
+  ])('exposes the resolved design and position on the host element for %s', async (scenario) => {
+    const script: Worker_BannerScriptTest_Script = renderBannerScript('https://consent.example.com');
+
+    await runInNewContext(String.raw`
+      (async function () {
+        const makeNode = () => ({
+          childNodes: [],
+          attrs: {},
+          get firstChild() { return this.childNodes[0]; },
+          appendChild(n) { this.childNodes.push(n); },
+          removeChild(n) { this.childNodes.splice(this.childNodes.indexOf(n), 1); },
+          setAttribute(k, v) { this.attrs[k] = v; this[k] = v; },
+          getAttribute(k) { return this.attrs[k] ?? null; },
+          addEventListener(k, v) { this[k] = v; },
+          focus() { this.focused = true; },
+          attachShadow() { return shadow; },
+          showModal() { this.modal = true; },
+          close() {},
+        });
+        const shadow = makeNode();
+        const nodes = (node) => [node, ...node.childNodes.flatMap(nodes)];
+        const [kind, value] = scenario.split(':');
+        const hostOptions = {};
+        const config = {
+          id: 'test', policy_version: '1', banner: {}, tags: [{ key: 'google_analytics', label: 'Google Analytics', description: 'Analytics.' }],
+          honor_gpc: false, requires_opt_in: true, country: 'US', region: 'CA', show_location: false,
+          reject_all: 'always', dismissible: true,
+        };
+        if (kind === 'design') config.design = value;
+        if (kind === 'position') config.position = value;
+        if (kind === 'rerender') Object.assign(config, { design: 'floating-card', position: 'bottom-left' });
+        const window = {
+          location: new URL('https://site.test/'),
+          addEventListener() {},
+          matchMedia: () => ({ matches: false, addEventListener() {} }),
+          CookieGateOptions: hostOptions,
+        };
+        const document = {
+          documentElement: { getAttribute() { return null; } },
+          currentScript: { getAttribute: (k) => (k === 'data-banner-id' ? 'test' : null) },
+          createElement: (tag) => Object.assign(makeNode(), { tag }),
+          createTextNode: (textContent) => Object.assign(makeNode(), { textContent }),
+          body: makeNode(),
+          addEventListener() {},
+          removeEventListener() {},
+          querySelectorAll() { return []; },
+        };
+        const localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+        const fetch = async () => ({ ok: true, json: async () => config });
+        const navigator = {};
+        ${script}
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        const host = document.body.childNodes[0];
+        const wrap = () => nodes(shadow).find((n) => n.part === 'root');
+        expect(host.getAttribute('id')).toBe('cookiegate-root');
+
+        if (kind === 'design') {
+          expect(host.getAttribute('data-cg-design')).toBe(value);
+          expect(host.getAttribute('data-cg-position')).toBe('bottom-right');
+          expect(wrap().class).toContain('cg-design-' + value);
+          return;
+        }
+        if (kind === 'position') {
+          expect(host.getAttribute('data-cg-position')).toBe(value);
+          expect(host.getAttribute('data-cg-design')).toBe('docs-native');
+          expect(wrap().class).toContain('cg-pos-' + value);
+          return;
+        }
+        if (kind === 'defaults') {
+          expect(host.getAttribute('data-cg-design')).toBe('docs-native');
+          expect(host.getAttribute('data-cg-position')).toBe('bottom-right');
+          return;
+        }
+
+        // Re-render: server values first, then host overrides on the next render.
+        expect(host.getAttribute('data-cg-design')).toBe('floating-card');
+        expect(host.getAttribute('data-cg-position')).toBe('bottom-left');
+        hostOptions.design = 'frosted-glass';
+        hostOptions.position = 'bottom-bar';
+        window.CookieGate.openPreferences();
+        expect(host.getAttribute('data-cg-design')).toBe('frosted-glass');
+        expect(host.getAttribute('data-cg-position')).toBe('bottom-bar');
+        expect(wrap().class).toContain('cg-design-frosted-glass');
+        expect(wrap().class).toContain('cg-pos-bottom-bar');
+
+        // After a choice the banner closes; the host still reflects the current values.
+        hostOptions.design = 'minimal-bar';
+        hostOptions.position = 'bottom-right';
+        nodes(shadow).find((n) => n['data-cg-action'] === 'accept-all').click();
+        expect(wrap()).toBeUndefined();
+        expect(host.getAttribute('data-cg-design')).toBe('minimal-bar');
+        expect(host.getAttribute('data-cg-position')).toBe('bottom-right');
+      })()
+    `, {
+      scenario,
+      URL,
+      setTimeout,
+      expect,
+    });
+
+    return;
+  });
+
+  it('resolves exact BCP-47 subtags before primary fallbacks, applies built-in banner/tag defaults without overriding custom copy, and detects all 4 RTL locales', async () => {
+    const script: Worker_BannerScriptTest_Script = renderBannerScript('https://consent.example.com');
+
+    await runInNewContext(String.raw`
+      (async function () {
+        const makeNode = () => ({
+          childNodes: [],
+          attrs: {},
+          get firstChild() { return this.childNodes[0]; },
+          appendChild(n) { this.childNodes.push(n); },
+          removeChild(n) { this.childNodes.splice(this.childNodes.indexOf(n), 1); },
+          setAttribute(k, v) { this.attrs[k] = v; this[k] = v; },
+          getAttribute(k) { return this.attrs[k] ?? null; },
+          addEventListener(k, v) { this[k] = v; },
+          focus() { this.focused = true; },
+          attachShadow() { return shadow; },
+          showModal() { this.modal = true; },
+          close() {},
+        });
+        const shadow = makeNode();
+        const nodes = (node) => [node, ...node.childNodes.flatMap(nodes)];
+        const docEl = {
+          attrs: { lang: 'zh-Hans' },
+          getAttribute(k) { return this.attrs[k] ?? null; },
+          setAttribute(k, v) { this.attrs[k] = v; },
+          removeAttribute(k) { delete this.attrs[k]; },
+        };
+        const window = {
+          location: new URL('https://site.test/'),
+          addEventListener() {},
+          CookieGateOptions: {},
+        };
+        const document = {
+          documentElement: docEl,
+          currentScript: { getAttribute: (k) => (k === 'data-banner-id' ? 'test' : null) },
+          createElement: (tag) => Object.assign(makeNode(), { tag }),
+          createTextNode: (textContent) => Object.assign(makeNode(), { textContent }),
+          body: makeNode(),
+          addEventListener() {},
+          removeEventListener() {},
+          querySelectorAll() { return []; },
+        };
+        const localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+        const fetch = async () => ({
+          ok: true,
+          json: async () => ({
+            id: 'test',
+            policy_version: '2026-12-14',
+            default_locale: 'en',
+            banner: {
+              title: '',
+              description: 'Review which optional cookies and similar technologies are active. You can reject all or change individual settings.',
+              accept_all_label: 'Accept all',
+              reject_all_label: 'Reject all',
+              preferences_label: 'Preferences',
+              save_label: 'Save preferences',
+            },
+            tags: [
+              { key: 'google_analytics', label: 'Google Analytics', description: 'Measures page views and traffic trends on this site.' },
+              { key: 'microsoft_clarity', label: 'Microsoft Clarity', description: 'Custom admin clarity note.' },
+            ],
+            honor_gpc: false,
+            requires_opt_in: true,
+            country: 'US',
+            region: 'CA',
+            show_location: true,
+            reject_all: 'always',
+            dismissible: false,
+            design: 'docs-native',
+            position: 'bottom-right',
+          }),
+        });
+        const navigator = {};
+        ${script}
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        const wrap = () => nodes(shadow).find((n) => n.part === 'root');
+        const meta = () => nodes(shadow).find((n) => n.class === 'cg-meta');
+        const mask = () => nodes(shadow).find((n) => n.part === 'mask');
+
+        // 1. Exact zh-Hans resolves to Simplified Chinese UI chrome.
+        const location = () => nodes(shadow).find((n) => n.part === 'location');
+        expect(wrap().getAttribute('lang')).toBe('zh-hans');
+        expect(wrap().getAttribute('dir')).toBe('ltr');
+        expect(meta().textContent).toContain('政策版本');
+        expect(location().getAttribute('aria-label')).toBe('所在地区: US-CA');
+
+        // 2. Exact zh-Hant resolves to its own zh-Hant locale bundle rather than falling back to zh-Hans.
+        window.CookieGate.setLocale('ZH-HANT');
+        expect(wrap().getAttribute('lang')).toBe('zh-hant');
+        expect(location().getAttribute('aria-label')).toBe('所在地區: US-CA');
+
+        // 3. Primary subtag fallback zh -> zh-Hans and pt -> pt-BR.
+        window.CookieGate.setLocale('zh');
+        expect(meta().textContent).toContain('政策版本');
+        window.CookieGate.setLocale('pt-PT');
+        expect(meta().textContent).toContain('Versão da política');
+        window.CookieGate.setLocale('pt');
+        expect(meta().textContent).toContain('Versão da política');
+
+        // 4. All 4 RTL locales set dir="rtl".
+        for (const rtlLocale of ['ar', 'fa', 'he', 'ur']) {
+          window.CookieGate.setLocale(rtlLocale);
+          expect(wrap().getAttribute('dir')).toBe('rtl');
+          expect(mask().getAttribute('dir')).toBe('rtl');
+        }
+        window.CookieGate.setLocale('en');
+        expect(wrap().getAttribute('dir')).toBe('ltr');
+        expect(mask().getAttribute('aria-label')).toBe('Your privacy choices');
+      })()
+    `, {
+      URL,
+      setTimeout,
+      expect,
+    });
+
+    return;
+  });
+
+  it('applies built-in localized banner and default tag copy only when not customized by admin, with config and host translations taking precedence', async () => {
+    const script: Worker_BannerScriptTest_Script = renderBannerScript('https://consent.example.com', {
+      'en': {
+        ui: {
+          privacy_policy_link: 'Privacy Policy',
+          terms_link: 'Terms',
+          dismiss_label: 'Dismiss',
+          close_label: 'Close',
+          location_prefix: 'Location',
+          policy_version_prefix: 'Policy version',
+          gpc_notice: 'Tracking off (Global Privacy Control)',
+          blocked_notice: 'Tracking off on this page',
+          required_label: 'Required',
+          last_updated_prefix: 'Last updated',
+          privacy_modal_aria_label: 'Privacy choices',
+        },
+        banner: {
+          title: 'Your privacy choices',
+          description: 'Review which optional cookies and similar technologies are active. You can reject all or change individual settings.',
+          accept_all_label: 'Accept all',
+          reject_all_label: 'Reject all',
+          preferences_label: 'Preferences',
+          save_label: 'Save preferences',
+        },
+        tags: {
+          google_analytics: {
+            label: 'Google Analytics',
+            description: 'Measures page views and traffic trends on this site.',
+          },
+          microsoft_clarity: {
+            label: 'Microsoft Clarity',
+            description: 'Records anonymized clicks and scrolling to help improve site usability.',
+          },
+        },
+      },
+      'pt-br': {
+        ui: {
+          privacy_policy_link: 'Política de Privacidade',
+          terms_link: 'Termos',
+          dismiss_label: 'Dispensar',
+          close_label: 'Fechar',
+          location_prefix: 'Localização',
+          policy_version_prefix: 'Versão da política',
+          gpc_notice: 'Rastreamento desativado (Global Privacy Control)',
+          blocked_notice: 'Rastreamento desativado nesta página',
+          required_label: 'Obrigatório',
+          last_updated_prefix: 'Última atualização',
+          privacy_modal_aria_label: 'Escolhas de privacidade BR',
+        },
+        banner: {
+          title: 'Suas escolhas de privacidade (BR)',
+          description: 'Descrição BR padrão.',
+          accept_all_label: 'Aceitar tudo BR',
+          reject_all_label: 'Rejeitar tudo BR',
+          preferences_label: 'Preferências BR',
+          save_label: 'Salvar preferências BR',
+        },
+        tags: {
+          google_analytics: {
+            label: 'Google Analytics',
+            description: 'Mede visualizações no Brasil.',
+          },
+          microsoft_clarity: {
+            label: 'Microsoft Clarity',
+            description: 'Registra cliques no Brasil.',
+          },
+        },
+      },
+      'pt-pt': {
+        ui: {
+          privacy_policy_link: 'Política de Privacidade PT',
+          terms_link: 'Termos PT',
+          dismiss_label: 'Dispensar PT',
+          close_label: 'Fechar PT',
+          location_prefix: 'Localização PT',
+          policy_version_prefix: 'Versão da política PT',
+          gpc_notice: 'Rastreamento desativado PT',
+          blocked_notice: 'Rastreamento desativado PT página',
+          required_label: 'Obrigatório PT',
+          last_updated_prefix: 'Última atualização PT',
+          privacy_modal_aria_label: 'Escolhas de privacidade PT',
+        },
+        banner: {
+          title: 'As suas escolhas de privacidade (PT)',
+          description: 'Descrição PT padrão.',
+          accept_all_label: 'Aceitar tudo PT',
+          reject_all_label: 'Rejeitar tudo PT',
+          preferences_label: 'Preferências PT',
+          save_label: 'Guardar preferências PT',
+        },
+        tags: {
+          google_analytics: {
+            label: 'Google Analytics',
+            description: 'Mede visualizações em Portugal.',
+          },
+          microsoft_clarity: {
+            label: 'Microsoft Clarity',
+            description: 'Regista cliques em Portugal.',
+          },
+        },
+      },
+    });
+
+    await runInNewContext(String.raw`
+      (async function () {
+        const makeNode = () => ({
+          childNodes: [],
+          attrs: {},
+          get firstChild() { return this.childNodes[0]; },
+          appendChild(n) { this.childNodes.push(n); },
+          removeChild(n) { this.childNodes.splice(this.childNodes.indexOf(n), 1); },
+          setAttribute(k, v) { this.attrs[k] = v; this[k] = v; },
+          getAttribute(k) { return this.attrs[k] ?? null; },
+          addEventListener(k, v) { this[k] = v; },
+          focus() { this.focused = true; },
+          attachShadow() { return shadow; },
+          showModal() { this.modal = true; },
+          close() {},
+        });
+        const shadow = makeNode();
+        const nodes = (node) => [node, ...node.childNodes.flatMap(nodes)];
+        const docEl = {
+          attrs: { lang: 'pt-PT' },
+          getAttribute(k) { return this.attrs[k] ?? null; },
+          setAttribute(k, v) { this.attrs[k] = v; },
+          removeAttribute(k) { delete this.attrs[k]; },
+        };
+        const window = {
+          location: new URL('https://site.test/'),
+          addEventListener() {},
+          CookieGateOptions: {
+            translations: {
+              'pt-BR': {
+                banner: { reject_all_label: 'Host Reject BR' },
+              },
+            },
+          },
+        };
+        const document = {
+          documentElement: docEl,
+          currentScript: { getAttribute: (k) => (k === 'data-banner-id' ? 'test' : null) },
+          createElement: (tag) => Object.assign(makeNode(), { tag }),
+          createTextNode: (textContent) => Object.assign(makeNode(), { textContent }),
+          body: makeNode(),
+          addEventListener() {},
+          removeEventListener() {},
+          querySelectorAll() { return []; },
+        };
+        const localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+        const fetch = async () => ({
+          ok: true,
+          json: async () => ({
+            id: 'test',
+            policy_version: '2026-12-14',
+            default_locale: 'en',
+            banner: {
+              title: 'Your privacy choices',
+              description: 'Custom admin banner copy.',
+              accept_all_label: 'Accept all',
+              reject_all_label: 'Reject all',
+              preferences_label: 'Preferences',
+              save_label: 'Save preferences',
+            },
+            tags: [
+              { key: 'google_analytics', label: 'Google Analytics', description: 'Measures page views and traffic trends on this site.' },
+              { key: 'microsoft_clarity', label: 'Microsoft Clarity', description: 'Custom admin clarity note.' },
+            ],
+            translations: {
+              'pt-BR': {
+                banner: { accept_all_label: 'Config Accept BR' },
+              },
+            },
+            honor_gpc: false,
+            requires_opt_in: true,
+            country: 'PT',
+            region: '',
+            show_location: false,
+            reject_all: 'always',
+            dismissible: true,
+            design: 'docs-native',
+            position: 'bottom-right',
+          }),
+        });
+        const navigator = {};
+        ${script}
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        const byPart = (part) => nodes(shadow).find((n) => (n.part || '').split(/\s+/).includes(part));
+
+        // 1. pt-PT uses built-in pt-PT for default banner fields and default google_analytics tag,
+        //    while preserving admin custom banner description and custom microsoft_clarity description.
+        expect(byPart('title').textContent).toBe('As suas escolhas de privacidade (PT)');
+        expect(byPart('description').textContent).toBe('Custom admin banner copy.');
+        expect(byPart('button-accept').textContent).toBe('Aceitar tudo PT');
+        window.CookieGate.openPreferences();
+        expect(nodes(shadow).some((n) => n.textContent === 'Mede visualizações em Portugal.')).toBe(true);
+        expect(nodes(shadow).some((n) => n.textContent === 'Custom admin clarity note.')).toBe(true);
+
+        // 2. pt-BR resolves distinctly from pt-PT, and config.translations + host CookieGateOptions.translations win.
+        window.CookieGate.setLocale('pt-BR');
+        expect(byPart('title').textContent).toBe('Suas escolhas de privacidade (BR)');
+        expect(byPart('button-accept').textContent).toBe('Config Accept BR');
+        expect(byPart('button-reject').textContent).toBe('Host Reject BR');
+        expect(nodes(shadow).some((n) => n.textContent === 'Mede visualizações no Brasil.')).toBe(true);
       })()
     `, {
       URL,

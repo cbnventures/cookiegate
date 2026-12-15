@@ -1,0 +1,101 @@
+---
+id: multi-worker
+title: Többworkeres mappák
+description: Kezelj külön CookieGate Workereket éles, staging vagy ügyfélkörnyezetekhez XDG konfigurációs mappákkal és mappánkénti .env fájlokkal.
+sidebar_position: 3
+keywords:
+  - cookiegate
+  - multi-worker
+  - xdg
+  - config folders
+  - env overrides
+  - staging
+tags:
+  - getting-started
+  - configuration
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Futtass külön CookieGate <Terminology title="A Cloudflare Workers felületén futó CookieGate-telepítésed" to="/docs/reference/terminology#cloudflare-and-deploy">Workereket</Terminology> staging, éles vagy különböző ügyfelek számára egyetlen CLI-ből, saját nevű XDG <Terminology title="Elszigetelt XDG konfigurációs mappa a ~/.config/cookiegate/ alatt" to="/docs/reference/terminology#logs-and-cli">Worker-mappák</Terminology> segítségével.
+
+## Miért érdemes többworkeres mappákat használni? \{#why-use-multi-worker-folders}
+
+1. Elkülöníti a staging és éles Workereket, így biztonságosan tesztelheted a bannermódosításokat, mielőtt az élő oldalakra kerülnének.
+2. Mappánkénti `.env` hitelesítő adatokkal szétválasztja az ügyfelek vagy szervezetek Cloudflare-fiókjait.
+3. Minden Worker `config.json` fájlját, generált `wrangler.toml` fájlját és `.wrangler/cookiegate/` csomagját saját, tiszta könyvtárban tartja.
+
+## Hogyan működik a konfiguráció felderítése? \{#how-config-discovery-works}
+
+Amikor `--config` vagy `--worker` megadása nélkül futtatsz egy parancsot, a CookieGate pontosan ebben a prioritási sorrendben keresi a `config.json` fájlt:
+
+1. **Aktuális munkakönyvtár** (`./config.json`)
+2. **Projekt gyökérkönyvtára** (a legközelebbi szülőkönyvtár, amely `package.json` vagy `.git` elemet tartalmaz)
+3. **XDG gyökér konfigurációs könyvtár** (`~/.config/cookiegate/config.json`, korábbi egyworkeres hely)
+4. **Saját nevű XDG Worker-alkönyvtárak** (`~/.config/cookiegate/<folder>/config.json`)
+
+Ha még sehol nem létezik `config.json`, a CookieGate az első futtatáskor létrehozza a `~/.config/cookiegate/default/config.json` fájlt a `config.sample.json` alapján.
+
+## Worker-mappák létrehozása, migrálása, átnevezése és törlése \{#creating-migrating-renaming-and-deleting-worker-folders}
+
+A Worker-mappák neveinek kisbetűs slugoknak kell lenniük, amelyek megfelelnek a `/^[a-z0-9][a-z0-9_-]{0,63}$/` mintának (például `default`, `staging` vagy `client-acme`).
+
+```bash
+# Új Worker-mappa létrehozása kiinduló config.json fájllal
+npx cookiegate worker create staging
+
+# Összes saját nevű Worker-mappa listázása a ~/.config/cookiegate/ alatt
+npx cookiegate worker list
+
+# A régi gyökérszintű fájlok (config.json, .env, wrangler.toml, .wrangler) áthelyezése egy saját nevű mappába (alapértelmezés: "default")
+npx cookiegate worker migrate
+npx cookiegate worker migrate main
+
+# Meglévő Worker-mappa átnevezése
+npx cookiegate worker rename default main
+
+# Worker-mappa törlése (megerősítést kér, kivéve ha -y/--yes meg van adva)
+npx cookiegate worker delete staging
+npx cookiegate worker delete staging --yes
+```
+
+Az `npx cookiegate worker create <name>` létrehozza a `~/.config/cookiegate/<name>/config.json` fájlt úgy, hogy a `settings.worker_name` előre be van állítva `<name>` értékre.
+
+Az `npx cookiegate worker migrate [target]` áthelyezi a régi, gyökérszintű fájlokat (`config.json`, `.env`, `wrangler.toml` és `.wrangler`) a `~/.config/cookiegate/` mappából a `~/.config/cookiegate/<target>/` mappába, a meglévő elemeket nem írja felül. Ha a `<target>` mappában már van `config.json` vagy `.env`, semmi sem kerül át, és minden régi fájl a gyökérben marad, így a `config.json` és a hozzá tartozó `.env` mindig együtt marad.
+
+Az `npx cookiegate worker delete <name>` a mappa `.env` fájlját is törli, benne a Cloudflare API-tokennel, a `COOKIEGATE_ADMIN_TOKEN` értékkel és minden más titokkal. A telepített Worker a Cloudflare-en megmarad.
+
+## Worker-mappa kiválasztása \{#targeting-a-worker-folder}
+
+Adj át `-w, --worker <name>` kapcsolót bármely CLI-parancsnak, vagy `-c, --config <path>` kapcsolót egyéni fájlútvonalhoz:
+
+```bash
+npx cookiegate validate --worker staging
+npx cookiegate banner list --worker staging
+npx cookiegate deploy --worker staging
+npx cookiegate logs summary --worker staging
+```
+
+Az interaktív menüben (`npx cookiegate`) a CookieGate induláskor megjelenít egy **Worker Folder** választót, ha több konfigurációt is talál, és a **Switch Worker Folder** és a **Manage Worker Folders** menüpontban lehetővé teszi a mappák közötti váltást, valamint új mappák létrehozását, migrálását, átnevezését és törlését.
+
+## Mappánkénti `.env` fájlok \{#per-folder-env-files}
+
+A `.env` mindig a `config.json` mellett található. A CookieGate a titkokat kizárólag az aktív `config.json` mappájában lévő `.env` fájlból olvassa, és csak oda menti (például `~/.config/cookiegate/<folder>/.env`, vagy `/path/to/.env` a `--config /path/to/config.json` esetén). Soha nem vesz át `.env` fájlt másik Worker-mappából vagy a megosztott `~/.config/cookiegate/` mappából.
+
+Amikor a CookieGate a `CLOUDFLARE_API_TOKEN` (a `deploy` parancshoz) vagy a `COOKIEGATE_ADMIN_TOKEN` (a `deploy` és a `logs` parancshoz) értékét olvassa: az aktív `config.json` melletti `.env` az erősebb; shell-változót csak akkor használ, ha a `.env` nem tartalmazza a kulcsot. A `--token` mindig elsőbbséget élvez. Egy Worker-mappa migrálásakor, átnevezésekor vagy törlésekor a `.env` a `config.json` fájllal együtt költözik vagy törlődik. Az interaktív menüben a Worker-mappa váltása törli az előző mappa `.env` értékeit, így az egyik Worker tokenjét soha nem használja a másik.
+
+```text title="~/.config/cookiegate/"
+~/.config/cookiegate/
+├── main/
+│   ├── config.json       # Éles bannerek és beállítások
+│   ├── .env              # Éles COOKIEGATE_ADMIN_TOKEN
+│   ├── wrangler.toml     # Generált (Gitből kizárt)
+│   └── .wrangler/        # Generált csomag
+└── client-acme/
+    ├── config.json       # Ügyfélhez tartozó bannerek és beállítások
+    └── .env              # Ügyfélspecifikus CLOUDFLARE_API_TOKEN + COOKIEGATE_ADMIN_TOKEN
+```
+
+:::tip
+Tedd a `CLOUDFLARE_API_TOKEN` és a `COOKIEGATE_ADMIN_TOKEN` értékét minden Worker-mappa saját `.env` fájljába. Ha egy Cloudflare-tokent másolás nélkül szeretnél megosztani több Worker között, inkább exportáld a shellben.
+:::

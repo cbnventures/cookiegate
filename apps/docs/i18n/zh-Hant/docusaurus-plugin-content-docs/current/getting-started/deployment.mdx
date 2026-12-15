@@ -1,0 +1,111 @@
+---
+id: deployment
+title: 部署
+description: 設定 Cloudflare API 權杖權限，並以單一指令部署 CookieGate，自動建置 KV、自訂網域或免費 workers.dev 位址，以及 Worker 密鑰。
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - deployment
+  - cloudflare api token
+  - wrangler
+  - consent logs kv
+  - custom domain
+  - workers.dev
+tags:
+  - getting-started
+  - deployment
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+直接從 CLI 部署 CookieGate，自動完成 Cloudflare KV 建置、自訂網域路由設定或免費 workers.dev 位址，以及密鑰同步。
+
+## 為什麼使用 `npx cookiegate deploy`？ \{#why-use-npx-cookiegate-deploy}
+
+1. 省去手動維護 `wrangler.toml` 檔案的麻煩，每個 Worker 資料夾都會依需求自動產生獨立的部署設定。
+2. 透過 `createWorker(config)` 將 `config.json` 直接打包進 Worker，讓多橫幅設定絕不會撞上 Cloudflare 的 5 KB `[vars]` 上限。
+3. 自動建置並重複使用 `CONSENT_LOGS` <Terminology title="存放匿名同意記錄的 Cloudflare 鍵值儲存區" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> 命名空間。
+4. 將 `ADMIN_TOKEN` 同步至已部署的 Worker，讓 `npx cookiegate logs` 在部署完成後立即就能使用。
+
+## API 權杖權限 \{#api-token-permissions}
+
+請前往 [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) 建立自訂 <Terminology title="供 npx cookiegate deploy 使用的限定權限 Cloudflare 憑證" to="/docs/reference/terminology#cloudflare-and-deploy">API 權杖</Terminology>，並授予以下權限：
+
+| 範圍      | 資源                 | 權限   | 用途                                                          |
+|---------|--------------------|------|-------------------------------------------------------------|
+| Account | Workers Scripts    | Edit | 上傳打包後的 Worker 指令碼並同步 `ADMIN_TOKEN` 密鑰。                      |
+| Account | Workers KV Storage | Edit | 列出既有命名空間並建立 `<worker_name>-consent-logs` KV。                |
+| Zone    | Workers Routes     | Edit | 僅限自訂網域：解析 `settings.base_domain` 所屬區域並綁定網域。workers.dev 不需要。 |
+
+帳號 API 權杖同樣適用。請在 Cloudflare 儀表板前往 **Manage account > Account API tokens**，並授予相同的權限。
+
+`npm run tail` 使用同一個權杖；部署權杖的 Workers Scripts: Edit 已涵蓋記錄串流。僅用於 tail 的權杖只需要 Account > Workers Tail > Read。`npm run tail` 會執行專案內已安裝的 Wrangler 版本，絕不會使用 `npx` 下載的版本。
+
+請將權杖以 `CLOUDFLARE_API_TOKEN` 儲存在與 `config.json` 位於同一資料夾的 `.env`（例如 `~/.config/cookiegate/<folder>/.env`）。若透過 `npx cookiegate` 進行互動式部署時缺少權杖，CookieGate 會提示您輸入並以 `0600` 檔案權限儲存。
+
+## 自訂網域或 workers.dev \{#custom-domain-or-workersdev}
+
+`settings.base_domain` 決定您的 <Terminology title="執行於 Cloudflare Workers 上的 CookieGate 部署" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> 要在哪裡執行：
+
+| `settings.base_domain`        | 上線網址                                                 | 部署時的動作                                                                         |
+|-------------------------------|------------------------------------------------------|--------------------------------------------------------------------------------|
+| 已設定（例如 `consent.example.com`） | `https://consent.example.com`                        | 尋找區域、檢查 Workers Routes、新增 `custom_domain = true` 路由，並寫入 `workers_dev = false`。 |
+| 留空或未設定                        | `https://<worker_name>.<your-subdomain>.workers.dev` | 尋找您的帳號、略過區域檢查、檢查 workers.dev 子網域，並寫入 `workers_dev = true`。                     |
+
+workers.dev 位址免費，也不需要自己的網域。網址不能包含底線，因此 `settings.worker_name` 請使用連字號（例如 `my-consent`）。若要將現有的 Worker 資料夾改為使用 workers.dev，請清除自訂網域：
+
+```bash
+npx cookiegate settings edit --worker main --base-domain ""
+```
+
+您的 Cloudflare 帳號必須先有 workers.dev 子網域。第一次在儀表板開啟 **Workers & Pages** 時，Cloudflare 會請您選擇一個。如果帳號尚未設定，部署會在建立或上傳任何內容之前中止，並顯示可供您註冊子網域的連結。子網域建立後，請再次執行部署。
+
+未使用自訂網域時，部署會透過 API 權杖尋找您的帳號。若要自行選擇帳號，請在 `config.json` 旁的 `.env` 加入 `CLOUDFLARE_ACCOUNT_ID=<account-id>`（帳號 ID 是儀表板網址中 `dash.cloudflare.com/` 後面 32 個字元的那一段）。部署時會先讀取該 Worker 自己的 `.env`，再讀取 shell 變數。設定後，部署一律使用該帳號，即使權杖只能存取一個帳號也一樣；若權杖無法存取該帳號，則會中止。未設定時，部署會使用權杖唯一可存取的帳號，或在從 `npx cookiegate` 進行互動式部署時，讓您從清單中選擇。使用自訂網域時，部署會採用擁有該網域區域的帳號，並忽略 `CLOUDFLARE_ACCOUNT_ID`。
+
+使用自訂網域時，部署會寫入 `workers_dev = false`，因此原本也能透過 workers.dev 位址回應的 Worker，在下次部署後就不會再回應該位址。從自訂網域改用 workers.dev 並不會解除舊網域的綁定。部署時會提醒您；若不再需要該網域，可在 Cloudflare 儀表板的 **Workers & Pages** > 您的 Worker > **Settings** > **Domains & Routes** 中移除。
+
+每次部署後，CookieGate 都會顯示上線網址，並儲存在 `.wrangler/cookiegate/deployment.json`。當 `settings.base_domain` 留空時，`npx cookiegate snippet` 與 `npx cookiegate logs` 會使用該已儲存的 workers.dev 網址。
+
+## `npx cookiegate deploy` 的執行流程 \{#what-npx-cookiegate-deploy-does}
+
+```mermaid
+sequenceDiagram
+    participant CLI as cookiegate CLI
+    participant CF as Cloudflare API
+    participant W as 內建 Wrangler
+
+    CLI->>CLI: 驗證 config.json
+    CLI->>CF: 驗證 CLOUDFLARE_API_TOKEN
+    CLI->>CF: 尋找區域（自訂網域）或帳號（workers.dev）並檢查權限
+    CLI->>CF: 查詢 workers.dev 子網域（僅限 workers.dev）
+    CLI->>CF: 尋找或建立 <worker_name>-consent-logs KV
+    CLI->>CLI: 寫入 wrangler.toml 與 .wrangler/cookiegate/{worker.js, config.json}
+    CLI->>W: 部署 Worker 並綁定 custom_domain 路由，或啟用 workers_dev
+    W->>CF: 上傳打包後的 Worker 指令碼
+    CLI->>CF: 同步 ADMIN_TOKEN 密鑰
+    CLI->>CLI: 顯示並儲存上線網址
+```
+
+每個步驟會依序自動執行：
+
+- **設定檔驗證** — 依據嚴格的 Zod 結構描述解析 `config.json`。
+- **帳號與權限檢查** — 使用自訂網域時，逐層比對 `settings.base_domain` 的網域後綴以找出對應的 Cloudflare 區域，並驗證全部三項權杖權限。未使用時，則尋找您的帳號（或採用 `CLOUDFLARE_ACCOUNT_ID`），驗證 Workers Scripts 與 Workers KV Storage 權限，並在帳號沒有 workers.dev 子網域時中止。
+- **KV 建置** — 列出帳號中的 KV 命名空間，若已存在 `<worker_name>-consent-logs` 則直接重複使用，否則自動建立。
+- **打包檔產生** — 在 `config.json` 旁寫入受 gitignore 忽略的 `wrangler.toml`，並輸出匯入 `createWorker(config)` 的 `.wrangler/cookiegate/worker.js` 與 `.wrangler/cookiegate/config.json`。
+- **Wrangler 部署** — 執行內建的 `wrangler deploy --config` 指令來發布 Worker，並將 `settings.base_domain` 綁定為 `custom_domain = true` 路由並設定 `workers_dev = false`；若未設定自訂網域，則改為啟用 `workers_dev = true`。
+- **管理權杖同步** — 將 `COOKIEGATE_ADMIN_TOKEN` 上傳為 Worker 的 `ADMIN_TOKEN` 密鑰。在互動模式下，如果本機尚未設定 `COOKIEGATE_ADMIN_TOKEN` 且遠端也沒有 `ADMIN_TOKEN`，CookieGate 會自動產生一組 32 位元組隨機十六進位權杖並儲存至 `config.json` 旁的 `.env`。
+- **上線網址** — 顯示 `Worker URL:` 與上線網址（`https://<settings.base_domain>` 或 `https://<worker_name>.<your-subdomain>.workers.dev`），並儲存在 `.wrangler/cookiegate/deployment.json`。
+
+:::warning
+在非互動式 CLI 執行（`npx cookiegate deploy`）中，`CLOUDFLARE_API_TOKEN` 必須已預先設定在 `config.json` 旁的 `.env` 或 shell 變數中。目前使用中的 `config.json` 旁的 `.env` 優先；只有該 `.env` 沒有此鍵時，才會使用 shell 變數。如果未設定 `COOKIEGATE_ADMIN_TOKEN` 且遠端尚無 `ADMIN_TOKEN`，非互動式部署會顯示警告並跳過密鑰上傳，直到您設定 `COOKIEGATE_ADMIN_TOKEN` 或改以互動模式部署為止。
+:::
+
+## 僅產生檔案而不部署 \{#generating-files-without-deploying}
+
+執行 `npx cookiegate generate` 即可在本機檢視產生的 `wrangler.toml` 與 `.wrangler/cookiegate/` 打包檔案，不會連線至 Cloudflare：
+
+```bash
+npx cookiegate generate --worker main
+```
+
+`wrangler.toml` 與 `.wrangler/` 皆受 gitignore 忽略，且每次執行 `npx cookiegate generate` 或 `npx cookiegate deploy` 都會重新產生，請勿手動編輯。

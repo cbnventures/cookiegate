@@ -1,0 +1,86 @@
+{
+  "layout.docs.title": {
+    "message": "ドキュメント",
+    "description": "Title of footer column \"docs\""
+  },
+  "layout.resources.title": {
+    "message": "リソース",
+    "description": "Title of footer column \"resources\""
+  },
+  "layout.company.title": {
+    "message": "運営",
+    "description": "Title of footer column \"company\""
+  },
+  "layout.legal.title": {
+    "message": "法務",
+    "description": "Title of footer column \"legal\""
+  },
+  "sections.docs.0.label": {
+    "message": "概要",
+    "description": "Label of link 1 in footer section \"docs\""
+  },
+  "sections.docs.1.label": {
+    "message": "機能",
+    "description": "Label of link 2 in footer section \"docs\""
+  },
+  "sections.docs.2.label": {
+    "message": "リファレンス",
+    "description": "Label of link 3 in footer section \"docs\""
+  },
+  "sections.resources.0.label": {
+    "message": "ブログ",
+    "description": "Label of link 1 in footer section \"resources\""
+  },
+  "sections.resources.1.label": {
+    "message": "トラブルシューティング",
+    "description": "Label of link 2 in footer section \"resources\""
+  },
+  "sections.resources.2.label": {
+    "message": "変更履歴",
+    "description": "Label of link 3 in footer section \"resources\""
+  },
+  "sections.resources.3.label": {
+    "message": "問題を報告",
+    "description": "Label of link 4 in footer section \"resources\""
+  },
+  "sections.resources.4.label": {
+    "message": "ソースコード",
+    "description": "Label of link 5 in footer section \"resources\""
+  },
+  "sections.company.0.label": {
+    "message": "運営について",
+    "description": "Label of link 1 in footer section \"company\""
+  },
+  "sections.company.1.label": {
+    "message": "その他のアプリ",
+    "description": "Label of link 2 in footer section \"company\""
+  },
+  "sections.company.2.label": {
+    "message": "オープンソース",
+    "description": "Label of link 3 in footer section \"company\""
+  },
+  "sections.company.3.label": {
+    "message": "スポンサー",
+    "description": "Label of link 4 in footer section \"company\""
+  },
+  "sections.company.4.label": {
+    "message": "お問い合わせ",
+    "description": "Label of link 5 in footer section \"company\""
+  },
+  "sections.legal.0.label": {
+    "message": "利用規約",
+    "description": "Label of link 1 in footer section \"legal\""
+  },
+  "sections.legal.1.label": {
+    "message": "プライバシーポリシー",
+    "description": "Label of link 2 in footer section \"legal\""
+  },
+  "cta.label": {
+    "message": "同意バナーを自分で管理しませんか？",
+    "description": "The footer call-to-action link label"
+  },
+  "copyright": {
+    "message": "Copyright © 2026 CBN Ventures LLC. MITライセンスの下で公開されています。",
+    "description": "The footer copyright text"
+  }
+}

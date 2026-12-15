@@ -19,20 +19,30 @@ import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
 
 Diagnose and fix common setup, deployment, origin allowlist, and consent log errors.
 
-## `settings.base_domain is required before deploying`
+## `This Cloudflare account has no workers.dev subdomain yet`
 
-`npx cookiegate deploy` attaches a Cloudflare custom domain route using `settings.base_domain` and refuses to deploy when it is blank.
+When `settings.base_domain` is empty, `npx cookiegate deploy` publishes the Worker at `https://<worker_name>.<your-subdomain>.workers.dev`, which needs a workers.dev subdomain on your Cloudflare account. Deploy checks for one before it creates or uploads anything, so nothing changes in your account when it stops here.
 
-- Set the hostname via `npx cookiegate settings edit --base-domain consent.example.com` (or inside `config.json`).
-- Make sure the apex domain (`example.com`) already exists as a zone in your Cloudflare account.
+- Open the link in the message (`https://dash.cloudflare.com/<account-id>/workers/onboarding`), register a subdomain, and run `npx cookiegate deploy` again.
+- Or deploy to your own domain instead: set the hostname via `npx cookiegate settings edit --base-domain consent.example.com` (or inside `config.json`) and make sure the apex domain (`example.com`) already exists as a zone in your Cloudflare account.
+
+## `Your Cloudflare API token can access several accounts`
+
+Without a custom domain, deploy finds your account through the API token. When the token can reach more than one account, a non-interactive deploy cannot guess which one to use.
+
+- Add `CLOUDFLARE_ACCOUNT_ID=<account-id>` to the `.env` next to your `config.json`. The error lists every account ID the token can reach.
+- Or run `npx cookiegate` and deploy from the menu to pick the account from a list.
+- If deploy says `CLOUDFLARE_ACCOUNT_ID` is not a valid account ID, check that it is the 32-character ID (only 0-9 and a-f) from your dashboard address.
+- If deploy says `CLOUDFLARE_ACCOUNT_ID` is not an account this API token can reach, fix the ID (the message shows its last 4 characters) or use a token for that account.
+- If deploy says this API token can't reach any Cloudflare account, `CLOUDFLARE_ACCOUNT_ID` does not help. Edit the token at [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) and give it access to the account that should run CookieGate.
 
 ## Missing Cloudflare API Token Permissions
 
-If `npx cookiegate deploy` reports missing permissions, open [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) and verify your <Terminology title="Scoped Cloudflare credential used by npx cookiegate deploy" to="/docs/reference/terminology#cloudflare-and-deploy">API token</Terminology> grants all three scopes:
+If `npx cookiegate deploy` says `Cloudflare API token needs these permissions:`, open [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) and verify your <Terminology title="Scoped Cloudflare credential used by npx cookiegate deploy" to="/docs/reference/terminology#cloudflare-and-deploy">API token</Terminology> grants these scopes:
 
 - `Account > Workers Scripts > Edit`
 - `Account > Workers KV Storage > Edit`
-- `Zone > Workers Routes > Edit` (scoped to the zone containing `settings.base_domain`)
+- `Zone > Workers Routes > Edit` (custom domain only, scoped to the zone containing `settings.base_domain`)
 
 ## Banner Does Not Appear or CORS Fails
 
@@ -45,7 +55,7 @@ If `npx cookiegate deploy` reports missing permissions, open [Cloudflare API Tok
 
 `GET /v1/admin/consents` checks `Authorization: Bearer <token>` against the Worker's `ADMIN_TOKEN` secret.
 
-- Verify `COOKIEGATE_ADMIN_TOKEN` is set in your worker folder's `.env` (or shared `~/.config/cookiegate/.env`).
+- Verify `COOKIEGATE_ADMIN_TOKEN` is set in the `.env` next to the active `config.json`, or as a shell variable.
 - Re-run `npx cookiegate deploy` so the Worker's `ADMIN_TOKEN` secret matches your local `COOKIEGATE_ADMIN_TOKEN`.
 
 ## Optional Tags Stay Off After Clicking Accept All

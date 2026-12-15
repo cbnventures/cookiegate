@@ -1,0 +1,96 @@
+---
+id: consent-logs
+title: Log Persetujuan
+description: Catat keputusan persetujuan anonim di Cloudflare KV tanpa PII, lihat ringkasan 30 hari, filter catatan, dan ekspor file CSV yang aman dari injeksi formula.
+sidebar_position: 4
+keywords:
+  - cookiegate
+  - consent logs
+  - cloudflare kv
+  - csv export
+  - admin token
+  - audit trail
+tags:
+  - features
+  - logs
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Simpan <Terminology title="Entri audit JSON anonim yang ditulis ke KV CONSENT_LOGS" to="/docs/reference/terminology#banners-and-consent">catatan persetujuan</Terminology> anonim di namespace <Terminology title="Penyimpanan key-value Cloudflare yang menyimpan log persetujuan anonim" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> milik Anda sendiri, periksa persentase ringkasan 30 hari, dan ekspor laporan CSV yang aman dari injeksi formula melalui CLI atau menu interaktif.
+
+## Skema KV Ramah Privasi \{#privacy-safe-kv-schema}
+
+Saat `CONSENT_LOGS` terhubung (disediakan otomatis oleh `npx cookiegate deploy` sebagai `<worker_name>-consent-logs`), Worker menyimpan catatan per banner di bawah `consent_bucket:<banner_id>` dengan TTL kedaluwarsa yang mengikuti `settings.log_retention_days` (default `365` hari). Ini sesuai dengan masa penyimpanan catatan persetujuan yang lazim, yaitu 12 bulan. Naikkan nilai ini jika Anda memerlukan bukti persetujuan lebih lama, misalnya untuk jangka waktu klaim hukum 2 hingga 3 tahun. Konfigurasi yang sudah menetapkan nilainya sendiri tetap memakai nilai tersebut.
+
+Ketika sebuah bucket melebihi `settings.max_records` (default `20000`), pemangkasan menghapus entri yang sudah kedaluwarsa terlebih dahulu lalu memangkas baris lama yang sudah tergantikan sambil mempertahankan keputusan terbaru dari setiap browser.
+
+| Kolom            | Deskripsi                                                                                                                   |
+|------------------|-----------------------------------------------------------------------------------------------------------------------------|
+| `id`             | UUID yang dibuat server untuk entri log individual.                                                                         |
+| `banner_id`      | Slug banner yang menerima keputusan.                                                                                        |
+| `consent_id`     | UUID v4 anonim buatan browser yang disimpan di `localStorage` pada kunci banner.                                            |
+| `recorded_at`    | Stempel waktu UTC ISO-8601 (stempel waktu klien dalam rentang 24 jam dari waktu server, jika tidak menggunakan UTC server). |
+| `method`         | Salah satu dari `accept-all`, `reject-all`, `custom`, atau `default`.                                                       |
+| `reason`         | String kosong atau salah satu dari `region`, `gpc`, `new-choice-added`, `asked-again`, `not-all-accepted`.                  |
+| `policy_version` | String `policy_version` yang aktif saat keputusan dibuat.                                                                   |
+| `country`        | Kode negara dua huruf kasar dari Cloudflare (kosong jika tidak tersedia).                                                   |
+| `region`         | Kode wilayah kasar dari Cloudflare (kosong jika tidak tersedia).                                                            |
+| `choices`        | Peta kunci tag yang dikonfigurasi ke nilai `true`, `false`, atau `null`.                                                    |
+
+:::info
+`POST /v1/consent` menolak kunci payload yang tidak dikenali. Alamat IP, alamat email, header user-agent, dan URL halaman yang dikunjungi tidak pernah dikumpulkan atau ditulis ke KV.
+:::
+
+## Autentikasi dengan `ADMIN_TOKEN` \{#authentication-with-admin_token}
+
+`GET /v1/admin/consents` memerlukan `Authorization: Bearer <token>` yang cocok dengan secret `ADMIN_TOKEN` milik Worker.
+
+- `npx cookiegate deploy` menyinkronkan `COOKIEGATE_ADMIN_TOKEN` dari file `.env` aktif Anda ke secret `ADMIN_TOKEN` milik Worker secara otomatis.
+- `npx cookiegate logs` membaca `COOKIEGATE_ADMIN_TOKEN` dari file `.env` folder Worker aktif Anda (atau `.env` root bersama) dan secara default menggunakan `--endpoint` ke `https://<settings.base_domain>` (atau, tanpa domain kustom, URL workers.dev yang disimpan oleh deploy terakhir), sehingga Anda jarang perlu menyertakan `--token` atau `--endpoint` di baris perintah.
+
+:::warning
+Hindari memasukkan `--token` langsung di perintah shell agar secret admin Anda tidak tercatat di riwayat shell. Simpan `COOKIEGATE_ADMIN_TOKEN` di file `.env` dengan izin `0600`.
+:::
+
+## Melihat Ringkasan 30 Hari \{#viewing-30-day-summaries}
+
+Jalankan `npx cookiegate logs summary` untuk menghitung jumlah 30 hari berjalan dan persentase satu angka desimal pada catatan yang difilter:
+
+```bash
+npx cookiegate logs summary --worker main --banner-id main-site
+```
+
+Ringkasan membagi keputusan ke dalam tiga kelompok:
+
+- **Terima semua** — Jumlah dan persentase persetujuan penuh.
+- **Semua nonaktif** — Jumlah dan persentase gabungan yang dibagi menjadi **Tolak semua**, default **Wilayah**, dan default **GPC**.
+- **Pilihan sendiri** — Pilihan kustom per tag.
+
+## Memfilter dan Melihat Daftar Catatan \{#filtering-and-listing-records}
+
+Ketiga subperintah `logs` (`summary`, `list`, dan `export`) menerima flag filter yang sama:
+
+```bash
+npx cookiegate logs list --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --country US-CA \
+  --tag google_analytics \
+  --state on
+```
+
+Untuk memeriksa cadangan offline alih-alih Worker aktif, berikan `--file ./records.json`.
+
+## Ekspor CSV Aman dari Injeksi Formula \{#formula-safe-csv-export}
+
+Ekspor catatan persetujuan yang difilter ke stdout atau file:
+
+```bash
+npx cookiegate logs export --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --output consent-log.csv
+```
+
+Setiap sel yang diawali karakter formula spreadsheet (`=`, `+`, `-`, `@`, tab, atau baris baru) diberi awalan tanda kutip tunggal sebelum pengutipan RFC 4180 sehingga file hasil ekspor terbuka dengan aman di Excel, Numbers, dan Google Sheets.

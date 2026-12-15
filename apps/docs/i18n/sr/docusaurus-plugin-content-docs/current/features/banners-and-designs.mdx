@@ -1,0 +1,168 @@
+---
+id: banners-and-designs
+title: Банери и дизајн
+description: Изаберите један од четири Shadow DOM дизајна банера, подесите положај и понашање прозора и повежите спољну или уграђену Markdown политику приватности.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - banners
+  - designs
+  - shadow dom
+  - privacy policy
+  - preferences
+tags:
+  - features
+  - designs
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+import minimalBarPreview from './_assets_/banners-and-designs-1.png';
+import floatingCardPreview from './_assets_/banners-and-designs-2.png';
+import frostedGlassPreview from './_assets_/banners-and-designs-3.png';
+import docsNativePreview from './_assets_/banners-and-designs-4.png';
+import preferencesPreview from './_assets_/banners-and-designs-5.png';
+import policyModalPreview from './_assets_/banners-and-designs-6.png';
+
+Изаберите визуелни шаблон, контролишите како се упит приказује на екрану и обезбедите спољну HTTPS везу или уграђену Markdown политику приватности за сваки банер.
+
+## Зашто користити уграђене Shadow DOM дизајне? \{#why-use-built-in-shadow-dom-designs}
+
+1. Изолује стилове банера унутар <Terminology title="Граница изолације прегледача која спречава да CSS сајта утиче на банер" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology> контејнера тако да CSS сајта никада не наруши распоред дугмади или контраст.
+2. Аутоматски се прилагођава светлим и тамним темама без икаквих спољних CSS оквира.
+3. Омогућава да сваки <Terminology title="Упит сагласности, дозвољени извори и подешавања политике једног сајта" to="/docs/reference/terminology#banners-and-consent">банер</Terminology> у `config.json` независно изабере свој дизајн, положај, текст и понашање прозора.
+
+## Четири уграђена дизајна \{#four-built-in-designs}
+
+Подесите `design` за сваки банер у `config.json` или помоћу `npx cookiegate banner edit --id <id> --design <name>`.
+
+### Minimal Bar (`minimal-bar`) \{#minimal-bar-minimal-bar}
+
+Доња трака пуне ширине са компактним хоризонталним дугмадима за радње.
+
+<img src={minimalBarPreview} alt="Преглед Minimal Bar банера за сагласност" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Floating Card (`floating-card`) \{#floating-card-floating-card}
+
+Издвојена картица у углу са јасним размаком и суптилном дубином.
+
+<img src={floatingCardPreview} alt="Преглед Floating Card банера за сагласност" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Frosted Glass (`frosted-glass`) \{#frosted-glass-frosted-glass}
+
+Полупровидна површина са замућењем позадине изнад странице иза ње.
+
+<img src={frostedGlassPreview} alt="Преглед Frosted Glass банера за сагласност" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Docs Native (`docs-native`) \{#docs-native-docs-native}
+
+Подразумевана компактна картица стилизована да се уредно уклопи уз техничку документацију.
+
+<img src={docsNativePreview} alt="Преглед Docs Native банера за сагласност" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Панел Подешавања \{#preferences-panel}
+
+Кликом на **Подешавања** отварају се појединачни прекидачи за сваку конфигурисану ознаку праћења, а контроле за одбијање су увек доступне без обзира на подешавање `reject_all`.
+
+<img src={preferencesPreview} alt="Преглед панела Подешавања у CookieGate-у" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Модални прозор уграђене политике приватности \{#embedded-privacy-policy-modal}
+
+Кликом на **Политика приватности** отвара се приказана Markdown политика унутар прозора са скроловањем, датумом `last_updated` и фиксним дугметом **Затвори** у заглављу.
+
+<img src={policyModalPreview} alt="Преглед модалног прозора уграђене Markdown политике приватности у CookieGate-у" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+## Светли и тамни режим \{#light-and-dark-mode}
+
+CookieGate се подразумевано усклађује са активним режимом боја вашег сајта (`theme: "auto"` у `config.json`) или вам омогућава да закључате одређену шему централно или по сајту:
+
+- **Аутоматско одређивање (`theme: "auto"`)** — Прво проверава `<html data-theme>`, `<html data-color-mode>` и `<html class="dark">` / `<html class="light">`, а затим прелази на `prefers-color-scheme`.
+- **Синхронизација у реалном времену** — `MutationObserver` на `<html>` и `matchMedia` ослушкивач ажурирају `data-cg-theme="light" | "dark"` унутар Shadow DOM-а чим посетилац промени тему сајта.
+- **Администраторска подразумевана вредност или измена на сајту** — Подесите `theme` (`"auto"`, `"light"` или `"dark"`) на банеру у `config.json`, замените га на страници сајта преко `window.CookieGateOptions.theme` или позовите `window.CookieGate.setTheme('light' | 'dark' | 'auto')` у току рада.
+
+## Уметање стилова сајта и прилагођене теме \{#site-style-injection-and-custom-themes}
+
+Сва четири уграђена дизајна раде одмах у светлом и тамном режиму, а стилове можете надоградити или заменити са свог сајта:
+
+- **CSS прилагођена својства** — Подесите променљиве на `:root` или `#cookiegate-root` да се наследе кроз Shadow DOM границу: `--cg-bg`, `--cg-surface`, `--cg-fg`, `--cg-muted`, `--cg-accent`, `--cg-accent-fg`, `--cg-border`, `--cg-radius`, `--cg-shadow`, `--cg-font`, `--cg-mask-bg`, `--cg-glass-bg`, `--cg-btn-bg`, `--cg-btn-hover`, `--cg-btn-hover-border`, `--cg-btn-border`, `--cg-toggle-off-bg`, `--cg-toggle-knob`, `--cg-toggle-border`, `--cg-focus`, `--cg-focus-width` и `--cg-focus-offset`. Променљиве које нисте подесили задржавају уграђени изглед. За `--cg-focus-width` и `--cg-focus-offset` користите дужине као што је `2px`; неисправна вредност уклања оквир фокуса.
+- **Shadow делови (`::part`)** — Циљајте елементе директно из CSS-а сајта користећи `#cookiegate-root::part(...)`: `root`, `mask`, `card`, `header`, `title`, `description`, `location`, `links`, `actions`, `button`, `button-accept`, `button-reject`, `button-preferences`, `button-save`, `preferences`, `tag`, `toggle`, `policy-version`, `link` (сваки линк, као и `link-policy`, `link-privacy`, `link-terms` и `link-dismiss`), `modal`, `modal-header`, `modal-title`, `modal-body` и `modal-close`.
+- **Атрибути дизајна и положаја** — Хост елемент (`#cookiegate-root`) има атрибуте `data-cg-design` (`docs-native`, `minimal-bar`, `floating-card` или `frosted-glass`) и `data-cg-position` (`bottom-right`, `bottom-left` или `bottom-bar`), који добијају вредност из опције сајта, у супротном из администраторског подешавања, а у крајњем случају `docs-native` и `bottom-right`, и ажурирају се кад год се банер поново исцрта или се отворе **Подешавања**. Да бисте стилизовали само један дизајн или положај, користите селектор као што је `[id="cookiegate-root"][data-cg-design="frosted-glass"]::part(card)`; он има мању специфичност од правила `#cookiegate-root`, па и општа правила пишите као `[id="cookiegate-root"]::part(…)`.
+- **Уметнути CSS и листови стилова** — Проследите `customCss` (уметнут преко `textContent`), `stylesheets` (низ URL-ова листова стилова) и `styleMode` у `window.CookieGateOptions`:
+  - `'extend'` (подразумевано) прво учитава уграђену CookieGate тему, а затим преко ње примењује `stylesheets` и `customCss`.
+  - `'replace'` изоставља уграђени визуелни изглед (задржавајући само `[hidden]` и `box-sizing: border-box`) тако да ваш сајт може пружити потпуно сопствени дизајн од нуле.
+  - URL-ови листова стилова проверавају се по принципу безбедног одбијања: прихватају се само `https:` URL-ови и `http:` URL-ови са истог извора или `localhost` / `127.0.0.1`; `javascript:`, `data:`, `blob:` и неисправни URL-ови се одбијају.
+- **Прелазак мишем и фокус** — Стања преласка мишем и фокуса користе `--cg-btn-hover`, `--cg-btn-hover-border`, `--cg-focus`, `--cg-focus-width` и `--cg-focus-offset`. Боје подешавајте овим променљивама да би прелазак мишем и фокус и даље радили. Правило за `::part(button)` (на пример `background` или `color`) важи и док је показивач изнад дугмета или је дугме у фокусу, јер правила странице имају предност над `:hover` и `:focus-visible` стиловима банера. Упарите га са сопственим правилима `::part(button):hover` и `::part(button):focus-visible`.
+- **Које правило побеђује** — Правила на вашој страници која директно циљају банер (`#cookiegate-root { … }` и `#cookiegate-root::part(…)`) имају предност над уграђеним стиловима, `stylesheets` и `customCss`. Променљиве подешене искључиво на `:root` банер само наслеђује, па променљива коју `customCss` подешава на `:host` или унутар банера има предност над њима. Ако желите да одлучује `customCss`, подесите променљиве на `.cg-wrap, .cg-mask, .cg-modal-backdrop` унутар `customCss` или означите декларацију у `customCss` са `!important`.
+
+```js
+window.CookieGateOptions = {
+  theme: 'auto', // 'auto' | 'light' | 'dark'
+  styleMode: 'extend', // 'extend' | 'replace'
+  stylesheets: ['/assets/cookiegate-theme.css'],
+  customCss: '.cg-card { border-radius: 16px; }',
+  onChange: function (state) {
+    window.setTagEnabled('google_analytics', state.choices['google_analytics'] === true);
+  },
+};
+```
+
+## Вишејезичност (i18n) и RTL \{#multi-language-i18n-and-rtl}
+
+CookieGate подржава локализоване банере, ознаке, правне везе и уграђене елементе корисничког интерфејса са аутоматским пресликавањем здесна налево (RTL):
+
+- **Аутоматско откривање језика (`locale: 'auto'`)** — Одређује се по редоследу приоритета: експлицитни `CookieGateOptions.locale` / `window.CookieGate.setLocale(tag)` -> `<html lang="...">` сајта (прати се уживо преко `MutationObserver`) -> `navigator.languages` / `navigator.language` -> `default_locale` банера (`"en"`).
+- **Прелаз са тачне на примарну ознаку** — Прво тражи нормализовану пуну BCP-47 ознаку (на пример, `fr-ca`), затим примарну ознаку језика (`fr`), а потом прелази на основни текст банера.
+- **Уграђени текстови интерфејса** — Доноси подразумеване ознаке (Политика приватности, Услови коришћења, Одбаци, Затвори, Локација, Верзија политике, Обавезно, обавештења за GPC/блокирање, Последње ажурирање) за 34 језика у 36 датотека језика (португалски и кинески имају по две: `pt-BR`/`pt-PT` и `zh-Hans`/`zh-Hant`): `ar`, `bg`, `bn`, `cs`, `da`, `de`, `en`, `es`, `et`, `fa`, `fil`, `fr`, `he`, `hi`, `hu`, `id`, `is`, `it`, `ja`, `ko`, `nb`, `nl`, `pl`, `pt-BR`, `pt-PT`, `ru`, `sl`, `sr`, `sv`, `tk`, `tr`, `uk`, `ur`, `vi`, `zh-Hans`, `zh-Hant`. Све остало користи енглески као резервни језик.
+- **Измене у конфигурацији и на сајту** — Дефинишите `default_locale` и `translations` за сваки банер у `config.json` или проследите `CookieGateOptions.translations` са свог сајта (на пример, Docusaurus i18n) да прилагодите `banner`, `tags`, `privacy_policy_url`, `terms_url`, `embedded_privacy_policy` или `ui` ознаке по језику.
+- **RTL пресликавање распореда** — Аутоматски поставља `lang` и `dir="rtl"` на Shadow DOM омотач за `ar`, `he`, `fa` и `ur` тако да се ток текста, листе и прекидачи уредно пресликавају.
+- **Евидентирање које чува приватност** — Садржај `/v1/consent` остаје непромењен и никада не шаље језик прегледача или језичка заглавља у Cloudflare KV.
+
+```js
+window.CookieGateOptions = {
+  locale: 'auto', // 'auto' or BCP-47 tag (e.g. 'fr', 'fr-CA', 'ar')
+  translations: {
+    fr: {
+      banner: {
+        title: 'Vos choix de confidentialité',
+        accept_all_label: 'Tout accepter',
+        reject_all_label: 'Tout refuser',
+      },
+      tags: {
+        google_analytics: { label: 'Google Analytics', description: 'Mesure anonyme des visites.' },
+      },
+    },
+  },
+  onChange: function (state) {
+    window.setTagEnabled('google_analytics', state.choices['google_analytics'] === true);
+  },
+};
+```
+
+## Положај и понашање упита \{#prompt-placement-and-behavior}
+
+Подесите положај и правила интеракције за сваки банер у `config.json` или помоћу `npx cookiegate banner edit`:
+
+```bash
+npx cookiegate banner edit --id main-site \
+  --design docs-native \
+  --position bottom-right \
+  --no-dismissible \
+  --show-location \
+  --reject-all as-required
+```
+
+- **Положај (`position`)** — Поставите упит на `bottom-bar`, `bottom-left` или `bottom-right` (подразумевано `bottom-right`).
+- **Одбацивање и позадина (`dismissible`)** — Подразумевано је `true` (без затамњене позадине). Поставите `false` (`--no-dismissible`) да се банер отвара у изворном `<dialog>` модалном прозору са затамњеном блокирајућом позадином, тако да посетилац мора да изабере пре коришћења странице; веза за Политику приватности остаје кликабилна и пре давања сагласности.
+- **Дугме за одбијање (`reject_all`)** — `"always"` (подразумевано, из шаблона `strict`) свуда приказује **Одбиј све** на првом екрану, док `"as-required"` (користи га `balanced`) приказује дугме на првом екрану само када је `requires_opt_in` једнако `true` и унутар **Подешавања**. Поставите `"preferences-only"` да га сакријете на првом екрану, док остаје доступно унутар **Подешавања**. Додајте `reject_all_regions` да бисте уз `"as-required"` ограничили дугме на првом екрану на неке од ваших opt-in региона.
+- **Приказ локације (`show_location`)** — Подразумевано је `false`. Када је `true`, приказује груби Cloudflare код државе и региона откривен за захтев (само за приказ).
+- **Измене на сајту (host-site)** — Странице могу изменити `theme`, `design`, `position`, `dismissible` и `showLocation` у `window.CookieGateOptions` без утицаја на подешавања усклађености у `config.json`.
+
+## Режими политике приватности \{#privacy-policy-modes}
+
+Сваки банер захтева бар једно од `privacy_policy_url` или `embedded_privacy_policy`.
+
+- **Спољни URL (`privacy_policy_url`)** — Мора бити `https://` URL. Посета на `/v1/banners/:id/privacy-policy` враћа `302` преусмеравање на тај URL када уграђена политика није подешена.
+- **Уграђени Markdown (`embedded_privacy_policy`)** — Наведите `{ title, body, last_updated }` са календарским датумом у формату `YYYY-MM-DD`. CookieGate приказује политику унутар модалног прозора банера и испоручује безбедно ескејповану HTML страницу прилагођену светлом/тамном режиму на `/v1/banners/:id/privacy-policy`.
+
+:::tip
+Ажурирање `last_updated` освежава датум приказан у модалном прозору без поништавања сачуваних избора. Промените `policy_version` када повратни посетиоци треба поново да одлуче.
+:::

@@ -1,0 +1,96 @@
+---
+id: consent-logs
+title: Registros de consentimiento
+description: Guarda decisiones de consentimiento anónimas en Cloudflare KV sin datos personales, consulta resúmenes de 30 días, filtra registros y exporta archivos CSV seguros contra fórmulas.
+sidebar_position: 4
+keywords:
+  - cookiegate
+  - consent logs
+  - cloudflare kv
+  - csv export
+  - admin token
+  - audit trail
+tags:
+  - features
+  - logs
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Guarda <Terminology title="Entrada JSON anónima de auditoría escrita en el KV CONSENT_LOGS" to="/docs/reference/terminology#banners-and-consent">registros de consentimiento</Terminology> anónimos en tu propio espacio de nombres de <Terminology title="Almacén clave-valor de Cloudflare que guarda los registros anónimos de consentimiento" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology>, consulta porcentajes de resumen de 30 días y exporta informes CSV seguros contra inyección de fórmulas desde la CLI o el menú interactivo.
+
+## Esquema KV respetuoso con la privacidad \{#privacy-safe-kv-schema}
+
+Cuando `CONSENT_LOGS` está vinculado (aprovisionado automáticamente por `npx cookiegate deploy` como `<worker_name>-consent-logs`), el Worker almacena registros por banner bajo `consent_bucket:<banner_id>` con un TTL de expiración acorde a `settings.log_retention_days` (`365` días por defecto). Esto coincide con el plazo habitual de 12 meses para conservar los registros de consentimiento. Auméntalo si necesitas conservar la prueba del consentimiento durante más tiempo, por ejemplo para cubrir un plazo de 2 a 3 años para posibles reclamaciones legales. Una configuración que ya define su propio valor lo mantiene.
+
+Cuando un bucket supera `settings.max_records` (`20000` por defecto), la limpieza descarta primero las entradas expiradas y luego recorta las filas reemplazadas conservando la decisión más reciente de cada navegador.
+
+| Campo            | Descripción                                                                                                                             |
+|------------------|-----------------------------------------------------------------------------------------------------------------------------------------|
+| `id`             | UUID generado por el servidor para la entrada individual del registro.                                                                  |
+| `banner_id`      | Slug del banner que recibió la decisión.                                                                                                |
+| `consent_id`     | UUID v4 anónimo generado por el navegador y guardado en `localStorage` bajo la clave del banner.                                        |
+| `recorded_at`    | Marca de tiempo ISO-8601 en UTC (hora del cliente si difiere en menos de 24 horas de la del servidor; si no, hora del servidor en UTC). |
+| `method`         | Uno de `accept-all`, `reject-all`, `custom` o `default`.                                                                                |
+| `reason`         | Cadena vacía o uno de `region`, `gpc`, `new-choice-added`, `asked-again`, `not-all-accepted`.                                           |
+| `policy_version` | Cadena `policy_version` activa en el momento de la decisión.                                                                            |
+| `country`        | Código aproximado de país de Cloudflare de dos letras (vacío si no está disponible).                                                    |
+| `region`         | Código aproximado de región de Cloudflare (vacío si no está disponible).                                                                |
+| `choices`        | Mapa de claves de etiquetas configuradas con valor `true`, `false` o `null`.                                                            |
+
+:::info
+`POST /v1/consent` rechaza claves no reconocidas en la carga útil. Nunca se recopilan ni se escriben en KV direcciones IP, correos electrónicos, cabeceras user-agent ni URLs de páginas visitadas.
+:::
+
+## Autenticación con `ADMIN_TOKEN` \{#authentication-with-admin_token}
+
+`GET /v1/admin/consents` requiere `Authorization: Bearer <token>` que coincida con el secreto `ADMIN_TOKEN` del Worker.
+
+- `npx cookiegate deploy` sincroniza automáticamente `COOKIEGATE_ADMIN_TOKEN` desde tu archivo `.env` activo al secreto `ADMIN_TOKEN` del Worker.
+- `npx cookiegate logs` lee `COOKIEGATE_ADMIN_TOKEN` del `.env` de tu carpeta de Worker activa (o del `.env` raíz compartido) y usa `https://<settings.base_domain>` como `--endpoint` por defecto (o, sin dominio personalizado, la URL de workers.dev guardada por el último despliegue), así que rara vez necesitarás pasar `--token` o `--endpoint` por línea de comandos.
+
+:::warning
+Evita pasar `--token` directamente en comandos de terminal para que tu secreto de administración no quede en el historial del shell. En su lugar, guarda `COOKIEGATE_ADMIN_TOKEN` en `.env` con permisos `0600`.
+:::
+
+## Ver resúmenes de 30 días \{#viewing-30-day-summaries}
+
+Ejecuta `npx cookiegate logs summary` para calcular totales de los últimos 30 días y porcentajes con un decimal sobre los registros filtrados:
+
+```bash
+npx cookiegate logs summary --worker main --banner-id main-site
+```
+
+El resumen divide las decisiones en tres grupos:
+
+- **Aceptar todas** — Conteo y porcentaje de aceptación completa.
+- **Todo desactivado** — Conteo y porcentaje combinados, desglosados en **Rechazar todas**, valor predeterminado por **Región** y valor predeterminado por **GPC**.
+- **Elecciones propias** — Selecciones personalizadas por etiqueta.
+
+## Filtrar y listar registros \{#filtering-and-listing-records}
+
+Los tres subcomandos de `logs` (`summary`, `list` y `export`) aceptan las mismas opciones de filtrado:
+
+```bash
+npx cookiegate logs list --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --country US-CA \
+  --tag google_analytics \
+  --state on
+```
+
+Para inspeccionar una copia local sin conexión en lugar de un Worker activo, pasa `--file ./records.json`.
+
+## Exportación CSV segura contra fórmulas \{#formula-safe-csv-export}
+
+Exporta registros de consentimiento filtrados a salida estándar o a un archivo:
+
+```bash
+npx cookiegate logs export --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --output consent-log.csv
+```
+
+Cualquier celda que comience con caracteres de fórmula de hoja de cálculo (`=`, `+`, `-`, `@`, tabulación o salto de línea) recibe una comilla simple al principio antes del entrecomillado RFC 4180 para que los archivos exportados se abran con seguridad en Excel, Numbers y Google Sheets.

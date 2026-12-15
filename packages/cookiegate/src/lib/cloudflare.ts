@@ -1,14 +1,21 @@
+import { PATTERN_CONTROL_CHARACTER } from './regex.js';
 import {
+  cloudflareAccountsSchema,
   cloudflareEnvelopeSchema,
   cloudflareKvNamespaceSchema,
   cloudflareKvNamespacesSchema,
+  cloudflareTokenVerifySchema,
   cloudflareWorkerDomainsSchema,
   cloudflareWorkerSecretsSchema,
+  cloudflareWorkersSubdomainSchema,
   cloudflareZonesSchema,
 } from './schema.js';
 
 import type {
+  Lib_Cloudflare_AccountsMaxPages,
+  Lib_Cloudflare_AccountsPageSize,
   Lib_Cloudflare_ApiBase,
+  Lib_Cloudflare_KvMaxPages,
   Lib_Cloudflare_KvPageSize,
   Lib_Cloudflare_Runner_CreateKvNamespace_AccountId,
   Lib_Cloudflare_Runner_CreateKvNamespace_Namespace,
@@ -16,6 +23,7 @@ import type {
   Lib_Cloudflare_Runner_CreateKvNamespace_Sent,
   Lib_Cloudflare_Runner_CreateKvNamespace_Title,
   Lib_Cloudflare_Runner_CreateKvNamespace_Token,
+  Lib_Cloudflare_Runner_DescribeErrors_Characters,
   Lib_Cloudflare_Runner_DescribeErrors_Envelope,
   Lib_Cloudflare_Runner_DescribeErrors_Messages,
   Lib_Cloudflare_Runner_DescribeErrors_Returns,
@@ -35,17 +43,44 @@ import type {
   Lib_Cloudflare_Runner_FindZone_Returns,
   Lib_Cloudflare_Runner_FindZone_Token,
   Lib_Cloudflare_Runner_FindZone_Zones,
+  Lib_Cloudflare_Runner_GetTokenStatus_Data,
+  Lib_Cloudflare_Runner_GetTokenStatus_Envelope,
+  Lib_Cloudflare_Runner_GetTokenStatus_Parsed,
+  Lib_Cloudflare_Runner_GetTokenStatus_Path,
+  Lib_Cloudflare_Runner_GetTokenStatus_Response,
+  Lib_Cloudflare_Runner_GetTokenStatus_Returns,
+  Lib_Cloudflare_Runner_GetTokenStatus_Token,
+  Lib_Cloudflare_Runner_GetWorkersSubdomain_AccountId,
+  Lib_Cloudflare_Runner_GetWorkersSubdomain_NotRegistered,
+  Lib_Cloudflare_Runner_GetWorkersSubdomain_Parsed,
+  Lib_Cloudflare_Runner_GetWorkersSubdomain_Path,
+  Lib_Cloudflare_Runner_GetWorkersSubdomain_Returns,
+  Lib_Cloudflare_Runner_GetWorkersSubdomain_Sent,
+  Lib_Cloudflare_Runner_GetWorkersSubdomain_Subdomain,
+  Lib_Cloudflare_Runner_GetWorkersSubdomain_Token,
   Lib_Cloudflare_Runner_HasPermission_Data,
   Lib_Cloudflare_Runner_HasPermission_Envelope,
   Lib_Cloudflare_Runner_HasPermission_Path,
   Lib_Cloudflare_Runner_HasPermission_Response,
   Lib_Cloudflare_Runner_HasPermission_Returns,
   Lib_Cloudflare_Runner_HasPermission_Token,
+  Lib_Cloudflare_Runner_ListAccounts_Accounts,
+  Lib_Cloudflare_Runner_ListAccounts_HasMore,
+  Lib_Cloudflare_Runner_ListAccounts_Page,
+  Lib_Cloudflare_Runner_ListAccounts_PageAccounts,
+  Lib_Cloudflare_Runner_ListAccounts_Parsed,
+  Lib_Cloudflare_Runner_ListAccounts_Path,
+  Lib_Cloudflare_Runner_ListAccounts_ResultInfo,
+  Lib_Cloudflare_Runner_ListAccounts_Returns,
+  Lib_Cloudflare_Runner_ListAccounts_Sent,
+  Lib_Cloudflare_Runner_ListAccounts_Token,
+  Lib_Cloudflare_Runner_ListAccounts_TotalPages,
   Lib_Cloudflare_Runner_ListKvNamespaces_AccountId,
   Lib_Cloudflare_Runner_ListKvNamespaces_Cursor,
   Lib_Cloudflare_Runner_ListKvNamespaces_HasMore,
   Lib_Cloudflare_Runner_ListKvNamespaces_Namespaces,
   Lib_Cloudflare_Runner_ListKvNamespaces_NextCursor,
+  Lib_Cloudflare_Runner_ListKvNamespaces_Page,
   Lib_Cloudflare_Runner_ListKvNamespaces_PageNamespaces,
   Lib_Cloudflare_Runner_ListKvNamespaces_Path,
   Lib_Cloudflare_Runner_ListKvNamespaces_Returns,
@@ -82,11 +117,10 @@ import type {
   Lib_Cloudflare_Runner_Send_ResponseData,
   Lib_Cloudflare_Runner_Send_Returns,
   Lib_Cloudflare_Runner_Send_Token,
-  Lib_Cloudflare_Runner_VerifyToken_Data,
-  Lib_Cloudflare_Runner_VerifyToken_Envelope,
-  Lib_Cloudflare_Runner_VerifyToken_Response,
+  Lib_Cloudflare_Runner_VerifyToken_Accounts,
   Lib_Cloudflare_Runner_VerifyToken_Returns,
   Lib_Cloudflare_Runner_VerifyToken_Token,
+  Lib_Cloudflare_Runner_VerifyToken_UserStatus,
 } from '../types/lib/cloudflare.d.ts';
 
 /**
@@ -110,6 +144,36 @@ const CLOUDFLARE_API_BASE: Lib_Cloudflare_ApiBase = 'https://api.cloudflare.com/
 const KV_PAGE_SIZE: Lib_Cloudflare_KvPageSize = 100;
 
 /**
+ * Cloudflare - Accounts Page Size.
+ *
+ * Number of accounts requested per page when deploy looks up the accounts
+ * a token can reach. A full page means another page may follow.
+ *
+ * @since 1.1.0
+ */
+const ACCOUNTS_PAGE_SIZE: Lib_Cloudflare_AccountsPageSize = 50;
+
+/**
+ * Cloudflare - Accounts Max Pages.
+ *
+ * Upper bound on account pages read in one lookup. A list that is still going
+ * after this many pages stops with an error instead of looping forever.
+ *
+ * @since 1.1.0
+ */
+const ACCOUNTS_MAX_PAGES: Lib_Cloudflare_AccountsMaxPages = 100;
+
+/**
+ * Cloudflare - Kv Max Pages.
+ *
+ * Upper bound on KV namespace pages read in one lookup. A list that is still
+ * going after this many pages stops with an error instead of looping forever.
+ *
+ * @since 1.1.0
+ */
+const KV_MAX_PAGES: Lib_Cloudflare_KvMaxPages = 100;
+
+/**
  * Cloudflare.
  *
  * Project-owned adapter around the Cloudflare REST v4 API used by CookieGate
@@ -121,8 +185,8 @@ export class Runner {
   /**
    * Cloudflare - Verify Token.
    *
-   * Calls the Cloudflare token verification endpoint to confirm the provided
-   * API token is active and accepted before attempting provisioning steps.
+   * Confirms the API token is active before provisioning. User tokens verify at
+   * /user/tokens/verify; account-owned tokens verify at the account endpoint.
    *
    * @param {Lib_Cloudflare_Runner_VerifyToken_Token} token - Token.
    *
@@ -131,18 +195,28 @@ export class Runner {
    * @since 1.0.0
    */
   public static async verifyToken(token: Lib_Cloudflare_Runner_VerifyToken_Token): Lib_Cloudflare_Runner_VerifyToken_Returns {
-    const response: Lib_Cloudflare_Runner_VerifyToken_Response = await fetch(`${CLOUDFLARE_API_BASE}/user/tokens/verify`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
+    const userStatus: Lib_Cloudflare_Runner_VerifyToken_UserStatus = await Runner.getTokenStatus(token, '/user/tokens/verify');
 
-    if (response['ok'] === false) {
+    // The user endpoint knows this token, so it is a user token and the account endpoints cannot help.
+    if (userStatus !== undefined) {
+      return userStatus === 'active';
+    }
+
+    let accounts: Lib_Cloudflare_Runner_VerifyToken_Accounts = [];
+
+    try {
+      accounts = await Runner.listAccounts(token);
+    } catch {
       return false;
     }
 
-    const data: Lib_Cloudflare_Runner_VerifyToken_Data = await response.json();
-    const envelope: Lib_Cloudflare_Runner_VerifyToken_Envelope = cloudflareEnvelopeSchema.parse(data);
+    for (const account of accounts) {
+      if (await Runner.getTokenStatus(token, `/accounts/${encodeURIComponent(account['id'])}/tokens/verify`) === 'active') {
+        return true;
+      }
+    }
 
-    return envelope['success'] === true;
+    return false;
   }
 
   /**
@@ -189,6 +263,58 @@ export class Runner {
       accountId: firstZone['account']['id'],
       zoneName: firstZone['name'],
     };
+  }
+
+  /**
+   * Cloudflare - List Accounts.
+   *
+   * Lists every Cloudflare account the token can reach, page by page, until
+   * result_info.total_pages (or a short page) and never past the page limit.
+   *
+   * @param {Lib_Cloudflare_Runner_ListAccounts_Token} token - Token.
+   *
+   * @returns {Lib_Cloudflare_Runner_ListAccounts_Returns}
+   *
+   * @since 1.1.0
+   */
+  public static async listAccounts(token: Lib_Cloudflare_Runner_ListAccounts_Token): Lib_Cloudflare_Runner_ListAccounts_Returns {
+    const accounts: Lib_Cloudflare_Runner_ListAccounts_Accounts = [];
+    let page: Lib_Cloudflare_Runner_ListAccounts_Page = 1;
+    let hasMore: Lib_Cloudflare_Runner_ListAccounts_HasMore = true;
+
+    while (hasMore === true) {
+      if (page > ACCOUNTS_MAX_PAGES) {
+        throw new Error(`Stopped listing Cloudflare accounts after ${String(ACCOUNTS_MAX_PAGES)} pages because the list did not end.`);
+      }
+
+      const path: Lib_Cloudflare_Runner_ListAccounts_Path = `/accounts?page=${String(page)}&per_page=${String(ACCOUNTS_PAGE_SIZE)}`;
+      const sent: Lib_Cloudflare_Runner_ListAccounts_Sent = await Runner.send(token, 'GET', path, undefined);
+
+      if (sent['envelope']['success'] === false) {
+        throw new Error(`Cloudflare API GET ${path} failed: ${Runner.describeErrors(sent['envelope'])}`);
+      }
+
+      const parsed: Lib_Cloudflare_Runner_ListAccounts_Parsed = cloudflareAccountsSchema.safeParse(sent['envelope']['result']);
+
+      if (parsed['success'] === false) {
+        throw new Error(`Cloudflare API GET ${path} returned an account list that could not be read.`);
+      }
+
+      const pageAccounts: Lib_Cloudflare_Runner_ListAccounts_PageAccounts = parsed['data'];
+      const resultInfo: Lib_Cloudflare_Runner_ListAccounts_ResultInfo = sent['envelope']['result_info'];
+      const totalPages: Lib_Cloudflare_Runner_ListAccounts_TotalPages = (resultInfo !== undefined) ? resultInfo['total_pages'] : undefined;
+
+      accounts.push(...pageAccounts.map((account) => ({
+        id: account['id'],
+        name: account['name'],
+      })));
+
+      // Without total_pages, a short page is the last one.
+      hasMore = (totalPages !== undefined) ? page < totalPages : pageAccounts.length >= ACCOUNTS_PAGE_SIZE;
+      page += 1;
+    }
+
+    return accounts;
   }
 
   /**
@@ -253,8 +379,15 @@ export class Runner {
     let hasMore: Lib_Cloudflare_Runner_ListKvNamespaces_HasMore = true;
 
     const encodedAccountId: Lib_Cloudflare_Runner_ListKvNamespaces_AccountId = encodeURIComponent(accountId);
+    let page: Lib_Cloudflare_Runner_ListKvNamespaces_Page = 0;
 
     while (hasMore === true) {
+      page += 1;
+
+      if (page > KV_MAX_PAGES) {
+        throw new Error(`Stopped listing Workers KV namespaces after ${String(KV_MAX_PAGES)} pages because the list did not end.`);
+      }
+
       const path: Lib_Cloudflare_Runner_ListKvNamespaces_Path = (cursor !== undefined) ? `/accounts/${encodedAccountId}/storage/kv/namespaces?per_page=${String(KV_PAGE_SIZE)}&cursor=${encodeURIComponent(cursor)}` : `/accounts/${encodedAccountId}/storage/kv/namespaces?per_page=${String(KV_PAGE_SIZE)}`;
       const sent: Lib_Cloudflare_Runner_ListKvNamespaces_Sent = await Runner.send(token, 'GET', path, undefined);
 
@@ -428,6 +561,49 @@ export class Runner {
   }
 
   /**
+   * Cloudflare - Get Workers Subdomain.
+   *
+   * Reads the account's workers.dev subdomain, the "<subdomain>" part of
+   * <worker>.<subdomain>.workers.dev. Returns undefined when none is registered.
+   *
+   * @param {Lib_Cloudflare_Runner_GetWorkersSubdomain_Token}     token     - Token.
+   * @param {Lib_Cloudflare_Runner_GetWorkersSubdomain_AccountId} accountId - Account id.
+   *
+   * @returns {Lib_Cloudflare_Runner_GetWorkersSubdomain_Returns}
+   *
+   * @since 1.1.0
+   */
+  public static async getWorkersSubdomain(
+    token: Lib_Cloudflare_Runner_GetWorkersSubdomain_Token,
+    accountId: Lib_Cloudflare_Runner_GetWorkersSubdomain_AccountId,
+  ): Lib_Cloudflare_Runner_GetWorkersSubdomain_Returns {
+    const path: Lib_Cloudflare_Runner_GetWorkersSubdomain_Path = `/accounts/${encodeURIComponent(accountId)}/workers/subdomain`;
+    const sent: Lib_Cloudflare_Runner_GetWorkersSubdomain_Sent = await Runner.send(token, 'GET', path, undefined);
+
+    if (sent['envelope']['success'] === false) {
+      // HTTP 404 or error code 10007 means the account has no workers.dev subdomain yet.
+      const notRegistered: Lib_Cloudflare_Runner_GetWorkersSubdomain_NotRegistered = sent['status'] === 404
+        || sent['envelope']['errors'].some((entry) => entry['code'] === 10007);
+
+      if (notRegistered === true) {
+        return undefined;
+      }
+
+      throw new Error(`Cloudflare API GET ${path} failed: ${Runner.describeErrors(sent['envelope'])}`);
+    }
+
+    const parsed: Lib_Cloudflare_Runner_GetWorkersSubdomain_Parsed = cloudflareWorkersSubdomainSchema.safeParse(sent['envelope']['result']);
+
+    if (parsed['success'] === false) {
+      throw new Error(`Cloudflare API GET ${path} returned a workers.dev subdomain that could not be read.`);
+    }
+
+    const subdomain: Lib_Cloudflare_Runner_GetWorkersSubdomain_Subdomain = parsed['data'];
+
+    return subdomain['subdomain'];
+  }
+
+  /**
    * Cloudflare - Has Permission.
    *
    * Issues a lightweight GET probe against one Cloudflare endpoint to determine
@@ -458,6 +634,49 @@ export class Runner {
     const envelope: Lib_Cloudflare_Runner_HasPermission_Envelope = cloudflareEnvelopeSchema.parse(data);
 
     return envelope['success'] === true;
+  }
+
+  /**
+   * Cloudflare - Get Token Status.
+   *
+   * Calls one Cloudflare token verification endpoint and returns the token status
+   * it reports, or undefined when the endpoint rejects the token or cannot be read.
+   *
+   * @param {Lib_Cloudflare_Runner_GetTokenStatus_Token} token - Token.
+   * @param {Lib_Cloudflare_Runner_GetTokenStatus_Path}  path  - Path.
+   *
+   * @private
+   *
+   * @returns {Lib_Cloudflare_Runner_GetTokenStatus_Returns}
+   *
+   * @since 1.1.0
+   */
+  private static async getTokenStatus(
+    token: Lib_Cloudflare_Runner_GetTokenStatus_Token,
+    path: Lib_Cloudflare_Runner_GetTokenStatus_Path,
+  ): Lib_Cloudflare_Runner_GetTokenStatus_Returns {
+    try {
+      const response: Lib_Cloudflare_Runner_GetTokenStatus_Response = await fetch(`${CLOUDFLARE_API_BASE}${path}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      if (response['ok'] === false) {
+        return undefined;
+      }
+
+      const data: Lib_Cloudflare_Runner_GetTokenStatus_Data = await response.json();
+      const envelope: Lib_Cloudflare_Runner_GetTokenStatus_Envelope = cloudflareEnvelopeSchema.parse(data);
+
+      if (envelope['success'] === false) {
+        return undefined;
+      }
+
+      const parsed: Lib_Cloudflare_Runner_GetTokenStatus_Parsed = cloudflareTokenVerifySchema.safeParse(envelope['result']);
+
+      return (parsed['success'] === true) ? parsed['data']['status'] : undefined;
+    } catch {
+      return undefined;
+    }
   }
 
   /**
@@ -505,7 +724,7 @@ export class Runner {
    * Cloudflare - Describe Errors.
    *
    * Formats Cloudflare API error entries into a readable diagnostic string
-   * without leaking tokens or internal transport details.
+   * without tokens, transport details, or terminal control characters.
    *
    * @param {Lib_Cloudflare_Runner_DescribeErrors_Envelope} envelope - Envelope.
    *
@@ -516,7 +735,11 @@ export class Runner {
    * @since 1.0.0
    */
   private static describeErrors(envelope: Lib_Cloudflare_Runner_DescribeErrors_Envelope): Lib_Cloudflare_Runner_DescribeErrors_Returns {
-    const messages: Lib_Cloudflare_Runner_DescribeErrors_Messages = envelope['errors'].map((entry) => entry['message']);
+    const messages: Lib_Cloudflare_Runner_DescribeErrors_Messages = envelope['errors'].map((entry) => {
+      const characters: Lib_Cloudflare_Runner_DescribeErrors_Characters = Array.from(entry['message']);
+
+      return characters.filter((character) => PATTERN_CONTROL_CHARACTER.test(character) === false).join('');
+    });
 
     return (messages.length > 0) ? messages.join('; ') : 'Unknown Cloudflare API error.';
   }

@@ -1,0 +1,38 @@
+---
+title: Ipinapakilala ang CookieGate
+description: Mag-host ng multi-banner cookie at consent prompt para sa lahat ng iyong website sa isang self-hosted na Cloudflare Worker nang walang third-party SaaS script.
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cookie consent
+  - cloudflare workers
+  - self-hosted
+  - privacy
+tags:
+  - release
+  - privacy
+  - cloudflare workers
+---
+
+Sa tuwing naglulunsad kami ng bagong documentation site o web app, parehong abala ang kinakaharap namin: ang pagdaragdag ng cookie consent banner ay nangangahulugang magbabayad ka bawat domain para sa isang mabigat na third-party script o magko-copy-paste ng marupok na modal sa bawat repository.
+
+Ginawa namin ang **CookieGate** para palitan ang ganoong paraan ng isang nag-iisang Cloudflare Worker na pagmamay-ari mo.
+
+{/* truncate */}
+
+## Isang Worker para sa Bawat Banner ng Site \{#one-worker-for-every-site-banner}
+
+Sa halip na pamahalaan ang magkakahiwalay na SaaS dashboard o subscription bawat domain, binabasa ng CookieGate ang isang `config.json` file at nagse-serve ng magkakaibang banner ayon sa `data-banner-id`.
+
+Ang bawat banner ay may sariling `allowed_origins` allowlist, visual na disenyo, teksto, mga opsyonal na tracking tag, rehiyonal na panuntunan, at pinagmulan ng patakaran sa privacy. Ang pagdaragdag ng bagong site ay nangangahulugan lang ng pagdaragdag ng isang banner entry, pagpapatakbo ng `npx cookiegate deploy`, at pag-paste ng isang maliit na deferred `<script>` tag.
+
+## Binuo sa Loob ng Shadow DOM \{#built-inside-shadow-dom}
+
+Madalas masira ang mga consent prompt kapag na-override ng mga stylesheet ng host site ang padding ng button, contrast ng link, o mga panuntunan sa z-index.
+
+Nagse-serve ang CookieGate ng `/v1/banner.js` na walang third-party runtime dependency at nire-render ang lahat ng apat na built-in na disenyo (`minimal-bar`, `floating-card`, `frosted-glass`, at `docs-native`) sa loob ng nakahiwalay na Shadow DOM container na awtomatikong umaangkop sa light at dark color scheme.
+
+## Magsimula sa Isang Command Lang \{#start-with-one-command}
+
+Patakbuhin nang direkta ang CLI gamit ang `npx cookiegate` (o i-install ito nang global kung mas gusto mo), gumawa ng worker folder, at sundin ang gabay sa [Mabilisang Simula](/docs/getting-started/quick-start/) para i-deploy ang una mong banner sa loob lamang ng ilang minuto.

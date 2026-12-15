@@ -1,0 +1,101 @@
+---
+id: multi-worker
+title: Фасцикле за више Worker-а
+description: Управљајте одвојеним CookieGate Worker-има за продукцију, пробно окружење или клијенте помоћу XDG конфигурационих фасцикли и `.env` датотека по фасцикли.
+sidebar_position: 3
+keywords:
+  - cookiegate
+  - multi-worker
+  - xdg
+  - config folders
+  - env overrides
+  - staging
+tags:
+  - getting-started
+  - configuration
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Покрећите одвојене CookieGate <Terminology title="Ваша CookieGate инстанца покренута на Cloudflare Workers-у" to="/docs/reference/terminology#cloudflare-and-deploy">Worker-е</Terminology> за пробно окружење, продукцију или различите клијенте из једног CLI-ја користећи именоване XDG <Terminology title="Изолована XDG конфигурациона фасцикла у ~/.config/cookiegate/" to="/docs/reference/terminology#logs-and-cli">фасцикле Worker-а</Terminology>.
+
+## Зашто користити фасцикле за више Worker-а? \{#why-use-multi-worker-folders}
+
+1. Одваја пробне и продукционе Worker-е тако да измене банера можете безбедно тестирати пре него што утичу на активне сајтове.
+2. Изолује Cloudflare налоге клијената или организација користећи `.env` акредитиве по фасцикли.
+3. Чува `config.json`, генерисани `wrangler.toml` и `.wrangler/cookiegate/` пакет сваког Worker-а у сопственом уредном директоријуму.
+
+## Како ради откривање конфигурације \{#how-config-discovery-works}
+
+Када покренете команду без `--config` или `--worker`, CookieGate тражи `config.json` овим тачним редоследом приоритета:
+
+1. **Тренутни радни директоријум** (`./config.json`)
+2. **Корен пројекта** (најближи надређени директоријум који садржи `package.json` или `.git`)
+3. **Коренски XDG конфигурациони директоријум** (`~/.config/cookiegate/config.json`, старија локација за један Worker)
+4. **Именовани XDG поддиректоријуми Worker-а** (`~/.config/cookiegate/<folder>/config.json`)
+
+Ако `config.json` још нигде не постоји, CookieGate при првом покретању креира почетни `~/.config/cookiegate/default/config.json` из `config.sample.json`.
+
+## Креирање, пребацивање, преименовање и брисање фасцикли Worker-а \{#creating-migrating-renaming-and-deleting-worker-folders}
+
+Имена фасцикли Worker-а морају бити написана малим словима и одговарати обрасцу `/^[a-z0-9][a-z0-9_-]{0,63}$/` (на пример `default`, `staging` или `client-acme`).
+
+```bash
+# Create a new worker folder with a starter config.json
+npx cookiegate worker create staging
+
+# List all named worker folders under ~/.config/cookiegate/
+npx cookiegate worker list
+
+# Migrate legacy root files (config.json, .env, wrangler.toml, .wrangler) into a named folder (default: "default")
+npx cookiegate worker migrate
+npx cookiegate worker migrate main
+
+# Rename an existing worker folder
+npx cookiegate worker rename default main
+
+# Delete a worker folder (prompts for confirmation unless -y/--yes is passed)
+npx cookiegate worker delete staging
+npx cookiegate worker delete staging --yes
+```
+
+`npx cookiegate worker create <name>` уписује `~/.config/cookiegate/<name>/config.json` са `settings.worker_name` унапред подешеним на `<name>`.
+
+`npx cookiegate worker migrate [target]` премешта старије датотеке из корена (`config.json`, `.env`, `wrangler.toml` и `.wrangler`) из `~/.config/cookiegate/` у `~/.config/cookiegate/<target>/`, без преписивања постојећих ставки. Ако `<target>` већ има `config.json` или `.env`, ништа се не премешта и све старе датотеке остају у корену, тако да `config.json` и његов `.env` увек остају заједно.
+
+`npx cookiegate worker delete <name>` брише и `.env` те фасцикле, заједно са Cloudflare API токеном, `COOKIEGATE_ADMIN_TOKEN`-ом и свим другим тајнама у њему. Постављени Worker остаје на Cloudflare-у.
+
+## Избор фасцикле Worker-а \{#targeting-a-worker-folder}
+
+Проследите `-w, --worker <name>` било којој CLI команди или `-c, --config <path>` за прилагођену путању до датотеке:
+
+```bash
+npx cookiegate validate --worker staging
+npx cookiegate banner list --worker staging
+npx cookiegate deploy --worker staging
+npx cookiegate logs summary --worker staging
+```
+
+У интерактивном менију (`npx cookiegate`), CookieGate приказује бирач **Worker Folder** при покретању кад год се пронађе више конфигурација и омогућава вам да мењате, креирате, пребацујете, преименујете или бришете фасцикле из ставки **Switch Worker Folder** и **Manage Worker Folders**.
+
+## `.env` датотеке по фасцикли \{#per-folder-env-files}
+
+`.env` увек стоји уз свој `config.json`. CookieGate чита и чува тајне само у `.env` датотеци у истој фасцикли као активни `config.json` (на пример `~/.config/cookiegate/<folder>/.env`, или `/path/to/.env` за `--config /path/to/config.json`). Никада не позајмљује `.env` из друге фасцикле Worker-а нити из заједничке фасцикле `~/.config/cookiegate/`.
+
+Када CookieGate чита `CLOUDFLARE_API_TOKEN` (за `deploy`) или `COOKIEGATE_ADMIN_TOKEN` (за `deploy` и `logs`): `.env` поред активног `config.json` има предност; променљива окружења љуске користи се само када тај `.env` нема тај кључ. `--token` увек има предност. Пребацивање, преименовање или брисање фасцикле Worker-а премешта или уклања њен `.env` заједно са њеним `config.json`. Промена фасцикле Worker-а у интерактивном менију брише вредности из `.env` претходне фасцикле, тако да се токен једног Worker-а никада не користи за други.
+
+```text title="~/.config/cookiegate/"
+~/.config/cookiegate/
+├── main/
+│   ├── config.json       # Production banners and settings
+│   ├── .env              # Production COOKIEGATE_ADMIN_TOKEN
+│   ├── wrangler.toml     # Generated (gitignored)
+│   └── .wrangler/        # Generated bundle
+└── client-acme/
+    ├── config.json       # Client banners and settings
+    └── .env              # Client-specific CLOUDFLARE_API_TOKEN + COOKIEGATE_ADMIN_TOKEN
+```
+
+:::tip
+Ставите `CLOUDFLARE_API_TOKEN` и `COOKIEGATE_ADMIN_TOKEN` у `.env` сваке фасцикле Worker-а. Ако желите да један Cloudflare токен делите између Worker-а без копирања, извезите га у својој љусци.
+:::

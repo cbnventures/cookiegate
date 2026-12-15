@@ -1,0 +1,70 @@
+---
+id: troubleshooting
+title: Hibaelhárítás
+description: Gyakori CookieGate telepítési, Cloudflare API-token, CORS-eredet, ADMIN_TOKEN, GPC-felülírási és SPA útvonalkizárási problémák megoldása.
+sidebar_position: 5
+keywords:
+  - cookiegate
+  - troubleshooting
+  - errors
+  - cors
+  - api token
+  - admin token
+tags:
+  - reference
+  - troubleshooting
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Diagnosztizáld és javítsd a gyakori beállítási, telepítési, eredet-engedélylistai és hozzájárulási napló hibákat.
+
+## `This Cloudflare account has no workers.dev subdomain yet` \{#this-cloudflare-account-has-no-workersdev-subdomain-yet}
+
+Ha a `settings.base_domain` üres, az `npx cookiegate deploy` a `https://<worker_name>.<your-subdomain>.workers.dev` címen teszi közzé a Workert, ehhez pedig a Cloudflare-fiókodnak workers.dev aldomainre van szüksége. A telepítés még azelőtt ellenőrzi ezt, hogy bármit létrehozna vagy feltöltene, ezért ha itt leáll, semmi sem változik a fiókodban.
+
+- Nyisd meg az üzenetben szereplő hivatkozást (`https://dash.cloudflare.com/<account-id>/workers/onboarding`), regisztrálj egy aldomaint, majd futtasd újra az `npx cookiegate deploy` parancsot.
+- Vagy telepíts inkább a saját domaindre: add meg a hostnevet az `npx cookiegate settings edit --base-domain consent.example.com` paranccsal (vagy a `config.json` fájlban), és győződj meg róla, hogy a gyökérdomain (`example.com`) már létezik zónaként a Cloudflare-fiókodban.
+
+## `Your Cloudflare API token can access several accounts` \{#your-cloudflare-api-token-can-access-several-accounts}
+
+Egyéni domain nélkül a telepítés az API-tokenen keresztül találja meg a fiókodat. Ha a token egynél több fiókhoz fér hozzá, a nem interaktív telepítés nem tudja kitalálni, melyiket használja.
+
+- Add hozzá a `CLOUDFLARE_ACCOUNT_ID=<account-id>` sort a `config.json` melletti `.env` fájlhoz. A hibaüzenet felsorolja az összes fiókazonosítót, amelyet a token elér.
+- Vagy futtasd az `npx cookiegate` parancsot, és a menüből telepítve válaszd ki a fiókot egy listából.
+- Ha a telepítés azt jelzi, hogy a `CLOUDFLARE_ACCOUNT_ID` nem érvényes fiókazonosító, ellenőrizd, hogy a 32 karakteres azonosítót (csak 0-9 és a-f) másoltad-e ki az irányítópult címéből.
+- Ha a telepítés azt jelzi, hogy a `CLOUDFLARE_ACCOUNT_ID` nem olyan fiók, amelyet ez az API-token elér, javítsd az azonosítót (az üzenet az utolsó 4 karakterét mutatja), vagy használj az adott fiókhoz tartozó tokent.
+- Ha a telepítés azt jelzi, hogy ez az API-token egyetlen Cloudflare-fiókot sem ér el, a `CLOUDFLARE_ACCOUNT_ID` nem segít. Szerkeszd a tokent a [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) oldalon, és adj neki hozzáférést ahhoz a fiókhoz, amelyen a CookieGate-nek futnia kell.
+
+## Hiányzó Cloudflare API-token jogosultságok \{#missing-cloudflare-api-token-permissions}
+
+Ha az `npx cookiegate deploy` azt írja ki: `Cloudflare API token needs these permissions:`, nyisd meg a [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) oldalt, és ellenőrizd, hogy az <Terminology title="Korlátozott jogosultságú Cloudflare hitelesítő adat, amelyet az npx cookiegate deploy használ" to="/docs/reference/terminology#cloudflare-and-deploy">API-tokened</Terminology> az alábbi jogosultságokat megadja-e:
+
+- `Account > Workers Scripts > Edit`
+- `Account > Workers KV Storage > Edit`
+- `Zone > Workers Routes > Edit` (csak egyéni domainhez, a `settings.base_domain` zónájára korlátozva)
+
+## A banner nem jelenik meg, vagy CORS-hiba történik \{#banner-does-not-appear-or-cors-fails}
+
+A `/v1/banners/:id/config` és a `POST /v1/consent` csak az adott banner `allowed_origins` tömbjében felsorolt eredeteket engedélyezi.
+
+- Ellenőrizd, hogy a séma, a hostnév és a port pontosan egyezik-e a webhelyed `window.location.origin` értékével (például `https://docs.example.com` vagy `http://localhost:3000`, záró perjel nélkül).
+- Győződj meg róla, hogy a `<script>` tagen szereplő `data-banner-id` egyezik a `config.json` egyik `id` értékével, majd futtasd újra az `npx cookiegate deploy` parancsot.
+
+## Az `npx cookiegate logs` `401 Unauthorized` választ ad \{#npx-cookiegate-logs-returns-401-unauthorized}
+
+A `GET /v1/admin/consents` az `Authorization: Bearer <token>` fejlécet a Worker `ADMIN_TOKEN` titkával veti össze.
+
+- Ellenőrizd, hogy a `COOKIEGATE_ADMIN_TOKEN` be van-e állítva az aktív `config.json` melletti `.env` fájlban, vagy shell-változóként.
+- Futtasd újra az `npx cookiegate deploy` parancsot, hogy a Worker `ADMIN_TOKEN` titka megegyezzen a helyi `COOKIEGATE_ADMIN_TOKEN` értékével.
+
+## Az opcionális tagek kikapcsolva maradnak az Összes elfogadása után is \{#optional-tags-stay-off-after-clicking-accept-all}
+
+Két beépített adatvédelmi védelem szándékosan felülírja a tárolt elfogadást:
+
+- **Global Privacy Control** – Ha a böngésző `navigator.globalPrivacyControl === true` vagy `Sec-GPC: 1` jelzést küld, és a `honor_gpc` értéke `true`, a CookieGate kikapcsolva tartja az opcionális tageket.
+- **Kizárt URL-ek** – Ha az aktuális útvonal illeszkedik a `window.CookieGateOptions.disabledUrls` valamelyik bejegyzésére, az opcionális tagek helyben kikapcsolva maradnak, amíg a látogató engedélyezett útvonalra nem navigál.
+
+## Egyéni SPA-router nem ellenőrzi újra a `disabledUrls` listát \{#custom-spa-router-does-not-re-check-disabledurls}
+
+A CookieGate automatikusan figyeli a `history.pushState`, `history.replaceState`, `popstate` és `hashchange` eseményeket. Ha egy egyéni router a History API használata nélkül vált nézetet, hívd meg a `window.CookieGate.refresh()` metódust minden útvonalváltás után.

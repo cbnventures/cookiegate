@@ -73,22 +73,25 @@ Clicking **Privacy Policy** opens the rendered Markdown policy inside a scrollab
 
 ## Light and Dark Mode
 
-CookieGate syncs with your site's active color mode by default (`theme: 'auto'`) or lets you lock a specific scheme:
+CookieGate syncs with your site's active color mode by default (`theme: "auto"` in `config.json`) or lets you lock a specific scheme centrally or per host site:
 
-- **Automatic resolution (`theme: 'auto'`)** — Checks `<html data-theme>`, `<html data-color-mode>`, and `<html class="dark">` / `<html class="light">` first, then falls back to `prefers-color-scheme`.
+- **Automatic resolution (`theme: "auto"`)** — Checks `<html data-theme>`, `<html data-color-mode>`, and `<html class="dark">` / `<html class="light">` first, then falls back to `prefers-color-scheme`.
 - **Live host sync** — A `MutationObserver` on `<html>` and a `matchMedia` listener update `data-cg-theme="light" | "dark"` inside the Shadow DOM as soon as a visitor toggles your site's theme.
-- **Explicit override** — Pass `theme: 'light'` or `theme: 'dark'` in `window.CookieGateOptions`, or call `window.CookieGate.setTheme('light' | 'dark' | 'auto')` at runtime.
+- **Admin default or host override** — Set `theme` (`"auto"`, `"light"`, or `"dark"`) on the banner in `config.json`, override it on a host page via `window.CookieGateOptions.theme`, or call `window.CookieGate.setTheme('light' | 'dark' | 'auto')` at runtime.
 
 ## Site Style Injection and Custom Themes
 
 All four built-in designs work out of the box in light and dark modes, and you can layer or replace styles from your host site:
 
-- **CSS Custom Properties** — Set variables on `:root` or `#cookiegate-root` to inherit across the Shadow DOM boundary: `--cg-bg`, `--cg-surface`, `--cg-fg`, `--cg-muted`, `--cg-accent`, `--cg-accent-fg`, `--cg-border`, `--cg-radius`, `--cg-shadow`, `--cg-font`, `--cg-mask-bg`, `--cg-glass-bg`, `--cg-btn-bg`, `--cg-btn-hover`, `--cg-btn-border`, and `--cg-focus`.
-- **Shadow Parts (`::part`)** — Target elements directly from host CSS using `#cookiegate-root::part(...)`: `root`, `mask`, `card`, `header`, `title`, `description`, `location`, `links`, `actions`, `button`, `button-accept`, `button-reject`, `button-preferences`, `button-save`, `preferences`, `tag`, `toggle`, `modal`, `modal-header`, `modal-body`, and `modal-close`.
+- **CSS Custom Properties** — Set variables on `:root` or `#cookiegate-root` to inherit across the Shadow DOM boundary: `--cg-bg`, `--cg-surface`, `--cg-fg`, `--cg-muted`, `--cg-accent`, `--cg-accent-fg`, `--cg-border`, `--cg-radius`, `--cg-shadow`, `--cg-font`, `--cg-mask-bg`, `--cg-glass-bg`, `--cg-btn-bg`, `--cg-btn-hover`, `--cg-btn-hover-border`, `--cg-btn-border`, `--cg-toggle-off-bg`, `--cg-toggle-knob`, `--cg-toggle-border`, `--cg-focus`, `--cg-focus-width`, and `--cg-focus-offset`. Unset variables keep the built-in look. Use lengths such as `2px` for `--cg-focus-width` and `--cg-focus-offset`; an invalid value removes the focus ring.
+- **Shadow Parts (`::part`)** — Target elements directly from host CSS using `#cookiegate-root::part(...)`: `root`, `mask`, `card`, `header`, `title`, `description`, `location`, `links`, `actions`, `button`, `button-accept`, `button-reject`, `button-preferences`, `button-save`, `preferences`, `tag`, `toggle`, `policy-version`, `link` (every link, plus `link-policy`, `link-privacy`, `link-terms`, and `link-dismiss`), `modal`, `modal-header`, `modal-title`, `modal-body`, and `modal-close`.
+- **Design and position attributes** — The host element (`#cookiegate-root`) carries `data-cg-design` (`docs-native`, `minimal-bar`, `floating-card`, or `frosted-glass`) and `data-cg-position` (`bottom-right`, `bottom-left`, or `bottom-bar`), set to the host option, else the admin setting, else `docs-native` and `bottom-right`, and kept current whenever the banner redraws or **Preferences** opens. Target one design or position with a selector such as `[id="cookiegate-root"][data-cg-design="frosted-glass"]::part(card)`; it ranks below `#cookiegate-root` rules, so write your general rules as `[id="cookiegate-root"]::part(…)` too.
 - **Injected CSS and Stylesheets** — Pass `customCss` (inserted via `textContent`), `stylesheets` (array of stylesheet URLs), and `styleMode` in `window.CookieGateOptions`:
   - `'extend'` (default) loads CookieGate's built-in theme first, then layers `stylesheets` and `customCss` on top.
   - `'replace'` omits the built-in visual skin (keeping only `[hidden]` and `box-sizing: border-box`) so your site can supply a complete design from scratch.
   - Stylesheet URLs are validated fail-closed: only `https:` URLs and same-origin or `localhost` / `127.0.0.1` `http:` URLs are attached; `javascript:`, `data:`, `blob:`, and invalid URLs are rejected.
+- **Hover and focus** — Hover and focus states read `--cg-btn-hover`, `--cg-btn-hover-border`, `--cg-focus`, `--cg-focus-width`, and `--cg-focus-offset`. Set colors with these variables so hover and focus keep working. A `::part(button)` rule (for example `background` or `color`) also applies while the button is hovered or focused, because page rules beat the banner's `:hover` and `:focus-visible` styles. Pair it with your own `::part(button):hover` and `::part(button):focus-visible` rules.
+- **Which rule wins** — Rules on your page that target the banner directly (`#cookiegate-root { … }` and `#cookiegate-root::part(…)`) beat the built-in styles, `stylesheets`, and `customCss`. Variables set only on `:root` just pass down into the banner, so a variable that `customCss` sets on `:host` or inside the banner wins over them. To let `customCss` decide, set the variables on `.cg-wrap, .cg-mask, .cg-modal-backdrop` inside `customCss`, or mark the `customCss` declaration `!important`.
 
 ```js
 window.CookieGateOptions = {
@@ -108,7 +111,7 @@ CookieGate supports localized banners, tags, legal links, and built-in UI chrome
 
 - **Automatic locale detection (`locale: 'auto'`)** — Resolves in priority order: explicit `CookieGateOptions.locale` / `window.CookieGate.setLocale(tag)` -> host `<html lang="...">` (watched live via `MutationObserver`) -> `navigator.languages` / `navigator.language` -> banner `default_locale` (`"en"`).
 - **Exact-to-primary fallback** — Matches the normalized full BCP-47 tag first (for example, `fr-ca`), then the primary language subtag (`fr`), then falls back to base banner copy.
-- **Built-in UI chrome** — Ships default labels (Privacy Policy, Terms, Dismiss, Close, Location, Policy version, Required, GPC/blocked notices, Last updated) for 12 languages (`en`, `es`, `fr`, `de`, `pt`, `it`, `nl`, `pl`, `ja`, `ko`, `zh`, `ar`) with English fallback.
+- **Built-in UI chrome** — Ships default labels (Privacy Policy, Terms, Dismiss, Close, Location, Policy version, Required, GPC/blocked notices, Last updated) for 34 languages in 36 locale files (Portuguese and Chinese each have two: `pt-BR`/`pt-PT` and `zh-Hans`/`zh-Hant`): `ar`, `bg`, `bn`, `cs`, `da`, `de`, `en`, `es`, `et`, `fa`, `fil`, `fr`, `he`, `hi`, `hu`, `id`, `is`, `it`, `ja`, `ko`, `nb`, `nl`, `pl`, `pt-BR`, `pt-PT`, `ru`, `sl`, `sr`, `sv`, `tk`, `tr`, `uk`, `ur`, `vi`, `zh-Hans`, `zh-Hant`. Anything else falls back to English.
 - **Config and host overrides** — Define `default_locale` and `translations` per banner in `config.json`, or pass `CookieGateOptions.translations` from your site (for example, Docusaurus i18n) to override `banner`, `tags`, `privacy_policy_url`, `terms_url`, `embedded_privacy_policy`, or `ui` labels per locale.
 - **RTL layout mirroring** — Sets `lang` and `dir="rtl"` automatically on the Shadow DOM wrapper for `ar`, `he`, `fa`, and `ur` so text flow, lists, and toggle switches mirror cleanly.
 - **Privacy-safe logging** — `/v1/consent` payloads stay unchanged and never send browser locale or language headers to Cloudflare KV.
@@ -148,10 +151,10 @@ npx cookiegate banner edit --id main-site \
 ```
 
 - **Position (`position`)** — Place the prompt at `bottom-bar`, `bottom-left`, or `bottom-right` (default `bottom-right`).
-- **Dismissal (`dismissible`)** — Defaults to `true`. Set `false` (`--no-dismissible`) to open the banner in a native `<dialog>` modal that makes the page behind it inert and dimmed even when `mask` is `false`.
-- **Backdrop dimming (`mask`)** — Defaults to `false`. With `dismissible: true` and `mask: true`, clicking the backdrop or pressing Escape closes the prompt without granting consent.
-- **Refusal button (`reject_all`)** — `"always"` (default) shows **Reject all** on the first screen everywhere. `"as-required"` keeps equal **Accept all** and **Reject all** buttons in opt-in mode, configured `opt_in_regions`, and uncertain locations, omitting the first-screen button only in known opt-out regions without automatic activation.
+- **Dismissal and backdrop (`dismissible`)** — Defaults to `true` (no backdrop mask). Set `false` (`--no-dismissible`) to open the banner in a native `<dialog>` modal with a dimmed blocking backdrop so visitors must choose before using the page; the Privacy Policy link remains clickable before consenting.
+- **Refusal button (`reject_all`)** — `"always"` (default, from the `strict` preset) shows **Reject all** on the first screen everywhere, while `"as-required"` (used by `balanced`) shows it on the first screen only when `requires_opt_in` is `true` and inside **Preferences**. Set `"preferences-only"` to hide it on the first screen while keeping it inside **Preferences**. Add `reject_all_regions` to limit the first-screen button under `"as-required"` to some of your opt-in regions.
 - **Location display (`show_location`)** — Defaults to `false`. When `true`, displays the coarse Cloudflare country and region code detected for the request (display only).
+- **Host-site overrides** — Pages can override `theme`, `design`, `position`, `dismissible`, and `showLocation` in `window.CookieGateOptions` without affecting compliance settings in `config.json`.
 
 ## Privacy Policy Modes
 

@@ -1,0 +1,62 @@
+---
+id: architecture
+title: Högun
+description: Skildu hvernig CookieGate pakkar config.json inn í Worker-inn án þess að rekast á 5 KB vars-takmörkin og skoðaðu hvern HTTP-endapunkt Worker-sins.
+sidebar_position: 3
+keywords:
+  - cookiegate
+  - architecture
+  - createWorker
+  - endpoints
+  - wrangler
+  - cloudflare workers
+tags:
+  - reference
+  - architecture
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Skoðaðu hvernig CookieGate smíðar sjálfstæða Worker-pakka úr `config.json` og birtir opinberar borðaslóðir og auðkennda stjórnenda-HTTP-slóð.
+
+## Pakkaðar Worker-stillingar (`createWorker`) \{#bundled-worker-config-createworker}
+
+Cloudflare Workers setja 5 KB hámark á hverja `[vars]` textabindingu í `wrangler.toml`, sem stillingar með mörgum borðum og innfelldum Markdown-stefnum fara fljótt yfir.
+
+Í stað þess að raðbinda JSON inn í `[vars]` skrifa `npx cookiegate generate` og `npx cookiegate deploy` tvær tilbúnar skrár inni í `.wrangler/cookiegate/` við hlið `config.json`:
+
+- **`.wrangler/cookiegate/config.json`** — Sannreynt afrit af Worker-stillingunum þínum.
+- **`.wrangler/cookiegate/worker.js`** — Sjálfvirkt búin inngangseining sem flytur inn `createWorker` úr `cookiegate`-pakkanum og flytur út `createWorker(config)`.
+
+```mermaid
+flowchart LR
+    Config[config.json] -->|npx cookiegate generate / deploy| Bundle[.wrangler/cookiegate/worker.js + config.json]
+    Config -->|npx cookiegate generate / deploy| Toml[wrangler.toml]
+    Bundle --> Wrangler[Innbyggður Wrangler]
+    Toml --> Wrangler
+    Wrangler -->|Dreifir pakka + custom_domain| Edge[Cloudflare Edge Worker]
+    Edge -->|Les/Skrifar| KV[(CONSENT_LOGS KV)]
+```
+
+Þar sem Wrangler pakkar kyrrstæða JSON-innflutningnum beint inn í Worker-skriftuna fylgja stillingarnar með Worker-num án JSON-þáttunarkostnaðar á keyrslutíma og án 5 KB `[vars]`-takmarkana.
+
+## HTTP-endapunktar Worker-sins \{#worker-http-endpoints}
+
+Hver útgefinn CookieGate <Terminology title="CookieGate-dreifingin þín sem keyrir á Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> birtir opinberar borðaslóðir og einn Bearer-auðkenndan stjórnendaendapunkt:
+
+| Aðferð | Slóð                             | Tilgangur                                                                                                                    |
+|--------|----------------------------------|------------------------------------------------------------------------------------------------------------------------------|
+| `GET`  | `/`                              | Birtir lágmarks stöðulendingarsíðu Worker-sins (`HEAD` er einnig stutt).                                                     |
+| `GET`  | `/health`                        | Skilar `{ ok: true, service: "cookiegate", banner_count }` fyrir uppitímaathuganir.                                          |
+| `GET`  | `/v1/banner.js`                  | Afhendir Shadow DOM-borðaskriftuna án ytri pakka (`Cache-Control: public, max-age=300`).                                     |
+| `GET`  | `/v1/banners/:id/config`         | Skilar opinberum borðastillingum, grófu Cloudflare-landi/svæði, `requires_opt_in` og `requires_reject_all` með ströngu CORS. |
+| `GET`  | `/v1/config?banner_id=:id`       | Fyrirspurnarbreytusamheiti fyrir `/v1/banners/:id/config`.                                                                   |
+| `GET`  | `/v1/banners/:id/privacy-policy` | Birtir varða sjálfstæða HTML-stefnusíðu eða skilar `302` áframsendingu á `privacy_policy_url`.                               |
+| `POST` | `/v1/consent`                    | Sannreynir upprunalén, stefnuútgáfu, GPC-reglur og gagnapakka og skrifar síðan `ConsentRecord` í KV.                         |
+| `GET`  | `/v1/admin/consents`             | Skilar síuðu JSON-yfirliti + færslum eða CSV þegar auðkennt er með `Authorization: Bearer <token>`.                          |
+
+## Upprunaléns- og persónuverndarmörk \{#origin-and-privacy-boundaries}
+
+- **Strangir leyfislistar upprunaléna** — `/v1/banners/:id/config` og `POST /v1/consent` athuga `Origin`-hausinn á móti `allowed_origins`-lista borðans (`https://` eða `http://localhost`).
+- **Engar síðuslóðir í beiðnum** — Að stilla `referrerpolicy="no-referrer"` á `<script>`-merkinu heldur heimsóttum slóðum utan Worker-annála og `POST /v1/consent` hafnar öllum óvæntum JSON-lyklum.
+- **Shadow DOM-einangrun** — `/v1/banner.js` birtist inni í einangraðri <Terminology title="Einangrunarmörk í vafra sem halda CSS vefsins frá borðanum" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology>-rót með `data-cg-theme`-eigindum sem samstillast hýsilvef, erfðum `--cg-*` CSS-sérsniðseiginleikum og skýrum `::part(...)`-krókum. Valfrjálsar `stylesheets`-slóðir eru sannreyndar með lokuðu öryggismynstri (aðeins `https:` eða same-origin/localhost `http:`) og `customCss` er sett inn stranglega í gegnum `textContent`.

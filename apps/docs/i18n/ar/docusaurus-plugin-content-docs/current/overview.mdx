@@ -1,0 +1,79 @@
+---
+id: overview
+title: نظرة عامة
+description: استضف أشرطة خفيفة لملفات تعريف الارتباط والموافقة لعدة مواقع من Cloudflare Worker واحد مستضاف ذاتياً دون أي سكربتات SaaS خارجية.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - overview
+  - cookie banner
+  - consent management
+  - cloudflare workers
+  - gpc
+  - self-hosted
+tags:
+  - overview
+  - getting-started
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+استضف أشرطة خفيفة لملفات تعريف الارتباط والموافقة لكل موقع تديره على حسابك في Cloudflare، دون تحميل أي سكربت موافقة من طرف ثالث.
+
+## ما هذا المشروع؟ \{#what-is-this}
+
+يعمل **CookieGate** بوصفه <Terminology title="نشر CookieGate الخاص بك على Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> مستضافاً ذاتياً على Cloudflare يقدّم شريط موافقة واحداً أو أكثر من <Terminology title="ملف JSON المستبعد من Git الذي يحفظ إعداداتك وأشرطتك" to="/docs/reference/terminology#cloudflare-and-deploy">ملف إعدادات</Terminology> واحد.
+
+يبدأ التتبع الاختياري متوقفاً افتراضياً، ويعمل <Terminology title="ترويسة خصوصية في المتصفح تشير إلى رفض التتبع أو بيع البيانات" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> تلقائياً، وتُحفظ سجلات الموافقة مجهولة الهوية في مساحة <Terminology title="مخزن مفاتيح وقيم في Cloudflare يحتفظ بسجلات الموافقة مجهولة الهوية" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> الخاصة بك. يمكنك إدارة الأشرطة، وفحص ملخصات آخر 30 يوماً، والنشر عبر `npx cookiegate` دون تثبيت أي شيء.
+
+## لماذا تستخدم CookieGate؟ \{#why-use-cookiegate}
+
+1. يستضيف أشرطة عدة مواقع من Worker واحد حتى تدير النطاقات والنصوص وإصدارات السياسة من مكان واحد.
+2. يبقي وسوم التتبع الاختيارية (مثل Google Analytics وMicrosoft Clarity) متوقفة افتراضياً ويطبّق الخيارات المحفوظة لكل وسم على حدة.
+3. يحترم <Terminology title="ترويسة خصوصية في المتصفح تشير إلى رفض التتبع أو بيع البيانات" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> (`Sec-GPC: 1`) تلقائياً دون سكربتات متصفح إضافية.
+4. يخزّن سجلات الموافقة مجهولة الهوية في مساحة <Terminology title="مخزن مفاتيح وقيم في Cloudflare يحتفظ بسجلات الموافقة مجهولة الهوية" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> الخاصة بك دون جمع عناوين IP أو البريد الإلكتروني أو معرّفات المتصفح (User-Agent) أو روابط الصفحات.
+5. ينشر بأمر واحد هو `npx cookiegate deploy` يهيّئ تخزين KV ويربط نطاقك المخصص (أو عنوان workers.dev مجاني) ويزامن `ADMIN_TOKEN` دون أي تعديل يدوي لملف `wrangler.toml`.
+
+## القدرات الأساسية \{#key-capabilities}
+
+- **استضافة عدة أشرطة** — عرّف عدة <Terminology title="نافذة الموافقة والنطاقات وإعدادات السياسة لموقع واحد" to="/docs/reference/terminology#banners-and-consent">أشرطة</Terminology> في ملف `config.json` واحد، ولكل شريط قيمه الخاصة من `allowed_origins` والتصميم ووسوم التتبع و`policy_version`.
+- **بدء بلا تتبع** — افتراضياً، تبدأ الوسوم الاختيارية متوقفة في كلا الوضعين. يمكنك ضبط [`opt_out_default_on`](./features/consent-and-compliance.mdx) على `true` لكل شريط `opt-out` للزيارات الجديدة المؤهلة فقط، ولا يُسجَّل الإعداد الافتراضي أبداً كقبول.
+- **أربعة تصاميم معزولة** — اختر `minimal-bar` أو `floating-card` أو `frosted-glass` أو `docs-native` داخل حاوية <Terminology title="حدود عزل في المتصفح تمنع أنماط CSS للموقع من التأثير على الشريط" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology> دون أي اعتماديات خارجية في وقت التشغيل.
+- **سياسات Markdown مدمجة** — اربط سياسة خصوصية خارجية عبر HTTPS أو ضمّن نص Markdown يُعرض داخل نافذة التفضيلات وعلى المسار `/v1/banners/:id/privacy-policy`.
+- **مجلدات XDG لعدة Workers** — احتفظ ببيئات الإنتاج والتجربة أو العملاء المنفصلين ضمن `~/.config/cookiegate/<folder>/` مع ملفات `.env` مستقلة لكل مجلد.
+- **سجلات مراعية للخصوصية وواجهة CLI** — صفِّ ملخصات الموافقة لآخر 30 يوماً وصدّر ملفات CSV محمية من حقن الصيغ من القائمة التفاعلية أو عبر أوامر CLI المباشرة.
+
+## كيف يعمل \{#how-it-works}
+
+```mermaid
+flowchart LR
+    Visitor["زائر الموقع"] --> Site["موقعك الإلكتروني"]
+    Site -->|"يحمّل /v1/banner.js"| Worker["CookieGate Worker"]
+    Worker -->|"يعيد إعدادات الشريط والمنطقة"| Site
+    Visitor -->|"يقبل أو يرفض أو يخصّص"| Site
+    Site -->|"يشغّل أو يوقف الوسوم الاختيارية"| Tags["وسوم التتبع"]
+    Site -->|"POST /v1/consent"| Worker
+    Worker -->|"يخزّن سجلاً مجهول الهوية"| KV[("CONSENT_LOGS KV")]
+```
+
+عندما يحمّل الزائر صفحتك، يجلب السكربت المؤجّل `/v1/banner.js` الإعدادات العامة لشريطك والمنطقة الجغرافية التقريبية من Cloudflare عبر <Terminology title="نشر CookieGate الخاص بك على Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology>.
+
+تبقى الوسوم الاختيارية متوقفة حتى يُبلغ CookieGate بالإذن عبر `window.CookieGateOptions.onChange` أو `window.CookieGate.subscribe()`. وعندما يحفظ الزائر اختياره، يرسل المتصفح قراراً مجهول الهوية إلى `POST /v1/consent`، الذي يكتب سجلاً مراعياً للخصوصية في <Terminology title="مخزن مفاتيح وقيم في Cloudflare يحتفظ بسجلات الموافقة مجهولة الهوية" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology>.
+
+:::info
+يستضيف CookieGate أشرطة الموافقة ومسار السياسة وواجهة برمجة سجلات الموافقة، بينما يستمر موقعك في استضافة صفحاته وتشغيل أو إيقاف السكربتات الاختيارية استجابةً لدوال الاستجابة (callbacks) الخاصة بالموافقة في CookieGate.
+:::
+
+## ما الذي ستحتاج إليه \{#what-you-will-need}
+
+- **Node.js** — الإصدار v22 أو v24 أو v26.
+- **حساب Cloudflare** — تغطي الخطة المجانية Workers وWorkers KV لمعظم المواقع.
+- **نطاق على Cloudflare (اختياري)** — نطاق فرعي مثل `consent.example.com` ضمن منطقة (Zone) في حسابك على Cloudflare لقيمة `settings.base_domain`. من دونه، يعمل CookieGate على عنوان `workers.dev` مجاني.
+- **رمز Cloudflare API** — بصلاحيات Workers Scripts وWorkers KV Storage، وWorkers Routes (مع النطاق المخصص) (يُنشأ أثناء [النشر](/docs/getting-started/deployment/)).
+
+## الخطوات التالية \{#next-steps}
+
+- **[البدء السريع](/docs/getting-started/quick-start/)** — شغّل CLI عبر `npx` وأنشئ أول شريط وانشر Worker وضمّنه في موقعك.
+- **[النشر](/docs/getting-started/deployment/)** — راجع صلاحيات رمز Cloudflare API المطلوبة وما يهيّئه الأمر `npx cookiegate deploy`.
+- **[مجلدات Workers المتعددة](/docs/getting-started/multi-worker/)** — أدِر Workers وبيانات اعتماد منفصلة ضمن `~/.config/cookiegate/`.
+- **[الأشرطة والتصاميم](/docs/features/banners-and-designs/)** — عاين التصاميم الأربعة واضبط سياسات الخصوصية.

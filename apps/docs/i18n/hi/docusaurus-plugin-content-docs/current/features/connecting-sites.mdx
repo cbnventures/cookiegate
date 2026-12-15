@@ -1,0 +1,178 @@
+---
+id: connecting-sites
+title: साइट्स कनेक्ट करना
+description: किसी भी स्टैटिक साइट या Docusaurus ऐप पर CookieGate बैनर एम्बेड करें, लाइव सहमति बदलावों को सब्सक्राइब करें और संवेदनशील रूट्स को बाहर रखें।
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - embed snippet
+  - window.CookieGate
+  - docusaurus
+  - route exclusions
+  - tracking
+tags:
+  - features
+  - integration
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+किसी भी वेबसाइट या Docusaurus ऐप को अपने CookieGate Worker से कनेक्ट करें ताकि वैकल्पिक स्क्रिप्ट्स तब तक बंद रहें जब तक CookieGate प्रत्येक ट्रैकिंग टैग के लिए अनुमति न दे।
+
+## एम्बेड स्निपेट जनरेट करें \{#generate-an-embed-snippet}
+
+सुनिश्चित करें कि आपकी साइट का सटीक ओरिजिन संबंधित <Terminology title="किसी एक साइट का सहमति प्रॉम्प्ट, ओरिजिन और नीति सेटिंग्स" to="/docs/reference/terminology#banners-and-consent">बैनर</Terminology> के लिए `allowed_origins` में सूचीबद्ध है, फिर उसका एम्बेड टैग जनरेट करें:
+
+```bash
+npx cookiegate snippet --banner-id main-site
+```
+
+डिफ़ॉल्ट रूप से, `npx cookiegate snippet` आपके सक्रिय `config.json` से `https://<settings.base_domain>` का उपयोग करता है, या `settings.base_domain` खाली होने पर पिछले `npx cookiegate deploy` में सहेजे गए workers.dev URL का। URL ओवरराइड करने के लिए `--endpoint https://...` पास करें।
+
+```html
+<!-- Define setTagEnabled on your site. Keep optional tags off until granted. -->
+<script>
+  window.CookieGateOptions = {
+    // Optional presentation overrides: theme: 'auto', design: 'docs-native', position: 'bottom-right', dismissible: true, showLocation: false,
+    // Optional: locale: 'auto', // 'auto' or BCP-47 tag (for example, 'fr', 'de', 'ar')
+    // Optional: disabledUrls: ['/checkout', '/privacy'],
+    // Optional: policy: { markdown: '# Privacy Policy', lastUpdated: '2026-12-12' },
+    // Optional: styleMode: 'extend', stylesheets: ['/cookiegate.css'], customCss: ':host { --cg-accent: #2563eb; }',
+    onChange: function (state) {
+      window.setTagEnabled("google_analytics", state.choices["google_analytics"] === true);
+      window.setTagEnabled("microsoft_clarity", state.choices["microsoft_clarity"] === true);
+    }
+  };
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+<!-- For late listeners use window.CookieGate.subscribe(callback). -->
+```
+
+स्टैटिक और डायनामिक रूप से डाले गए दोनों स्क्रिप्ट टैग पर `referrerpolicy="no-referrer"` बनाए रखें ताकि शुरुआती अनुरोध कभी भी विज़िटर का पेज URL Worker को न भेजे।
+
+## होस्ट-साइट प्रेज़ेंटेशन ओवरराइड \{#host-site-presentation-overrides}
+
+`window.CookieGateOptions` में `locale`, `translations`, `policy`, `stylesheets`, `customCss`, `styleMode`, `disabledUrls`, `legacyScripts` और `onChange` के साथ प्रेज़ेंटेशन ओवरराइड (`theme`, `design`, `position`, `dismissible` और `showLocation`) स्वीकार किए जाते हैं। अमान्य मान आपके बैनर के सर्वर कॉन्फ़िगरेशन पर फ़ॉलबैक कर जाते हैं।
+
+अनुपालन और सुरक्षा नियम (`allowed_origins`, `policy_version`, `consent_max_age_days`, `preset`, `default_mode`, `opt_in_regions`, `opt_out_default_on`, `reject_all`, `reject_all_regions`, `honor_gpc`, `unknown_region_mode`, `tags` और `entity_name`) `config.json` में सख्ती से केवल एडमिन के नियंत्रण में रहते हैं।
+
+## सहमति बदलावों को संभालना \{#handling-consent-changes}
+
+हर `onChange` और `subscribe()` कॉलबैक को `{ status, choices, decided, blocked, gpc }` मिलता है। शुरुआती स्थिति खाली विकल्पों के साथ `pending` होती है, जिसके बाद `ready` या `error` आता है; किसी भी अनुपस्थित या `false` टैग को बंद मानें।
+
+```js
+// Subscribe after the banner script loads. Late subscribers receive the current state immediately.
+const unsubscribe = window.CookieGate.subscribe(({ choices }) => {
+  window.setTagEnabled('google_analytics', choices['google_analytics'] === true);
+});
+
+// Call unsubscribe() when tearing down the listener.
+```
+
+जब `opt_out_default_on` सक्षम होता है, तो निर्णय से पहले भी प्रभावी विकल्प `true` हो सकते हैं। इन्हें कभी भी रिकॉर्ड की गई स्वीकृति न मानें। `setTagEnabled` की दोनों शाखाएँ लागू करें और बाद में बदलाव के लिए साफ़ दिखाई देने वाला "गोपनीयता विकल्प" (Privacy Choices) बटन दें।
+
+स्टार्ट और स्टॉप API वाले इंटीग्रेशन के लिए, सिंक्रोनस रूप से एक क्लीनअप फ़ंक्शन लौटाएँ। यह उदाहरण मानता है कि आपकी साइट `analytics` प्रदान करती है।
+
+```js
+window.CookieGate.onConsent('google_analytics', () => {
+  analytics.start();
+  return () => analytics.stop();
+});
+```
+
+अनुमति समाप्त होने पर क्लीनअप चलता है, जिसमें अस्वीकार करना, किसी टैग को बंद करके सहेजना या किसी बहिष्कृत रूट पर जाना शामिल है। अनुमति वापस मिलने पर इंटीग्रेशन फिर से शुरू हो सकता है। लंबित लोड, टाइमर और क्यू में लगे इवेंट रद्द करें, प्रोवाइडर कलेक्शन बंद करें और ज़रूरत के अनुसार वैकल्पिक स्टोरेज साफ़ करें। स्क्रिप्ट टैग हटा देने से पहले से चल रहा कोड बंद नहीं होता और न ही भेजा जा चुका डेटा वापस लिया जा सकता है। लेगेसी स्क्रिप्ट इंजेक्शन सहेजी गई या स्पष्ट अनुमति की प्रतीक्षा करता है और कोई टियरडाउन प्रदान नहीं करता। सक्रिय ट्रैकिंग के लिए एक रिवर्सिबल हैंडलर उपयोग करें।
+
+### रनटाइम API मेथड्स \{#runtime-api-methods}
+
+| मेथड                                   | उद्देश्य                                                                                                       |
+|----------------------------------------|----------------------------------------------------------------------------------------------------------------|
+| `window.CookieGate.subscribe(fn)`      | लाइव सहमति स्थिति अपडेट सब्सक्राइब करें; एक `unsubscribe` फ़ंक्शन लौटाता है।                                   |
+| `window.CookieGate.getState()`         | पूरा वर्तमान स्टेट ऑब्जेक्ट (`{ status, choices, decided, blocked, gpc }`) पढ़ें।                              |
+| `window.CookieGate.getConsent()`       | वर्तमान प्रभावी प्रति-टैग विकल्प मैप पढ़ें।                                                                    |
+| `window.CookieGate.hasConsent(key)`    | केवल तभी `true` लौटाता है जब सक्रिय URL पर नामित वैकल्पिक टैग की प्रभावी अनुमति मिली हो।                       |
+| `window.CookieGate.onConsent(key, fn)` | सक्षम होने पर शुरू होता है। अनुमति रद्द होने और दोबारा चालू होने के लिए क्लीनअप लौटाएँ, अन्यथा एक बार चलता है। |
+| `window.CookieGate.openPreferences()`  | ज़रूरत पड़ने पर प्राथमिकताएँ मोडल खोलें (फ़ुटर में साफ़ दिखने वाले "गोपनीयता विकल्प" बटन से जोड़ें)।           |
+| `window.CookieGate.resetConsent()`     | सहेजा गया ब्राउज़र निर्णय साफ़ करें और विज़िटर से फिर से पूछें।                                                |
+| `window.CookieGate.refresh()`          | History API हुक्स को बायपास करने वाले कस्टम राउटर्स में नेविगेशन के बाद URL बहिष्करण फिर जाँचें।               |
+| `window.CookieGate.setTheme(theme)`    | रनटाइम पर बैनर थीम बदलें (`'auto'`, `'light'` या `'dark'`)।                                                    |
+| `window.CookieGate.setLocale(locale)`  | रनटाइम पर बैनर भाषा बदलें (`'auto'` या BCP-47 टैग जैसे `'fr'` या `'ar'`)।                                      |
+
+:::warning
+पहले कॉलबैक से पहले टैग मैनेजर, ट्रैकिंग स्क्रिप्ट्स, स्वचालित पेज व्यू और सेशन रीप्ले को बंद रखें, भले ही स्क्रिप्ट लोड होने में विफल रहे। हर हैंडलर को बार-बार कॉल करने के लिए सुरक्षित बनाएँ, एसिंक लोड के बाद अनुमति फिर से जाँचें और टैग `false` होने पर कलेक्शन रोक दें।
+:::
+
+## होस्ट साइट से नीति Markdown देना \{#supplying-policy-markdown-from-the-host-site}
+
+अपनी साइट बंडल से सीधे Markdown रेंडर करने के लिए `/v1/banner.js` लोड होने से पहले `window.CookieGateOptions.policy` सेट करें:
+
+- समर्थित सिंटैक्स में हेडिंग्स, पैराग्राफ, बुलेट सूचियाँ, बोल्ड टेक्स्ट और पूर्ण `https://` लिंक शामिल हैं।
+- शुरुआती YAML फ़्रंट मैटर अपने-आप हट जाता है, और रॉ HTML या MDX टैग एस्केप किए गए प्लेन टेक्स्ट के रूप में रेंडर होते हैं।
+- स्पष्ट रूप से एक मान्य `YYYY-MM-DD` `lastUpdated` तिथि पास करें। अमान्य तिथियाँ, खाली सामग्री या बिना बंद हुआ फ़्रंट मैटर वैकल्पिक ट्रैकिंग को बंद रखते हैं।
+
+## Docusaurus इंटीग्रेशन उदाहरण \{#docusaurus-integration-example}
+
+`docusaurus.config.js` में बिल्ड के समय अपनी सार्वजनिक गोपनीयता नीति फ़ाइल पढ़ें:
+
+```js title="docusaurus.config.js"
+import { readFileSync } from 'node:fs';
+
+const customFields = {
+  privacyMarkdown: readFileSync('docs/privacy.md', 'utf8'),
+  privacyUpdated: '2026-12-10',
+};
+```
+
+डोमेन, बैनर ID, बहिष्कृत पथ और ट्रैकिंग हैंडलर्स को बदलते हुए `src/theme/Root.js` में बैनर को एक बार लोड करें:
+
+```jsx title="src/theme/Root.js"
+import React, { useEffect } from 'react';
+import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
+import { setGoogleAnalytics, setMicrosoftClarity } from '../tracking';
+
+export default function Root({ children }) {
+  const { siteConfig: { customFields } } = useDocusaurusContext();
+
+  useEffect(() => {
+    if (document.getElementById('cookiegate-loader')) return;
+
+    window.CookieGateOptions = {
+      disabledUrls: ['/checkout', '/docs/private', '/search?preview=1', '#sensitive'],
+      policy: {
+        markdown: customFields.privacyMarkdown,
+        lastUpdated: customFields.privacyUpdated,
+      },
+      onChange({ choices }) {
+        setGoogleAnalytics(choices['google_analytics'] === true);
+        setMicrosoftClarity(choices['microsoft_clarity'] === true);
+      },
+    };
+
+    const loader = document.createElement('script');
+    loader.id = 'cookiegate-loader';
+    loader.dataset.bannerId = 'main-site';
+    loader.referrerPolicy = 'no-referrer';
+    loader.src = 'https://consent.example.com/v1/banner.js';
+    document.head.appendChild(loader);
+  }, [customFields]);
+
+  return <>{children}</>;
+}
+```
+
+## संवेदनशील पेजों को बाहर रखना \{#excluding-sensitive-pages}
+
+`CookieGateOptions.disabledUrls` में रूट-रिलेटिव पथ (किसी भी बेस पथ सहित) या पूर्ण same-origin URLs पास करें।
+
+- मिलान ट्रेलिंग स्लैश को अनदेखा करता है और डिकोड किए गए पथों की सटीक तुलना करता है, इसलिए चाइल्ड रूट्स को स्पष्ट रूप से सूचीबद्ध करें।
+- पथ नियम उस पथ पर हर क्वेरी और हैश को कवर करता है; क्वेरी या हैश वाला नियम उसी सटीक क्वेरी या हैश से मेल खाता है।
+- CookieGate विज़िट किए गए URLs को कभी भी Worker को भेजे बिना ब्राउज़र में स्थानीय रूप से डायरेक्ट लोड, `history.pushState`, `history.replaceState`, `popstate` और `hashchange` को हुक करता है।
+- किसी बहिष्कृत रूट पर, वैकल्पिक टैग स्थानीय रूप से बंद रहते हैं भले ही विज़िटर ने पहले स्वीकार किया हो। अनुमत रूट पर लौटने पर उनकी सहेजी गई प्राथमिकता बहाल हो जाती है।
+
+:::info
+लेगेसी `<script type="text/plain">` टैग्स के स्वचालित सक्रियण के लिए `disabledUrls` या होस्ट लिसनर्स के बिना `legacyScripts: true` सेट करना आवश्यक है। चूँकि स्टैटिक स्क्रिप्ट टैग एक बार चलने के बाद अनलोड नहीं किए जा सकते, इसलिए वैकल्पिक टैग्स को होस्ट स्टार्ट/स्टॉप फ़ंक्शंस में माइग्रेट करें।
+:::

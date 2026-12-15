@@ -1,0 +1,79 @@
+---
+id: overview
+title: Áttekintés
+description: Üzemeltess kis méretű, gyors süti- és hozzájárulási bannereket több webhelyhez egyetlen saját üzemeltetésű Cloudflare Workerből, külső SaaS-scriptek nélkül.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - overview
+  - cookie banner
+  - consent management
+  - cloudflare workers
+  - gpc
+  - self-hosted
+tags:
+  - overview
+  - getting-started
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Üzemeltess kis méretű, gyors süti- és hozzájárulási bannereket az összes webhelyedhez saját Cloudflare-fiókodon, harmadik féltől származó hozzájáruláskezelő script betöltése nélkül.
+
+## Mi ez pontosan? \{#what-is-this}
+
+A **CookieGate** egy saját üzemeltetésű Cloudflare <Terminology title="A Cloudflare Workers felületén futó CookieGate-telepítésed" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology>, amely egyetlen <Terminology title="A Gitből kizárt JSON-fájl, amely a beállításaidat és bannereidet tárolja" to="/docs/reference/terminology#cloudflare-and-deploy">konfigurációból</Terminology> egy vagy több sütihozzájárulási bannert jelenít meg.
+
+Az opcionális követés alapértelmezetten kikapcsolva indul, a <Terminology title="Böngésző adatvédelmi fejléce, amely jelzi a követés és adatértékesítés elutasítását" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> automatikusan működik, az anonim hozzájárulási rekordok pedig a saját <Terminology title="Cloudflare kulcs-érték tárhely, amely az anonim hozzájárulási naplókat tárolja" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> névteredben maradnak. A bannerek kezelését, a 30 napos összesítők megtekintését és a telepítést az `npx cookiegate` paranccsal, telepítés nélkül végezheted el.
+
+## Miért válaszd a CookieGate-et? \{#why-use-cookiegate}
+
+1. Több webhely bannerét üzemelteti egyetlen Worker-telepítésből, így egy helyen kezelheted az engedélyezett eredeteket, szövegezéseket és szabályzatverziókat.
+2. Az opcionális követési tageket (például a Google Analytics és a Microsoft Clarity scriptjeit) alapértelmezetten kikapcsolva tartja, és tagenként alkalmazza a mentett döntéseket.
+3. Automatikusan tiszteletben tartja a <Terminology title="Böngésző adatvédelmi fejléce, amely jelzi a követés és adatértékesítés elutasítását" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> (`Sec-GPC: 1`) jelzést, külön böngészőscriptek nélkül.
+4. Anonim hozzájárulási rekordokat tárol a saját <Terminology title="Cloudflare kulcs-érték tárhely, amely az anonim hozzájárulási naplókat tárolja" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> névteredben anélkül, hogy IP-címeket, e-mail-címeket, User-Agent fejléceket vagy oldal-URL-eket gyűjtene.
+5. Egyetlen `npx cookiegate deploy` paranccsal telepíthető, amely kiépíti a KV-tárhelyet, beköti az egyéni domainedet (vagy egy ingyenes workers.dev címet), és szinkronizálja az `ADMIN_TOKEN` titkot a `wrangler.toml` kézi szerkesztése nélkül.
+
+## Főbb képességek \{#key-capabilities}
+
+- **Több banner egy helyről** – Definiálj több <Terminology title="Egy webhely hozzájárulási ablaka, engedélyezett eredetei és szabályzatbeállításai" to="/docs/reference/terminology#banners-and-consent">bannert</Terminology> egyetlen `config.json` fájlban, mindegyiket saját `allowed_origins` listával, dizájnnal, követési tagekkel és `policy_version` értékkel.
+- **Követésmentes indulás** – Alapértelmezetten az opcionális tagek mindkét módban kikapcsolva indulnak. Állítsd be az [`opt_out_default_on`](./features/consent-and-compliance.mdx) értéket `true`-ra az adott opt-out bannernél, ha jogosult első látogatásoknál korábban szeretnéd indítani őket. Az alapértelmezett állapotot a rendszer sosem rögzíti elfogadásként.
+- **Négy elszigetelt dizájn** – Válassz a `minimal-bar`, `floating-card`, `frosted-glass` vagy `docs-native` megjelenések közül egy <Terminology title="Böngésző izolációs határ, amely megakadályozza, hogy az oldal CSS-e befolyásolja a bannert" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology> konténerben, futásidejű függőségek nélkül.
+- **Beágyazott Markdown-szabályzatok** – Linkelj külső HTTPS adatvédelmi tájékoztatót, vagy ágyazz be Markdown-szöveget, amely a Beállítások ablakban és a `/v1/banners/:id/privacy-policy` útvonalon is megjelenik.
+- **Többworkeres XDG-mappák** – Tarts fenn külön éles, staging vagy ügyfél-Workereket a `~/.config/cookiegate/<folder>/` alatt, mappánkénti `.env`-felülírásokkal.
+- **Adatvédelembarát naplók és CLI** – Szűrd a 30 napos hozzájárulási összesítőket, és exportálj képletinjekció ellen védett CSV-fájlokat az interaktív menüből vagy közvetlen CLI-parancsokkal.
+
+## Hogyan működik? \{#how-it-works}
+
+```mermaid
+flowchart LR
+    Visitor[Látogató] --> Site[A webhelyed]
+    Site -->|Betölti a /v1/banner.js fájlt| Worker[CookieGate Worker]
+    Worker -->|Visszaadja a banner konfigurációt + régiót| Site
+    Visitor -->|Elfogadja, elutasítja vagy testreszabja| Site
+    Site -->|Elindítja vagy leállítja az opcionális tageket| Tags[Követési tagek]
+    Site -->|POST /v1/consent| Worker
+    Worker -->|Anonim rekordot ment| KV[(CONSENT_LOGS KV)]
+```
+
+Amikor egy látogató megnyitja az oldaladat, a késleltetett `/v1/banner.js` script lekéri a banner nyilvános beállításait és a hozzávetőleges Cloudflare-régiót a <Terminology title="A Cloudflare Workers felületén futó CookieGate-telepítésed" to="/docs/reference/terminology#cloudflare-and-deploy">Workeredtől</Terminology>.
+
+Az opcionális tagek kikapcsolva maradnak, amíg a CookieGate engedélyt nem jelez a `window.CookieGateOptions.onChange` vagy a `window.CookieGate.subscribe()` híváson keresztül. Amikor a látogató elmenti a döntését, a böngésző anonim választást küld a `POST /v1/consent` végpontra, amely egy adatvédelembarát rekordot ír a <Terminology title="Cloudflare kulcs-érték tárhely, amely az anonim hozzájárulási naplókat tárolja" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> tárhelybe.
+
+:::info
+A CookieGate a hozzájárulási bannereidet, a szabályzat útvonalát és a hozzájárulási napló API-t üzemelteti. A webhelyed továbbra is maga szolgálja ki az oldalait, és a CookieGate hozzájárulási callbackjeire reagálva indítja vagy állítja le az opcionális scripteket.
+:::
+
+## Mire lesz szükséged? \{#what-you-will-need}
+
+- **Node.js** – v22, v24 vagy v26.
+- **Cloudflare-fiók** – Az ingyenes csomag a legtöbb webhelyhez elegendő a Workers és a Workers KV használatához.
+- **Egy Cloudflare-en kezelt domain (opcionális)** – Egy aldomain, például `consent.example.com`, a Cloudflare-fiókod egyik zónájában a `settings.base_domain` értékéhez. Enélkül a CookieGate egy ingyenes `workers.dev` címen fut.
+- **Cloudflare API-token** – A Workers Scripts, Workers KV Storage és (egyéni domain esetén) Workers Routes jogosultságokkal (a [Telepítés](/docs/getting-started/deployment/) során hozható létre).
+
+## Következő lépések \{#next-steps}
+
+- **[Gyors kezdés](/docs/getting-started/quick-start/)** – Futtasd a CLI-t `npx`-szel, hozd létre az első banneredet, telepítsd a Workert, és ágyazd be a webhelyedre.
+- **[Telepítés](/docs/getting-started/deployment/)** – Tekintsd át a szükséges Cloudflare API-token jogosultságokat és azt, hogy mit épít ki az `npx cookiegate deploy`.
+- **[Többworkeres mappák](/docs/getting-started/multi-worker/)** – Kezelj külön Workereket és hitelesítő adatokat a `~/.config/cookiegate/` alatt.
+- **[Bannerek és dizájnok](/docs/features/banners-and-designs/)** – Nézd meg mind a négy dizájnt, és állíts be adatvédelmi tájékoztatókat.

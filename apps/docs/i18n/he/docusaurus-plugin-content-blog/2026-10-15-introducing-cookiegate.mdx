@@ -1,0 +1,38 @@
+---
+title: הכירו את CookieGate
+description: ארחו באנרי עוגיות והסכמה מרובים לכל האתרים שלכם על גבי Cloudflare Worker אחד באירוח עצמי, ללא סקריפטים צד שלישי.
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cookie consent
+  - cloudflare workers
+  - self-hosted
+  - privacy
+tags:
+  - release
+  - privacy
+  - cloudflare workers
+---
+
+בכל פעם שהשקנו אתר תיעוד או אפליקציית ווב חדשה, נתקלנו באותו חיכוך: הוספת באנר הסכמה לעוגיות דרשה לשלם לפי דומיין עבור סקריפט צד שלישי כבד, או להעתיק ולהדביק מודאל שביר לכל מאגר קוד.
+
+בנינו את **CookieGate** כדי להחליף את הדפוס הזה ב-Cloudflare Worker אחד שנמצא בבעלותכם.
+
+{/* truncate */}
+
+## Worker אחד לכל באנר בכל אתר \{#one-worker-for-every-site-banner}
+
+במקום לנהל לוחות בקרה נפרדים של שירותי SaaS או מנויים לפי דומיין, CookieGate קורא קובץ `config.json` אחד ומספק באנרים נפרדים לפי `data-banner-id`.
+
+לכל באנר יש רשימת היתר `allowed_origins` משלו, עיצוב ויזואלי, נוסח, תגי מעקב אופציונליים, כללים אזוריים ומקור למדיניות הפרטיות. הוספת אתר חדש מסתכמת בהוספת רשומת באנר אחת, הרצת `npx cookiegate deploy` והדבקת תג `<script>` קצר בטעינה מושהית (`defer`).
+
+## בנוי בתוך Shadow DOM \{#built-inside-shadow-dom}
+
+חלוניות הסכמה נשברות לעיתים קרובות כשגיליונות הסגנון של האתר המארח דורסים מרווחים פנימיים (`padding`) של כפתורים, ניגודיות קישורים או כללי `z-index`.
+
+CookieGate מספק את `/v1/banner.js` ללא תלויות זמן ריצה צד שלישי ומציג את כל ארבעת העיצובים המובנים (`minimal-bar`, `floating-card`, `frosted-glass` ו-`docs-native`) בתוך Shadow DOM מבודד שמסתגל אוטומטית למצב בהיר וכהה.
+
+## התחילו בפקודה אחת \{#start-with-one-command}
+
+הריצו את ה-CLI ישירות עם `npx cookiegate` (או התקינו אותו גלובלית אם תעדיפו), צרו תיקיית Worker ועקבו אחר מדריך [ההתחלה המהירה](/docs/getting-started/quick-start/) כדי לפרוס את הבאנר הראשון שלכם בתוך דקות ספורות.

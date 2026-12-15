@@ -1,0 +1,70 @@
+---
+id: troubleshooting
+title: Úrræðaleit
+description: Leystu algeng vandamál við dreifingu CookieGate, Cloudflare API-lykil, CORS-upprunalén, ADMIN_TOKEN, GPC-yfirskriftir og útilokun SPA-slóða.
+sidebar_position: 5
+keywords:
+  - cookiegate
+  - troubleshooting
+  - errors
+  - cors
+  - api token
+  - admin token
+tags:
+  - reference
+  - troubleshooting
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Greindu og leystu algengar villur við uppsetningu, dreifingu, leyfislista upprunaléna og samþykkisannála.
+
+## `This Cloudflare account has no workers.dev subdomain yet` \{#this-cloudflare-account-has-no-workersdev-subdomain-yet}
+
+Þegar `settings.base_domain` er tómt gefur `npx cookiegate deploy` Worker-inn út á `https://<worker_name>.<your-subdomain>.workers.dev`, sem krefst workers.dev-undirléns á Cloudflare-reikningnum þínum. Dreifingin athugar það áður en hún býr til eða hleður upp nokkru, svo ekkert breytist í reikningnum þínum þegar hún stöðvast hér.
+
+- Opnaðu hlekkinn í skilaboðunum (`https://dash.cloudflare.com/<account-id>/workers/onboarding`), skráðu undirlén og keyrðu `npx cookiegate deploy` aftur.
+- Eða dreifðu frekar á þitt eigið lén: stilltu hýsilnafnið með `npx cookiegate settings edit --base-domain consent.example.com` (eða inni í `config.json`) og gakktu úr skugga um að rótarlénið (`example.com`) sé þegar til sem lénsvæði í Cloudflare-reikningnum þínum.
+
+## `Your Cloudflare API token can access several accounts` \{#your-cloudflare-api-token-can-access-several-accounts}
+
+Án sérsniðins léns finnur dreifingin reikninginn þinn í gegnum API-lykilinn. Ef lykillinn nær til fleiri en eins reiknings getur ógagnvirk dreifing ekki giskað á hvaða reikning á að nota.
+
+- Bættu `CLOUDFLARE_ACCOUNT_ID=<account-id>` við `.env` við hliðina á `config.json`. Villan listar öll reikningsauðkenni sem lykillinn nær til.
+- Eða keyrðu `npx cookiegate` og dreifðu úr valmyndinni til að velja reikninginn af lista.
+- Ef dreifingin segir að `CLOUDFLARE_ACCOUNT_ID` sé ekki gilt reikningsauðkenni skaltu athuga að það sé 32 stafa auðkennið (aðeins 0-9 og a-f) úr vistfangi stjórnborðsins.
+- Ef dreifingin segir að `CLOUDFLARE_ACCOUNT_ID` sé ekki reikningur sem þessi API-lykill nær til skaltu laga auðkennið (skilaboðin sýna síðustu 4 stafina) eða nota lykil fyrir þann reikning.
+- Ef dreifingin segir að þessi API-lykill nái ekki til neins Cloudflare-reiknings hjálpar `CLOUDFLARE_ACCOUNT_ID` ekki. Breyttu lyklinum á [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) og veittu honum aðgang að reikningnum sem á að keyra CookieGate.
+
+## Vantar heimildir á Cloudflare API-lykli \{#missing-cloudflare-api-token-permissions}
+
+Ef `npx cookiegate deploy` segir `Cloudflare API token needs these permissions:` skaltu opna [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) og staðfesta að <Terminology title="Afmörkuð Cloudflare-aðgangsheimild sem npx cookiegate deploy notar" to="/docs/reference/terminology#cloudflare-and-deploy">API-lykillinn</Terminology> þinn veiti þessi gildissvið:
+
+- `Account > Workers Scripts > Edit`
+- `Account > Workers KV Storage > Edit`
+- `Zone > Workers Routes > Edit` (aðeins fyrir sérsniðið lén, afmarkað við lénsvæðið sem inniheldur `settings.base_domain`)
+
+## Borði birtist ekki eða CORS bregst \{#banner-does-not-appear-or-cors-fails}
+
+`/v1/banners/:id/config` og `POST /v1/consent` leyfa aðeins upprunalén sem eru skráð í `allowed_origins`-fylki viðkomandi borða.
+
+- Athugaðu að samskiptaregla (scheme), hýsilnafn og gátt passi nákvæmlega við `window.location.origin` vefsins (til dæmis `https://docs.example.com` eða `http://localhost:3000`, án skástriks í lokin).
+- Staðfestu að `data-banner-id` á `<script>`-merkinu þínu passi við `id` í `config.json` og keyrðu svo `npx cookiegate deploy` aftur.
+
+## `npx cookiegate logs` skilar `401 Unauthorized` \{#npx-cookiegate-logs-returns-401-unauthorized}
+
+`GET /v1/admin/consents` ber `Authorization: Bearer <token>` saman við `ADMIN_TOKEN`-leyndarmál Worker-sins.
+
+- Staðfestu að `COOKIEGATE_ADMIN_TOKEN` sé skilgreindur í `.env` við hliðina á virku `config.json`, eða sem skeljarbreyta.
+- Keyrðu `npx cookiegate deploy` aftur svo `ADMIN_TOKEN`-leyndarmál Worker-sins passi við staðbundinn `COOKIEGATE_ADMIN_TOKEN`.
+
+## Valfrjáls merki haldast slökkt eftir að smellt er á Samþykkja allt \{#optional-tags-stay-off-after-clicking-accept-all}
+
+Tvær innbyggðar persónuverndarvarnir yfirskrifa viljandi vistað samþykki:
+
+- **Global Privacy Control** — Ef vafrinn sendir `navigator.globalPrivacyControl === true` eða `Sec-GPC: 1` og `honor_gpc` er `true`, heldur CookieGate valfrjálsum merkjum slökktum.
+- **Útilokaðar slóðir** — Ef núverandi slóð passar við færslu í `window.CookieGateOptions.disabledUrls` haldast valfrjáls merki slökkt staðbundið þar til gesturinn fer á leyfða slóð.
+
+## Sérsniðinn SPA-leiðarbeinir endurathugar ekki `disabledUrls` \{#custom-spa-router-does-not-re-check-disabledurls}
+
+CookieGate tengist sjálfkrafa `history.pushState`, `history.replaceState`, `popstate` og `hashchange`. Ef sérsniðinn leiðarbeinir skiptir um síður án þess að nota History API skaltu kalla á `window.CookieGate.refresh()` eftir hver síðuskipti.

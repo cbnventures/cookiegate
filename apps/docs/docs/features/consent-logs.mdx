@@ -21,7 +21,7 @@ Store anonymous <Terminology title="Anonymous JSON audit entry written to CONSEN
 
 ## Privacy-Safe KV Schema
 
-When `CONSENT_LOGS` is bound (provisioned automatically by `npx cookiegate deploy` as `<worker_name>-consent-logs`), the Worker stores records per banner under `consent_bucket:<banner_id>` with an expiration TTL matching `settings.log_retention_days` (default `1095` days).
+When `CONSENT_LOGS` is bound (provisioned automatically by `npx cookiegate deploy` as `<worker_name>-consent-logs`), the Worker stores records per banner under `consent_bucket:<banner_id>` with an expiration TTL matching `settings.log_retention_days` (default `365` days). That matches the common 12-month period for keeping consent logs. Raise it if you need proof of consent for longer, such as a 2- to 3-year legal claims window. A config that already sets its own value keeps it.
 
 When a bucket exceeds `settings.max_records` (default `20000`), pruning drops expired entries first and then trims superseded rows while keeping each browser's most recent decision.
 
@@ -47,7 +47,7 @@ When a bucket exceeds `settings.max_records` (default `20000`), pruning drops ex
 `GET /v1/admin/consents` requires `Authorization: Bearer <token>` matching the Worker's `ADMIN_TOKEN` secret.
 
 - `npx cookiegate deploy` syncs `COOKIEGATE_ADMIN_TOKEN` from your active `.env` file to the Worker's `ADMIN_TOKEN` secret automatically.
-- `npx cookiegate logs` reads `COOKIEGATE_ADMIN_TOKEN` from your active worker folder's `.env` (or shared root `.env`) and defaults `--endpoint` to `https://<settings.base_domain>`, so you rarely need to pass `--token` or `--endpoint` on the command line.
+- `npx cookiegate logs` reads `COOKIEGATE_ADMIN_TOKEN` from the `.env` next to the active `config.json`, then the shell (the `.env` next to the active `config.json` wins; a shell variable is used only when that `.env` doesn't have the key), and defaults `--endpoint` to `https://<settings.base_domain>` (or, without a custom domain, the workers.dev URL saved by the last deploy), so you rarely need to pass `--token` or `--endpoint` on the command line.
 
 :::warning
 Avoid passing `--token` directly in shell commands so your admin secret stays out of shell history. Store `COOKIEGATE_ADMIN_TOKEN` in `.env` with `0600` permissions instead.

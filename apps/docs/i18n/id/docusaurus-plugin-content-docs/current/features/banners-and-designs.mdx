@@ -1,0 +1,168 @@
+---
+id: banners-and-designs
+title: Banner dan Desain
+description: Pilih dari empat desain banner Shadow DOM, atur posisi prompt dan perilaku modal, serta lampirkan kebijakan privasi eksternal atau Markdown sematan.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - banners
+  - designs
+  - shadow dom
+  - privacy policy
+  - preferences
+tags:
+  - features
+  - designs
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+import minimalBarPreview from './_assets_/banners-and-designs-1.png';
+import floatingCardPreview from './_assets_/banners-and-designs-2.png';
+import frostedGlassPreview from './_assets_/banners-and-designs-3.png';
+import docsNativePreview from './_assets_/banners-and-designs-4.png';
+import preferencesPreview from './_assets_/banners-and-designs-5.png';
+import policyModalPreview from './_assets_/banners-and-designs-6.png';
+
+Pilih preset visual, atur cara prompt tampil di layar, dan sediakan tautan HTTPS eksternal atau kebijakan privasi Markdown sematan untuk setiap banner.
+
+## Mengapa Menggunakan Desain Shadow DOM Bawaan? \{#why-use-built-in-shadow-dom-designs}
+
+1. Mengisolasi gaya banner di dalam kontainer <Terminology title="Batas isolasi browser agar CSS situs tidak memengaruhi tampilan banner" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology> sehingga CSS situs host tidak pernah merusak tata letak atau kontras tombol.
+2. Menyesuaikan secara otomatis dengan skema warna terang dan gelap tanpa framework CSS pihak ketiga.
+3. Memungkinkan setiap <Terminology title="Prompt persetujuan, origin, dan pengaturan kebijakan untuk satu situs" to="/docs/reference/terminology#banners-and-consent">banner</Terminology> di `config.json` memilih desain, posisi, teks, dan perilaku modalnya secara independen.
+
+## Empat Desain Bawaan \{#four-built-in-designs}
+
+Atur `design` per banner di `config.json` atau dengan `npx cookiegate banner edit --id <id> --design <name>`.
+
+### Minimal Bar (`minimal-bar`) \{#minimal-bar-minimal-bar}
+
+Bilah bawah selebar halaman dengan tombol aksi horizontal yang ringkas.
+
+<img src={minimalBarPreview} alt="Pratinjau banner persetujuan cookie Minimal Bar" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Floating Card (`floating-card`) \{#floating-card-floating-card}
+
+Kartu sudut melayang dengan jarak yang jelas dan bayangan halus.
+
+<img src={floatingCardPreview} alt="Pratinjau banner persetujuan cookie Floating Card" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Frosted Glass (`frosted-glass`) \{#frosted-glass-frosted-glass}
+
+Permukaan transparan dengan efek buram latar belakang di atas halaman di belakangnya.
+
+<img src={frostedGlassPreview} alt="Pratinjau banner persetujuan cookie Frosted Glass" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Docs Native (`docs-native`) \{#docs-native-docs-native}
+
+Kartu ringkas default yang dirancang agar menyatu rapi dengan dokumentasi teknis.
+
+<img src={docsNativePreview} alt="Pratinjau banner persetujuan cookie Docs Native" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Panel Preferensi \{#preferences-panel}
+
+Mengklik **Preferensi** membuka sakelar datar per tag untuk setiap tag pelacakan yang dikonfigurasi dan selalu menyertakan kontrol penolakan terlepas dari pengaturan `reject_all`.
+
+<img src={preferencesPreview} alt="Pratinjau panel Preferensi CookieGate" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Modal Kebijakan Privasi Sematan \{#embedded-privacy-policy-modal}
+
+Mengklik **Kebijakan Privasi** membuka kebijakan Markdown yang dirender di dalam modal yang dapat digulir, lengkap dengan tanggal `last_updated` dan tombol **Tutup** tetap di bagian header.
+
+<img src={policyModalPreview} alt="Pratinjau modal kebijakan privasi Markdown sematan CookieGate" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+## Mode Terang dan Gelap \{#light-and-dark-mode}
+
+CookieGate menyinkronkan dengan mode warna aktif situs Anda secara default (`theme: "auto"` di `config.json`) atau memungkinkan Anda mengunci skema tertentu secara terpusat maupun per situs host:
+
+- **Resolusi otomatis (`theme: "auto"`)** — Memeriksa `<html data-theme>`, `<html data-color-mode>`, dan `<html class="dark">` / `<html class="light">` terlebih dahulu, lalu kembali ke `prefers-color-scheme`.
+- **Sinkronisasi host langsung** — `MutationObserver` pada `<html>` dan listener `matchMedia` memperbarui `data-cg-theme="light" | "dark"` di dalam Shadow DOM segera setelah pengunjung mengganti tema situs Anda.
+- **Default admin atau override host** — Atur `theme` (`"auto"`, `"light"`, atau `"dark"`) pada banner di `config.json`, timpa di halaman host melalui `window.CookieGateOptions.theme`, atau panggil `window.CookieGate.setTheme('light' | 'dark' | 'auto')` saat runtime.
+
+## Injeksi Gaya Situs dan Tema Kustom \{#site-style-injection-and-custom-themes}
+
+Keempat desain bawaan langsung bekerja dalam mode terang dan gelap, dan Anda dapat melapisi atau mengganti gayanya dari situs host:
+
+- **CSS Custom Properties** — Atur variabel pada `:root` atau `#cookiegate-root` agar diwariskan melintasi batas Shadow DOM: `--cg-bg`, `--cg-surface`, `--cg-fg`, `--cg-muted`, `--cg-accent`, `--cg-accent-fg`, `--cg-border`, `--cg-radius`, `--cg-shadow`, `--cg-font`, `--cg-mask-bg`, `--cg-glass-bg`, `--cg-btn-bg`, `--cg-btn-hover`, `--cg-btn-hover-border`, `--cg-btn-border`, `--cg-toggle-off-bg`, `--cg-toggle-knob`, `--cg-toggle-border`, `--cg-focus`, `--cg-focus-width`, dan `--cg-focus-offset`. Variabel yang tidak diatur tetap memakai tampilan bawaan. Gunakan nilai panjang seperti `2px` untuk `--cg-focus-width` dan `--cg-focus-offset`; nilai yang tidak valid akan menghilangkan cincin fokus.
+- **Shadow Parts (`::part`)** — Targetkan elemen langsung dari CSS host menggunakan `#cookiegate-root::part(...)`: `root`, `mask`, `card`, `header`, `title`, `description`, `location`, `links`, `actions`, `button`, `button-accept`, `button-reject`, `button-preferences`, `button-save`, `preferences`, `tag`, `toggle`, `policy-version`, `link` (setiap tautan, ditambah `link-policy`, `link-privacy`, `link-terms`, dan `link-dismiss`), `modal`, `modal-header`, `modal-title`, `modal-body`, dan `modal-close`.
+- **Atribut desain dan posisi** — Elemen host (`#cookiegate-root`) memiliki `data-cg-design` (`docs-native`, `minimal-bar`, `floating-card`, atau `frosted-glass`) dan `data-cg-position` (`bottom-right`, `bottom-left`, atau `bottom-bar`), yang nilainya diambil dari opsi host, atau dari pengaturan admin jika opsi host tidak ada, atau `docs-native` dan `bottom-right` jika keduanya tidak ada, serta selalu diperbarui setiap kali banner dirender ulang atau **Preferensi** dibuka. Targetkan satu desain atau posisi dengan selector seperti `[id="cookiegate-root"][data-cg-design="frosted-glass"]::part(card)`; spesifisitasnya lebih rendah daripada aturan `#cookiegate-root`, jadi tulis juga aturan umum Anda sebagai `[id="cookiegate-root"]::part(…)`.
+- **CSS dan Stylesheet yang Diinjeksi** — Berikan `customCss` (disisipkan melalui `textContent`), `stylesheets` (array URL stylesheet), dan `styleMode` di `window.CookieGateOptions`:
+  - `'extend'` (default) memuat tema bawaan CookieGate terlebih dahulu, lalu melapisi `stylesheets` dan `customCss` di atasnya.
+  - `'replace'` menghilangkan tampilan visual bawaan (hanya mempertahankan `[hidden]` dan `box-sizing: border-box`) sehingga situs Anda dapat menyediakan desain lengkap dari nol.
+  - URL stylesheet divalidasi secara fail-closed: hanya URL `https:` dan URL `http:` same-origin atau `localhost` / `127.0.0.1` yang dipasang; `javascript:`, `data:`, `blob:`, dan URL tidak valid akan ditolak.
+- **Hover dan fokus** — Status hover dan fokus membaca `--cg-btn-hover`, `--cg-btn-hover-border`, `--cg-focus`, `--cg-focus-width`, dan `--cg-focus-offset`. Atur warna dengan variabel ini agar hover dan fokus tetap berfungsi. Aturan `::part(button)` (misalnya `background` atau `color`) juga berlaku saat tombol di-hover atau difokuskan, karena aturan halaman mengalahkan gaya `:hover` dan `:focus-visible` milik banner. Pasangkan dengan aturan `::part(button):hover` dan `::part(button):focus-visible` milik Anda sendiri.
+- **Aturan mana yang menang** — Aturan di halaman Anda yang langsung menargetkan banner (`#cookiegate-root { … }` dan `#cookiegate-root::part(…)`) mengalahkan gaya bawaan, `stylesheets`, dan `customCss`. Variabel yang hanya diatur pada `:root` sekadar diteruskan ke dalam banner, jadi variabel yang diatur `customCss` pada `:host` atau di dalam banner menang atas variabel tersebut. Agar `customCss` yang menentukan, atur variabel pada `.cg-wrap, .cg-mask, .cg-modal-backdrop` di dalam `customCss`, atau tandai deklarasi `customCss` dengan `!important`.
+
+```js
+window.CookieGateOptions = {
+  theme: 'auto', // 'auto' | 'light' | 'dark'
+  styleMode: 'extend', // 'extend' | 'replace'
+  stylesheets: ['/assets/cookiegate-theme.css'],
+  customCss: '.cg-card { border-radius: 16px; }',
+  onChange: function (state) {
+    window.setTagEnabled('google_analytics', state.choices['google_analytics'] === true);
+  },
+};
+```
+
+## Multi-Bahasa (i18n) dan RTL \{#multi-language-i18n-and-rtl}
+
+CookieGate mendukung banner, tag, tautan hukum, dan elemen UI bawaan yang dilokalkan dengan pencerminan kanan-ke-kiri (RTL) otomatis:
+
+- **Deteksi bahasa otomatis (`locale: 'auto'`)** — Diselesaikan berdasarkan urutan prioritas: `CookieGateOptions.locale` / `window.CookieGate.setLocale(tag)` eksplisit -> `<html lang="...">` host (dipantau langsung melalui `MutationObserver`) -> `navigator.languages` / `navigator.language` -> `default_locale` banner (`"en"`).
+- **Fallback tepat ke bahasa utama** — Mencocokkan tag BCP-47 lengkap yang dinormalisasi terlebih dahulu (misalnya `fr-ca`), lalu subtag bahasa utama (`fr`), kemudian kembali ke teks banner dasar.
+- **Elemen UI bawaan** — Menyediakan label default (Kebijakan Privasi, Ketentuan, Tutup sementara, Tutup, Lokasi, Versi kebijakan, Wajib, pemberitahuan GPC/diblokir, Terakhir diperbarui) untuk 34 bahasa dalam 36 file bahasa (bahasa Portugis dan Tionghoa masing-masing memiliki dua: `pt-BR`/`pt-PT` dan `zh-Hans`/`zh-Hant`): `ar`, `bg`, `bn`, `cs`, `da`, `de`, `en`, `es`, `et`, `fa`, `fil`, `fr`, `he`, `hi`, `hu`, `id`, `is`, `it`, `ja`, `ko`, `nb`, `nl`, `pl`, `pt-BR`, `pt-PT`, `ru`, `sl`, `sr`, `sv`, `tk`, `tr`, `uk`, `ur`, `vi`, `zh-Hans`, `zh-Hant`. Bahasa lainnya menggunakan bahasa Inggris sebagai fallback.
+- **Override konfigurasi dan host** — Tentukan `default_locale` dan `translations` per banner di `config.json`, atau teruskan `CookieGateOptions.translations` dari situs Anda (misalnya Docusaurus i18n) untuk menimpa label `banner`, `tags`, `privacy_policy_url`, `terms_url`, `embedded_privacy_policy`, atau `ui` per bahasa.
+- **Pencerminan tata letak RTL** — Menyetel `lang` dan `dir="rtl"` secara otomatis pada wrapper Shadow DOM untuk `ar`, `he`, `fa`, dan `ur` agar alur teks, daftar, dan sakelar toggle tercermin dengan rapi.
+- **Pencatatan log ramah privasi** — Payload `/v1/consent` tetap tidak berubah dan tidak pernah mengirim bahasa browser atau header bahasa ke Cloudflare KV.
+
+```js
+window.CookieGateOptions = {
+  locale: 'auto', // 'auto' or BCP-47 tag (e.g. 'fr', 'fr-CA', 'ar')
+  translations: {
+    fr: {
+      banner: {
+        title: 'Vos choix de confidentialité',
+        accept_all_label: 'Tout accepter',
+        reject_all_label: 'Tout refuser',
+      },
+      tags: {
+        google_analytics: { label: 'Google Analytics', description: 'Mesure anonyme des visites.' },
+      },
+    },
+  },
+  onChange: function (state) {
+    window.setTagEnabled('google_analytics', state.choices['google_analytics'] === true);
+  },
+};
+```
+
+## Penempatan dan Perilaku Prompt \{#prompt-placement-and-behavior}
+
+Atur penempatan dan aturan interaksi per banner melalui `config.json` atau `npx cookiegate banner edit`:
+
+```bash
+npx cookiegate banner edit --id main-site \
+  --design docs-native \
+  --position bottom-right \
+  --no-dismissible \
+  --show-location \
+  --reject-all as-required
+```
+
+- **Posisi (`position`)** — Tempatkan prompt di `bottom-bar`, `bottom-left`, atau `bottom-right` (default `bottom-right`).
+- **Penutupan sementara dan backdrop (`dismissible`)** — Default `true` (tanpa lapisan penutup latar). Atur ke `false` (`--no-dismissible`) untuk membuka banner di dalam modal `<dialog>` native dengan latar gelap pemblokir sehingga pengunjung harus memilih sebelum menggunakan halaman; tautan Kebijakan Privasi tetap dapat diklik sebelum memberi persetujuan.
+- **Tombol penolakan (`reject_all`)** — `"always"` (default, dari preset `strict`) menampilkan **Tolak semua** di layar pertama di semua wilayah, sedangkan `"as-required"` (dipakai oleh `balanced`) menampilkannya di layar pertama hanya saat `requires_opt_in` bernilai `true` serta di dalam **Preferensi**. Atur `"preferences-only"` untuk menyembunyikannya di layar pertama sambil tetap menyediakannya di dalam **Preferensi**. Tambahkan `reject_all_regions` untuk membatasi tombol di layar pertama pada `"as-required"` ke sebagian wilayah opt-in Anda.
+- **Tampilan lokasi (`show_location`)** — Default `false`. Saat `true`, menampilkan kode negara dan wilayah kasar Cloudflare yang terdeteksi untuk permintaan tersebut (hanya untuk tampilan).
+- **Override situs host** — Halaman dapat menimpa `theme`, `design`, `position`, `dismissible`, dan `showLocation` di `window.CookieGateOptions` tanpa memengaruhi pengaturan kepatuhan di `config.json`.
+
+## Mode Kebijakan Privasi \{#privacy-policy-modes}
+
+Setiap banner mewajibkan minimal salah satu dari `privacy_policy_url` atau `embedded_privacy_policy`.
+
+- **URL eksternal (`privacy_policy_url`)** — Harus berupa URL `https://`. Mengunjungi `/v1/banners/:id/privacy-policy` akan mengembalikan pengalihan `302` ke URL tersebut jika tidak ada kebijakan sematan yang diatur.
+- **Markdown sematan (`embedded_privacy_policy`)** — Sediakan `{ title, body, last_updated }` dengan tanggal kalender `YYYY-MM-DD`. CookieGate merender kebijakan di dalam modal banner dan menyajikan halaman HTML yang sudah di-escape serta mendukung mode terang/gelap di `/v1/banners/:id/privacy-policy`.
+
+:::tip
+Memperbarui `last_updated` akan menyegarkan tanggal yang ditampilkan di dalam modal tanpa mereset pilihan yang tersimpan. Ubah `policy_version` saat pengunjung yang kembali perlu diminta membuat keputusan ulang.
+:::

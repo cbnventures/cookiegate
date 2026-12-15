@@ -1,0 +1,111 @@
+---
+id: deployment
+title: Triển khai
+description: Thiết lập quyền Cloudflare API token và triển khai CookieGate chỉ với một lệnh tự động cấp phát KV, tên miền tùy chỉnh hoặc địa chỉ workers.dev miễn phí, và secret cho Worker.
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - deployment
+  - cloudflare api token
+  - wrangler
+  - consent logs kv
+  - custom domain
+  - workers.dev
+tags:
+  - getting-started
+  - deployment
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Triển khai CookieGate trực tiếp từ CLI với khả năng tự động cấp phát Cloudflare KV, định tuyến tên miền tùy chỉnh hoặc địa chỉ workers.dev miễn phí, và đồng bộ secret.
+
+## Vì sao nên dùng `npx cookiegate deploy`? \{#why-use-npx-cookiegate-deploy}
+
+1. Loại bỏ việc viết tay tệp `wrangler.toml`, giúp mỗi thư mục worker tự tạo cấu hình triển khai tách biệt khi cần.
+2. Đóng gói trực tiếp `config.json` vào Worker thông qua `createWorker(config)` để cấu hình nhiều banner không bao giờ chạm giới hạn `[vars]` 5 KB của Cloudflare.
+3. Tự động cấp phát và tái sử dụng namespace <Terminology title="Kho lưu trữ key-value của Cloudflare chứa nhật ký đồng ý ẩn danh" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> `CONSENT_LOGS`.
+4. Đồng bộ `ADMIN_TOKEN` lên Worker đã triển khai để `npx cookiegate logs` hoạt động ngay lập tức sau khi triển khai.
+
+## Quyền của API Token \{#api-token-permissions}
+
+Tạo một <Terminology title="Thông tin xác thực Cloudflare có giới hạn phạm vi được npx cookiegate deploy sử dụng" to="/docs/reference/terminology#cloudflare-and-deploy">API token</Terminology> tùy chỉnh tại [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) với các quyền sau:
+
+| Phạm vi | Tài nguyên         | Quyền | Mục đích                                                                                                        |
+|---------|--------------------|-------|-----------------------------------------------------------------------------------------------------------------|
+| Account | Workers Scripts    | Edit  | Tải lên script Worker đã đóng gói và đồng bộ secret `ADMIN_TOKEN`.                                              |
+| Account | Workers KV Storage | Edit  | Liệt kê các namespace hiện có và tạo KV `<worker_name>-consent-logs`.                                           |
+| Zone    | Workers Routes     | Edit  | Chỉ với tên miền tùy chỉnh: tra cứu zone cho `settings.base_domain` và gắn tên miền. Không cần cho workers.dev. |
+
+API token cấp tài khoản cũng dùng được. Trong bảng điều khiển Cloudflare, vào **Manage account > Account API tokens** và cấp cho token các quyền tương tự.
+
+`npm run tail` dùng cùng token này; quyền Workers Scripts: Edit của token triển khai đã bao gồm việc truyền trực tiếp nhật ký (log streaming). Token chỉ dùng cho tail chỉ cần Account > Workers Tail > Read. `npm run tail` chạy phiên bản Wrangler được cài trong dự án, không bao giờ chạy bản do `npx` tải về.
+
+Lưu token dưới tên `CLOUDFLARE_API_TOKEN` trong `.env` nằm cùng thư mục với `config.json` của bạn (ví dụ `~/.config/cookiegate/<folder>/.env`). Khi triển khai ở chế độ tương tác từ `npx cookiegate`, CookieGate sẽ hỏi token nếu thiếu và lưu với quyền tệp `0600`.
+
+## Tên miền tùy chỉnh hoặc workers.dev \{#custom-domain-or-workersdev}
+
+`settings.base_domain` quyết định nơi <Terminology title="Bản triển khai CookieGate của bạn chạy trên Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> của bạn chạy:
+
+| `settings.base_domain`               | URL hoạt động                                        | Lệnh deploy làm gì                                                                                                 |
+|--------------------------------------|------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------|
+| Đã đặt (ví dụ `consent.example.com`) | `https://consent.example.com`                        | Tìm zone, kiểm tra quyền Workers Routes và thêm tuyến `custom_domain = true`, đồng thời ghi `workers_dev = false`. |
+| Trống hoặc không có                  | `https://<worker_name>.<your-subdomain>.workers.dev` | Tìm tài khoản của bạn, bỏ qua bước kiểm tra zone, kiểm tra tên miền phụ workers.dev và ghi `workers_dev = true`.   |
+
+Địa chỉ workers.dev hoàn toàn miễn phí và không cần tên miền riêng. Địa chỉ web không thể chứa dấu gạch dưới, nên hãy dùng dấu gạch ngang trong `settings.worker_name` (ví dụ `my-consent`). Để chuyển một thư mục worker hiện có sang workers.dev, hãy xóa tên miền tùy chỉnh:
+
+```bash
+npx cookiegate settings edit --worker main --base-domain ""
+```
+
+Trước hết, tài khoản Cloudflare của bạn cần có một tên miền phụ workers.dev. Cloudflare sẽ yêu cầu bạn chọn một tên miền phụ ngay lần đầu bạn mở **Workers & Pages** trong dashboard. Nếu tài khoản chưa có, lệnh deploy sẽ dừng trước khi tạo hoặc tải lên bất cứ thứ gì và hiển thị đường dẫn để bạn đăng ký một tên miền phụ. Hãy chạy lại deploy khi tên miền phụ đã tồn tại.
+
+Khi không dùng tên miền tùy chỉnh, lệnh deploy tìm tài khoản của bạn thông qua API token. Để tự chọn tài khoản, hãy thêm `CLOUDFLARE_ACCOUNT_ID=<account-id>` vào `.env` cạnh `config.json` (account ID là phần gồm 32 ký tự đứng sau `dash.cloudflare.com/` trong địa chỉ dashboard của bạn). Lệnh deploy đọc biến này từ `.env` của chính worker trước, rồi mới đến biến môi trường của shell. Khi biến này được đặt, lệnh deploy luôn dùng tài khoản đó, kể cả khi token chỉ truy cập được một tài khoản, và sẽ dừng nếu token không truy cập được tài khoản ấy. Nếu không đặt, lệnh deploy dùng tài khoản duy nhất mà token truy cập được, hoặc cho bạn chọn từ một danh sách khi triển khai ở chế độ tương tác từ `npx cookiegate`. Với tên miền tùy chỉnh, lệnh deploy dùng tài khoản sở hữu zone của tên miền đó và bỏ qua `CLOUDFLARE_ACCOUNT_ID`.
+
+Với tên miền tùy chỉnh, lệnh deploy ghi `workers_dev = false`, nên một Worker từng trả lời cả ở địa chỉ workers.dev sẽ không còn làm vậy sau lần deploy tiếp theo. Việc chuyển từ tên miền tùy chỉnh sang workers.dev không gỡ tên miền cũ. Lệnh deploy sẽ nhắc bạn điều này, và nếu không còn cần nữa, bạn có thể gỡ nó trong dashboard Cloudflare tại **Workers & Pages** > Worker của bạn > **Settings** > **Domains & Routes**.
+
+Sau mỗi lần triển khai, CookieGate in ra URL hoạt động và lưu vào `.wrangler/cookiegate/deployment.json`. Khi `settings.base_domain` để trống, `npx cookiegate snippet` và `npx cookiegate logs` sẽ dùng URL workers.dev đã lưu này.
+
+## `npx cookiegate deploy` thực hiện những gì \{#what-npx-cookiegate-deploy-does}
+
+```mermaid
+sequenceDiagram
+    participant CLI as cookiegate CLI
+    participant CF as Cloudflare API
+    participant W as Wrangler đi kèm
+
+    CLI->>CLI: Kiểm tra config.json
+    CLI->>CF: Xác minh CLOUDFLARE_API_TOKEN
+    CLI->>CF: Tìm zone (tên miền tùy chỉnh) hoặc tài khoản (workers.dev) & kiểm tra quyền
+    CLI->>CF: Tra cứu tên miền phụ workers.dev (chỉ workers.dev)
+    CLI->>CF: Tìm hoặc tạo KV <worker_name>-consent-logs
+    CLI->>CLI: Ghi wrangler.toml & .wrangler/cookiegate/{worker.js, config.json}
+    CLI->>W: Triển khai Worker + tuyến custom_domain hoặc workers_dev
+    W->>CF: Tải lên script Worker đã đóng gói
+    CLI->>CF: Đồng bộ secret ADMIN_TOKEN
+    CLI->>CLI: In & lưu URL hoạt động
+```
+
+Mỗi bước chạy tự động theo đúng thứ tự:
+
+- **Kiểm tra cấu hình** — Phân tích `config.json` theo lược đồ Zod nghiêm ngặt.
+- **Kiểm tra tài khoản và quyền** — Với tên miền tùy chỉnh, duyệt các hậu tố tên miền của `settings.base_domain` để tìm Cloudflare zone tương ứng và xác minh đủ cả ba quyền của token. Nếu không dùng, tìm tài khoản của bạn (hoặc dùng `CLOUDFLARE_ACCOUNT_ID`), xác minh quyền Workers Scripts và Workers KV Storage, và dừng lại nếu tài khoản chưa có tên miền phụ workers.dev.
+- **Cấp phát KV** — Liệt kê các KV namespace trong tài khoản và tái sử dụng `<worker_name>-consent-logs` nếu đã có, hoặc tự động tạo mới.
+- **Tạo gói triển khai** — Ghi tệp `wrangler.toml` (đã gitignore) bên cạnh `config.json` và xuất `.wrangler/cookiegate/worker.js` cùng `.wrangler/cookiegate/config.json` nhập `createWorker(config)`.
+- **Triển khai bằng Wrangler** — Chạy bản nhị phân `wrangler deploy --config` đi kèm để phát hành Worker và gắn `settings.base_domain` dưới dạng tuyến `custom_domain = true` với `workers_dev = false`, hoặc bật `workers_dev = true` khi chưa đặt tên miền tùy chỉnh.
+- **Đồng bộ Admin token** — Tải `COOKIEGATE_ADMIN_TOKEN` lên làm secret `ADMIN_TOKEN` của Worker. Ở chế độ tương tác, nếu chưa có cả `COOKIEGATE_ADMIN_TOKEN` lẫn `ADMIN_TOKEN` trên máy chủ, CookieGate sẽ tạo token hex ngẫu nhiên 32 byte và lưu vào `.env` cạnh `config.json`.
+- **URL hoạt động** — In `Worker URL:` cùng URL hoạt động (`https://<settings.base_domain>` hoặc `https://<worker_name>.<your-subdomain>.workers.dev`) và lưu vào `.wrangler/cookiegate/deployment.json`.
+
+:::warning
+Khi chạy CLI ở chế độ không tương tác (`npx cookiegate deploy`), `CLOUDFLARE_API_TOKEN` phải có sẵn trong `.env` cạnh `config.json` hoặc dưới dạng biến shell. `.env` cạnh `config.json` đang dùng được ưu tiên; biến shell chỉ được dùng khi `.env` đó không có khóa tương ứng. Nếu chưa đặt `COOKIEGATE_ADMIN_TOKEN` và trên Worker chưa có `ADMIN_TOKEN`, lệnh triển khai không tương tác sẽ cảnh báo và bỏ qua bước tải secret cho đến khi bạn đặt `COOKIEGATE_ADMIN_TOKEN` hoặc triển khai ở chế độ tương tác.
+:::
+
+## Tạo tệp cấu hình mà không triển khai \{#generating-files-without-deploying}
+
+Chạy `npx cookiegate generate` để xem trước tệp `wrangler.toml` và gói `.wrangler/cookiegate/` được tạo ra ở máy cục bộ mà không gọi lên Cloudflare:
+
+```bash
+npx cookiegate generate --worker main
+```
+
+Cả `wrangler.toml` và `.wrangler/` đều được gitignore và tạo lại sau mỗi lần chạy `npx cookiegate generate` hoặc `npx cookiegate deploy`. Không chỉnh sửa thủ công các tệp này.

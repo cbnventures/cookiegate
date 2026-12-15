@@ -1,7 +1,7 @@
 ---
 id: multi-worker
 title: Multi-Worker Folders
-description: Manage separate CookieGate Workers for production, staging, or clients using XDG config folders and per-folder .env overrides.
+description: Manage separate CookieGate Workers for production, staging, or clients using XDG config folders and per-folder .env files.
 sidebar_position: 3
 keywords:
   - cookiegate
@@ -34,11 +34,11 @@ When you run a command without `--config` or `--worker`, CookieGate searches for
 3. **XDG root config directory** (`~/.config/cookiegate/config.json`, legacy single-worker location)
 4. **Named XDG worker subdirectories** (`~/.config/cookiegate/<folder>/config.json`)
 
-If no `config.json` exists anywhere yet, CookieGate seeds `~/.config/cookiegate/config.json` from `config.sample.json` on first run.
+If no `config.json` exists anywhere yet, CookieGate seeds `~/.config/cookiegate/default/config.json` from `config.sample.json` on first run.
 
-## Creating and Listing Worker Folders
+## Creating, Migrating, Renaming, and Deleting Worker Folders
 
-Worker folder names must be lowercase slugs matching `/^[a-z0-9][a-z0-9_-]{0,63}$/` (for example `main`, `staging`, or `client-acme`).
+Worker folder names must be lowercase slugs matching `/^[a-z0-9][a-z0-9_-]{0,63}$/` (for example `default`, `staging`, or `client-acme`).
 
 ```bash
 # Create a new worker folder with a starter config.json
@@ -46,9 +46,24 @@ npx cookiegate worker create staging
 
 # List all named worker folders under ~/.config/cookiegate/
 npx cookiegate worker list
+
+# Migrate legacy root files (config.json, .env, wrangler.toml, .wrangler) into a named folder (default: "default")
+npx cookiegate worker migrate
+npx cookiegate worker migrate main
+
+# Rename an existing worker folder
+npx cookiegate worker rename default main
+
+# Delete a worker folder (prompts for confirmation unless -y/--yes is passed)
+npx cookiegate worker delete staging
+npx cookiegate worker delete staging --yes
 ```
 
 `npx cookiegate worker create <name>` writes `~/.config/cookiegate/<name>/config.json` with `settings.worker_name` pre-set to `<name>`.
+
+`npx cookiegate worker migrate [target]` moves legacy root-level files (`config.json`, `.env`, `wrangler.toml`, and `.wrangler`) from `~/.config/cookiegate/` into `~/.config/cookiegate/<target>/` without overwriting existing entries. If `<target>` already has a `config.json` or `.env`, nothing moves and every old file stays at the root, so a `config.json` and its `.env` always stay together.
+
+`npx cookiegate worker delete <name>` deletes the folder's `.env` too, with the Cloudflare API token, `COOKIEGATE_ADMIN_TOKEN`, and any other secrets in it. The deployed Worker stays on Cloudflare.
 
 ## Targeting a Worker Folder
 
@@ -61,20 +76,16 @@ npx cookiegate deploy --worker staging
 npx cookiegate logs summary --worker staging
 ```
 
-In the interactive menu (`npx cookiegate`), CookieGate shows a **Worker Folder** picker at startup whenever multiple configs are discovered, and lets you switch or create folders from the main menu.
+In the interactive menu (`npx cookiegate`), CookieGate shows a **Worker Folder** picker at startup whenever multiple configs are discovered, and lets you switch, create, migrate, rename, or delete folders from **Switch Worker Folder** and **Manage Worker Folders**.
 
-## Per-Folder `.env` Overrides
+## Per-Folder `.env` Files
 
-CookieGate loads `.env` files in priority order so per-worker credentials override shared defaults while still inheriting fallback values:
+A `.env` always lives with its `config.json`. CookieGate reads and saves secrets only in the `.env` in the same folder as the active `config.json` (for example, `~/.config/cookiegate/<folder>/.env`, or `/path/to/.env` for `--config /path/to/config.json`). It never borrows a `.env` from another worker folder or the shared `~/.config/cookiegate/` folder.
 
-1. **Active config directory** (`~/.config/cookiegate/<folder>/.env`)
-2. **Current working directory** (`./.env`)
-3. **Project root** (`<repo>/.env`)
-4. **Shared XDG root** (`~/.config/cookiegate/.env`)
+When CookieGate reads `CLOUDFLARE_API_TOKEN` (for `deploy`) or `COOKIEGATE_ADMIN_TOKEN` (for `deploy` and `logs`): The `.env` next to the active `config.json` wins; a shell variable is used only when that `.env` doesn't have the key. `--token` always wins. Migrating, renaming, or deleting a worker folder moves or removes its `.env` together with its `config.json`. Switching worker folders in the interactive menu clears the previous folder's `.env` values, so one worker's token is never reused for another.
 
 ```text title="~/.config/cookiegate/"
 ~/.config/cookiegate/
-├── .env                  # Shared CLOUDFLARE_API_TOKEN fallback
 ├── main/
 │   ├── config.json       # Production banners and settings
 │   ├── .env              # Production COOKIEGATE_ADMIN_TOKEN
@@ -86,5 +97,5 @@ CookieGate loads `.env` files in priority order so per-worker credentials overri
 ```
 
 :::tip
-Keep your default `CLOUDFLARE_API_TOKEN` in `~/.config/cookiegate/.env`, and place per-worker `COOKIEGATE_ADMIN_TOKEN` (or a separate client Cloudflare token) inside each worker folder's `.env` file.
+Put `CLOUDFLARE_API_TOKEN` and `COOKIEGATE_ADMIN_TOKEN` in each worker folder's `.env`. To share one Cloudflare token across workers without copying it, export it in your shell instead.
 :::

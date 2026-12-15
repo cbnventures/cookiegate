@@ -1,0 +1,10 @@
+{
+  "layout.heading": {
+    "message": "Blog",
+    "description": "The blog list page heading"
+  },
+  "layout.description": {
+    "message": "Notas de lanzamiento y guías de consentimiento autoalojado",
+    "description": "The blog list page description below the heading"
+  }
+}

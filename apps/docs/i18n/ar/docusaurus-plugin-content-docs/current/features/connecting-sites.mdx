@@ -1,0 +1,178 @@
+---
+id: connecting-sites
+title: ربط المواقع
+description: ضمّن شريط CookieGate في أي موقع ثابت أو تطبيق Docusaurus، واشترك في تغييرات الموافقة الفورية، واستبعد المسارات الحساسة.
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - embed snippet
+  - window.CookieGate
+  - docusaurus
+  - route exclusions
+  - tracking
+tags:
+  - features
+  - integration
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+اربط أي موقع إلكتروني أو تطبيق Docusaurus بـ CookieGate Worker الخاص بك حتى تبقى السكربتات الاختيارية متوقفة إلى أن يُبلغ CookieGate بالإذن لكل وسم تتبع.
+
+## توليد مقتطف التضمين \{#generate-an-embed-snippet}
+
+تأكّد من إدراج الأصل الدقيق (Origin) لموقعك في `allowed_origins` الخاصة بـ <Terminology title="نافذة الموافقة والنطاقات وإعدادات السياسة لموقع واحد" to="/docs/reference/terminology#banners-and-consent">الشريط</Terminology> المستهدف، ثم اطبع وسم التضمين الخاص به:
+
+```bash
+npx cookiegate snippet --banner-id main-site
+```
+
+افتراضياً، يستخدم `npx cookiegate snippet` الرابط `https://<settings.base_domain>` من ملف `config.json` النشط، أو رابط workers.dev المحفوظ من آخر `npx cookiegate deploy` عندما يكون `settings.base_domain` فارغاً. مرّر `--endpoint https://...` لتجاوز الرابط.
+
+```html
+<!-- Define setTagEnabled on your site. Keep optional tags off until granted. -->
+<script>
+  window.CookieGateOptions = {
+    // Optional presentation overrides: theme: 'auto', design: 'docs-native', position: 'bottom-right', dismissible: true, showLocation: false,
+    // Optional: locale: 'auto', // 'auto' or BCP-47 tag (for example, 'fr', 'de', 'ar')
+    // Optional: disabledUrls: ['/checkout', '/privacy'],
+    // Optional: policy: { markdown: '# Privacy Policy', lastUpdated: '2026-12-12' },
+    // Optional: styleMode: 'extend', stylesheets: ['/cookiegate.css'], customCss: ':host { --cg-accent: #2563eb; }',
+    onChange: function (state) {
+      window.setTagEnabled("google_analytics", state.choices["google_analytics"] === true);
+      window.setTagEnabled("microsoft_clarity", state.choices["microsoft_clarity"] === true);
+    }
+  };
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+<!-- For late listeners use window.CookieGate.subscribe(callback). -->
+```
+
+أبقِ `referrerpolicy="no-referrer"` على وسوم السكربت الثابتة والمدرجة ديناميكياً حتى لا يرسل الطلب الأولي رابط صفحة الزائر إلى Worker أبداً.
+
+## تجاوزات العرض من الموقع المضيف \{#host-site-presentation-overrides}
+
+يقبل `window.CookieGateOptions` تجاوزات العرض (`theme` و`design` و`position` و`dismissible` و`showLocation`) إلى جانب `locale` و`translations` و`policy` و`stylesheets` و`customCss` و`styleMode` و`disabledUrls` و`legacyScripts` و`onChange`. وترجع أي قيم غير صالحة إلى إعدادات الشريط على الخادم.
+
+أما قواعد الامتثال والأمان (`allowed_origins` و`policy_version` و`consent_max_age_days` و`preset` و`default_mode` و`opt_in_regions` و`opt_out_default_on` و`reject_all` و`reject_all_regions` و`honor_gpc` و`unknown_region_mode` و`tags` و`entity_name`) فتبقى حصراً بيد المشرف في `config.json`.
+
+## التعامل مع تغييرات الموافقة \{#handling-consent-changes}
+
+يتلقى كل مستمع `onChange` و`subscribe()` الكائن `{ status, choices, decided, blocked, gpc }`. تكون الحالة الأولية `pending` مع خيارات فارغة، تتبعها `ready` أو `error`؛ تعامل مع أي وسم غير موجود أو قيمته `false` على أنه متوقف.
+
+```js
+// Subscribe after the banner script loads. Late subscribers receive the current state immediately.
+const unsubscribe = window.CookieGate.subscribe(({ choices }) => {
+  window.setTagEnabled('google_analytics', choices['google_analytics'] === true);
+});
+
+// Call unsubscribe() when tearing down the listener.
+```
+
+عندما يكون `opt_out_default_on` مفعّلاً، قد تكون الخيارات الفعلية `true` قبل اتخاذ قرار. لا تعاملها أبداً كقبول مسجّل، ونفّذ كلا فرعي `setTagEnabled` ووفّر زر «خيارات الخصوصية» مرئياً للتعديلات اللاحقة.
+
+للتكاملات التي توفّر واجهة تشغيل وإيقاف، أعد دالة تنظيف بشكل متزامن. يفترض هذا المثال أن موقعك يوفّر الكائن `analytics`.
+
+```js
+window.CookieGate.onConsent('google_analytics', () => {
+  analytics.start();
+  return () => analytics.stop();
+});
+```
+
+تُنفَّذ دالة التنظيف عند انتهاء الإذن، بما في ذلك الرفض أو حفظ وسم معطّل أو الدخول إلى مسار مستبعد، ويمكن للتكامل إعادة التشغيل عند عودة الإذن. ألغِ عمليات التحميل المعلّقة والمؤقتات والأحداث المصطفة، وعطّل الجمع لدى المزوّد وامسح التخزين الاختياري عند اللزوم. إزالة وسم سكربت لا توقف شيفرة تعمل بالفعل ولا تسترد بيانات أُرسلت، وحقن السكربتات القديمة ينتظر موافقة محفوظة أو صريحة ولا يوفّر آلية إيقاف؛ لذا استخدم معالجاً قابلاً للعكس للتتبع النشط.
+
+### دوال واجهة وقت التشغيل \{#runtime-api-methods}
+
+| الدالة                                 | الغرض                                                                                 |
+|----------------------------------------|---------------------------------------------------------------------------------------|
+| `window.CookieGate.subscribe(fn)`      | الاشتراك في تحديثات حالة الموافقة الفورية؛ تعيد دالة `unsubscribe`.                   |
+| `window.CookieGate.getState()`         | قراءة كائن الحالة الكامل الحالي (`{ status, choices, decided, blocked, gpc }`).       |
+| `window.CookieGate.getConsent()`       | قراءة خريطة الخيارات الفعلية الحالية لكل وسم.                                         |
+| `window.CookieGate.hasConsent(key)`    | تعيد `true` فقط عندما يكون الوسم الاختياري المحدد مسموحاً به فعلياً على الرابط النشط. |
+| `window.CookieGate.onConsent(key, fn)` | تبدأ عند التفعيل. أعد دالة تنظيف للإلغاء وإعادة التشغيل، وإلا تُنفّذ مرة واحدة.       |
+| `window.CookieGate.openPreferences()`  | فتح نافذة التفضيلات عند الطلب (اربطها بزر مرئي باسم «خيارات الخصوصية» في التذييل).    |
+| `window.CookieGate.resetConsent()`     | مسح قرار المتصفح المحفوظ وإعادة مطالبة الزائر بالاختيار.                              |
+| `window.CookieGate.refresh()`          | إعادة تقييم استبعادات الروابط بعد التنقل في موجّهات مخصصة تتجاوز خطافات History API.  |
+| `window.CookieGate.setTheme(theme)`    | تبديل مظهر الشريط أثناء التشغيل (`'auto'` أو `'light'` أو `'dark'`).                  |
+| `window.CookieGate.setLocale(locale)`  | تبديل لغة الشريط أثناء التشغيل (`'auto'` أو وسم BCP-47 مثل `'fr'` أو `'ar'`).         |
+
+:::warning
+أبقِ مديري الوسوم وسكربتات التتبع ومشاهدات الصفحات التلقائية وإعادة تشغيل الجلسات متوقفة قبل أول رد نداء (callback)، حتى لو فشل تحميل السكربت. اجعل كل معالج آمناً للتكرار، وأعد التحقق من الإذن بعد عمليات التحميل غير المتزامنة، وأوقف الجمع عندما يتحول الوسم إلى `false`.
+:::
+
+## تزويد سياسة الخصوصية بصيغة Markdown من الموقع المضيف \{#supplying-policy-markdown-from-the-host-site}
+
+اضبط `window.CookieGateOptions.policy` قبل تحميل `/v1/banner.js` لتصيير Markdown مباشرة من حزمة موقعك:
+
+- تشمل الصياغة المدعومة العناوين والفقرات والقوائم النقطية والنص العريض وروابط `https://` المطلقة.
+- تُزال ترويسة YAML الأمامية (front matter) تلقائياً، وتُعرض وسوم HTML الخام أو MDX كنص عادي مُرمّز بأمان.
+- مرّر تاريخ `lastUpdated` صالحاً بصيغة `YYYY-MM-DD` بشكل صريح. التواريخ غير الصالحة أو المحتوى الفارغ أو الترويسة الأمامية غير المغلقة تُبقي التتبع الاختياري متوقفاً.
+
+## مثال التكامل مع Docusaurus \{#docusaurus-integration-example}
+
+اقرأ ملف سياسة الخصوصية العام وقت البناء في `docusaurus.config.js`:
+
+```js title="docusaurus.config.js"
+import { readFileSync } from 'node:fs';
+
+const customFields = {
+  privacyMarkdown: readFileSync('docs/privacy.md', 'utf8'),
+  privacyUpdated: '2026-12-10',
+};
+```
+
+حمّل الشريط مرة واحدة في `src/theme/Root.js` مع استبدال النطاق ومعرّف الشريط والمسارات المستبعدة ومعالجات التتبع:
+
+```jsx title="src/theme/Root.js"
+import React, { useEffect } from 'react';
+import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
+import { setGoogleAnalytics, setMicrosoftClarity } from '../tracking';
+
+export default function Root({ children }) {
+  const { siteConfig: { customFields } } = useDocusaurusContext();
+
+  useEffect(() => {
+    if (document.getElementById('cookiegate-loader')) return;
+
+    window.CookieGateOptions = {
+      disabledUrls: ['/checkout', '/docs/private', '/search?preview=1', '#sensitive'],
+      policy: {
+        markdown: customFields.privacyMarkdown,
+        lastUpdated: customFields.privacyUpdated,
+      },
+      onChange({ choices }) {
+        setGoogleAnalytics(choices['google_analytics'] === true);
+        setMicrosoftClarity(choices['microsoft_clarity'] === true);
+      },
+    };
+
+    const loader = document.createElement('script');
+    loader.id = 'cookiegate-loader';
+    loader.dataset.bannerId = 'main-site';
+    loader.referrerPolicy = 'no-referrer';
+    loader.src = 'https://consent.example.com/v1/banner.js';
+    document.head.appendChild(loader);
+  }, [customFields]);
+
+  return <>{children}</>;
+}
+```
+
+## استبعاد الصفحات الحساسة \{#excluding-sensitive-pages}
+
+مرّر مسارات نسبية للجذر (شاملة أي مسار أساسي) أو روابط مطلقة من نفس الأصل في `CookieGateOptions.disabledUrls`.
+
+- تتجاهل المطابقة الشرطات المائلة الختامية وتقارن المسارات المفكوكة بدقة، لذا اذكر المسارات الفرعية صراحةً.
+- تغطي قاعدة المسار كل معلمات الاستعلام والوسوم المرجعية (`#hash`) على ذلك المسار؛ بينما تطابق القاعدة التي تحتوي على استعلام أو وسم مرجعي ذلك الاستعلام أو الوسم بعينه.
+- يلتقط CookieGate التحميلات المباشرة و`history.pushState` و`history.replaceState` و`popstate` و`hashchange` محلياً في المتصفح دون إرسال الروابط التي تمت زيارتها إلى Worker أبداً.
+- في المسار المستبعد، تبقى الوسوم الاختيارية متوقفة محلياً حتى لو سبق للزائر القبول، وتستعيد العودة إلى مسار مسموح به تفضيله المحفوظ.
+
+:::info
+يتطلب التفعيل التلقائي لوسوم `<script type="text/plain">` القديمة ضبط `legacyScripts: true` دون `disabledUrls` أو مستمعي الصفحة المستضيفة. ولأن وسوم السكربت الثابتة لا يمكن إلغاء تحميلها بعد تنفيذها، انقل الوسوم الاختيارية إلى دوال تشغيل وإيقاف في الموقع المضيف.
+:::

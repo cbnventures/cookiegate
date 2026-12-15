@@ -1,4 +1,5 @@
 import type {
+  Shared_CloudflareAccount,
   Shared_CloudflareKvNamespace,
   Shared_CloudflareWorkerDomain,
   Shared_CloudflareZoneInfo,
@@ -11,6 +12,21 @@ import type {
  */
 export type Lib_Cloudflare_ApiBase = string;
 export type Lib_Cloudflare_KvPageSize = number;
+
+/**
+ * Cloudflare - Accounts Paging.
+ *
+ * @since 1.1.0
+ */
+export type Lib_Cloudflare_AccountsPageSize = number;
+export type Lib_Cloudflare_AccountsMaxPages = number;
+
+/**
+ * Cloudflare - Kv Paging.
+ *
+ * @since 1.1.0
+ */
+export type Lib_Cloudflare_KvMaxPages = number;
 
 /**
  * Cloudflare - Runner - Create Kv Namespace.
@@ -32,6 +48,7 @@ export type Lib_Cloudflare_Runner_CreateKvNamespace_Sent = {
     result?: unknown;
     result_info?: {
       cursor?: string | undefined;
+      total_pages?: number | undefined;
     } | undefined;
   };
 };
@@ -50,6 +67,7 @@ export type Lib_Cloudflare_Runner_DescribeErrors_Envelope = {
 };
 export type Lib_Cloudflare_Runner_DescribeErrors_Returns = string;
 export type Lib_Cloudflare_Runner_DescribeErrors_Messages = string[];
+export type Lib_Cloudflare_Runner_DescribeErrors_Characters = string[];
 
 /**
  * Cloudflare - Runner - Find Missing Permissions.
@@ -95,6 +113,35 @@ export type Lib_Cloudflare_Runner_FindZone_FirstZone = {
 } | undefined;
 
 /**
+ * Cloudflare - Runner - Get Token Status.
+ *
+ * @since 1.1.0
+ */
+export type Lib_Cloudflare_Runner_GetTokenStatus_Token = string;
+export type Lib_Cloudflare_Runner_GetTokenStatus_Path = string;
+export type Lib_Cloudflare_Runner_GetTokenStatus_Returns = Promise<string | undefined>;
+export type Lib_Cloudflare_Runner_GetTokenStatus_Response = Response;
+export type Lib_Cloudflare_Runner_GetTokenStatus_Data = unknown;
+export type Lib_Cloudflare_Runner_GetTokenStatus_Envelope = Lib_Cloudflare_Runner_CreateKvNamespace_Sent['envelope'];
+export type Lib_Cloudflare_Runner_GetTokenStatus_Parsed = ReturnType<typeof import('../../lib/schema.js').cloudflareTokenVerifySchema.safeParse>;
+
+/**
+ * Cloudflare - Runner - Get Workers Subdomain.
+ *
+ * @since 1.1.0
+ */
+export type Lib_Cloudflare_Runner_GetWorkersSubdomain_Token = string;
+export type Lib_Cloudflare_Runner_GetWorkersSubdomain_AccountId = string;
+export type Lib_Cloudflare_Runner_GetWorkersSubdomain_Returns = Promise<string | undefined>;
+export type Lib_Cloudflare_Runner_GetWorkersSubdomain_Path = string;
+export type Lib_Cloudflare_Runner_GetWorkersSubdomain_Sent = Lib_Cloudflare_Runner_CreateKvNamespace_Sent;
+export type Lib_Cloudflare_Runner_GetWorkersSubdomain_NotRegistered = boolean;
+export type Lib_Cloudflare_Runner_GetWorkersSubdomain_Parsed = ReturnType<typeof import('../../lib/schema.js').cloudflareWorkersSubdomainSchema.safeParse>;
+export type Lib_Cloudflare_Runner_GetWorkersSubdomain_Subdomain = {
+  subdomain: string;
+};
+
+/**
  * Cloudflare - Runner - Has Permission.
  *
  * @since 1.0.0
@@ -107,6 +154,26 @@ export type Lib_Cloudflare_Runner_HasPermission_Data = unknown;
 export type Lib_Cloudflare_Runner_HasPermission_Envelope = {
   success: boolean;
 };
+
+/**
+ * Cloudflare - Runner - List Accounts.
+ *
+ * @since 1.1.0
+ */
+export type Lib_Cloudflare_Runner_ListAccounts_Token = string;
+export type Lib_Cloudflare_Runner_ListAccounts_Returns = Promise<Shared_CloudflareAccount[]>;
+export type Lib_Cloudflare_Runner_ListAccounts_Accounts = Shared_CloudflareAccount[];
+export type Lib_Cloudflare_Runner_ListAccounts_Page = number;
+export type Lib_Cloudflare_Runner_ListAccounts_HasMore = boolean;
+export type Lib_Cloudflare_Runner_ListAccounts_Path = string;
+export type Lib_Cloudflare_Runner_ListAccounts_Sent = Lib_Cloudflare_Runner_CreateKvNamespace_Sent;
+export type Lib_Cloudflare_Runner_ListAccounts_PageAccounts = {
+  id: string;
+  name: string;
+}[];
+export type Lib_Cloudflare_Runner_ListAccounts_Parsed = ReturnType<typeof import('../../lib/schema.js').cloudflareAccountsSchema.safeParse>;
+export type Lib_Cloudflare_Runner_ListAccounts_ResultInfo = Lib_Cloudflare_Runner_CreateKvNamespace_Sent['envelope']['result_info'];
+export type Lib_Cloudflare_Runner_ListAccounts_TotalPages = number | undefined;
 
 /**
  * Cloudflare - Runner - List Kv Namespaces.
@@ -122,6 +189,7 @@ export type Lib_Cloudflare_Runner_ListKvNamespaces_HasMore = boolean;
 export type Lib_Cloudflare_Runner_ListKvNamespaces_Path = string;
 export type Lib_Cloudflare_Runner_ListKvNamespaces_Sent = Lib_Cloudflare_Runner_CreateKvNamespace_Sent;
 export type Lib_Cloudflare_Runner_ListKvNamespaces_PageNamespaces = Shared_CloudflareKvNamespace[];
+export type Lib_Cloudflare_Runner_ListKvNamespaces_Page = number;
 export type Lib_Cloudflare_Runner_ListKvNamespaces_NextCursor = string | undefined;
 
 /**
@@ -191,8 +259,5 @@ export type Lib_Cloudflare_Runner_Send_Envelope = Lib_Cloudflare_Runner_CreateKv
  */
 export type Lib_Cloudflare_Runner_VerifyToken_Token = string;
 export type Lib_Cloudflare_Runner_VerifyToken_Returns = Promise<boolean>;
-export type Lib_Cloudflare_Runner_VerifyToken_Response = Response;
-export type Lib_Cloudflare_Runner_VerifyToken_Data = unknown;
-export type Lib_Cloudflare_Runner_VerifyToken_Envelope = {
-  success: boolean;
-};
+export type Lib_Cloudflare_Runner_VerifyToken_UserStatus = string | undefined;
+export type Lib_Cloudflare_Runner_VerifyToken_Accounts = Shared_CloudflareAccount[];

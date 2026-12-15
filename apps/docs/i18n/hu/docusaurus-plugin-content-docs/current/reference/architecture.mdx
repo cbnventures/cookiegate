@@ -1,0 +1,62 @@
+---
+id: architecture
+title: Architektúra
+description: Ismerd meg, hogyan csomagolja be a CookieGate a config.json fájlt a Workerbe az 5 KB-os vars korlát átlépése nélkül, és tekintsd át a Worker összes HTTP-végpontját.
+sidebar_position: 3
+keywords:
+  - cookiegate
+  - architecture
+  - createWorker
+  - endpoints
+  - wrangler
+  - cloudflare workers
+tags:
+  - reference
+  - architecture
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Tekintsd át, hogyan épít önálló Worker-csomagokat a CookieGate a `config.json` fájlból, és milyen nyilvános banner- és hitelesített admin HTTP-útvonalakat tesz elérhetővé.
+
+## Becsomagolt Worker-konfiguráció (`createWorker`) \{#bundled-worker-config-createworker}
+
+A Cloudflare Workers 5 KB-os korlátot érvényesít minden `[vars]` szöveges kötésre a `wrangler.toml` fájlban, amelyet a beágyazott Markdown-szabályzatokat tartalmazó, több bannert tartalmazó konfigurációk gyorsan túllépnek.
+
+Ahelyett, hogy JSON-t szerializálna a `[vars]` szakaszba, az `npx cookiegate generate` és az `npx cookiegate deploy` két generált fájlt ír a `config.json` melletti `.wrangler/cookiegate/` mappába:
+
+- **`.wrangler/cookiegate/config.json`** – A Worker-konfigurációd ellenőrzött másolata.
+- **`.wrangler/cookiegate/worker.js`** – Egy generált belépési modul, amely importálja a `createWorker` függvényt a `cookiegate` csomagból, és exportálja a `createWorker(config)` hívást.
+
+```mermaid
+flowchart LR
+    Config[config.json] -->|npx cookiegate generate / deploy| Bundle[.wrangler/cookiegate/worker.js + config.json]
+    Config -->|npx cookiegate generate / deploy| Toml[wrangler.toml]
+    Bundle --> Wrangler[Beépített Wrangler]
+    Toml --> Wrangler
+    Wrangler -->|Csomag + custom_domain telepítése| Edge[Cloudflare Edge Worker]
+    Edge -->|Olvas / ír| KV[(CONSENT_LOGS KV)]
+```
+
+Mivel a Wrangler a statikus JSON-importot közvetlenül a Worker-scriptbe fordítja, a konfigurációd futásidejű JSON-elemzési többletköltség és az 5 KB-os `[vars]` korlát nélkül kerül a Workerbe.
+
+## Worker HTTP-végpontok \{#worker-http-endpoints}
+
+Minden telepített CookieGate <Terminology title="A Cloudflare Workers felületén futó CookieGate-telepítésed" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> nyilvános banner-útvonalakat és egy Bearer-hitelesített admin végpontot tesz elérhetővé:
+
+| Metódus | Útvonal                          | Cél                                                                                                                                             |
+|---------|----------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------|
+| `GET`   | `/`                              | A minimális Worker-állapotoldal kiszolgálása (`HEAD` kérés is támogatott).                                                                      |
+| `GET`   | `/health`                        | `{ ok: true, service: "cookiegate", banner_count }` visszaadása rendelkezésre állás ellenőrzéséhez.                                             |
+| `GET`   | `/v1/banner.js`                  | A függőségmentes Shadow DOM banner-script kiszolgálása (`Cache-Control: public, max-age=300`).                                                  |
+| `GET`   | `/v1/banners/:id/config`         | Nyilvános bannerkonfiguráció, hozzávetőleges Cloudflare ország/régió, `requires_opt_in` és `requires_reject_all` visszaadása szigorú CORS-szal. |
+| `GET`   | `/v1/config?banner_id=:id`       | Lekérdezési paraméteres álnév a `/v1/banners/:id/config` végponthoz.                                                                            |
+| `GET`   | `/v1/banners/:id/privacy-policy` | Biztonságosan escape-elt, önálló HTML-szabályzatoldal megjelenítése vagy `302` átirányítás a `privacy_policy_url` címre.                        |
+| `POST`  | `/v1/consent`                    | Eredet, szabályzatverzió, GPC-szabályok és payload ellenőrzése, majd `ConsentRecord` írása a KV-be.                                             |
+| `GET`   | `/v1/admin/consents`             | Szűrt JSON összesítő + rekordok vagy CSV visszaadása `Authorization: Bearer <token>` hitelesítéssel.                                            |
+
+## Eredet- és adatvédelmi határok \{#origin-and-privacy-boundaries}
+
+- **Szigorú eredet-engedélylisták** – A `/v1/banners/:id/config` és a `POST /v1/consent` ellenőrzi az `Origin` fejlécet a banner `allowed_origins` listája (`https://` vagy `http://localhost`) alapján.
+- **Nincsenek oldal-URL-ek a kérésekben** – A `<script>` tagen megadott `referrerpolicy="no-referrer"` távol tartja a meglátogatott URL-eket a Worker-naplóktól, a `POST /v1/consent` pedig elutasít minden váratlan JSON-kulcsot.
+- **Shadow DOM elszigetelés** – A `/v1/banner.js` egy elszigetelt <Terminology title="Böngésző izolációs határ, amely megakadályozza, hogy az oldal CSS-e befolyásolja a bannert" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology> gyökérben jelenik meg, az oldallal szinkronizált `data-cg-theme` attribútumokkal, öröklődő `--cg-*` CSS-változókkal és explicit `::part(...)` horgokkal. Az opcionális `stylesheets` URL-ek fail-closed módon ellenőrződnek (csak `https:` vagy azonos eredetű / localhost `http:`), a `customCss`-t pedig szigorúan `textContent` útján szúrja be a rendszer.

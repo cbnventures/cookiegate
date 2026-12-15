@@ -1,0 +1,86 @@
+{
+  "layout.docs.title": {
+    "message": "دستاویزات",
+    "description": "Title of footer column \"docs\""
+  },
+  "layout.resources.title": {
+    "message": "وسائل",
+    "description": "Title of footer column \"resources\""
+  },
+  "layout.company.title": {
+    "message": "کمپنی",
+    "description": "Title of footer column \"company\""
+  },
+  "layout.legal.title": {
+    "message": "قانونی",
+    "description": "Title of footer column \"legal\""
+  },
+  "sections.docs.0.label": {
+    "message": "جائزہ",
+    "description": "Label of link 1 in footer section \"docs\""
+  },
+  "sections.docs.1.label": {
+    "message": "خصوصیات",
+    "description": "Label of link 2 in footer section \"docs\""
+  },
+  "sections.docs.2.label": {
+    "message": "حوالہ",
+    "description": "Label of link 3 in footer section \"docs\""
+  },
+  "sections.resources.0.label": {
+    "message": "بلاگ",
+    "description": "Label of link 1 in footer section \"resources\""
+  },
+  "sections.resources.1.label": {
+    "message": "مسائل کا حل",
+    "description": "Label of link 2 in footer section \"resources\""
+  },
+  "sections.resources.2.label": {
+    "message": "تبدیلیوں کی فہرست",
+    "description": "Label of link 3 in footer section \"resources\""
+  },
+  "sections.resources.3.label": {
+    "message": "مسئلہ رپورٹ کریں",
+    "description": "Label of link 4 in footer section \"resources\""
+  },
+  "sections.resources.4.label": {
+    "message": "سورس کوڈ",
+    "description": "Label of link 5 in footer section \"resources\""
+  },
+  "sections.company.0.label": {
+    "message": "ہمارے بارے میں",
+    "description": "Label of link 1 in footer section \"company\""
+  },
+  "sections.company.1.label": {
+    "message": "دیگر ایپس",
+    "description": "Label of link 2 in footer section \"company\""
+  },
+  "sections.company.2.label": {
+    "message": "اوپن سورس",
+    "description": "Label of link 3 in footer section \"company\""
+  },
+  "sections.company.3.label": {
+    "message": "اسپانسر کریں",
+    "description": "Label of link 4 in footer section \"company\""
+  },
+  "sections.company.4.label": {
+    "message": "رابطہ کریں",
+    "description": "Label of link 5 in footer section \"company\""
+  },
+  "sections.legal.0.label": {
+    "message": "استعمال کی شرائط",
+    "description": "Label of link 1 in footer section \"legal\""
+  },
+  "sections.legal.1.label": {
+    "message": "رازداری کی پالیسی",
+    "description": "Label of link 2 in footer section \"legal\""
+  },
+  "cta.label": {
+    "message": "کیا آپ اپنے رضامندی بینر کا مکمل کنٹرول سنبھالنے کے لیے تیار ہیں؟",
+    "description": "The footer call-to-action link label"
+  },
+  "copyright": {
+    "message": "کاپی رائٹ © 2026 CBN Ventures LLC۔ MIT لائسنس کے تحت جاری کردہ۔",
+    "description": "The footer copyright text"
+  }
+}

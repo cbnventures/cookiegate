@@ -1,0 +1,154 @@
+{
+  "homepage.showcase.banners.label": {
+    "message": "Banner",
+    "description": "Tab label for the Banners showcase workflow."
+  },
+  "homepage.showcase.banners.heading": {
+    "message": "Thêm banner và in mã nhúng",
+    "description": "Heading for the Banners showcase workflow."
+  },
+  "homepage.showcase.banners.description": {
+    "message": "Cấu hình origin, giao diện và chính sách quyền riêng tư cho từng banner trong {configFile}, rồi in ra đoạn mã lắng nghe phía trang web và thẻ script tải trì hoãn bằng {snippetCmd}.",
+    "description": "Description of adding a banner and printing its embed snippet."
+  },
+  "homepage.showcase.banners.linkLabel": {
+    "message": "Kết nối trang web",
+    "description": "Link label for the Connecting Sites documentation page."
+  },
+  "homepage.showcase.banners.alt": {
+    "message": "Thêm banner CookieGate và in mã nhúng của banner đó",
+    "description": "Accessible label for the Banners CLI terminal frame."
+  },
+  "homepage.showcase.cli.label": {
+    "message": "CLI",
+    "description": "Tab label for the CLI showcase workflow."
+  },
+  "homepage.showcase.cli.heading": {
+    "message": "Một menu duy nhất cho mọi worker và banner",
+    "description": "Heading for the interactive CLI showcase workflow."
+  },
+  "homepage.showcase.cli.description": {
+    "message": "Chạy {cliCmd} không cần tham số để chọn thư mục worker, chỉnh sửa banner, xem tóm tắt lượt đồng ý trong 30 ngày hoặc triển khai thẳng lên Cloudflare.",
+    "description": "Description of the interactive CookieGate CLI menu."
+  },
+  "homepage.showcase.cli.linkLabel": {
+    "message": "Xem tài liệu CLI",
+    "description": "Link label for the CLI Reference documentation page."
+  },
+  "homepage.showcase.cli.alt": {
+    "message": "Menu dòng lệnh tương tác của CookieGate",
+    "description": "Accessible label for the interactive CLI terminal frame."
+  },
+  "homepage.showcase.deploy.label": {
+    "message": "Triển khai",
+    "description": "Tab label for the Deploy showcase workflow."
+  },
+  "homepage.showcase.deploy.heading": {
+    "message": "Một lệnh để cấp phát và triển khai",
+    "description": "Heading for the Deploy showcase workflow."
+  },
+  "homepage.showcase.deploy.description": {
+    "message": "Lệnh triển khai xác minh token và zone Cloudflare của bạn, tạo KV namespace {kvNamespace}, đóng gói cấu hình vào Worker, gắn tên miền tùy chỉnh và đồng bộ {adminToken}.",
+    "description": "Description of provisioning and deploying CookieGate to Cloudflare Workers."
+  },
+  "homepage.showcase.deploy.linkLabel": {
+    "message": "Triển khai lên Cloudflare",
+    "description": "Link label for the Deployment documentation page."
+  },
+  "homepage.showcase.deploy.alt": {
+    "message": "Triển khai CookieGate Worker lên Cloudflare từ CLI",
+    "description": "Accessible label for the Deploy CLI terminal frame."
+  },
+  "homepage.meta.description": {
+    "message": "Banner đồng ý cookie tự lưu trữ trên Cloudflare Workers cho mọi trang web, hỗ trợ chặn script chuẩn CIPA, xử lý GPC và nhật ký KV bảo vệ quyền riêng tư",
+    "description": "Homepage meta description for search engines and social previews."
+  },
+  "homepage.meta.title": {
+    "message": "CookieGate - Một Worker cho mọi banner đồng ý",
+    "description": "Homepage browser title."
+  },
+  "homepage.hero.eyebrow": {
+    "message": "Đồng ý cookie tự lưu trữ",
+    "description": "Short eyebrow label above the homepage headline."
+  },
+  "homepage.hero.title": {
+    "message": "Một Worker cho mọi banner đồng ý.",
+    "description": "Primary homepage headline."
+  },
+  "homepage.hero.tagline": {
+    "message": "Lưu trữ banner đồng ý siêu nhẹ cho mọi trang web ngay trên tài khoản Cloudflare của riêng bạn. Các script tùy chọn mặc định tắt, Global Privacy Control hoạt động tự động và nhật ký đồng ý bảo vệ quyền riêng tư nằm trong KV namespace của chính bạn mà không cần script SaaS bên thứ ba.",
+    "description": "Homepage summary explaining self-hosted CookieGate banners and privacy defaults."
+  },
+  "homepage.hero.getStarted": {
+    "message": "Bắt đầu ngay",
+    "description": "Primary call to action linking to the Quick Start guide."
+  },
+  "homepage.hero.learnMore": {
+    "message": "Tìm hiểu thêm",
+    "description": "Secondary call to action linking to the Overview page."
+  },
+  "homepage.features.multiBanner.title": {
+    "message": "Lưu trữ nhiều banner",
+    "description": "Feature title for hosting multiple website banners from one Worker."
+  },
+  "homepage.features.multiBanner.description": {
+    "message": "Phục vụ các banner cookie riêng biệt cho nhiều trang web từ một bản triển khai Worker duy nhất, mỗi trang có origin được phép, nội dung, giao diện và phiên bản chính sách riêng.",
+    "description": "Feature description for multi-banner hosting."
+  },
+  "homepage.features.zeroTracking.title": {
+    "message": "Không theo dõi mặc định & GPC",
+    "description": "Feature title for default-off tracking and Global Privacy Control."
+  },
+  "homepage.features.zeroTracking.description": {
+    "message": "Các thẻ tùy chọn mặc định bị tắt. Những banner opt-out đủ điều kiện có thể kích hoạt sớm hơn trong khi vẫn tôn trọng Global Privacy Control.",
+    "description": "Feature description for default-off tracking and GPC."
+  },
+  "homepage.features.isolatedDesigns.title": {
+    "message": "Bốn giao diện tách biệt",
+    "description": "Feature title for the four Shadow DOM banner designs."
+  },
+  "homepage.features.isolatedDesigns.description": {
+    "message": "Chọn minimal-bar, floating-card, frosted-glass hoặc docs-native bên trong Shadow DOM để CSS trang web của bạn không bao giờ làm vỡ giao diện banner.",
+    "description": "Feature description for the four Shadow DOM banner designs."
+  },
+  "homepage.features.embeddedPolicies.title": {
+    "message": "Chính sách Markdown nhúng sẵn",
+    "description": "Feature title for embedded Markdown privacy policies."
+  },
+  "homepage.features.embeddedPolicies.description": {
+    "message": "Liên kết tới chính sách HTTPS bên ngoài hoặc nhúng Markdown kèm ngày last_updated, hiển thị ngay trong hộp thoại Tùy chỉnh và tại /v1/banners/:id/privacy-policy.",
+    "description": "Feature description for embedded Markdown privacy policies."
+  },
+  "homepage.features.multiWorker.title": {
+    "message": "Thư mục XDG đa Worker",
+    "description": "Feature title for multi-worker XDG configuration folders."
+  },
+  "homepage.features.multiWorker.description": {
+    "message": "Quản lý riêng các Worker staging, production hoặc cho từng khách hàng trong ~/.config/cookiegate/<folder>/ với tệp .env ghi đè theo thư mục và thông tin đăng nhập dự phòng dùng chung.",
+    "description": "Feature description for multi-worker XDG configuration folders."
+  },
+  "homepage.features.oneCommandDeploy.title": {
+    "message": "Triển khai một lệnh & Nhật ký KV",
+    "description": "Feature title for one-command deployment and KV consent logs."
+  },
+  "homepage.features.oneCommandDeploy.description": {
+    "message": "Chạy npx cookiegate deploy để cấp phát CONSENT_LOGS KV, gắn tên miền tùy chỉnh và đồng bộ ADMIN_TOKEN mà không cần sửa tay wrangler.toml, sau đó xuất nhật ký CSV chống chèn công thức.",
+    "description": "Feature description for one-command deployment and KV consent logs."
+  },
+  "homepage.showcase.heading": {
+    "message": "Xem chi tiết hơn",
+    "description": "Heading for the interactive CLI workflow showcase section."
+  },
+  "homepage.showcase.tabsLabel": {
+    "message": "Các quy trình làm việc của CookieGate",
+    "description": "Accessible label for the showcase workflow tabs."
+  },
+  "homepage.blog.heading": {
+    "message": "Từ blog",
+    "description": "Heading for the recent blog posts section on the homepage."
+  },
+  "homepage.blog.description": {
+    "message": "Ghi chú phát hành, hướng dẫn triển khai và chia sẻ về giải pháp đồng ý cookie tự lưu trữ.",
+    "description": "Subtitle for the recent blog posts section on the homepage."
+  }
+}

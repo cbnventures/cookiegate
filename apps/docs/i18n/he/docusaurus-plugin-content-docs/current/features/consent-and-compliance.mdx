@@ -1,0 +1,82 @@
+---
+id: consent-and-compliance
+title: הסכמה וציות
+description: אכפו התחלה ללא מעקב לפי CIPA, כללי opt-in אזוריים עבור GDPR, טיפול אוטומטי ב-Global Privacy Control והצגה מחדש בעת שינוי גרסת מדיניות.
+sidebar_position: 3
+keywords:
+  - cookiegate
+  - cipa
+  - gdpr
+  - gpc
+  - opt-in regions
+  - tracking tags
+tags:
+  - features
+  - compliance
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+שמרו על מעקב אופציונלי כבוי כברירת מחדל בביקורים חדשים, אכפו דרישות opt-in אזוריות וכבדו Global Privacy Control אוטומטית בכל באנר.
+
+## תבניות פרטיות התחלתיות \{#starter-privacy-presets}
+
+בחרו `preset` לכל באנר כדי שלא תצטרכו לשנן כללי פרטיות אזוריים לפני העלייה לאוויר:
+
+- **`balanced` (ברירת מחדל)** — משתמש במצב `opt-out` כאשר תגים אופציונליים כבויים עד לבחירה (`opt_out_default_on: false`), מציג **דחיית הכול** במסך הראשון היכן שנדרש (`reject_all: "as-required"`), נסוג למצב מחמיר במיקומים לא ידועים (`unknown_region_mode: "opt-in"`), ומכבד GPC.
+- **`strict`** — דורש אישור מפורש (`opt-in`) בכל מקום (`default_mode: "opt-in"`, `reject_all: "always"`). מומלץ אם האתר שלכם משתמש ב-Microsoft Clarity, הקלטות סשן או פיקסלים של פרסום.
+- **`permissive`** — מפעיל תגים אופציונליים מראש בביקורים חדשים מחוץ ל-`opt_in_regions` (`opt_out_default_on: true`, `reject_all: "as-required"`). נושא סיכוני CIPA בארה״ב, הקלטות סשן וסימטריית opt-out.
+- **`custom`** — מתחיל מברירות מחדל מחמירות (fail-closed) כדי שתוכלו לעקוף כל שדה במפורש.
+
+## התחלה ללא מעקב (CIPA § 631) \{#zero-tracking-start-cipa--631}
+
+כברירת מחדל, בביקור חדש ללא החלטה שמורה מתאימה, CookieGate מתחיל כשכל תג מעקב אופציונלי **כבוי** הן במצב `opt-in` והן במצב `opt-out`.
+
+- עם ברירת המחדל הזו, תגים אופציונליים כמו Google Analytics, Microsoft Clarity וכל תג מעקב מותאם נשארים חסומים עד שהמבקר מאשר אותם במפורש או שחלה החלטה שמורה מתאימה עבור ה-`banner_id` וה-<Terminology title="מחרוזת גרסה שגורמת להצגת הבאנר מחדש בעת שינוי" to="/docs/reference/terminology#privacy-and-compliance">גרסת המדיניות</Terminology> הנוכחיים.
+- אחסון חיוני בלבד (strictly necessary) נשאר פעיל ולעולם אינו מופיע כמתג אופציונלי.
+
+### התחלת opt-out אופציונלית \{#optional-opt-out-start}
+
+הגדירו `"preset": "permissive"` (או `"default_mode": "opt-out"` יחד עם `"opt_out_default_on": true`) בבאנר כדי להפעיל תגים אופציונליים לפני בחירה. השתמשו בהגדרה זו רק במקום שבו הבדיקה המשפטית שלכם מתירה איסוף לפני החלטה; השתמשו ב-`strict` אם אתם מפעילים Microsoft Clarity או פיקסלים של פרסום.
+
+- ה-Worker חייב להחזיר `requires_opt_in: false` עבור הביקור. עם ברירת המחדל `unknown_region_mode: "opt-in"`, ביקור חדש מארה״ב עומד בתנאי, בעוד גרמניה, קוויבק, ביקור מקנדה ללא מחוז, מיקומים לא ידועים וטעינות הגדרות שנכשלו נשארים כבויים.
+- הגדרת `unknown_region_mode: "opt-out"` מאפשרת גם לביקורים עם מטא-דאטה חסר של מיקום לעמוד בתנאי כאשר `default_mode` הוא `"opt-out"`. עמודים מוחרגים, אות GPC מכובד, ודחיות או בחירות מותאמות שמורות עדיין גוברים.
+- עם `reject_all: "always"`, הכפתור **דחיית הכול** מופיע במסך הראשון; עם `reject_all: "as-required"`, הוא מופיע בתוך **העדפות** (ובמסך הראשון באזורי opt-in, או רק באזורים שב-`reject_all_regions` אם השדה מוגדר). בחירות בפועל יכולות להיות `true` בזמן ש-`decided` הוא `false`, ו-CookieGate לעולם אינו מתעד הפעלת ברירת מחדל כאישור.
+- דחייה עוצרת כל תג מחובר, וכיבוי תג עוצר אותו מיד בעמוד הנוכחי. [חברו פונקציות ניקוי (teardown)](./connecting-sites.mdx) לפני הפעלת הגדרה זו.
+
+## כללי Opt-In אזוריים \{#regional-opt-in-rules}
+
+כל באנר מגדיר `default_mode` (`"opt-in"` או `"opt-out"`), רשימת `opt_in_regions` של קודי מדינה או מדינה-אזור בתקן ISO, ו-`unknown_region_mode` (`"opt-in"` או `"opt-out"`).
+
+- כברירת מחדל, `opt_in_regions` כוללת 33 אזורים המכסים את האיחוד האירופי וה-EEA, את `GB` (בריטניה), `CH` (שווייץ) ואת `CA-QC` (קוויבק).
+- כש-`/v1/banners/:id/config` רץ ב-Cloudflare, ה-Worker קורא את המטא-דאטה הכללי של המדינה והאזור מ-Cloudflare ומחזיר `requires_opt_in: true` בכל פעם ש-`default_mode` הוא `"opt-in"` או שאזור המבקר תואם ל-`opt_in_regions`. כשמיקום או מחוז קנדי חסרים, ה-Worker מחזיר `true` תחת `unknown_region_mode: "opt-in"` (ברירת מחדל) ו-`false` תחת `unknown_region_mode: "opt-out"`.
+- `reject_all: "as-required"` מציג את **דחיית הכול** במסך הראשון רק כאשר `requires_opt_in` הוא `true`, ותמיד כולל אותו בתוך **העדפות**.
+- `reject_all_regions` (אופציונלי) מצמצם את `"as-required"` לחלק מאזורי ה-opt-in שלכם. כל קוד חייב להופיע גם ב-`opt_in_regions`, וקוד מדינה כמו `US` מכסה גם את `US-CA`. ה-Worker מחזיר `requires_reject_all: true` כשקוד המדינה או המדינה-אזור של המבקר תואם לרשימה, או כשהמיקום חסר או לא ידוע. הכפתור **דחיית הכול** מופיע במסך הראשון רק כאשר גם `requires_opt_in` וגם `requires_reject_all` הם `true`. מבקרים אחרים שנדרש מהם opt-in רואים את **אישור הכול** ואת **העדפות**, ושם הם עדיין יכולים לדחות הכול. עם `default_mode: "opt-in"`, הם כוללים כל מבקר שמחוץ לרשימה. השמיטו את השדה כדי להציג את **דחיית הכול** במסך הראשון בכל מקום שבו `requires_opt_in` הוא `true`.
+- `reject_all: "preferences-only"` מסתיר את **דחיית הכול** במסך הראשון תוך שמירה עליו בתוך **העדפות**. הימנעו משילוב `"preferences-only"` עם `opt_in_regions`, `dismissible: false` או `opt_out_default_on: true` אלא אם בדיקת הציות שלכם מאשרת זאת, מאחר שרגולטורים דורשים לעיתים קרובות בולטות שווה לכפתור הדחייה במסך הראשון.
+
+## Global Privacy Control (GPC) \{#global-privacy-control-gpc}
+
+כאשר `honor_gpc` הוא `true` (ברירת המחדל), CookieGate בודק הן את האות `navigator.globalPrivacyControl` בדפדפן והן את כותרת הבקשה `Sec-GPC: 1`.
+
+- אות <Terminology title="כותרת פרטיות בדפדפן שמאותתת לא לעקוב ולא למכור מידע" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> פעיל משאיר כל תג אופציונלי כבוי, גם אם בדפדפן שמור אישור קודם.
+- רשומות הסכמה שנכתבות בזמן ש-GPC פעיל מתעדות `method: "default"` ו-`reason: "gpc"` כדי שביקורות יוכלו להבחין בבירור בין חסימות GPC לבין דחיות ידניות.
+
+## תגי מעקב אופציונליים \{#optional-tracking-tags}
+
+כברירת מחדל, כל באנר התחלתי יוצר שני תגי מעקב נפרדים:
+
+| מפתח                | תווית             | תיאור ברירת מחדל                                                   |
+|---------------------|-------------------|--------------------------------------------------------------------|
+| `google_analytics`  | Google Analytics  | מודד צפיות בעמודים ומגמות תנועה באתר זה.                           |
+| `microsoft_clarity` | Microsoft Clarity | מקליט לחיצות וגלילה בצורה אנונימית כדי לשפר את חוויית השימוש באתר. |
+
+מפתחות תגים חייבים להתחיל באות אנגלית קטנה, להכיל רק אותיות קטנות, ספרות, קווים תחתונים או מקפים, ולהיות ייחודיים בתוך כל באנר. עדכנו את מפתחות התגים של באנר דרך `config.json` או באמצעות `npx cookiegate banner edit --id <id> --tags google_analytics,microsoft_clarity,linkedin_insight`.
+
+## גרסאות מדיניות והצגה מחדש \{#policy-versions-and-re-prompting}
+
+החלטות מבקרים שמורות משויכות גם ל-`banner_id` וגם ל-`policy_version`.
+
+- שינוי של `policy_version` (למשל מ-`"2026-12-12"` ל-`"2027-01-15"`) פוסל בחירות שמורות קודמות ומבקש ממבקרים חוזרים להחליט מחדש.
+- בחירות שמורות פוקעות גם כן לאחר `consent_max_age_days` (ברירת מחדל: `365`, תקופת החידוש הנפוצה של 12 חודשים), והבאנר שואל שוב. לבחירות שנשמרו לפני שהגדרה זו הופיעה אין תאריך, ולכן המבקרים האלה יישאלו שוב פעם אחת.
+- תג חדש שחסר מהחלטה שמורה נשאר כבוי. שנו את `policy_version` כדי להציג את הבאנר שוב.
+- שינוי של `embedded_privacy_policy.last_updated` מעדכן את התאריך המוצג במודאל המדיניות מבלי לכפות הצגה מחדש.

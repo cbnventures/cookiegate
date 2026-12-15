@@ -1,0 +1,38 @@
+---
+title: CookieGate ile Tanışın
+description: Üçüncü taraf SaaS betikleri olmadan, kendi barındırdığınız tek bir Cloudflare Worker üzerinde tüm web siteleriniz için çoklu çerez ve onay banner'ları sunun.
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cookie consent
+  - cloudflare workers
+  - self-hosted
+  - privacy
+tags:
+  - release
+  - privacy
+  - cloudflare workers
+---
+
+Ne zaman yeni bir belge sitesi veya web uygulaması yayına alsak aynı pürüzle karşılaşıyorduk: bir çerez onay banner'ı eklemek ya ağır bir üçüncü taraf betiği için alan adı başına ödeme yapmak ya da her depoya kırılgan bir pencere kodu kopyalayıp yapıştırmak anlamına geliyordu.
+
+Bu düzeni kontrolü sizde olan tek bir Cloudflare Worker ile değiştirmek için **CookieGate**'i geliştirdik.
+
+{/* truncate */}
+
+## Her Site Banner'ı İçin Tek Worker \{#one-worker-for-every-site-banner}
+
+Ayrı SaaS panellerini veya alan adı bazlı abonelikleri yönetmek yerine CookieGate tek bir `config.json` dosyasını okur ve `data-banner-id` değerine göre farklı banner'lar sunar.
+
+Her banner kendi `allowed_origins` izin listesine, görsel tasarımına, metnine, isteğe bağlı izleme etiketlerine, bölgesel kurallarına ve gizlilik politikası kaynağına sahiptir. Yeni bir site eklemek için tek yapmanız gereken bir banner girişi eklemek, `npx cookiegate deploy` komutunu çalıştırmak ve küçük bir ertelenmiş `<script>` etiketi yapıştırmaktır.
+
+## Shadow DOM İçinde Tasarlandı \{#built-inside-shadow-dom}
+
+Ana sitenin stil sayfaları düğme dolgusunu, bağlantı kontrastını veya z-index kurallarını ezdiğinde onay istemleri sıkça bozulur.
+
+CookieGate, `/v1/banner.js` betiğini sıfır üçüncü taraf çalışma zamanı bağımlılığıyla sunar ve dört yerleşik tasarımın tamamını (`minimal-bar`, `floating-card`, `frosted-glass` ve `docs-native`) açık ve koyu renk temalarına otomatik uyum sağlayan izole bir Shadow DOM kapsayıcısı içinde oluşturur.
+
+## Tek Komutla Başlayın \{#start-with-one-command}
+
+CLI'yi doğrudan `npx cookiegate` ile çalıştırın (veya isterseniz global olarak kurun), bir Worker klasörü oluşturun ve birkaç dakika içinde ilk banner'ınızı dağıtmak için [Hızlı Başlangıç](/docs/getting-started/quick-start/) kılavuzunu izleyin.

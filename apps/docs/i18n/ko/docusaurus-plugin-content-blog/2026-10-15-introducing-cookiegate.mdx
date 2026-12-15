@@ -1,0 +1,38 @@
+---
+title: CookieGate 소개
+description: 외부 SaaS 스크립트 없이 단일 자체 호스팅 Cloudflare Worker에서 모든 웹사이트의 멀티 배너 쿠키 동의 프롬프트를 호스팅하세요.
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cookie consent
+  - cloudflare workers
+  - self-hosted
+  - privacy
+tags:
+  - release
+  - privacy
+  - cloudflare workers
+---
+
+새 문서 사이트나 웹 앱을 출시할 때마다 늘 같은 번거로움이 반복되었습니다. 쿠키 동의 배너 하나를 붙이려고 도메인마다 비용을 내며 무거운 외부 스크립트를 불러오거나, 저장소마다 깨지기 쉬운 모달 코드를 복사해 붙여넣어야 했기 때문입니다.
+
+이러한 번거로움을 직접 운영하는 단 하나의 Cloudflare Worker로 해결하기 위해 **CookieGate**를 만들었습니다.
+
+{/* truncate */}
+
+## 모든 사이트 배너를 하나의 Worker로 \{#one-worker-for-every-site-banner}
+
+별도의 SaaS 대시보드나 도메인별 구독을 관리하는 대신, CookieGate는 단 하나의 `config.json` 파일을 읽어 `data-banner-id`에 따라 각 사이트의 배너를 제공합니다.
+
+각 배너는 독립적인 `allowed_origins` 허용 목록, 시각적 디자인, 문구, 선택적 추적 태그, 지역 규칙, 개인정보 처리방침 소스를 갖습니다. 새 사이트를 추가할 때는 배너 항목 하나를 추가하고 `npx cookiegate deploy`를 실행한 뒤 가벼운 지연 로드 `<script>` 태그만 붙여넣으면 됩니다.
+
+## Shadow DOM 내부에 구축 \{#built-inside-shadow-dom}
+
+호스트 사이트의 스타일시트가 버튼 여백, 링크 명암비, z-index 규칙을 덮어쓰면서 동의 프롬프트가 깨지는 일이 흔합니다.
+
+CookieGate는 외부 런타임 의존성 없이 `/v1/banner.js`를 제공하며, 라이트/다크 색상 테마에 자동 적응하는 격리된 Shadow DOM 컨테이너 안에서 4가지 내장 디자인(`minimal-bar`, `floating-card`, `frosted-glass`, `docs-native`)을 모두 렌더링합니다.
+
+## 명령어 하나로 시작하기 \{#start-with-one-command}
+
+`npx cookiegate`로 CLI를 바로 실행하거나(원한다면 전역 설치도 가능) Worker 폴더를 만들고, [빠른 시작](/docs/getting-started/quick-start/) 가이드를 따라 몇 분 만에 첫 배너를 배포해 보세요.

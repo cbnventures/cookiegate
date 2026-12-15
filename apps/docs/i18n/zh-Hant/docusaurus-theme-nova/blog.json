@@ -1,0 +1,10 @@
+{
+  "layout.heading": {
+    "message": "部落格",
+    "description": "The blog list page heading"
+  },
+  "layout.description": {
+    "message": "版本更新說明與自架同意管理指南",
+    "description": "The blog list page description below the heading"
+  }
+}

@@ -1,0 +1,133 @@
+---
+id: cli
+title: CLI حوالہ
+description: npx cookiegate کی ہر سب کمانڈ، انٹرایکٹو مینو ورک فلو، ورکر فولڈر فلیگ، رضامندی لاگ فلٹر آپشن، اور اختیاری گلوبل ایلیسز کا مکمل حوالہ۔
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - cli
+  - cg
+  - commands
+  - interactive menu
+  - flags
+tags:
+  - reference
+  - cli
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+ورکر فولڈرز کا نظم کرنے، بینرز میں ترمیم کرنے، ڈیپلائمنٹ بنڈلز تیار کرنے، Cloudflare پر ڈیپلائے کرنے، اور رضامندی لاگز کا آڈٹ کرنے کے لیے کچھ انسٹال کیے بغیر `npx cookiegate` چلائیں۔ اگر آپ اسے گلوبل طور پر انسٹال کرنا چاہیں (`npm install -g cookiegate`)، تو آپ براہِ راست `cookiegate` یا مختصر `cg` ایلیس چلا سکتے ہیں۔
+
+## انٹرایکٹو مینو \{#interactive-menu}
+
+انٹرایکٹو ٹرمینل مینو کھولنے کے لیے بغیر کسی آرگومنٹ کے `npx cookiegate` چلائیں:
+
+<Tabs groupId="install-state">
+  <TabItem value="npx" label="npx (بغیر انسٹال)" default>
+
+    ```bash
+    npx cookiegate
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="اختیاری گلوبل انسٹال (cookiegate / cg)">
+
+    ```bash
+    cg
+    ```
+
+  </TabItem>
+</Tabs>
+
+جب متعدد <Terminology title="~/.config/cookiegate/ کے تحت ایک الگ XDG کنفیگ فولڈر" to="/docs/reference/terminology#logs-and-cli">ورکر فولڈرز</Terminology> یا مقامی `config.json` فائلیں موجود ہوں، تو مینو ورکر فولڈر کے انتخاب سے شروع ہوتا ہے۔ مین مینو سے آپ بینرز کا نظم کر سکتے ہیں، رضامندی لاگز دیکھ یا ایکسپورٹ کر سکتے ہیں، سیٹنگز میں ترمیم کر سکتے ہیں، ڈیپلائے کر سکتے ہیں، ورکر فولڈر بدل سکتے ہیں، یا ورکر فولڈرز کا نظم کر سکتے ہیں (پرانی کنفیگ فائلوں کو ورکر فولڈر میں منتقل کرنا، نام تبدیل کرنا یا حذف کرنا)۔ ڈیپلائے کچھ بھی اپ لوڈ کرنے سے پہلے `config.json` کی جانچ کرتا ہے اور `wrangler.toml` تیار کرتا ہے۔ صرف یہی مراحل چلانے کے لیے `npx cookiegate validate` یا `npx cookiegate generate` استعمال کریں۔
+
+## اعلیٰ سطحی کمانڈز \{#top-level-commands}
+
+ہر براہِ راست کمانڈ `-c, --config <path>` یا `-w, --worker <name>` قبول کرتی ہے (`worker` کی ذیلی کمانڈز اور `init` کے سوا)۔
+
+| کمانڈ                                      | تفصیل                                                                                                                                     |
+|--------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------|
+| `npx cookiegate worker list`               | `~/.config/cookiegate/` کے تحت نامزد XDG ورکر فولڈرز کی فہرست دکھاتا ہے۔                                                                  |
+| `npx cookiegate worker create <name>`      | ابتدائی بینر کے ساتھ `~/.config/cookiegate/<name>/config.json` بناتا ہے۔                                                                  |
+| `npx cookiegate worker migrate [target]`   | پرانی روٹ کنفیگ فائلوں کو `~/.config/cookiegate/<target>/` میں منتقل کرتا ہے (ڈیفالٹ: `default`)۔                                         |
+| `npx cookiegate worker rename <old> <new>` | موجودہ نامزد XDG ورکر فولڈر کا نام تبدیل کرتا ہے۔                                                                                         |
+| `npx cookiegate worker delete <name> [-y]` | نامزد XDG ورکر فولڈر حذف کرتا ہے (`-y, --yes` نہ دینے پر تصدیق طلب کرتا ہے)۔                                                              |
+| `npx cookiegate init`                      | پری سیٹ وزرڈ (`-p, --preset`, `-y, --yes`, `-o, --output`, `-f, --force`) کے ذریعے ابتدائی `config.json` لکھتا ہے۔                        |
+| `npx cookiegate validate`                  | سخت Zod اسکیما کے تحت `config.json` کی تصدیق کرتا ہے۔                                                                                     |
+| `npx cookiegate generate`                  | gitignored `wrangler.toml` اور `.wrangler/cookiegate/` بنڈل فائلیں تیار کرتا ہے۔                                                          |
+| `npx cookiegate deploy`                    | ٹوکن اور زون (یا اکاؤنٹ) کی تصدیق کرتا ہے، KV بناتا ہے، بنڈل تیار کرتا ہے، ڈیپلائے کرتا ہے، ٹوکن سنک کرتا ہے، اور لائیو URL پرنٹ کرتا ہے۔ |
+| `npx cookiegate banner list`               | فعال `config.json` سے کنفیگر شدہ بینرز پرنٹ کرتا ہے۔                                                                                      |
+| `npx cookiegate banner add`                | ایک ہوسٹڈ بینر شامل کرتا ہے (`--id`, `--name`, `--entity-name` لازمی)۔                                                                    |
+| `npx cookiegate banner edit`               | `--id` کے ذریعے موجودہ بینر کو اپڈیٹ کرتا ہے۔                                                                                             |
+| `npx cookiegate banner remove`             | `--id` کے ذریعے کسی بینر کو ہٹاتا ہے۔                                                                                                     |
+| `npx cookiegate settings show`             | `worker_name`، `base_domain`، `log_retention_days`، اور `max_records` پرنٹ کرتا ہے۔                                                       |
+| `npx cookiegate settings edit`             | `config.json` میں گلوبل `settings` فیلڈز اپڈیٹ کرتا ہے۔                                                                                   |
+| `npx cookiegate snippet`                   | `--banner-id` کے لیے ایمبیڈ اسنیپٹ پرنٹ کرتا ہے (اختیاری `--endpoint`)۔                                                                   |
+| `npx cookiegate logs summary`              | 30 دن کے رضامندی خلاصے کی تعداد اور فیصد پرنٹ کرتا ہے۔                                                                                    |
+| `npx cookiegate logs list`                 | فلٹر شدہ رضامندی ریکارڈز کو ٹرمینل ٹیبل کے طور پر دکھاتا ہے۔                                                                              |
+| `npx cookiegate logs export`               | فلٹر شدہ رضامندی ریکارڈز کو فارمولا سے محفوظ CSV کے طور پر ایکسپورٹ کرتا ہے (`-o, --output`)۔                                             |
+
+`worker migrate` پرانی `config.json`، `.env`، `wrangler.toml` اور `.wrangler` کو ایک ساتھ منتقل کرتا ہے۔ اگر ہدف فولڈر میں پہلے سے `config.json` یا `.env` موجود ہو تو یہ کچھ منتقل نہیں کرتا اور تمام پرانی فائلیں اپنی جگہ پر چھوڑ دیتا ہے، تاکہ `config.json` کبھی اپنی `.env` سے الگ نہ ہو۔ یہ بتاتا ہے کہ کون سی فائلیں چھوڑی گئیں اور کیوں، مثلاً `Left config.json, .env, wrangler.toml and .wrangler in "~/.config/cookiegate" because "~/.config/cookiegate/main" already has a config.json.`
+
+`worker delete` فولڈر کی `.env` بھی ہٹا دیتا ہے، جس میں Cloudflare API ٹوکن، `COOKIEGATE_ADMIN_TOKEN` اور دیگر سیکرٹس شامل ہیں۔ تصدیق کے پیغام میں یہ بات بتائی جاتی ہے، اور اگر کمانڈز یہ فولڈر بطور ڈیفالٹ استعمال کرتی ہوں تو اسے "(currently in use)" کے نشان کے ساتھ دکھایا جاتا ہے۔ ڈیپلائے شدہ Worker بدستور Cloudflare پر موجود رہتا ہے۔
+
+## بینر فلیگز (`banner add` اور `banner edit`) \{#banner-flags-banner-add-and-banner-edit}
+
+| فلیگ                                               | تفصیل                                                                                                                                                   |
+|----------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `--id <id>`                                        | منفرد چھوٹے حروف والا بینر سلگ (لازمی)۔                                                                                                                 |
+| `--name <name>`                                    | اندرونی ڈسپلے نام جو CLI اور انٹرایکٹو مینو میں نظر آتا ہے۔                                                                                             |
+| `--entity-name <name>`                             | ادارے کا نام جو بینر اور ہوسٹڈ رازداری کی پالیسی صفحے پر نظر آتا ہے۔                                                                                    |
+| `--privacy-url <url>`                              | بیرونی `https://` رازداری کی پالیسی URL۔                                                                                                                |
+| `--embedded-policy-title <title>`                  | ان لائن Markdown رازداری کی پالیسی کا عنوان۔                                                                                                            |
+| `--embedded-policy-updated <date>`                 | ان لائن Markdown رازداری کی پالیسی کی کیلنڈر تاریخ (`YYYY-MM-DD`)۔                                                                                      |
+| `--embedded-policy-body <body>`                    | ان لائن رازداری کی پالیسی کا Markdown متن۔                                                                                                              |
+| `--terms-url <url>`                                | اختیاری `https://` استعمال کی شرائط کا لنک۔                                                                                                             |
+| `--policy-version <version>`                       | فیصلوں کے ساتھ محفوظ ہونے والی ورژن اسٹرنگ؛ واپس آنے والے صارفین سے دوبارہ پوچھنے کے لیے اسے بدلیں۔                                                     |
+| `--consent-max-age-days <days>`                    | بینر کے دوبارہ پوچھنے سے پہلے محفوظ کردہ انتخاب کتنے دن درست رہتا ہے (ڈیفالٹ `365`)۔                                                                    |
+| `--origin <origin>`                                | `banner add` کے لیے مجاز origin (بار بار دیا جا سکتا ہے)۔                                                                                               |
+| `--add-origin <origin>`                            | `banner edit` میں مجاز origin شامل کریں (بار بار دیا جا سکتا ہے)۔                                                                                       |
+| `--remove-origin <origin>`                         | `banner edit` میں مجاز origin ہٹائیں (بار بار دیا جا سکتا ہے)۔                                                                                          |
+| `--preset <preset>`                                | ابتدائی رازداری پری سیٹ: `strict`، `balanced`، `permissive`، یا `custom`۔                                                                               |
+| `--opt-out-default-on` / `--no-opt-out-default-on` | اہل opt-out وزٹس پر خودکار آغاز فعال یا غیر فعال کریں۔ ڈیفالٹ بند ہے۔                                                                                   |
+| `--default-mode <mode>`                            | رضامندی موڈ: `opt-in` یا `opt-out`۔                                                                                                                     |
+| `--unknown-region-mode <mode>`                     | مقام نامعلوم ہونے پر فال بیک: `opt-in` (fail closed) یا `opt-out`۔                                                                                      |
+| `--theme <theme>`                                  | ڈیفالٹ کلر اسکیم: `auto`، `light`، یا `dark`۔                                                                                                           |
+| `--design <design>`                                | بصری پری سیٹ: `minimal-bar`، `floating-card`، `frosted-glass`، یا `docs-native`۔                                                                        |
+| `--position <position>`                            | مقام: `bottom-bar`، `bottom-left`، یا `bottom-right`۔                                                                                                   |
+| `--dismissible` / `--no-dismissible`               | بغیر فیصلے کے بند کرنے کی اجازت دیں، یا بلاکنگ `<dialog>` موڈل بیک ڈراپ میں انتخاب لازمی قرار دیں۔                                                      |
+| `--show-location` / `--no-show-location`           | پرامپٹ میں عمومی Cloudflare ملک اور خطے کے کوڈز دکھائیں یا چھپائیں۔                                                                                     |
+| `--reject-all <mode>`                              | سب مسترد کریں بٹن `always`، `as-required`، یا `preferences-only` پر دکھائیں۔                                                                            |
+| `--reject-all-regions <codes>`                     | کوما سے الگ شدہ opt-in خطے جن میں `as-required` کے تحت پہلی اسکرین پر سب مسترد کریں دکھایا جاتا ہے۔ `banner edit` میں یہ حد ہٹانے کے لیے `""` پاس کریں۔ |
+| `--honor-gpc` / `--no-honor-gpc`                   | Global Privacy Control (`Sec-GPC: 1`) سگنلز کا احترام کریں یا نظر انداز کریں۔                                                                           |
+| `--tags <keys>`                                    | کوما سے الگ شدہ اختیاری ٹریکنگ ٹیگ کلیدیں (`banner add` اور `banner edit`)۔                                                                             |
+
+## سیٹنگز فلیگز (`settings edit`) \{#settings-flags-settings-edit}
+
+| فلیگ                          | تفصیل                                                                                                                              |
+|-------------------------------|------------------------------------------------------------------------------------------------------------------------------------|
+| `--worker-name <name>`        | `settings.worker_name` سیٹ کرتا ہے۔                                                                                                |
+| `--base-domain <domain>`      | `settings.base_domain` سیٹ کرتا ہے (مثلاً `consent.example.com`)۔ اسے خالی کر کے workers.dev پر ڈیپلائے کرنے کے لیے `""` پاس کریں۔ |
+| `--log-retention-days <days>` | `settings.log_retention_days` (مکمل دن) سیٹ کرتا ہے۔                                                                               |
+| `--max-records <count>`       | `settings.max_records` (فی بینر ریکارڈز کی حد) سیٹ کرتا ہے۔                                                                        |
+
+## لاگ فلٹر فلیگز (`logs summary`, `logs list`, `logs export`) \{#log-filter-flags-logs-summary-logs-list-logs-export}
+
+| فلیگ                  | تفصیل                                                                                                                      |
+|-----------------------|----------------------------------------------------------------------------------------------------------------------------|
+| `--file <path>`       | لائیو Worker کے بجائے مقامی JSON فائل سے رضامندی ریکارڈز پڑھیں۔                                                            |
+| `--endpoint <url>`    | لائیو Worker کا `https://` URL (ڈیفالٹ `https://<settings.base_domain>`، ورنہ آخری ڈیپلائے کا محفوظ کردہ workers.dev URL)۔ |
+| `--token <token>`     | ایڈمن Bearer ٹوکن (CLI فلیگز کے بجائے `.env` میں `COOKIEGATE_ADMIN_TOKEN` کو ترجیح دیں)۔                                   |
+| `--banner-id <id>`    | کسی ایک بینر ID کے ریکارڈز فلٹر کریں۔                                                                                      |
+| `--from <date>`       | کم از کم UTC تاریخ (`YYYY-MM-DD` یا ISO-8601)۔                                                                             |
+| `--to <date>`         | زیادہ سے زیادہ UTC تاریخ (`YYYY-MM-DD` یا ISO-8601)۔                                                                       |
+| `--method <method>`   | `accept-all`، `reject-all`، `custom`، یا `default` کے مطابق فلٹر کریں۔                                                     |
+| `--reason <reason>`   | `region`، `gpc`، `new-choice-added`، `asked-again`، یا `not-all-accepted` کے مطابق فلٹر کریں۔                              |
+| `--tag <key>`         | اختیاری ٹریکنگ ٹیگ کلید کے مطابق فلٹر کریں (`--state` کے ساتھ استعمال کریں)۔                                               |
+| `--state <state>`     | `--tag` کلید کا `on` یا `off` ہونا لازمی قرار دیں۔                                                                         |
+| `--country <code>`    | عمومی ISO ملک یا ملک-خطہ کوڈ (`US`، `US-CA`، `DE`) کے مطابق فلٹر کریں۔                                                     |
+| `--id <prefix>`       | ان ریکارڈز سے ملاپ کریں جن کی گمنام `consent_id` دیے گئے سابقے سے شروع ہوتی ہو۔                                            |
+| `-o, --output <path>` | CSV آؤٹ پٹ کو فائل میں لکھیں (صرف `logs export`)۔                                                                          |

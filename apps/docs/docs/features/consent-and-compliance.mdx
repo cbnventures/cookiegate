@@ -19,6 +19,15 @@ import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
 
 Keep optional tracking off by default on fresh visits, enforce regional opt-in requirements, and honor Global Privacy Control automatically across every banner.
 
+## Starter Privacy Presets
+
+Choose a `preset` per banner so you do not need to memorize regional privacy rules before launching:
+
+- **`strict` (default)** — Requires explicit opt-in everywhere (`default_mode: "opt-in"`, `reject_all: "always"`, `opt_out_default_on: false`), fails closed on unknown locations (`unknown_region_mode: "opt-in"`), and honors GPC. A banner without a `preset` uses `strict`. Best if your site uses Microsoft Clarity, session replay, or ad pixels.
+- **`balanced`** — Set `"preset": "balanced"` to use it. Uses `opt-out` mode with optional tags off until chosen (`opt_out_default_on: false`), shows **Reject all** on the first screen where required (`reject_all: "as-required"`), fails closed on unknown locations (`unknown_region_mode: "opt-in"`), and honors GPC.
+- **`permissive`** — Starts optional tags on for fresh visits outside `opt_in_regions` (`opt_out_default_on: true`, `reject_all: "as-required"`). Carries US CIPA, session-replay, and opt-out symmetry risks.
+- **`custom`** — Starts from fail-closed defaults so you can override each field explicitly.
+
 ## Zero-Tracking Start (CIPA § 631)
 
 By default, on a fresh visit with no matching saved decision, CookieGate starts with every optional tracking tag turned **off** in both `opt-in` and `opt-out` modes.
@@ -28,19 +37,22 @@ By default, on a fresh visit with no matching saved decision, CookieGate starts 
 
 ### Optional opt-out start
 
-Set `"default_mode": "opt-out"` and `"opt_out_default_on": true` on the same banner to enable optional tags before a decision. The switch defaults to `false` independently of `honor_gpc` (default `true`). Only use this setting where your policy permits collection before a choice.
+Set `"preset": "permissive"` (or `"default_mode": "opt-out"` with `"opt_out_default_on": true`) on a banner to enable optional tags before a decision. Only use this setting where your legal review permits collection before a choice; use `strict` if you run Microsoft Clarity or ad pixels.
 
-The Worker must identify a country outside the opt-in list and resolve any applicable subdivision rule. With the starter list, a fresh US visit qualifies. Germany, Quebec, a Canadian visit missing its province, unknown locations and failed configuration loads stay off. Excluded pages and honored GPC block every tag. A current saved refusal or custom choice takes priority. Stale or unreadable decisions keep defaults off.
-
-The banner remains visible with **Reject all**. Dismissing it leaves defaults unchanged. Effective choices can be true while `decided` is false. CookieGate neither stores nor posts an acceptance for this start. Rejecting stops every connected tag. Switching a tag off stops it immediately on this page. Save preferences to persist the selection. Switching a tag on waits for Save. [Connect teardown handlers](./connecting-sites.mdx) before enabling this setting.
+- The Worker must resolve `requires_opt_in: false` for the visit. With the default `unknown_region_mode: "opt-in"`, a fresh US visit qualifies while Germany, Quebec, a Canadian visit missing its province, unknown locations, and failed configuration loads stay off.
+- Setting `unknown_region_mode: "opt-out"` also allows visits with unknown location metadata to qualify when `default_mode` is `"opt-out"`. Excluded pages, honored GPC, and saved refusals or custom choices still take priority.
+- With `reject_all: "always"`, **Reject all** appears on the first screen; with `reject_all: "as-required"`, it appears inside **Preferences** (and on the first screen in opt-in regions, or only those in `reject_all_regions` when set). Effective choices can be true while `decided` is false, and CookieGate never logs a default start as acceptance.
+- Rejecting stops every connected tag, and switching a tag off stops it immediately on the current page. [Connect teardown handlers](./connecting-sites.mdx) before enabling this setting.
 
 ## Regional Opt-In Rules
 
-Each banner declares a `default_mode` (`"opt-in"` or `"opt-out"`) and an `opt_in_regions` list of ISO country or country-region codes.
+Each banner declares a `default_mode` (`"opt-in"` or `"opt-out"`), an `opt_in_regions` list of ISO country or country-region codes, and an `unknown_region_mode` (`"opt-in"` or `"opt-out"`).
 
-- By default, `opt_in_regions` includes 32 regions covering the EU/EEA, `GB` (United Kingdom), and `CA-QC` (Quebec).
-- When `/v1/banners/:id/config` runs on Cloudflare, the Worker reads Cloudflare's coarse country and region metadata and returns `requires_opt_in: true` whenever `default_mode` is `"opt-in"`, the visitor's region matches `opt_in_regions`, or location is unavailable.
-- Even when `reject_all` is set to `"as-required"`, equal **Accept all** and **Reject all** buttons stay visible in opt-in mode, configured `opt_in_regions`, and uncertain locations.
+- By default, `opt_in_regions` includes 33 regions covering the EU/EEA, `GB` (United Kingdom), `CH` (Switzerland), and `CA-QC` (Quebec).
+- When `/v1/banners/:id/config` runs on Cloudflare, the Worker reads Cloudflare's coarse country and region metadata and returns `requires_opt_in: true` whenever `default_mode` is `"opt-in"` or the visitor's region matches `opt_in_regions`. When location or Canadian province is missing, the Worker returns `true` under `unknown_region_mode: "opt-in"` (default) and `false` under `unknown_region_mode: "opt-out"`.
+- `reject_all: "as-required"` shows **Reject all** on the first screen only when `requires_opt_in` is `true`, and always includes it inside **Preferences**.
+- `reject_all_regions` (optional) narrows `"as-required"` to some of your opt-in regions. Every code must also be in `opt_in_regions`, and a country code such as `US` also covers `US-CA`. The Worker returns `requires_reject_all: true` when the visitor's country or country-region code matches the list, or when the location is missing or unknown. The first-screen **Reject all** appears only when both `requires_opt_in` and `requires_reject_all` are `true`. Other visitors who need opt-in see **Accept all** and **Preferences**, where they can still reject everything. With `default_mode: "opt-in"`, that includes every visitor outside the list. Leave the field out to show **Reject all** on the first screen wherever `requires_opt_in` is `true`.
+- `reject_all: "preferences-only"` hides **Reject all** on the first screen while keeping it inside **Preferences**. Avoid pairing `"preferences-only"` with `opt_in_regions`, `dismissible: false`, or `opt_out_default_on: true` unless your compliance review approves it, because regulators often require equal-prominence refusal on the first screen.
 
 ## Global Privacy Control (GPC)
 
@@ -65,5 +77,6 @@ Tag keys must begin with a lowercase letter, contain only lowercase letters, dig
 Saved visitor decisions are keyed to both `banner_id` and `policy_version`.
 
 - Changing `policy_version` (for example from `"2026-12-12"` to `"2027-01-15"`) invalidates prior saved choices and prompts returning visitors to decide again.
+- Saved choices also expire after `consent_max_age_days` (default `365`, the common 12-month renewal period), and the banner asks again. Choices saved before this setting existed have no date, so those visitors are asked again once.
 - A new tag missing from a saved decision stays off. Change `policy_version` to prompt again.
 - Changing `embedded_privacy_policy.last_updated` updates the display date inside the policy modal without forcing a re-prompt.

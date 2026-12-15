@@ -1,0 +1,82 @@
+---
+id: consent-and-compliance
+title: Hozzájárulás és megfelelőség
+description: Érvényesíts követésmentes indulást a CIPA-hoz, regionális opt-in szabályokat a GDPR-hoz, automatikus Global Privacy Control kezelést és szabályzatverzió szerinti újrakérdezést.
+sidebar_position: 3
+keywords:
+  - cookiegate
+  - cipa
+  - gdpr
+  - gpc
+  - opt-in regions
+  - tracking tags
+tags:
+  - features
+  - compliance
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Tartsd az opcionális követést alapértelmezetten kikapcsolva az első látogatásoknál, érvényesítsd a regionális opt-in követelményeket, és tartsd tiszteletben automatikusan a Global Privacy Control jelzést minden banneren.
+
+## Kiinduló adatvédelmi sablonok \{#starter-privacy-presets}
+
+Válassz egy `preset` sablont bannerenként, hogy indulás előtt ne kelljen fejből tudnod a regionális adatvédelmi szabályokat:
+
+- **`balanced` (alapértelmezett)** – `opt-out` módot használ úgy, hogy az opcionális tagek döntésig kikapcsolva maradnak (`opt_out_default_on: false`), ott mutatja az **Összes elutasítása** gombot az első képernyőn, ahol kötelező (`reject_all: "as-required"`), ismeretlen tartózkodási hely esetén fail-closed (`unknown_region_mode: "opt-in"`) módra vált, és tiszteletben tartja a GPC-jelzést.
+- **`strict`** – Mindenhol kifejezett opt-in hozzájárulást kér (`default_mode: "opt-in"`, `reject_all: "always"`). Akkor ajánlott, ha a webhelyed Microsoft Clarityt, munkamenet-visszajátszást vagy hirdetési pixeleket használ.
+- **`permissive`** – Az `opt_in_regions` listán kívüli első látogatásoknál bekapcsolva indítja az opcionális tageket (`opt_out_default_on: true`, `reject_all: "as-required"`). Amerikai CIPA-, munkamenet-visszajátszási és opt-out szimmetriakockázatokkal jár.
+- **`custom`** – Fail-closed alapértelmezésekről indul, hogy minden mezőt külön, célzottan írhass felül.
+
+## Követésmentes indulás (CIPA § 631) \{#zero-tracking-start-cipa--631}
+
+Alapértelmezetten, egy első látogatáskor, amikor nincs illeszkedő mentett döntés, a CookieGate minden opcionális követési taget **kikapcsolva** indít mind `opt-in`, mind `opt-out` módban.
+
+- Ezzel az alapértelmezéssel az opcionális tagek, például a Google Analytics, a Microsoft Clarity és bármely egyéni követési tag mindaddig blokkolva maradnak, amíg a látogató kifejezetten engedélyt nem ad rájuk, vagy nincs érvényes mentett döntése az aktuális `banner_id` és <Terminology title="Verziósztring, amelynek módosítása újrakérdezést vált ki" to="/docs/reference/terminology#privacy-and-compliance">szabályzatverzió</Terminology> párosra.
+- A szigorúan szükséges tárolás aktív marad, és soha nem jelenik meg opcionális kapcsolóként.
+
+### Opcionális opt-out indulás \{#optional-opt-out-start}
+
+Állíts be `"preset": "permissive"` értéket (vagy `"default_mode": "opt-out"` mellett `"opt_out_default_on": true` értéket) egy banneren, ha a döntés előtt engedélyezni szeretnéd az opcionális tageket. Ezt a beállítást csak ott használd, ahol a jogi felülvizsgálatod megengedi a választás előtti adatgyűjtést; ha Microsoft Clarityt vagy hirdetési pixeleket futtatsz, válaszd a `strict` sablont.
+
+- A Workernek a látogatásra `requires_opt_in: false` értéket kell visszaadnia. Az alapértelmezett `unknown_region_mode: "opt-in"` beállítással egy első amerikai látogatás jogosult, míg Németország, Québec, egy tartomány nélküli kanadai látogatás, az ismeretlen helyek és a sikertelen konfigurációbetöltések kikapcsolva maradnak.
+- Az `unknown_region_mode: "opt-out"` beállítás az ismeretlen helyadatokkal érkező látogatásokat is jogosulttá teszi, amikor a `default_mode` értéke `"opt-out"`. A kizárt oldalak, a tiszteletben tartott GPC, valamint a mentett elutasítások és egyéni választások továbbra is elsőbbséget élveznek.
+- A `reject_all: "always"` beállítással az **Összes elutasítása** az első képernyőn jelenik meg; a `reject_all: "as-required"` esetén a **Beállítások** panelen (valamint opt-in régiókban az első képernyőn is, illetve ha a `reject_all_regions` meg van adva, csak az abban szereplő régiókban). A tényleges választások lehetnek `true` értékűek, miközben a `decided` értéke `false`, és a CookieGate soha nem naplózza az alapértelmezett indulást elfogadásként.
+- Az elutasítás minden csatlakoztatott taget leállít, egy tag kikapcsolása pedig azonnal leállítja azt az aktuális oldalon. A beállítás engedélyezése előtt [kösd be a leállító kezelőket](./connecting-sites.mdx).
+
+## Regionális opt-in szabályok \{#regional-opt-in-rules}
+
+Minden banner megad egy `default_mode` (`"opt-in"` vagy `"opt-out"`), egy ISO ország- vagy ország-régió kódokból álló `opt_in_regions` listát, valamint egy `unknown_region_mode` (`"opt-in"` vagy `"opt-out"`) beállítást.
+
+- Alapértelmezetten az `opt_in_regions` 33 régiót tartalmaz, lefedve az EU/EGT országait, `GB`-t (Egyesült Királyság), `CH`-t (Svájc) és `CA-QC`-t (Québec).
+- Amikor a `/v1/banners/:id/config` lefut a Cloudflare-en, a Worker kiolvassa a Cloudflare hozzávetőleges ország- és régióadatait, és `requires_opt_in: true` értéket ad vissza, ha a `default_mode` értéke `"opt-in"` vagy a látogató régiója illeszkedik az `opt_in_regions` listára. Ha a helyadat vagy a kanadai tartomány hiányzik, a Worker `true` értéket ad vissza `unknown_region_mode: "opt-in"` (alapértelmezett), illetve `false` értéket `unknown_region_mode: "opt-out"` esetén.
+- A `reject_all: "as-required"` csak akkor mutatja az **Összes elutasítása** gombot az első képernyőn, ha a `requires_opt_in` értéke `true`, a **Beállítások** panelen viszont mindig.
+- A `reject_all_regions` (opcionális) az `"as-required"` hatását az opt-in régióid egy részére szűkíti. Minden kódnak az `opt_in_regions` listában is szerepelnie kell, és egy országkód, például a `US`, a `US-CA` kódot is lefedi. A Worker `requires_reject_all: true` értéket ad vissza, ha a látogató ország- vagy ország-régió kódja szerepel a listában, vagy ha a helyadat hiányzik vagy ismeretlen. Az **Összes elutasítása** gomb csak akkor jelenik meg az első képernyőn, ha a `requires_opt_in` és a `requires_reject_all` értéke is `true`. A többi opt-in hozzájárulást igénylő látogató az **Összes elfogadása** és a **Beállítások** gombot látja, és a **Beállítások** panelen továbbra is mindent elutasíthat. `default_mode: "opt-in"` esetén ez a listán kívüli összes látogatóra vonatkozik. Ha kihagyod ezt a mezőt, az **Összes elutasítása** mindenhol megjelenik az első képernyőn, ahol a `requires_opt_in` értéke `true`.
+- A `reject_all: "preferences-only"` elrejti az **Összes elutasítása** gombot az első képernyőn, miközben a **Beállítások** panelen megtartja. Kerüld a `"preferences-only"` párosítását `opt_in_regions`, `dismissible: false` vagy `opt_out_default_on: true` beállításokkal, hacsak a megfelelőségi felülvizsgálatod nem hagyja jóvá, mert a szabályozók gyakran egyenrangú elutasítási lehetőséget követelnek meg az első képernyőn.
+
+## Global Privacy Control (GPC) \{#global-privacy-control-gpc}
+
+Amikor a `honor_gpc` értéke `true` (ez az alapértelmezett), a CookieGate ellenőrzi mind a böngésző `navigator.globalPrivacyControl` jelzését, mind a `Sec-GPC: 1` kérésfejlécet.
+
+- Egy aktív <Terminology title="Böngésző adatvédelmi fejléce, amely jelzi a követés és adatértékesítés elutasítását" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> jelzés minden opcionális taget kikapcsolva tart akkor is, ha a böngészőben korábban mentett elfogadás szerepel.
+- Az aktív GPC mellett írt hozzájárulási rekordok `method: "default"` és `reason: "gpc"` értékeket rögzítenek, így az auditok egyértelműen megkülönböztetik a GPC-blokkolásokat a kézi elutasításoktól.
+
+## Opcionális követési tagek \{#optional-tracking-tags}
+
+Alapértelmezetten minden kiinduló banner két különálló követési taget hoz létre:
+
+| Kulcs               | Címke             | Alapértelmezett leírás                                                                     |
+|---------------------|-------------------|--------------------------------------------------------------------------------------------|
+| `google_analytics`  | Google Analytics  | Oldalmegtekintéseket és forgalmi trendeket mér ezen a webhelyen.                           |
+| `microsoft_clarity` | Microsoft Clarity | Anonimizált kattintásokat és görgetéseket rögzít a webhely használhatóságának javításához. |
+
+A tagkulcsoknak kisbetűvel kell kezdődniük, csak kisbetűket, számjegyeket, aláhúzásjeleket vagy kötőjeleket tartalmazhatnak, és bannerenként egyedinek kell lenniük. Egy banner tagkulcsait a `config.json` fájlban vagy az `npx cookiegate banner edit --id <id> --tags google_analytics,microsoft_clarity,linkedin_insight` paranccsal frissítheted.
+
+## Szabályzatverziók és újrakérdezés \{#policy-versions-and-re-prompting}
+
+A mentett látogatói döntések mind a `banner_id`, mind a `policy_version` értékhez kötődnek.
+
+- A `policy_version` módosítása (például `"2026-12-12"` értékről `"2027-01-15"` értékre) érvényteleníti a korábban mentett választásokat, és új döntésre kéri a visszatérő látogatókat.
+- A mentett döntések a `consent_max_age_days` után is lejárnak (alapértelmezett: `365`, az általánosan elterjedt 12 hónapos megújítási időszak), és a banner újra megkérdezi a látogatót. A beállítás bevezetése előtt mentett döntéseknek nincs dátumuk, ezért ezeket a látogatókat egyszer újra megkérdezi.
+- Egy új tag, amely hiányzik egy mentett döntésből, kikapcsolva marad. Módosítsd a `policy_version` értéket az újrakérdezéshez.
+- Az `embedded_privacy_policy.last_updated` módosítása frissíti a szabályzat ablakában megjelenő dátumot anélkül, hogy újrakérdezést kényszerítene ki.

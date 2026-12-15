@@ -1,0 +1,96 @@
+---
+id: consent-logs
+title: Razylyk žurnallary
+description: Şahsy maglumatlarsyz Cloudflare KV-de anonim razylyk kararlaryny ýazga alyň, 30 günlük jemlemeleri görüň, ýazgylary süzüň we formula taýdan howpsuz CSV faýllaryny eksport ediň.
+sidebar_position: 4
+keywords:
+  - cookiegate
+  - consent logs
+  - cloudflare kv
+  - csv export
+  - admin token
+  - audit trail
+tags:
+  - features
+  - logs
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Anonim <Terminology title="CONSENT_LOGS KV-e ýazylýan anonim JSON audit ýazgysy" to="/docs/reference/terminology#banners-and-consent">razylyk ýazgylaryny</Terminology> öz <Terminology title="Anonim razylyk žurnallaryny saklaýan Cloudflare açar-baha ammary" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> giňişligiňizde saklaň, 30 günlük jemleme göterimlerine göz aýlaň we CLI ýa-da interaktiw menýudan formula taýdan howpsuz CSV hasabatlaryny eksport ediň.
+
+## Gizlinlik taýdan howpsuz KV shemasy \{#privacy-safe-kv-schema}
+
+`CONSENT_LOGS` çatylanda (`npx cookiegate deploy` tarapyndan `<worker_name>-consent-logs` hökmünde awtomatik taýýarlanýar), Worker ýazgylary her banner üçin `settings.log_retention_days` (başlangyç `365` gün) möhletine gabat gelýän TTL bilen `consent_bucket:<banner_id>` astynda saklaýar. Bu, razylyk ýazgylaryny saklamak üçin ýaýran 12 aýlyk möhlete gabat gelýär. Razylygyň subutnamasyny has uzak wagt saklamaly bolsaňyz, muny artdyryň, meselem, 2-3 ýyllyk kanuny talap möhleti üçin. Öz bahasyny eýýäm bellän konfigurasiýa şol bahany saklaýar.
+
+Toplum `settings.max_records` (başlangyç `20000`) çäginden geçende, arassalaýyş ilki möhleti geçen ýazgylary aýyrýar, soňra bolsa her brauzeriň iň soňky kararyny saklamak bilen köne setirleri gysgaldýar.
+
+| Meýdan           | Düşündiriş                                                                                                |
+|------------------|-----------------------------------------------------------------------------------------------------------|
+| `id`             | Aýratyn žurnal ýazgysy üçin serwer tarapyndan döredilen UUID.                                             |
+| `banner_id`      | Karary alan banner identifikatory.                                                                        |
+| `consent_id`     | Banner açarynyň astynda `localStorage`-da saklanýan anonim brauzer tarapyndan döredilen UUID v4.          |
+| `recorded_at`    | ISO-8601 UTC wagt belligi (serwer wagtyndan 24 sagat çägindäki müşderi wagty, bolmasa serwer UTC wagty).  |
+| `method`         | `accept-all`, `reject-all`, `custom` ýa-da `default` bahalaryndan biri.                                   |
+| `reason`         | Boş setir ýa-da `region`, `gpc`, `new-choice-added`, `asked-again`, `not-all-accepted` bahalaryndan biri. |
+| `policy_version` | Karar berlen pursatdaky işjeň `policy_version` setiri.                                                    |
+| `country`        | Umumy iki harply Cloudflare ýurt kody (elýeterli däl bolsa boş).                                          |
+| `region`         | Umumy Cloudflare sebit kody (elýeterli däl bolsa boş).                                                    |
+| `choices`        | Sazlanan teg açarlarynyň `true`, `false` ýa-da `null` bahalaryna kartasy.                                 |
+
+:::info
+`POST /v1/consent` tanalmaýan maglumat açarlaryny ret edýär. IP salgylary, e-poçta salgylary, user-agent sözbaşylary we girilen sahypa URL-leri hiç haçan ýygnalmaýar ýa-da KV-e ýazylmaýar.
+:::
+
+## `ADMIN_TOKEN` bilen tassyklama \{#authentication-with-admin_token}
+
+`GET /v1/admin/consents` Worker-iň `ADMIN_TOKEN` gizlin açaryna gabat gelýän `Authorization: Bearer <token>` talap edýär.
+
+- `npx cookiegate deploy` işjeň `.env` faýlyňyzdaky `COOKIEGATE_ADMIN_TOKEN` bahasyny Worker-iň `ADMIN_TOKEN` gizlin açary bilen awtomatik sinhronlaýar.
+- `npx cookiegate logs` işjeň worker bukjaňyzyň `.env` (ýa-da umumy düýp `.env`) faýlyndan `COOKIEGATE_ADMIN_TOKEN` okaýar we `--endpoint` üçin başlangyç hökmünde `https://<settings.base_domain>` (ýa-da ýörite domen bolmasa, soňky ýerleşdirişde saklanan workers.dev URL-i) ulanýar, şonuň üçin buýruk setirinde `--token` ýa-da `--endpoint` bermek seýrek gerek bolýar.
+
+:::warning
+Admin gizlin açaryňyz shell taryhyna düşmez ýaly buýruklarda göni `--token` geçirmekden saklanyň. Munuň ýerine `COOKIEGATE_ADMIN_TOKEN` açaryny `0600` hukukly `.env` faýlynda saklaň.
+:::
+
+## 30 günlük jemlemeleri görmek \{#viewing-30-day-summaries}
+
+Süzülen ýazgylar boýunça soňky 30 günüň sanlaryny we bir onluk belgili göterimlerini hasaplamak üçin `npx cookiegate logs summary` işlediň:
+
+```bash
+npx cookiegate logs summary --worker main --banner-id main-site
+```
+
+Jemleme kararlary üç topara bölýär:
+
+- **Hemmesini kabul et** — Doly kabul etme sany we göterimi.
+- **Hemmesi öçürilen** — **Hemmesini ret et**, **Sebit** başlangyjy we **GPC** başlangyjy boýunça bölünen umumy san we göterim.
+- **Öz saýlawlary** — Her teg üçin aýratyn saýlawlar.
+
+## Ýazgylary süzmek we sanawyny görmek \{#filtering-and-listing-records}
+
+Ähli üç `logs` kiçi buýrugy (`summary`, `list` we `export`) birmeňzeş süzgüç baýdaklaryny kabul edýär:
+
+```bash
+npx cookiegate logs list --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --country US-CA \
+  --tag google_analytics \
+  --state on
+```
+
+Janly Worker ýerine oflaýn ätiýaçlyk nusgasyny barlamak üçin `--file ./records.json` geçiriň.
+
+## Formula taýdan howpsuz CSV eksporty \{#formula-safe-csv-export}
+
+Süzülen razylyk ýazgylaryny stdout-a ýa-da faýla eksport ediň:
+
+```bash
+npx cookiegate logs export --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --output consent-log.csv
+```
+
+Eksport edilen faýllar Excel, Numbers we Google Sheets programmalarynda howpsuz açylar ýaly tablisa formula belgileri (`=`, `+`, `-`, `@`, tab ýa-da täze setir) bilen başlaýan islendik öýjüge RFC 4180 goşa dyrnaklamasyndan öň ýeke dyrnak goşulýar.

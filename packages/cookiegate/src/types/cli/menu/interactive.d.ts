@@ -4,6 +4,8 @@ import type {
   Shared_BannerDefinition,
   Shared_BannerDesign,
   Shared_BannerPosition,
+  Shared_BannerPreset,
+  Shared_BannerTheme,
   Shared_ConsentLogFilters,
   Shared_ConsentMethod,
   Shared_ConsentReason,
@@ -12,6 +14,8 @@ import type {
   Shared_ConsentTag,
   Shared_CookieGateConfig,
   Shared_DefaultMode,
+  Shared_RejectAllMode,
+  Shared_UnknownRegionMode,
 } from '../../shared.d.ts';
 
 /**
@@ -34,6 +38,13 @@ export type Cli_Menu_Interactive_Boolean = boolean;
 export type Cli_Menu_Interactive_CancelState = {
   cancelled: boolean;
 };
+export type Cli_Menu_Interactive_MigrateResult = {
+  targetPath: string;
+  moved: string[];
+  skipped: string[];
+  missing: string[];
+  takenEntries: string[];
+};
 export type Cli_Menu_Interactive_Number = number;
 export type Cli_Menu_Interactive_VoidPromise = Promise<void>;
 export type Cli_Menu_Interactive_Config = Shared_CookieGateConfig;
@@ -42,6 +53,14 @@ export type Cli_Menu_Interactive_Banner = Shared_BannerDefinition;
 export type Cli_Menu_Interactive_OptionalBanner = Shared_BannerDefinition | undefined;
 export type Cli_Menu_Interactive_Design = Shared_BannerDesign;
 export type Cli_Menu_Interactive_Position = Shared_BannerPosition;
+export type Cli_Menu_Interactive_Preset = Shared_BannerPreset;
+export type Cli_Menu_Interactive_BannerPresetChoices = {
+  title: string;
+  value: Shared_BannerPreset;
+}[];
+export type Cli_Menu_Interactive_Theme = Shared_BannerTheme;
+export type Cli_Menu_Interactive_RejectAll = Shared_RejectAllMode;
+export type Cli_Menu_Interactive_UnknownRegionMode = Shared_UnknownRegionMode;
 export type Cli_Menu_Interactive_Mode = Shared_DefaultMode;
 export type Cli_Menu_Interactive_Method = Shared_ConsentMethod;
 export type Cli_Menu_Interactive_Reason = Shared_ConsentReason;

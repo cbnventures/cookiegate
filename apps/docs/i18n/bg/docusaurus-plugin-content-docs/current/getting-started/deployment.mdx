@@ -1,0 +1,111 @@
+---
+id: deployment
+title: Разполагане
+description: Настройте правата за Cloudflare API токен и разположете CookieGate с една команда, която подготвя KV, собствен домейн или безплатен адрес на workers.dev и тайни ключове на Worker-а.
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - deployment
+  - cloudflare api token
+  - wrangler
+  - consent logs kv
+  - custom domain
+  - workers.dev
+tags:
+  - getting-started
+  - deployment
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Разположете CookieGate директно от CLI с автоматична подготовка на Cloudflare KV, маршрутизиране на собствен домейн или безплатен адрес на workers.dev и синхронизиране на тайни ключове.
+
+## Защо да използвате `npx cookiegate deploy`? \{#why-use-npx-cookiegate-deploy}
+
+1. Премахва нуждата от ръчни `wrangler.toml` файлове, така че всяка папка за Worker генерира своята изолирана конфигурация при поискване.
+2. Вгражда `config.json` директно в Worker-а чрез `createWorker(config)`, така че конфигурации с много банери никога не удрят лимита от 5 KB за `[vars]` в Cloudflare.
+3. Автоматично създава и използва повторно пространството `CONSENT_LOGS` в <Terminology title="Хранилище ключ-стойност на Cloudflare за анонимни журнали на съгласията" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology>.
+4. Синхронизира `ADMIN_TOKEN` с разположения Worker, така че `npx cookiegate logs` да работи веднага след разполагане.
+
+## Права за API токен \{#api-token-permissions}
+
+Създайте персонализиран <Terminology title="Cloudflare токен с ограничени права, използван от npx cookiegate deploy" to="/docs/reference/terminology#cloudflare-and-deploy">API токен</Terminology> в [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) със следните права:
+
+| Обхват  | Ресурс             | Достъп | Предназначение                                                                                                            |
+|---------|--------------------|--------|---------------------------------------------------------------------------------------------------------------------------|
+| Account | Workers Scripts    | Edit   | Качване на пакетирания Worker скрипт и синхронизиране на тайния ключ `ADMIN_TOKEN`.                                       |
+| Account | Workers KV Storage | Edit   | Преглед на съществуващите пространства и създаване на `<worker_name>-consent-logs` KV.                                    |
+| Zone    | Workers Routes     | Edit   | Само за собствен домейн: откриване на зоната за `settings.base_domain` и свързване на домейна. Не е нужно за workers.dev. |
+
+Подходящ е и API токен на ниво акаунт. В таблото на Cloudflare отидете в **Manage account > Account API tokens** и му задайте същите права.
+
+`npm run tail` използва същия токен; правото Workers Scripts: Edit на токена за разполагане вече покрива стрийминга на логове. Токен само за tail изисква единствено Account > Workers Tail > Read. `npm run tail` стартира версията на Wrangler, инсталирана в проекта, а никога такава, изтеглена от `npx`.
+
+Запазете токена като `CLOUDFLARE_API_TOKEN` в `.env` в същата папка като вашия `config.json` (например `~/.config/cookiegate/<folder>/.env`). При интерактивно разполагане през `npx cookiegate`, CookieGate ще поиска токена, ако липсва, и ще го запази с права `0600`.
+
+## Собствен домейн или workers.dev \{#custom-domain-or-workersdev}
+
+`settings.base_domain` определя къде работи вашият <Terminology title="Вашето разполагане на CookieGate, работещо в Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology>:
+
+| `settings.base_domain`                   | Адрес на живо                                        | Какво прави разполагането                                                                                             |
+|------------------------------------------|------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------|
+| Зададен (например `consent.example.com`) | `https://consent.example.com`                        | Намира зоната, проверява Workers Routes, добавя маршрут `custom_domain = true` и записва `workers_dev = false`.       |
+| Празен или липсва                        | `https://<worker_name>.<your-subdomain>.workers.dev` | Намира акаунта ви, пропуска проверките на зоната, проверява поддомейна на workers.dev и записва `workers_dev = true`. |
+
+Адресът на workers.dev е безплатен и не изисква собствен домейн. Уеб адресите не могат да съдържат долни черти, затова използвайте тирета в `settings.worker_name` (например `my-consent`). За да преминете от съществуваща папка на Worker към workers.dev, изчистете собствения домейн:
+
+```bash
+npx cookiegate settings edit --worker main --base-domain ""
+```
+
+Акаунтът ви в Cloudflare първо се нуждае от поддомейн на workers.dev. Cloudflare ви кани да изберете такъв при първото отваряне на **Workers & Pages** в таблото. Ако акаунтът ви още няма такъв, разполагането спира, преди да създаде или качи каквото и да е, и показва връзката, където можете да регистрирате поддомейн. Стартирайте разполагането отново, след като поддомейнът съществува.
+
+Без собствен домейн разполагането намира акаунта ви чрез API токена. За да изберете акаунта сами, добавете `CLOUDFLARE_ACCOUNT_ID=<account-id>` в `.env` до `config.json` (идентификаторът на акаунта е 32-символната част след `dash.cloudflare.com/` в адреса на таблото ви). Разполагането я чете първо от собствения `.env` на Worker-а, а после от променлива на обвивката (shell). Когато е зададен, разполагането винаги използва този акаунт, дори токенът да има достъп само до един, и спира, ако токенът няма достъп до него. Без него разполагането използва единствения акаунт, до който токенът има достъп, или при интерактивно разполагане през `npx cookiegate` ви позволява да изберете от списък. При собствен домейн разполагането използва акаунта, който притежава зоната на домейна, и пренебрегва `CLOUDFLARE_ACCOUNT_ID`.
+
+При собствен домейн разполагането записва `workers_dev = false`, така че Worker, който е отговарял и на адреса си в workers.dev, спира да го прави след следващото разполагане. Преминаването от собствен домейн към workers.dev не отделя стария домейн. Разполагането ви напомня за това, а ако вече не го искате, можете да го премахнете в таблото на Cloudflare под **Workers & Pages** > вашия Worker > **Settings** > **Domains & Routes**.
+
+След всяко разполагане CookieGate показва адреса на живо и го запазва в `.wrangler/cookiegate/deployment.json`. Когато `settings.base_domain` е празен, `npx cookiegate snippet` и `npx cookiegate logs` използват този запазен адрес на workers.dev.
+
+## Какво прави `npx cookiegate deploy` \{#what-npx-cookiegate-deploy-does}
+
+```mermaid
+sequenceDiagram
+    participant CLI as cookiegate CLI
+    participant CF as Cloudflare API
+    participant W as Вграден Wrangler
+
+    CLI->>CLI: Валидира config.json
+    CLI->>CF: Проверява CLOUDFLARE_API_TOKEN
+    CLI->>CF: Намира зоната (собствен домейн) или акаунта (workers.dev) и проверява правата
+    CLI->>CF: Търси поддомейна на workers.dev (само за workers.dev)
+    CLI->>CF: Намира или създава <worker_name>-consent-logs KV
+    CLI->>CLI: Записва wrangler.toml и .wrangler/cookiegate/{worker.js, config.json}
+    CLI->>W: Разполага Worker + маршрут custom_domain или workers_dev
+    W->>CF: Качва пакетирания Worker скрипт
+    CLI->>CF: Синхронизира тайния ключ ADMIN_TOKEN
+    CLI->>CLI: Показва и запазва адреса на живо
+```
+
+Всяка стъпка се изпълнява автоматично по ред:
+
+- **Валидиране на конфигурацията** — Проверява `config.json` спрямо стриктната Zod схема.
+- **Проверка на акаунт и права** — При собствен домейн обхожда домейновите суфикси на `settings.base_domain`, за да намери съответната Cloudflare зона и да провери и трите права на токена. Без такъв намира акаунта ви (или използва `CLOUDFLARE_ACCOUNT_ID`), проверява правата Workers Scripts и Workers KV Storage и спира, ако акаунтът няма поддомейн на workers.dev.
+- **Подготовка на KV** — Преглежда KV пространствата в акаунта и използва повторно `<worker_name>-consent-logs`, ако съществува, или го създава автоматично.
+- **Генериране на пакет** — Записва игнорирания от Git `wrangler.toml` до `config.json` и създава `.wrangler/cookiegate/worker.js` и `.wrangler/cookiegate/config.json`, импортиращи `createWorker(config)`.
+- **Разполагане с Wrangler** — Стартира вградения `wrangler deploy --config`, за да публикува Worker-а и да свърже `settings.base_domain` като маршрут `custom_domain = true` с `workers_dev = false`, или да включи `workers_dev = true`, когато не е зададен собствен домейн.
+- **Синхронизиране на админ токена** — Качва `COOKIEGATE_ADMIN_TOKEN` като таен ключ `ADMIN_TOKEN` на Worker-а. В интерактивен режим, ако не съществува нито локален `COOKIEGATE_ADMIN_TOKEN`, нито отдалечен `ADMIN_TOKEN`, CookieGate генерира 32-байтов случаен hex токен и го записва в `.env` до `config.json`.
+- **Адрес на живо** — Показва `Worker URL:` с адреса на живо (`https://<settings.base_domain>` или `https://<worker_name>.<your-subdomain>.workers.dev`) и го запазва в `.wrangler/cookiegate/deployment.json`.
+
+:::warning
+При неинтерактивно стартиране на CLI (`npx cookiegate deploy`), `CLOUDFLARE_API_TOKEN` вече трябва да е зададен в `.env` до `config.json` или като променлива на обвивката (shell). Печели `.env` до активния `config.json`; променлива на обвивката се използва само когато този `.env` няма ключа. Ако `COOKIEGATE_ADMIN_TOKEN` не е зададен и все още няма отдалечен `ADMIN_TOKEN`, неинтерактивното разполагане извежда предупреждение и пропуска качването на тайния ключ, докато не зададете `COOKIEGATE_ADMIN_TOKEN` или не разположите интерактивно.
+:::
+
+## Генериране на файлове без разполагане \{#generating-files-without-deploying}
+
+Изпълнете `npx cookiegate generate`, за да разгледате генерирания `wrangler.toml` и пакета `.wrangler/cookiegate/` локално, без да се свързвате с Cloudflare:
+
+```bash
+npx cookiegate generate --worker main
+```
+
+И `wrangler.toml`, и `.wrangler/` са игнорирани от Git и се генерират наново при всяко изпълнение на `npx cookiegate generate` или `npx cookiegate deploy`. Не ги редактирайте ръчно.

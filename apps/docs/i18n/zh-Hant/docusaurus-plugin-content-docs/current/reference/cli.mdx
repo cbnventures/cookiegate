@@ -1,0 +1,133 @@
+---
+id: cli
+title: CLI 參考手冊
+description: 查閱所有 npx cookiegate 子指令、互動式選單工作流程、Worker 資料夾旗標、同意記錄篩選選項與選用全域別名。
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - cli
+  - cg
+  - commands
+  - interactive menu
+  - flags
+tags:
+  - reference
+  - cli
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+無須安裝任何套件，直接執行 `npx cookiegate` 即可管理 Worker 資料夾、編輯橫幅、產生部署打包檔、部署至 Cloudflare 並稽核同意記錄。若您偏好全域安裝（`npm install -g cookiegate`），也可以直接執行 `cookiegate` 或簡短別名 `cg`。
+
+## 互動式選單 \{#interactive-menu}
+
+不加任何參數執行 `npx cookiegate` 即可開啟引導式終端機選單：
+
+<Tabs groupId="install-state">
+  <TabItem value="npx" label="npx（免安裝）" default>
+
+    ```bash
+    npx cookiegate
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="選用全域安裝（cookiegate / cg）">
+
+    ```bash
+    cg
+    ```
+
+  </TabItem>
+</Tabs>
+
+當存在多個<Terminology title="位於 ~/.config/cookiegate/ 下的獨立 XDG 設定資料夾" to="/docs/reference/terminology#logs-and-cli">Worker 資料夾</Terminology>或本機 `config.json` 檔案時，選單啟動後會先顯示 Worker 資料夾選擇器。從主選單中您可以管理橫幅、檢視或匯出同意記錄、編輯全域設定、部署、切換 Worker 資料夾，或管理 Worker 資料夾（將舊版設定檔移入 Worker 資料夾、重新命名或刪除）。部署時會先檢查 `config.json` 並產生 `wrangler.toml`，之後才會上傳。若只想執行這些步驟，請使用 `npx cookiegate validate` 或 `npx cookiegate generate`。
+
+## 頂層指令 \{#top-level-commands}
+
+除了 `worker` 子指令與 `init` 之外，所有直接指令皆支援 `-c, --config <path>` 或 `-w, --worker <name>`。
+
+| 指令                                         | 說明                                                                                   |
+|--------------------------------------------|--------------------------------------------------------------------------------------|
+| `npx cookiegate worker list`               | 列出 `~/.config/cookiegate/` 下的具名 XDG Worker 資料夾。                                      |
+| `npx cookiegate worker create <name>`      | 建立 `~/.config/cookiegate/<name>/config.json` 並附帶初始橫幅。                                |
+| `npx cookiegate worker migrate [target]`   | 將舊版根目錄的組態檔案移至 `~/.config/cookiegate/<target>/`（預設：`default`）。                        |
+| `npx cookiegate worker rename <old> <new>` | 重新命名既有的具名 XDG Worker 資料夾。                                                            |
+| `npx cookiegate worker delete <name> [-y]` | 刪除具名 XDG Worker 資料夾（除非傳入 `-y, --yes`，否則會先提示確認）。                                      |
+| `npx cookiegate init`                      | 透過預設組態精靈寫入初始 `config.json`（`-p, --preset`、`-y, --yes`、`-o, --output`、`-f, --force`）。 |
+| `npx cookiegate validate`                  | 依據嚴格的 Zod 結構描述驗證 `config.json`。                                                      |
+| `npx cookiegate generate`                  | 輸出受 gitignore 忽略的 `wrangler.toml` 與 `.wrangler/cookiegate/` 打包檔案。                    |
+| `npx cookiegate deploy`                    | 驗證權杖與區域（或帳號）、建置 KV、產生打包檔、執行部署、同步權杖並顯示上線網址。                                           |
+| `npx cookiegate banner list`               | 列出目前 `config.json` 中已設定的橫幅。                                                          |
+| `npx cookiegate banner add`                | 新增託管橫幅（必填 `--id`、`--name`、`--entity-name`）。                                          |
+| `npx cookiegate banner edit`               | 依 `--id` 更新既有橫幅。                                                                     |
+| `npx cookiegate banner remove`             | 依 `--id` 移除橫幅。                                                                       |
+| `npx cookiegate settings show`             | 顯示 `worker_name`、`base_domain`、`log_retention_days`、`max_records`。                   |
+| `npx cookiegate settings edit`             | 更新 `config.json` 中的全域 `settings` 欄位。                                                 |
+| `npx cookiegate snippet`                   | 輸出 `--banner-id` 對應的嵌入程式碼片段（可選 `--endpoint`）。                                        |
+| `npx cookiegate logs summary`              | 輸出 30 天同意摘要筆數與百分比。                                                                   |
+| `npx cookiegate logs list`                 | 以終端機表格呈現篩選後的同意記錄。                                                                    |
+| `npx cookiegate logs export`               | 將篩選後的同意記錄匯出為具備公式注入防護的 CSV（`-o, --output`）。                                           |
+
+`worker migrate` 會一併移動舊的 `config.json`、`.env`、`wrangler.toml` 與 `.wrangler`。若目標資料夾已有 `config.json` 或 `.env`，則不會移動任何檔案，所有舊檔案都留在原處，因此 `config.json` 不會與其 `.env` 分離。系統會列出留下的檔案及原因，例如 `Left config.json, .env, wrangler.toml and .wrangler in "~/.config/cookiegate" because "~/.config/cookiegate/main" already has a config.json.`
+
+`worker delete` 也會移除該資料夾中的 `.env`，其中包含 Cloudflare API 權杖、`COOKIEGATE_ADMIN_TOKEN` 及其他所有密鑰。確認提示會說明這一點，且當指令預設使用該資料夾時，會標示「(currently in use)」。已部署的 Worker 仍保留在 Cloudflare 上。
+
+## 橫幅旗標（`banner add` 與 `banner edit`） \{#banner-flags-banner-add-and-banner-edit}
+
+| 旗標                                                 | 說明                                                                                     |
+|----------------------------------------------------|----------------------------------------------------------------------------------------|
+| `--id <id>`                                        | 唯一的小寫橫幅代稱（必填）。                                                                         |
+| `--name <name>`                                    | 顯示於 CLI 與互動式選單的內部名稱。                                                                   |
+| `--entity-name <name>`                             | 顯示於橫幅與託管隱私權政策頁面的組織名稱。                                                                  |
+| `--privacy-url <url>`                              | 外部 `https://` 隱私權政策網址。                                                                 |
+| `--embedded-policy-title <title>`                  | 內嵌 Markdown 隱私權政策的標題。                                                                  |
+| `--embedded-policy-updated <date>`                 | 內嵌 Markdown 隱私權政策的更新日期（`YYYY-MM-DD`）。                                                  |
+| `--embedded-policy-body <body>`                    | 內嵌 Markdown 隱私權政策的內文。                                                                  |
+| `--terms-url <url>`                                | 選用的 `https://` 使用條款連結。                                                                 |
+| `--policy-version <version>`                       | 隨決定一併儲存的版本字串；遞增此值可重新提示回訪訪客。                                                            |
+| `--consent-max-age-days <days>`                    | 已儲存的選擇在橫幅再次詢問前維持有效的天數（預設 `365`）。                                                       |
+| `--origin <origin>`                                | `banner add` 使用的允許來源（可重複指定）。                                                           |
+| `--add-origin <origin>`                            | 在 `banner edit` 中新增允許來源（可重複指定）。                                                        |
+| `--remove-origin <origin>`                         | 在 `banner edit` 中移除允許來源（可重複指定）。                                                        |
+| `--preset <preset>`                                | 初始隱私權預設組態：`strict`、`balanced`、`permissive` 或 `custom`。                                 |
+| `--opt-out-default-on` / `--no-opt-out-default-on` | 開啟或關閉符合條件的 opt-out 造訪自動啟動追蹤。預設關閉。                                                      |
+| `--default-mode <mode>`                            | 同意模式：`opt-in` 或 `opt-out`。                                                             |
+| `--unknown-region-mode <mode>`                     | 無法取得地區時的備用模式：`opt-in`（安全關閉）或 `opt-out`。                                                |
+| `--theme <theme>`                                  | 預設配色模式：`auto`、`light` 或 `dark`。                                                        |
+| `--design <design>`                                | 視覺預設版型：`minimal-bar`、`floating-card`、`frosted-glass` 或 `docs-native`。                  |
+| `--position <position>`                            | 顯示位置：`bottom-bar`、`bottom-left` 或 `bottom-right`。                                      |
+| `--dismissible` / `--no-dismissible`               | 允許未做決定即關閉，或在具阻擋遮罩的 `<dialog>` 視窗中要求先做選擇。                                               |
+| `--show-location` / `--no-show-location`           | 在提示中顯示或隱藏粗略的 Cloudflare 國家與地區代碼。                                                       |
+| `--reject-all <mode>`                              | 控制「全部拒絕」按鈕顯示方式：`always`、`as-required` 或 `preferences-only`。                            |
+| `--reject-all-regions <codes>`                     | 以逗號分隔的 opt-in 地區，這些地區在 `as-required` 下會於第一層畫面顯示「全部拒絕」。在 `banner edit` 中傳入 `""` 可移除此限制。 |
+| `--honor-gpc` / `--no-honor-gpc`                   | 遵循或忽略 Global Privacy Control（`Sec-GPC: 1`）訊號。                                          |
+| `--tags <keys>`                                    | 以逗號分隔的選用追蹤標籤鍵值（適用於 `banner add` 與 `banner edit`）。                                      |
+
+## 設定旗標（`settings edit`） \{#settings-flags-settings-edit}
+
+| 旗標                            | 說明                                                                                   |
+|-------------------------------|--------------------------------------------------------------------------------------|
+| `--worker-name <name>`        | 設定 `settings.worker_name`。                                                           |
+| `--base-domain <domain>`      | 設定 `settings.base_domain`（例如 `consent.example.com`）。傳入 `""` 可清除此值並改為部署至 workers.dev。 |
+| `--log-retention-days <days>` | 設定 `settings.log_retention_days`（整數天數）。                                              |
+| `--max-records <count>`       | 設定 `settings.max_records`（單一橫幅記錄上限整數）。                                               |
+
+## 記錄篩選旗標（`logs summary`、`logs list`、`logs export`） \{#log-filter-flags-logs-summary-logs-list-logs-export}
+
+| 旗標                    | 說明                                                                                          |
+|-----------------------|---------------------------------------------------------------------------------------------|
+| `--file <path>`       | 改從本機 JSON 檔案讀取同意記錄，而非連線至線上 Worker。                                                          |
+| `--endpoint <url>`    | 線上 Worker 的 `https://` 網址（預設為 `https://<settings.base_domain>`，否則使用上次部署儲存的 workers.dev 網址）。 |
+| `--token <token>`     | 管理員 Bearer 權杖（建議在 `.env` 中設定 `COOKIEGATE_ADMIN_TOKEN`，避免使用 CLI 旗標）。                         |
+| `--banner-id <id>`    | 僅篩選單一橫幅 ID 的記錄。                                                                             |
+| `--from <date>`       | UTC 起始時間下限（`YYYY-MM-DD` 或 ISO-8601）。                                                        |
+| `--to <date>`         | UTC 結束時間上限（`YYYY-MM-DD` 或 ISO-8601）。                                                        |
+| `--method <method>`   | 依 `accept-all`、`reject-all`、`custom` 或 `default` 篩選。                                        |
+| `--reason <reason>`   | 依 `region`、`gpc`、`new-choice-added`、`asked-again` 或 `not-all-accepted` 篩選。                  |
+| `--tag <key>`         | 依選用追蹤標籤鍵值篩選（須搭配 `--state`）。                                                                 |
+| `--state <state>`     | 要求 `--tag` 指定的鍵值為 `on` 或 `off`。                                                             |
+| `--country <code>`    | 依粗略的 ISO 國家或國家-地區代碼篩選（如 `US`、`US-CA`、`DE`）。                                                 |
+| `--id <prefix>`       | 比對匿名 `consent_id` 開頭符合指定前綴的記錄。                                                              |
+| `-o, --output <path>` | 將 CSV 輸出寫入檔案（僅限 `logs export`）。                                                             |

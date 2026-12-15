@@ -1,0 +1,144 @@
+---
+id: quick-start
+title: Hurtig start
+description: Kør CookieGate CLI med npx, opret en Worker-mappe, tilpas dit første samtykkebanner, udrul til Cloudflare og indlejr script-tagget.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - quick start
+  - npx
+  - deploy
+  - snippet
+  - cloudflare workers
+tags:
+  - getting-started
+  - quickstart
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Kør CLI'en med `npx`, opret en startkonfiguration til et banner, udrul din Worker til Cloudflare og indsæt indlejringskoden på dit website.
+
+## 1. Kør CLI'en \{#1-run-the-cli}
+
+Kør CookieGate direkte med `npx` uden at installere noget. Hvis du foretrækker at installere den globalt, gør `npm install -g cookiegate` også kommandoerne `cookiegate` og den korte `cg` tilgængelige direkte.
+
+<Tabs groupId="install-state">
+  <TabItem value="npx" label="npx (ingen installation)" default>
+
+    ```bash
+    npx cookiegate --version
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="Valgfri global installation (cookiegate / cg)">
+
+    ```bash
+    npm install -g cookiegate
+    ```
+
+  </TabItem>
+</Tabs>
+
+## 2. Opret en konfigurationsfil \{#2-create-a-config-file}
+
+Opret en navngivet <Terminology title="En isoleret XDG-konfigurationsmappe under ~/.config/cookiegate/" to="/docs/reference/terminology#logs-and-cli">Worker-mappe</Terminology> under `~/.config/cookiegate/`, eller kør `npx cookiegate init` for at vælge en privatlivsforudindstilling (`balanced`, `strict`, `permissive` eller `custom`) i din nuværende mappe.
+
+<Tabs groupId="install-state">
+  <TabItem value="npx" label="npx (ingen installation)" default>
+
+    ```bash
+    # Opret en navngivet XDG Worker-mappe (~/.config/cookiegate/main/config.json)
+    npx cookiegate worker create main
+
+    # Eller skriv config.json i den nuværende mappe
+    npx cookiegate init
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="Valgfri global installation (cookiegate / cg)">
+
+    ```bash
+    # Opret en navngivet XDG Worker-mappe (~/.config/cookiegate/main/config.json)
+    cg worker create main
+
+    # Eller skriv config.json i den nuværende mappe
+    cg init
+    ```
+
+  </TabItem>
+</Tabs>
+
+## 3. Konfigurér dit domæne og banner \{#3-configure-your-domain-and-banner}
+
+Sæt `settings.base_domain` til det værtsnavn, hvor din <Terminology title="Din CookieGate-udrulning på Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> skal køre (for eksempel `consent.example.com`), eller ryd det med `--base-domain ""` for i stedet at bruge din gratis workers.dev-adresse, og opdatér derefter startbanneret `main-site` med dit organisationsnavn, din tilladte oprindelse og URL'en til din privatlivspolitik.
+
+```bash
+npx cookiegate settings edit --worker main --base-domain consent.example.com
+
+npx cookiegate banner edit --worker main \
+  --id main-site \
+  --name "Main Website" \
+  --entity-name "Acme Inc." \
+  --privacy-url https://example.com/privacy \
+  --add-origin https://example.com
+```
+
+:::tip
+Kør `npx cookiegate` uden argumenter for at åbne den interaktive menu og redigere indstillinger, bannere og designs via guidede trin. Hvis du har installeret pakken globalt, kan du køre `cookiegate` eller `cg` direkte.
+:::
+
+Validér konfigurationen før udrulning:
+
+```bash
+npx cookiegate validate --worker main
+```
+
+## 4. Udrul til Cloudflare \{#4-deploy-to-cloudflare}
+
+Kør `npx cookiegate deploy` interaktivt (via menuen) eller efter at have sat `CLOUDFLARE_API_TOKEN` i din `.env`-fil.
+
+```bash
+npx cookiegate deploy --worker main
+```
+
+`npx cookiegate deploy` verificerer dit Cloudflare-token og din zone (eller konto for workers.dev), opretter eller genbruger <Terminology title="Cloudflare key-value-lager med anonyme samtykkelogs" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology>-navnerummet `<worker_name>-consent-logs`, genererer en gitignored `wrangler.toml` og samlet konfiguration ved siden af `config.json`, udruller via den indbyggede Wrangler, tilknytter `settings.base_domain` (eller slår workers.dev til), synkroniserer `ADMIN_TOKEN` og udskriver live-URL'en.
+
+Se [Udrulning](/docs/getting-started/deployment/) for de præcise tilladelser til Cloudflare API-tokenet.
+
+## 5. Indlejr banneret på dit website \{#5-embed-the-banner-on-your-site}
+
+Udskriv den færdige host-lytter og det udskudte script-tag, klar til at indsætte for dit banner:
+
+```bash
+npx cookiegate snippet --worker main --banner-id main-site
+```
+
+Indsæt koden i dit websites `<head>` og tilknyt dine indlæsere pr. tag inde i `onChange`:
+
+```html
+<script>
+  window.CookieGateOptions = {
+    onChange: function (state) {
+      window.setTagEnabled("google_analytics", state.choices["google_analytics"] === true);
+      window.setTagEnabled("microsoft_clarity", state.choices["microsoft_clarity"] === true);
+    },
+  };
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+```
+
+Behold `referrerpolicy="no-referrer"` på script-tagget, så den første forespørgsel aldrig sender den besøgendes side-URL til din Worker.
+
+## Næste trin \{#next-steps}
+
+- **[Udrulning](/docs/getting-started/deployment/)** — Konfigurér Cloudflare-tokenets rettigheder og synkronisering af `ADMIN_TOKEN`.
+- **[Bannere og designs](/docs/features/banners-and-designs/)** — Vælg en visuel forudindstilling og indlejr en Markdown-privatlivspolitik.
+- **[Tilslutning af websites](/docs/features/connecting-sites/)** — Udeluk følsomme URL'er og forbind med Docusaurus eller SPA-routere.

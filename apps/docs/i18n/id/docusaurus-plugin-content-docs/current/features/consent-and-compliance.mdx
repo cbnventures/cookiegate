@@ -1,0 +1,82 @@
+---
+id: consent-and-compliance
+title: Persetujuan dan Kepatuhan
+description: Terapkan mulai tanpa pelacakan untuk CIPA, aturan opt-in regional untuk GDPR, penanganan Global Privacy Control otomatis, dan permintaan ulang versi kebijakan.
+sidebar_position: 3
+keywords:
+  - cookiegate
+  - cipa
+  - gdpr
+  - gpc
+  - opt-in regions
+  - tracking tags
+tags:
+  - features
+  - compliance
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Jaga pelacakan opsional tetap nonaktif secara default pada kunjungan baru, terapkan persyaratan opt-in regional, dan patuhi Global Privacy Control secara otomatis di setiap banner.
+
+## Preset Privasi Awal \{#starter-privacy-presets}
+
+Pilih `preset` per banner agar Anda tidak perlu menghafal aturan privasi regional sebelum meluncurkan situs:
+
+- **`balanced` (default)** — Menggunakan mode `opt-out` dengan tag opsional nonaktif sampai dipilih (`opt_out_default_on: false`), menampilkan **Tolak semua** di layar pertama saat diwajibkan (`reject_all: "as-required"`), berlaku fail-closed pada lokasi tidak dikenal (`unknown_region_mode: "opt-in"`), dan mematuhi GPC.
+- **`strict`** — Mewajibkan opt-in eksplisit di mana saja (`default_mode: "opt-in"`, `reject_all: "always"`). Direkomendasikan jika situs Anda menggunakan Microsoft Clarity, session replay, atau piksel iklan.
+- **`permissive`** — Memulai tag opsional dalam keadaan aktif untuk kunjungan baru di luar `opt_in_regions` (`opt_out_default_on: true`, `reject_all: "as-required"`). Membawa risiko US CIPA, session-replay, dan simetri opt-out.
+- **`custom`** — Dimulai dari default fail-closed agar Anda dapat menimpa setiap kolom secara eksplisit.
+
+## Mulai Tanpa Pelacakan (CIPA § 631) \{#zero-tracking-start-cipa--631}
+
+Secara default, pada kunjungan baru tanpa keputusan tersimpan yang cocok, CookieGate dimulai dengan semua tag pelacakan opsional dalam keadaan **nonaktif** pada mode `opt-in` maupun `opt-out`.
+
+- Dengan default tersebut, tag opsional seperti Google Analytics, Microsoft Clarity, dan tag pelacakan kustom lainnya tetap diblokir sampai pengunjung mengizinkannya secara eksplisit atau terdapat keputusan tersimpan yang cocok untuk `banner_id` dan <Terminology title="String versi yang memicu permintaan ulang saat diubah" to="/docs/reference/terminology#privacy-and-compliance">versi kebijakan</Terminology> saat ini.
+- Penyimpanan yang sangat diperlukan (strictly necessary) tetap aktif dan tidak pernah dicantumkan sebagai sakelar opsional.
+
+### Mulai opt-out opsional \{#optional-opt-out-start}
+
+Atur `"preset": "permissive"` (atau `"default_mode": "opt-out"` dengan `"opt_out_default_on": true`) pada banner untuk mengaktifkan tag opsional sebelum keputusan dibuat. Gunakan pengaturan ini hanya jika tinjauan hukum Anda mengizinkan pengumpulan data sebelum pilihan dibuat; gunakan `strict` jika Anda menjalankan Microsoft Clarity atau piksel iklan.
+
+- Worker harus menetapkan `requires_opt_in: false` untuk kunjungan tersebut. Dengan default `unknown_region_mode: "opt-in"`, kunjungan baru dari AS memenuhi syarat sementara Jerman, Quebec, kunjungan Kanada tanpa informasi provinsi, lokasi tidak dikenal, dan kegagalan muat konfigurasi tetap nonaktif.
+- Menyetel `unknown_region_mode: "opt-out"` juga memungkinkan kunjungan dengan metadata lokasi tidak dikenal memenuhi syarat saat `default_mode` adalah `"opt-out"`. Halaman yang dikecualikan, GPC yang dipatuhi, serta penolakan atau pilihan kustom yang tersimpan tetap menjadi prioritas utama.
+- Dengan `reject_all: "always"`, **Tolak semua** muncul di layar pertama; dengan `reject_all: "as-required"`, tombol ini muncul di dalam **Preferensi** (dan di layar pertama di wilayah opt-in, atau hanya di wilayah dalam `reject_all_regions` jika diatur). `choices` efektif bisa bernilai `true` saat `decided` bernilai `false`, dan CookieGate tidak pernah mencatat aktivasi default sebagai persetujuan.
+- Menolak akan menghentikan setiap tag yang terhubung, dan mematikan satu tag akan langsung menghentikannya di halaman saat ini. [Hubungkan handler teardown](./connecting-sites.mdx) sebelum mengaktifkan pengaturan ini.
+
+## Aturan Opt-In Regional \{#regional-opt-in-rules}
+
+Setiap banner mendeklarasikan `default_mode` (`"opt-in"` atau `"opt-out"`), daftar `opt_in_regions` berisi kode negara atau kode negara-wilayah ISO, dan `unknown_region_mode` (`"opt-in"` atau `"opt-out"`).
+
+- Secara default, `opt_in_regions` mencakup 33 wilayah yang meliputi UE/EEA, `GB` (Inggris Raya), `CH` (Swiss), dan `CA-QC` (Quebec).
+- Saat `/v1/banners/:id/config` berjalan di Cloudflare, Worker membaca metadata negara dan wilayah kasar Cloudflare lalu mengembalikan `requires_opt_in: true` setiap kali `default_mode` adalah `"opt-in"` atau wilayah pengunjung cocok dengan `opt_in_regions`. Jika lokasi atau provinsi Kanada tidak tersedia, Worker mengembalikan `true` pada `unknown_region_mode: "opt-in"` (default) dan `false` pada `unknown_region_mode: "opt-out"`.
+- `reject_all: "as-required"` menampilkan **Tolak semua** di layar pertama hanya saat `requires_opt_in` bernilai `true`, dan selalu menyertakannya di dalam **Preferensi**.
+- `reject_all_regions` (opsional) mempersempit `"as-required"` ke sebagian wilayah opt-in Anda. Setiap kode juga harus ada di `opt_in_regions`, dan kode negara seperti `US` juga mencakup `US-CA`. Worker mengembalikan `requires_reject_all: true` jika kode negara atau kode negara-wilayah pengunjung cocok dengan daftar ini, atau jika lokasinya tidak tersedia atau tidak dikenal. **Tolak semua** di layar pertama hanya muncul jika `requires_opt_in` dan `requires_reject_all` sama-sama bernilai `true`. Pengunjung lain yang memerlukan opt-in melihat **Terima semua** dan **Preferensi**, tempat mereka tetap bisa menolak semuanya. Dengan `default_mode: "opt-in"`, ini mencakup semua pengunjung di luar daftar tersebut. Jika kolom ini tidak diisi, **Tolak semua** muncul di layar pertama di mana pun `requires_opt_in` bernilai `true`.
+- `reject_all: "preferences-only"` menyembunyikan **Tolak semua** di layar pertama sambil tetap menyediakannya di dalam **Preferensi**. Hindari memasangkan `"preferences-only"` dengan `opt_in_regions`, `dismissible: false`, atau `opt_out_default_on: true` kecuali disetujui tinjauan kepatuhan Anda, karena regulator sering mewajibkan tombol penolakan yang sama menonjolnya di layar pertama.
+
+## Global Privacy Control (GPC) \{#global-privacy-control-gpc}
+
+Saat `honor_gpc` bernilai `true` (default), CookieGate memeriksa sinyal `navigator.globalPrivacyControl` dari browser dan header permintaan `Sec-GPC: 1`.
+
+- Sinyal <Terminology title="Header privasi browser yang memberi sinyal agar tidak melacak atau menjual data" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> yang aktif menjaga semua tag opsional tetap nonaktif, meskipun browser menyimpan persetujuan dari kunjungan sebelumnya.
+- Catatan persetujuan yang ditulis saat GPC aktif mencatat `method: "default"` dan `reason: "gpc"` sehingga audit dapat membedakan dengan jelas antara pemblokiran GPC dan penolakan manual.
+
+## Tag Pelacakan Opsional \{#optional-tracking-tags}
+
+Secara default, setiap banner awal membuat dua tag pelacakan terpisah:
+
+| Kunci               | Label             | Deskripsi Default                                                                                      |
+|---------------------|-------------------|--------------------------------------------------------------------------------------------------------|
+| `google_analytics`  | Google Analytics  | Mengukur kunjungan halaman dan tren lalu lintas di situs ini.                                          |
+| `microsoft_clarity` | Microsoft Clarity | Merekam klik dan aktivitas gulir secara anonim untuk membantu meningkatkan kemudahan penggunaan situs. |
+
+Kunci tag harus dimulai dengan huruf kecil, hanya boleh berisi huruf kecil, angka, garis bawah, atau tanda hubung, dan harus unik di dalam setiap banner. Perbarui kunci tag banner melalui `config.json` atau `npx cookiegate banner edit --id <id> --tags google_analytics,microsoft_clarity,linkedin_insight`.
+
+## Versi Kebijakan dan Permintaan Ulang \{#policy-versions-and-re-prompting}
+
+Keputusan pengunjung yang tersimpan dikaitkan dengan `banner_id` sekaligus `policy_version`.
+
+- Mengubah `policy_version` (misalnya dari `"2026-12-12"` ke `"2027-01-15"`) membatalkan pilihan tersimpan sebelumnya dan meminta pengunjung yang kembali untuk memutuskan ulang.
+- Pilihan yang tersimpan juga kedaluwarsa setelah `consent_max_age_days` (default `365`, masa pembaruan 12 bulan yang lazim), lalu banner meminta pilihan lagi. Pilihan yang disimpan sebelum pengaturan ini ada tidak memiliki tanggal, sehingga pengunjung tersebut akan ditanyai lagi satu kali.
+- Tag baru yang belum ada di keputusan tersimpan tetap nonaktif. Ubah `policy_version` untuk memunculkan prompt kembali.
+- Mengubah `embedded_privacy_policy.last_updated` hanya memperbarui tanggal tampilan di dalam modal kebijakan tanpa memaksa permintaan ulang.

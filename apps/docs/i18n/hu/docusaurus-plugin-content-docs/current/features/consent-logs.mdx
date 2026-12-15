@@ -1,0 +1,96 @@
+---
+id: consent-logs
+title: Hozzájárulási naplók
+description: Rögzíts anonim hozzájárulási döntéseket Cloudflare KV-ben személyes adatok nélkül, tekints meg 30 napos összesítőket, szűrj rekordokat, és exportálj képletinjekció ellen védett CSV-fájlokat.
+sidebar_position: 4
+keywords:
+  - cookiegate
+  - consent logs
+  - cloudflare kv
+  - csv export
+  - admin token
+  - audit trail
+tags:
+  - features
+  - logs
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Tárolj anonim <Terminology title="A CONSENT_LOGS KV-be írt anonim JSON auditbejegyzés" to="/docs/reference/terminology#banners-and-consent">hozzájárulási rekordokat</Terminology> a saját <Terminology title="Cloudflare kulcs-érték tárhely, amely az anonim hozzájárulási naplókat tárolja" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> névteredben, nézd meg a 30 napos összesítő százalékokat, és exportálj képletinjekció ellen védett CSV-jelentéseket a CLI-ből vagy az interaktív menüből.
+
+## Adatvédelembarát KV-séma \{#privacy-safe-kv-schema}
+
+Amikor a `CONSENT_LOGS` be van kötve (az `npx cookiegate deploy` automatikusan kiépíti `<worker_name>-consent-logs` néven), a Worker bannerenként a `consent_bucket:<banner_id>` kulcs alatt tárolja a rekordokat, a `settings.log_retention_days` (alapértelmezett: `365` nap) értékének megfelelő lejárati TTL-lel. Ez megfelel a hozzájárulási naplók megőrzésére általánosan elterjedt 12 hónapos időszaknak. Emeld meg, ha a hozzájárulás igazolására hosszabb ideig van szükséged, például a jogi igények 2-3 éves érvényesítési határideje miatt. Ha a konfigurációd már saját értéket állít be, az megmarad.
+
+Amikor egy tárolócsoport (bucket) túllépi a `settings.max_records` (alapértelmezett: `20000`) határt, a tisztítás először a lejárt bejegyzéseket törli, majd a felülírt régebbi sorokat távolítja el, miközben minden böngésző legutóbbi döntését megőrzi.
+
+| Mező             | Leírás                                                                                                    |
+|------------------|-----------------------------------------------------------------------------------------------------------|
+| `id`             | Szerver által generált UUID az egyes naplóbejegyzésekhez.                                                 |
+| `banner_id`      | A döntést fogadó banner slugja.                                                                           |
+| `consent_id`     | Anonim, böngésző által generált UUID v4, amely a `localStorage`-ban tárolódik a banner kulcsa alatt.      |
+| `recorded_at`    | ISO-8601 UTC időbélyeg (kliensidő a szerveridőtől számított 24 órán belül, különben a szerver UTC ideje). |
+| `method`         | Az `accept-all`, `reject-all`, `custom` vagy `default` értékek egyike.                                    |
+| `reason`         | Üres karakterlánc, vagy a `region`, `gpc`, `new-choice-added`, `asked-again`, `not-all-accepted` egyike.  |
+| `policy_version` | A döntés pillanatában aktív `policy_version` érték.                                                       |
+| `country`        | Hozzávetőleges kétbetűs Cloudflare országkód (üres, ha nem érhető el).                                    |
+| `region`         | Hozzávetőleges Cloudflare régiókód (üres, ha nem érhető el).                                              |
+| `choices`        | A beállított tagkulcsok hozzárendelése `true`, `false` vagy `null` értékekhez.                            |
+
+:::info
+A `POST /v1/consent` elutasítja az ismeretlen kérésmezőket. IP-címeket, e-mail-címeket, User-Agent fejléceket és meglátogatott oldal-URL-eket soha nem gyűjt és nem ír a KV-be.
+:::
+
+## Hitelesítés `ADMIN_TOKEN` segítségével \{#authentication-with-admin_token}
+
+A `GET /v1/admin/consents` végpont `Authorization: Bearer <token>` fejlécet igényel, amely megegyezik a Worker `ADMIN_TOKEN` titkával.
+
+- Az `npx cookiegate deploy` automatikusan szinkronizálja a `COOKIEGATE_ADMIN_TOKEN` értéket az aktív `.env` fájlodból a Worker `ADMIN_TOKEN` titkába.
+- Az `npx cookiegate logs` kiolvassa a `COOKIEGATE_ADMIN_TOKEN` értéket az aktív Worker-mappa `.env` fájljából (vagy a megosztott gyökér `.env` fájlból), és az `--endpoint` alapértelmezett értékeként a `https://<settings.base_domain>` címet használja (egyéni domain nélkül az utolsó telepítéskor elmentett workers.dev URL-t), így ritkán kell `--token` vagy `--endpoint` kapcsolót megadnod a parancssorban.
+
+:::warning
+Kerüld a `--token` közvetlen megadását shell-parancsokban, hogy az admin titkod ne kerüljön be a parancselőzményekbe. Ehelyett tárold a `COOKIEGATE_ADMIN_TOKEN` értéket `.env` fájlban, `0600` jogosultsággal.
+:::
+
+## 30 napos összesítők megtekintése \{#viewing-30-day-summaries}
+
+Futtasd az `npx cookiegate logs summary` parancsot a szűrt rekordok gördülő 30 napos darabszámainak és egy tizedesjegyre kerekített százalékainak kiszámításához:
+
+```bash
+npx cookiegate logs summary --worker main --banner-id main-site
+```
+
+Az összesítő három csoportra bontja a döntéseket:
+
+- **Összes elfogadása** – Teljes elfogadások száma és aránya.
+- **Minden kikapcsolva** – Összesített darabszám és arány, tovább bontva **Összes elutasítása**, **Régió** alapértelmezés és **GPC** alapértelmezés szerint.
+- **Saját választások** – Egyéni, tagenkénti beállítások.
+
+## Rekordok szűrése és listázása \{#filtering-and-listing-records}
+
+Mindhárom `logs` alparancs (`summary`, `list` és `export`) ugyanazokat a szűrőkapcsolókat fogadja el:
+
+```bash
+npx cookiegate logs list --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --country US-CA \
+  --tag google_analytics \
+  --state on
+```
+
+Élő Worker helyett offline biztonsági mentés vizsgálatához add át a `--file ./records.json` kapcsolót.
+
+## Képletinjekció ellen védett CSV-export \{#formula-safe-csv-export}
+
+Exportáld a szűrt hozzájárulási rekordokat a szabványos kimenetre vagy fájlba:
+
+```bash
+npx cookiegate logs export --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --output consent-log.csv
+```
+
+Minden olyan cella, amely táblázatkezelői képletkarakterrel (`=`, `+`, `-`, `@`, tabulátor vagy sortörés) kezdődik, az RFC 4180 szerinti idézőjelezés előtt egy aposztróf előtagot kap, így az exportált fájlok biztonságosan megnyithatók Excelben, Numbersben és Google Táblázatokban.

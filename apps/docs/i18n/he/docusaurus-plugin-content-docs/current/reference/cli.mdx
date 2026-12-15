@@ -1,0 +1,133 @@
+---
+id: cli
+title: מדריך ה-CLI
+description: פירוט כל תת-הפקודות של npx cookiegate, תהליכי התפריט האינטראקטיבי, דגלי תיקיות Worker, אפשרויות סינון לוגי הסכמה וקיצורי התקנה גלובלית אופציונליים.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - cli
+  - cg
+  - commands
+  - interactive menu
+  - flags
+tags:
+  - reference
+  - cli
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+הריצו `npx cookiegate` בלי להתקין דבר כדי לנהל תיקיות Worker, לערוך באנרים, לייצר חבילות פריסה, לפרוס ל-Cloudflare ולבדוק לוגי הסכמה. אם תעדיפו להתקין גלובלית (`npm install -g cookiegate`), תוכלו להריץ ישירות `cookiegate` או את הקיצור `cg`.
+
+## תפריט אינטראקטיבי \{#interactive-menu}
+
+הריצו `npx cookiegate` ללא ארגומנטים כדי לפתוח את התפריט המודרך במסוף:
+
+<Tabs groupId="install-state">
+  <TabItem value="npx" label="npx (ללא התקנה)" default>
+
+    ```bash
+    npx cookiegate
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="התקנה גלובלית אופציונלית (cookiegate / cg)">
+
+    ```bash
+    cg
+    ```
+
+  </TabItem>
+</Tabs>
+
+כאשר קיימות מספר <Terminology title="תיקיית הגדרות XDG מבודדת תחת ~/.config/cookiegate/" to="/docs/reference/terminology#logs-and-cli">תיקיות Worker</Terminology> או קובצי `config.json` מקומיים, התפריט נפתח בבורר תיקיות Worker. מהתפריט הראשי אפשר לנהל באנרים, לצפות בלוגי הסכמה או לייצא אותם, לערוך הגדרות, לפרוס, להחליף תיקיית Worker או לנהל תיקיות Worker (העברת קובצי תצורה ישנים לתוך תיקיית Worker, שינוי שם או מחיקה). הפריסה בודקת את `config.json` ומייצרת את `wrangler.toml` לפני שמשהו עולה. כדי להריץ רק את השלבים האלה, אפשר להשתמש ב-`npx cookiegate validate` או ב-`npx cookiegate generate`.
+
+## פקודות ראשיות \{#top-level-commands}
+
+כל פקודה ישירה מקבלת `-c, --config <path>` או `-w, --worker <name>` (למעט פקודות המשנה של `worker` והפקודה `init`).
+
+| פקודה                                      | תיאור                                                                                                    |
+|--------------------------------------------|----------------------------------------------------------------------------------------------------------|
+| `npx cookiegate worker list`               | הצגת כל תיקיות ה-Worker בעלות השם תחת `~/.config/cookiegate/`.                                           |
+| `npx cookiegate worker create <name>`      | יצירת `~/.config/cookiegate/<name>/config.json` עם באנר התחלתי.                                          |
+| `npx cookiegate worker migrate [target]`   | העברת קובצי תצורה ישנים מהשורש אל `~/.config/cookiegate/<target>/` (ברירת מחדל: `default`).              |
+| `npx cookiegate worker rename <old> <new>` | שינוי שם של תיקיית Worker קיימת תחת XDG.                                                                 |
+| `npx cookiegate worker delete <name> [-y]` | מחיקת תיקיית Worker תחת XDG (מבקשת אישור, אלא אם צוין `-y, --yes`).                                      |
+| `npx cookiegate init`                      | כתיבת `config.json` התחלתי דרך אשף התבניות (`-p, --preset`, `-y, --yes`, `-o, --output`, `-f, --force`). |
+| `npx cookiegate validate`                  | אימות `config.json` מול סכמת Zod הקשיחה.                                                                 |
+| `npx cookiegate generate`                  | יצירת קובצי `wrangler.toml` ו-`.wrangler/cookiegate/` (מוחרגים מ-Git).                                   |
+| `npx cookiegate deploy`                    | אימות טוקן ו-zone (או חשבון), הקמת KV, יצירת חבילה, פריסה, סנכרון טוקן והדפסת הכתובת הפעילה.             |
+| `npx cookiegate banner list`               | הצגת הבאנרים המוגדרים מתוך ה-`config.json` הפעיל.                                                        |
+| `npx cookiegate banner add`                | הוספת באנר מאורח (נדרשים `--id`, `--name`, `--entity-name`).                                             |
+| `npx cookiegate banner edit`               | עדכון באנר קיים לפי `--id`.                                                                              |
+| `npx cookiegate banner remove`             | הסרת באנר לפי `--id`.                                                                                    |
+| `npx cookiegate settings show`             | הצגת `worker_name`, `base_domain`, `log_retention_days`, `max_records`.                                  |
+| `npx cookiegate settings edit`             | עדכון שדות `settings` גלובליים ב-`config.json`.                                                          |
+| `npx cookiegate snippet`                   | הפקת קטע ההטמעה עבור `--banner-id` (אופציונלי: `--endpoint`).                                            |
+| `npx cookiegate logs summary`              | הצגת ספירות ואחוזי סיכום הסכמות ל-30 יום.                                                                |
+| `npx cookiegate logs list`                 | הצגת רשומות הסכמה מסוננות כטבלה במסוף.                                                                   |
+| `npx cookiegate logs export`               | ייצוא רשומות הסכמה מסוננות כ-CSV מוגן מהזרקת נוסחאות (`-o, --output`).                                   |
+
+`worker migrate` מעביר יחד את `config.json`, `.env`, `wrangler.toml` ו-`.wrangler` הישנים. אם בתיקיית היעד כבר יש `config.json` או `.env`, הוא לא מעביר דבר ומשאיר כל קובץ ישן במקומו, כך ש-`config.json` לא נשאר לעולם בנפרד מה-`.env` שלו. הוא מציין אילו קבצים הושארו ומדוע, לדוגמה `Left config.json, .env, wrangler.toml and .wrangler in "~/.config/cookiegate" because "~/.config/cookiegate/main" already has a config.json.`
+
+`worker delete` מסיר גם את קובץ ה-`.env` של התיקייה, ובו טוקן ה-API של Cloudflare, `COOKIEGATE_ADMIN_TOKEN` וכל סוד אחר שנשמר שם. בקשת האישור מציינת זאת, ומסמנת את התיקייה ב-"(currently in use)" כשפקודות משתמשות בה כברירת מחדל. ה-Worker שפרסתם נשאר ב-Cloudflare.
+
+## דגלי באנרים (`banner add` ו-`banner edit`) \{#banner-flags-banner-add-and-banner-edit}
+
+| דגל                                                | תיאור                                                                                                                                    |
+|----------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------|
+| `--id <id>`                                        | מזהה באנר ייחודי באותיות קטנות (חובה).                                                                                                   |
+| `--name <name>`                                    | שם תצוגה פנימי המופיע ב-CLI ובתפריט האינטראקטיבי.                                                                                        |
+| `--entity-name <name>`                             | שם הארגון המוצג בבאנר ובעמוד מדיניות הפרטיות המאורח.                                                                                     |
+| `--privacy-url <url>`                              | כתובת `https://` חיצונית של מדיניות הפרטיות.                                                                                             |
+| `--embedded-policy-title <title>`                  | כותרת עבור מדיניות פרטיות מוטמעת ב-Markdown.                                                                                             |
+| `--embedded-policy-updated <date>`                 | תאריך לוח שנה (`YYYY-MM-DD`) עבור מדיניות פרטיות מוטמעת ב-Markdown.                                                                      |
+| `--embedded-policy-body <body>`                    | תוכן Markdown עבור מדיניות פרטיות מוטמעת.                                                                                                |
+| `--terms-url <url>`                                | קישור `https://` אופציונלי לתנאי השימוש.                                                                                                 |
+| `--policy-version <version>`                       | מחרוזת גרסה הנשמרת עם החלטות; עדכנו כדי להציג מחדש למבקרים חוזרים.                                                                       |
+| `--consent-max-age-days <days>`                    | מספר הימים שבהם בחירה שמורה נשארת בתוקף לפני שהבאנר שואל שוב (ברירת מחדל: `365`).                                                        |
+| `--origin <origin>`                                | מקור מורשה (origin) עבור `banner add` (ניתן לציין יותר מפעם אחת).                                                                        |
+| `--add-origin <origin>`                            | הוספת מקור מורשה ב-`banner edit` (ניתן לציין יותר מפעם אחת).                                                                             |
+| `--remove-origin <origin>`                         | הסרת מקור מורשה ב-`banner edit` (ניתן לציין יותר מפעם אחת).                                                                              |
+| `--preset <preset>`                                | תבנית פרטיות התחלתית: `strict`, `balanced`, `permissive` או `custom`.                                                                    |
+| `--opt-out-default-on` / `--no-opt-out-default-on` | הפעלה או כיבוי של הפעלה אוטומטית בביקורי opt-out מתאימים. כבוי כברירת מחדל.                                                              |
+| `--default-mode <mode>`                            | מצב הסכמה: `opt-in` או `opt-out`.                                                                                                        |
+| `--unknown-region-mode <mode>`                     | ברירת מחדל כשמיקום לא ידוע: `opt-in` (fail closed) או `opt-out`.                                                                         |
+| `--theme <theme>`                                  | ערכת צבעים ברירת מחדל: `auto`, `light` או `dark`.                                                                                        |
+| `--design <design>`                                | תבנית עיצוב: `minimal-bar`, `floating-card`, `frosted-glass` או `docs-native`.                                                           |
+| `--position <position>`                            | מיקום על המסך: `bottom-bar`, `bottom-left` או `bottom-right`.                                                                            |
+| `--dismissible` / `--no-dismissible`               | לאפשר סגירה ללא בחירה, או לדרוש בחירה במודאל `<dialog>` חוסם.                                                                            |
+| `--show-location` / `--no-show-location`           | הצגה או הסתרה של קודי מדינה ואזור כלליים מ-Cloudflare בחלונית.                                                                           |
+| `--reject-all <mode>`                              | הצגת כפתור דחיית הכול: `always`, `as-required` או `preferences-only`.                                                                    |
+| `--reject-all-regions <codes>`                     | אזורי opt-in מופרדים בפסיקים שבהם כפתור דחיית הכול מוצג במסך הראשון תחת `as-required`. ב-`banner edit`, העבירו `""` כדי להסיר את ההגבלה. |
+| `--honor-gpc` / `--no-honor-gpc`                   | כיבוד או התעלמות מאותות Global Privacy Control (`Sec-GPC: 1`).                                                                           |
+| `--tags <keys>`                                    | מפתחות תגי מעקב אופציונליים מופרדים בפסיקים (`banner add` ו-`banner edit`).                                                              |
+
+## דגלי הגדרות (`settings edit`) \{#settings-flags-settings-edit}
+
+| דגל                           | תיאור                                                                                                       |
+|-------------------------------|-------------------------------------------------------------------------------------------------------------|
+| `--worker-name <name>`        | הגדרת `settings.worker_name`.                                                                               |
+| `--base-domain <domain>`      | הגדרת `settings.base_domain` (למשל `consent.example.com`). העבירו `""` כדי לנקות אותו ולפרוס ל-workers.dev. |
+| `--log-retention-days <days>` | הגדרת `settings.log_retention_days` (מספר ימים שלם).                                                        |
+| `--max-records <count>`       | הגדרת `settings.max_records` (מגבלת רשומות שלמה לכל באנר).                                                  |
+
+## דגלי סינון לוגים (`logs summary`, `logs list`, `logs export`) \{#log-filter-flags-logs-summary-logs-list-logs-export}
+
+| דגל                   | תיאור                                                                                                                                  |
+|-----------------------|----------------------------------------------------------------------------------------------------------------------------------------|
+| `--file <path>`       | קריאת רשומות הסכמה מקובץ JSON מקומי במקום מ-Worker פעיל.                                                                               |
+| `--endpoint <url>`    | כתובת `https://` של Worker פעיל (ברירת מחדל: `https://<settings.base_domain>`, ואם הוא ריק, כתובת ה-workers.dev ששמרה הפריסה האחרונה). |
+| `--token <token>`     | טוקן Bearer לניהול (עדיף להשתמש ב-`COOKIEGATE_ADMIN_TOKEN` ב-`.env` במקום בדגלי CLI).                                                  |
+| `--banner-id <id>`    | סינון רשומות עבור מזהה באנר אחד.                                                                                                       |
+| `--from <date>`       | גבול תחתון ב-UTC (`YYYY-MM-DD` או ISO-8601).                                                                                           |
+| `--to <date>`         | גבול עליון ב-UTC (`YYYY-MM-DD` או ISO-8601).                                                                                           |
+| `--method <method>`   | סינון לפי `accept-all`, `reject-all`, `custom` או `default`.                                                                           |
+| `--reason <reason>`   | סינון לפי `region`, `gpc`, `new-choice-added`, `asked-again` או `not-all-accepted`.                                                    |
+| `--tag <key>`         | סינון לפי מפתח תג מעקב אופציונלי (בשילוב עם `--state`).                                                                                |
+| `--state <state>`     | דרישה שמפתח `--tag` יהיה במצב `on` או `off`.                                                                                           |
+| `--country <code>`    | סינון לפי קוד מדינה או מדינה-אזור כללי בתקן ISO (`US`, `US-CA`, `DE`).                                                                 |
+| `--id <prefix>`       | התאמת רשומות שמזהה ה-`consent_id` האנונימי שלהן מתחיל בקידומת שצוינה.                                                                  |
+| `-o, --output <path>` | כתיבת פלט CSV לקובץ (עבור `logs export` בלבד).                                                                                         |

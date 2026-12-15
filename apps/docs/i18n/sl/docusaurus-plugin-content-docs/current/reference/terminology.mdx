@@ -1,0 +1,60 @@
+---
+id: terminology
+title: Terminologija
+description: Opredelitve izrazov pasica, Shadow DOM, Global Privacy Control, različica politike, Worker, Cloudflare KV in mapa Workerja v dokumentaciji CookieGate.
+sidebar_position: 4
+keywords:
+  - cookiegate
+  - terminologija
+  - slovar
+  - pasica
+  - gpc
+  - shadow dom
+  - cloudflare kv
+tags:
+  - reference
+  - glossary
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Kratke in praktične opredelitve izrazov za pasice, skladnost, Cloudflare in CLI, ki jih srečate v dokumentaciji CookieGate.
+
+:::tip[Izrazi v slovarju]
+V dokumentaciji boste opazili <Terminology title="Hiter opomnik tam, kjer berete" to="/docs/reference/terminology">poudarjene izraze</Terminology> s pikčastim podčrtajem. Z miško pokažite na katerega koli za kratek opomnik ali kliknite za skok na celotno opredelitev.
+:::
+
+## Pasice in soglasje \{#banners-and-consent}
+
+| Izraz                | Znan tudi kot         | Opredelitev                                                                                                                                                                       |
+|----------------------|-----------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **pasica**           | poziv za soglasje     | En vnos v polju `banners` datoteke `config.json`. Določa `id` spletnega mesta, `allowed_origins`, vizualni slog, izbirne oznake za sledenje, besedilo in vir politike zasebnosti. |
+| **Shadow DOM**       | izolirani koren DOM   | Meja brskalnika, ki loči označevalni jezik in sloge pasice CookieGate od CSS gostiteljskega spletnega mesta, da slogi strani nikoli ne popačijo vmesnika za soglasje.             |
+| **izsek za vdelavo** | gostiteljska oznaka   | Blok povratnega klica `window.CookieGateOptions` in odložena oznaka `<script>`, ki ju izpiše `npx cookiegate snippet` za povezavo spletnega mesta z gostovanim ID-jem pasice.     |
+| **zapis soglasja**   | vnos revizijske sledi | Anonimni objekt JSON v `CONSENT_LOGS`, ki beleži `banner_id`, `consent_id`, `recorded_at`, `method`, `reason`, `policy_version`, grobo regijo in `choices`.                       |
+
+## Zasebnost in skladnost \{#privacy-and-compliance}
+
+| Izraz                         | Znan tudi kot        | Opredelitev                                                                                                                                                                                                             |
+|-------------------------------|----------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Global Privacy Control**    | GPC                  | Nastavitev brskalnika (`navigator.globalPrivacyControl` in `Sec-GPC: 1`), ki sporoča, da mora izbirno sledenje ostati izklopljeno. Samodejno se upošteva, kadar je `honor_gpc` enak `true`.                             |
+| **različica politike**        | oznaka različice     | Niz `policy_version`, shranjen ob vsaki odločitvi obiskovalca. Sprememba razveljavi starejše shranjene izbire, tako da so povratni obiskovalci znova pozvani.                                                           |
+| **regija opt-in**             | regulirano območje   | Koda države ali regije ISO v `opt_in_regions` (privzeto 33 regij EU/EGP, `GB`, `CH` in `CA-QC`), kjer je `requires_opt_in` vedno `true` tudi v načinu `opt-out`.                                                        |
+| **prednastavitev zasebnosti** | začetni profil       | Eden od štirih začetnih profilov zasebnosti (`strict`, `balanced`, `permissive` ali `custom`), ki v `config.json` nastavi privzeta pravila soglasja; izrecna polja vedno preglasijo prednastavitev.                     |
+| **začetek brez sledenja**     | privzeto izklopljeno | Privzeto vedenje (razen če velja `opt_out_default_on`), pri katerem se prvi obiski začnejo z vsemi izbirnimi oznakami za sledenje izklopljenimi v obeh načinih, `opt-in` in `opt-out`, dokler se obiskovalec ne odloči. |
+
+## Cloudflare in namestitev \{#cloudflare-and-deploy}
+
+| Izraz             | Znan tudi kot     | Opredelitev                                                                                                                                                                          |
+|-------------------|-------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Worker**        | Cloudflare Worker | Vaša samostojno gostovana namestitev CookieGate v robnem omrežju Cloudflare, ki streže `/v1/banner.js`, konfiguracije pasic, politike zasebnosti in končne točke dnevnikov soglasij. |
+| **Cloudflare KV** | `CONSENT_LOGS`    | Imenski prostor ključ-vrednost z imenom `<worker_name>-consent-logs`, ki ga `npx cookiegate deploy` samodejno pripravi za hrambo anonimnih zapisov soglasij po vedrih pasic.         |
+| **žeton API**     | žeton Cloudflare  | Omejena poverilnica Cloudflare, shranjena kot `CLOUDFLARE_API_TOKEN` z dovoljenji za urejanje Workers Scripts, Workers KV Storage in Workers Routes.                                 |
+| **konfiguracija** | `config.json`     | Datoteka JSON (v `.gitignore`), ki vsebuje `settings` in `banners`. Med `npx cookiegate generate` in `npx cookiegate deploy` se zapakira v `.wrangler/cookiegate/config.json`.       |
+
+## Dnevniki in CLI \{#logs-and-cli}
+
+| Izraz             | Znan tudi kot          | Opredelitev                                                                                                                                                                     |
+|-------------------|------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **mapa Workerja** | podimenik XDG          | Poimenovan imenik na `~/.config/cookiegate/<folder>/`, ustvarjen z `npx cookiegate worker create <name>`, ki hrani izolirano datoteko `config.json` in izbirno `.env` Workerja. |
+| **ADMIN_TOKEN**   | skrbniški žeton Bearer | Skrivnost Workerja, sinhronizirana iz `COOKIEGATE_ADMIN_TOKEN` med `npx cookiegate deploy`, ki avtorizira zahteve `GET /v1/admin/consents` iz ukazov `npx cookiegate logs`.     |

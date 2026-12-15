@@ -1,0 +1,101 @@
+---
+id: multi-worker
+title: Carpetas multi-Worker
+description: Gestiona Workers de CookieGate separados para producción, staging o clientes usando carpetas de configuración XDG y archivos .env por carpeta.
+sidebar_position: 3
+keywords:
+  - cookiegate
+  - multi-worker
+  - xdg
+  - config folders
+  - env overrides
+  - staging
+tags:
+  - getting-started
+  - configuration
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Ejecuta <Terminology title="Tu despliegue de CookieGate ejecutándose en Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Workers</Terminology> independientes de CookieGate para staging, producción o distintos clientes desde una sola CLI usando <Terminology title="Una carpeta de configuración XDG aislada en ~/.config/cookiegate/" to="/docs/reference/terminology#logs-and-cli">carpetas de Worker</Terminology> XDG con nombre.
+
+## ¿Por qué usar carpetas multi-Worker? \{#why-use-multi-worker-folders}
+
+1. Separa los Workers de staging y producción para probar cambios en los banners con seguridad antes de modificar los sitios en producción.
+2. Aísla cuentas de Cloudflare de clientes u organizaciones mediante credenciales `.env` por carpeta.
+3. Mantiene el `config.json`, el `wrangler.toml` generado y el paquete `.wrangler/cookiegate/` de cada Worker en su propio directorio limpio.
+
+## Cómo funciona la detección de configuración \{#how-config-discovery-works}
+
+Cuando ejecutas un comando sin `--config` ni `--worker`, CookieGate busca `config.json` en este orden exacto de prioridad:
+
+1. **Directorio de trabajo actual** (`./config.json`)
+2. **Raíz del proyecto** (directorio padre más cercano que contenga `package.json` o `.git`)
+3. **Directorio raíz de configuración XDG** (`~/.config/cookiegate/config.json`, ubicación heredada de un solo Worker)
+4. **Subdirectorios de Worker XDG con nombre** (`~/.config/cookiegate/<folder>/config.json`)
+
+Si todavía no existe ningún `config.json` en ninguna ubicación, CookieGate crea `~/.config/cookiegate/default/config.json` a partir de `config.sample.json` en la primera ejecución.
+
+## Crear, migrar, renombrar y eliminar carpetas de Worker \{#creating-migrating-renaming-and-deleting-worker-folders}
+
+Los nombres de carpeta de Worker deben ser slugs en minúsculas que cumplan `/^[a-z0-9][a-z0-9_-]{0,63}$/` (por ejemplo `default`, `staging` o `client-acme`).
+
+```bash
+# Crea una nueva carpeta de Worker con un config.json inicial
+npx cookiegate worker create staging
+
+# Lista todas las carpetas de Worker con nombre en ~/.config/cookiegate/
+npx cookiegate worker list
+
+# Migra los archivos heredados de la raíz (config.json, .env, wrangler.toml, .wrangler) a una carpeta con nombre (predeterminada: "default")
+npx cookiegate worker migrate
+npx cookiegate worker migrate main
+
+# Renombra una carpeta de Worker existente
+npx cookiegate worker rename default main
+
+# Elimina una carpeta de Worker (pide confirmación salvo que se pase -y/--yes)
+npx cookiegate worker delete staging
+npx cookiegate worker delete staging --yes
+```
+
+`npx cookiegate worker create <name>` escribe `~/.config/cookiegate/<name>/config.json` con `settings.worker_name` ya configurado como `<name>`.
+
+`npx cookiegate worker migrate [target]` mueve los archivos heredados de la raíz (`config.json`, `.env`, `wrangler.toml` y `.wrangler`) de `~/.config/cookiegate/` a `~/.config/cookiegate/<target>/` sin sobrescribir las entradas existentes. Si `<target>` ya tiene un `config.json` o un `.env`, no se mueve nada y todos los archivos antiguos permanecen en la raíz, de modo que un `config.json` y su `.env` siempre se mantienen juntos.
+
+`npx cookiegate worker delete <name>` también elimina el `.env` de la carpeta, con el token de API de Cloudflare, `COOKIEGATE_ADMIN_TOKEN` y cualquier otro secreto que contenga. El Worker desplegado permanece en Cloudflare.
+
+## Seleccionar una carpeta de Worker \{#targeting-a-worker-folder}
+
+Pasa `-w, --worker <name>` a cualquier comando de la CLI, o `-c, --config <path>` para una ruta de archivo personalizada:
+
+```bash
+npx cookiegate validate --worker staging
+npx cookiegate banner list --worker staging
+npx cookiegate deploy --worker staging
+npx cookiegate logs summary --worker staging
+```
+
+En el menú interactivo (`npx cookiegate`), CookieGate muestra un selector de **Carpeta de Worker** al iniciar siempre que detecta múltiples configuraciones, y te permite cambiar, crear, migrar, renombrar o eliminar carpetas desde **Cambiar carpeta de Worker** y **Administrar carpetas de Worker**.
+
+## Archivos `.env` por carpeta \{#per-folder-env-files}
+
+Un `.env` siempre vive junto a su `config.json`. CookieGate lee y guarda los secretos únicamente en el `.env` de la misma carpeta que el `config.json` activo (por ejemplo, `~/.config/cookiegate/<folder>/.env`, o `/path/to/.env` para `--config /path/to/config.json`). Nunca toma prestado un `.env` de otra carpeta de Worker ni de la carpeta compartida `~/.config/cookiegate/`.
+
+Cuando CookieGate lee `CLOUDFLARE_API_TOKEN` (para `deploy`) o `COOKIEGATE_ADMIN_TOKEN` (para `deploy` y `logs`): el `.env` junto al `config.json` activo tiene prioridad; una variable de shell solo se usa cuando ese `.env` no contiene la clave. `--token` siempre tiene prioridad. Al migrar, renombrar o eliminar una carpeta de Worker, su `.env` se mueve o se elimina junto con su `config.json`. Al cambiar de carpeta de Worker en el menú interactivo se borran los valores del `.env` de la carpeta anterior, de modo que el token de un Worker nunca se reutiliza en otro.
+
+```text title="~/.config/cookiegate/"
+~/.config/cookiegate/
+├── main/
+│   ├── config.json       # Banners y ajustes de producción
+│   ├── .env              # COOKIEGATE_ADMIN_TOKEN de producción
+│   ├── wrangler.toml     # Generado (ignorado por Git)
+│   └── .wrangler/        # Paquete generado
+└── client-acme/
+    ├── config.json       # Banners y ajustes del cliente
+    └── .env              # CLOUDFLARE_API_TOKEN + COOKIEGATE_ADMIN_TOKEN del cliente
+```
+
+:::tip
+Guarda `CLOUDFLARE_API_TOKEN` y `COOKIEGATE_ADMIN_TOKEN` en el `.env` de cada carpeta de Worker. Para compartir un mismo token de Cloudflare entre Workers sin copiarlo, expórtalo en tu shell.
+:::

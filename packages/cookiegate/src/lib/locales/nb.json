@@ -1,0 +1,33 @@
+{
+  "ui": {
+    "privacy_policy_link": "Personvernerklæring",
+    "terms_link": "Vilkår",
+    "dismiss_label": "Skjul",
+    "close_label": "Lukk",
+    "location_prefix": "Sted",
+    "policy_version_prefix": "Retningslinjeversjon",
+    "gpc_notice": "Sporing av (Global Privacy Control)",
+    "blocked_notice": "Sporing av på denne siden",
+    "required_label": "Nødvendig",
+    "last_updated_prefix": "Sist oppdatert",
+    "privacy_modal_aria_label": "Personvernvalg"
+  },
+  "banner": {
+    "title": "Dine personvernvalg",
+    "description": "Se gjennom hvilke valgfrie informasjonskapsler og lignende teknologier som er aktive. Du kan avvise alle eller endre enkeltinnstillinger.",
+    "accept_all_label": "Godta alle",
+    "reject_all_label": "Avvis alle",
+    "preferences_label": "Innstillinger",
+    "save_label": "Lagre innstillinger"
+  },
+  "tags": {
+    "google_analytics": {
+      "label": "Google Analytics",
+      "description": "Måler sidevisninger og trafikktrender på dette nettstedet."
+    },
+    "microsoft_clarity": {
+      "label": "Microsoft Clarity",
+      "description": "Registrerer anonymiserte klikk og rulling for å forbedre brukervennligheten på nettstedet."
+    }
+  }
+}

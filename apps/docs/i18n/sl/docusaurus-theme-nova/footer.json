@@ -1,0 +1,86 @@
+{
+  "layout.docs.title": {
+    "message": "Dokumentacija",
+    "description": "Title of footer column \"docs\""
+  },
+  "layout.resources.title": {
+    "message": "Viri",
+    "description": "Title of footer column \"resources\""
+  },
+  "layout.company.title": {
+    "message": "Podjetje",
+    "description": "Title of footer column \"company\""
+  },
+  "layout.legal.title": {
+    "message": "Pravno",
+    "description": "Title of footer column \"legal\""
+  },
+  "sections.docs.0.label": {
+    "message": "Pregled",
+    "description": "Label of link 1 in footer section \"docs\""
+  },
+  "sections.docs.1.label": {
+    "message": "Funkcije",
+    "description": "Label of link 2 in footer section \"docs\""
+  },
+  "sections.docs.2.label": {
+    "message": "Referenca",
+    "description": "Label of link 3 in footer section \"docs\""
+  },
+  "sections.resources.0.label": {
+    "message": "Blog",
+    "description": "Label of link 1 in footer section \"resources\""
+  },
+  "sections.resources.1.label": {
+    "message": "Odpravljanje težav",
+    "description": "Label of link 2 in footer section \"resources\""
+  },
+  "sections.resources.2.label": {
+    "message": "Seznam sprememb",
+    "description": "Label of link 3 in footer section \"resources\""
+  },
+  "sections.resources.3.label": {
+    "message": "Prijavi težavo",
+    "description": "Label of link 4 in footer section \"resources\""
+  },
+  "sections.resources.4.label": {
+    "message": "Izvorna koda",
+    "description": "Label of link 5 in footer section \"resources\""
+  },
+  "sections.company.0.label": {
+    "message": "O nas",
+    "description": "Label of link 1 in footer section \"company\""
+  },
+  "sections.company.1.label": {
+    "message": "Druge aplikacije",
+    "description": "Label of link 2 in footer section \"company\""
+  },
+  "sections.company.2.label": {
+    "message": "Odprta koda",
+    "description": "Label of link 3 in footer section \"company\""
+  },
+  "sections.company.3.label": {
+    "message": "Podpri",
+    "description": "Label of link 4 in footer section \"company\""
+  },
+  "sections.company.4.label": {
+    "message": "Stopite v stik",
+    "description": "Label of link 5 in footer section \"company\""
+  },
+  "sections.legal.0.label": {
+    "message": "Pogoji uporabe",
+    "description": "Label of link 1 in footer section \"legal\""
+  },
+  "sections.legal.1.label": {
+    "message": "Politika zasebnosti",
+    "description": "Label of link 2 in footer section \"legal\""
+  },
+  "cta.label": {
+    "message": "Ste pripravljeni na lastno pasico za soglasje?",
+    "description": "The footer call-to-action link label"
+  },
+  "copyright": {
+    "message": "Avtorske pravice © 2026 CBN Ventures LLC. Izdano pod licenco MIT.",
+    "description": "The footer copyright text"
+  }
+}

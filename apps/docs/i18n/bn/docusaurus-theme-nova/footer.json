@@ -1,0 +1,86 @@
+{
+  "layout.docs.title": {
+    "message": "ডকুমেন্টেশন",
+    "description": "Title of footer column \"docs\""
+  },
+  "layout.resources.title": {
+    "message": "রিসোর্স",
+    "description": "Title of footer column \"resources\""
+  },
+  "layout.company.title": {
+    "message": "কোম্পানি",
+    "description": "Title of footer column \"company\""
+  },
+  "layout.legal.title": {
+    "message": "আইনি",
+    "description": "Title of footer column \"legal\""
+  },
+  "sections.docs.0.label": {
+    "message": "পরিচিতি",
+    "description": "Label of link 1 in footer section \"docs\""
+  },
+  "sections.docs.1.label": {
+    "message": "বৈশিষ্ট্যসমূহ",
+    "description": "Label of link 2 in footer section \"docs\""
+  },
+  "sections.docs.2.label": {
+    "message": "রেফারেন্স",
+    "description": "Label of link 3 in footer section \"docs\""
+  },
+  "sections.resources.0.label": {
+    "message": "ব্লগ",
+    "description": "Label of link 1 in footer section \"resources\""
+  },
+  "sections.resources.1.label": {
+    "message": "সমস্যা সমাধান",
+    "description": "Label of link 2 in footer section \"resources\""
+  },
+  "sections.resources.2.label": {
+    "message": "চেঞ্জলগ",
+    "description": "Label of link 3 in footer section \"resources\""
+  },
+  "sections.resources.3.label": {
+    "message": "সমস্যা জানান",
+    "description": "Label of link 4 in footer section \"resources\""
+  },
+  "sections.resources.4.label": {
+    "message": "সোর্স কোড",
+    "description": "Label of link 5 in footer section \"resources\""
+  },
+  "sections.company.0.label": {
+    "message": "আমাদের সম্পর্কে",
+    "description": "Label of link 1 in footer section \"company\""
+  },
+  "sections.company.1.label": {
+    "message": "অন্যান্য অ্যাপ",
+    "description": "Label of link 2 in footer section \"company\""
+  },
+  "sections.company.2.label": {
+    "message": "ওপেন সোর্স",
+    "description": "Label of link 3 in footer section \"company\""
+  },
+  "sections.company.3.label": {
+    "message": "স্পনসর",
+    "description": "Label of link 4 in footer section \"company\""
+  },
+  "sections.company.4.label": {
+    "message": "যোগাযোগ করুন",
+    "description": "Label of link 5 in footer section \"company\""
+  },
+  "sections.legal.0.label": {
+    "message": "ব্যবহারের শর্তাবলি",
+    "description": "Label of link 1 in footer section \"legal\""
+  },
+  "sections.legal.1.label": {
+    "message": "গোপনীয়তা নীতি",
+    "description": "Label of link 2 in footer section \"legal\""
+  },
+  "cta.label": {
+    "message": "নিজের সম্মতি ব্যানার নিজেই পরিচালনা করতে প্রস্তুত?",
+    "description": "The footer call-to-action link label"
+  },
+  "copyright": {
+    "message": "কপিরাইট © ২০২৬ CBN Ventures LLC। MIT লাইসেন্সের অধীনে প্রকাশিত।",
+    "description": "The footer copyright text"
+  }
+}

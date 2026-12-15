@@ -1,0 +1,79 @@
+---
+id: overview
+title: 概要
+description: サードパーティSaaSスクリプトを一切使わず、1つのセルフホスト型Cloudflare Workerから複数サイト向けに軽量なCookie・同意バナーを配信できます。
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - overview
+  - cookie banner
+  - consent management
+  - cloudflare workers
+  - gpc
+  - self-hosted
+tags:
+  - overview
+  - getting-started
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+サードパーティの同意管理スクリプトを読み込むことなく、ご自身のCloudflareアカウント上で運営するすべてのサイトに軽量なCookie・同意バナーを配信できます。
+
+## CookieGateとは？ \{#what-is-this}
+
+**CookieGate** は、1つの <Terminology title="設定とバナー定義を保持するgitignore対象のJSONファイル" to="/docs/reference/terminology#cloudflare-and-deploy">設定ファイル</Terminology> から1つ以上のCookie同意バナーを配信する、セルフホスト型のCloudflare <Terminology title="Cloudflare Workers上で稼働するCookieGateのデプロイ" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> です。
+
+任意のトラッキングはデフォルトでオフから始まり、<Terminology title="トラッキングやデータ販売の拒否を示すブラウザのプライバシーヘッダー" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> に自動対応します。匿名の同意記録はご自身の <Terminology title="匿名の同意ログを保存するCloudflareのキーバリューストア" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> 名前空間に保存されます。インストール不要の `npx cookiegate` だけで、バナー管理、直近30日間のサマリー確認、デプロイまで完結します。
+
+## CookieGateを選ぶ理由 \{#why-use-cookiegate}
+
+1. 1つのWorkerデプロイから複数サイトのバナーを配信でき、オリジン、文言、ポリシーバージョンを一元管理できます。
+2. 任意のトラッキングタグ（Google AnalyticsやMicrosoft Clarityなど）をデフォルトでオフに保ち、保存された選択をタグ単位で適用します。
+3. 追加のブラウザスクリプトなしで、<Terminology title="トラッキングやデータ販売の拒否を示すブラウザのプライバシーヘッダー" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology>（`Sec-GPC: 1`）を自動的に尊重します。
+4. IPアドレス、メールアドレス、User-Agent、ページURLを収集せず、匿名の同意記録をご自身の <Terminology title="匿名の同意ログを保存するCloudflareのキーバリューストア" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> 名前空間に保存します。
+5. `npx cookiegate deploy` の1コマンドでKVストレージのプロビジョニング、カスタムドメイン（または無料のworkers.devアドレス）の紐づけ、`ADMIN_TOKEN` の同期まで完了するため、`wrangler.toml` を手動で編集する必要がありません。
+
+## 主な機能 \{#key-capabilities}
+
+- **マルチバナー配信** — 1つの `config.json` に複数の <Terminology title="1つのサイトの同意プロンプト、オリジン、ポリシー設定" to="/docs/reference/terminology#banners-and-consent">バナー</Terminology> を定義でき、それぞれ独自の `allowed_origins`、デザイン、トラッキングタグ、`policy_version` を持てます。
+- **ゼロトラッキング開始** — デフォルトではどちらのモードでも任意タグはオフで開始されます。条件を満たすオプトアウト型バナーでは、初回訪問時のみ有効になる [`opt_out_default_on`](./features/consent-and-compliance.mdx) をバナーごとに `true` に設定できます。デフォルト状態が「同意」として記録されることはありません。
+- **スタイル干渉を防ぐ4種のデザイン** — ランタイム依存なしの <Terminology title="サイト側のCSSがバナーに影響しないようにするブラウザの隔離境界" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology> コンテナ内で、`minimal-bar`、`floating-card`、`frosted-glass`、`docs-native` から選べます。
+- **Markdownポリシーの埋め込み** — 外部HTTPSのプライバシーポリシーへのリンクに加え、詳細設定モーダル内および `/v1/banners/:id/privacy-policy` で表示されるMarkdownを埋め込めます。
+- **XDGフォルダによるマルチWorker管理** — `~/.config/cookiegate/<folder>/` 配下で本番・ステージング・クライアント別のWorkerを分離管理し、フォルダごとの `.env` 上書きに対応します。
+- **プライバシーに配慮したログとCLI** — 対話メニューや直接CLIコマンドから、直近30日間の同意サマリーの絞り込みや数式インジェクション対策済みCSVのエクスポートが行えます。
+
+## 動作の仕組み \{#how-it-works}
+
+```mermaid
+flowchart LR
+    Visitor["サイト訪問者"] --> Site["ご自身のWebサイト"]
+    Site -->|"/v1/banner.js を読み込み"| Worker["CookieGate Worker"]
+    Worker -->|"バナー設定と地域情報を返却"| Site
+    Visitor -->|"同意・拒否・個別設定"| Site
+    Site -->|"任意タグを開始または停止"| Tags["トラッキングタグ"]
+    Site -->|"POST /v1/consent"| Worker
+    Worker -->|"匿名レコードを保存"| KV[("CONSENT_LOGS KV")]
+```
+
+訪問者がページを開くと、遅延読み込みされた `/v1/banner.js` スクリプトが <Terminology title="Cloudflare Workers上で稼働するCookieGateのデプロイ" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> からバナーの公開設定とCloudflareの大まかな地域情報を取得します。
+
+任意タグは、CookieGateが `window.CookieGateOptions.onChange` または `window.CookieGate.subscribe()` を通じて許可を通知するまでオフのままです。訪問者が選択を保存すると、ブラウザは匿名の決定内容を `POST /v1/consent` へ送信し、プライバシーに配慮したレコードが <Terminology title="匿名の同意ログを保存するCloudflareのキーバリューストア" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> に書き込まれます。
+
+:::info
+CookieGateは同意バナー、ポリシー用ルート、同意ログAPIをホストします。Webサイト本体はこれまで通り自身のページを配信し、CookieGateの同意コールバックに応じて任意スクリプトの開始・停止を制御します。
+:::
+
+## 必要なもの \{#what-you-will-need}
+
+- **Node.js** — v22、v24、またはv26。
+- **Cloudflareアカウント** — 無料プランのWorkersとWorkers KVでほとんどのサイトを十分にまかなえます。
+- **Cloudflare上のドメイン（任意）** — `settings.base_domain` に設定する、Cloudflareアカウントのゾーン配下のサブドメイン（例: `consent.example.com`）。ドメインがない場合、CookieGateは無料の `workers.dev` アドレスで動作します。
+- **Cloudflare APIトークン** — Workers ScriptsとWorkers KV Storage、および（カスタムドメインを使う場合は）Workers Routesの権限を付与したもの（[デプロイ](/docs/getting-started/deployment/) の手順で作成します）。
+
+## 次のステップ \{#next-steps}
+
+- **[クイックスタート](/docs/getting-started/quick-start/)** — `npx` でCLIを実行し、最初のバナー作成からWorkerのデプロイ、サイトへの埋め込みまで進めます。
+- **[デプロイ](/docs/getting-started/deployment/)** — 必要なCloudflare APIトークン権限と `npx cookiegate deploy` が自動構築するリソースを確認します。
+- **[マルチWorkerフォルダ](/docs/getting-started/multi-worker/)** — `~/.config/cookiegate/` 配下で複数のWorkerと認証情報を分離管理します。
+- **[バナーとデザイン](/docs/features/banners-and-designs/)** — 4種類のデザインをプレビューし、プライバシーポリシーを設定します。

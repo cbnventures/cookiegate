@@ -1,0 +1,33 @@
+{
+  "ui": {
+    "privacy_policy_link": "গোপনীয়তা নীতি",
+    "terms_link": "শর্তাবলি",
+    "dismiss_label": "বাদ দিন",
+    "close_label": "বন্ধ করুন",
+    "location_prefix": "অবস্থান",
+    "policy_version_prefix": "নীতির সংস্করণ",
+    "gpc_notice": "ট্র্যাকিং বন্ধ আছে (Global Privacy Control)",
+    "blocked_notice": "এই পেজে ট্র্যাকিং বন্ধ আছে",
+    "required_label": "প্রয়োজনীয়",
+    "last_updated_prefix": "সর্বশেষ আপডেট",
+    "privacy_modal_aria_label": "গোপনীয়তার পছন্দ"
+  },
+  "banner": {
+    "title": "আপনার গোপনীয়তার পছন্দ",
+    "description": "কোন কোন ঐচ্ছিক কুকি ও একই ধরনের প্রযুক্তি চালু আছে তা দেখে নিন। আপনি চাইলে সব প্রত্যাখ্যান করতে পারেন বা আলাদাভাবে সেটিংস পরিবর্তন করতে পারেন।",
+    "accept_all_label": "সব গ্রহণ করুন",
+    "reject_all_label": "সব প্রত্যাখ্যান করুন",
+    "preferences_label": "পছন্দসমূহ",
+    "save_label": "পছন্দ সংরক্ষণ করুন"
+  },
+  "tags": {
+    "google_analytics": {
+      "label": "Google Analytics",
+      "description": "এই সাইটের পেজ ভিউ ও ট্রাফিকের ধারা পরিমাপ করে।"
+    },
+    "microsoft_clarity": {
+      "label": "Microsoft Clarity",
+      "description": "সাইটের ব্যবহারযোগ্যতা বাড়াতে পরিচয় গোপন রেখে ক্লিক ও স্ক্রলিং রেকর্ড করে।"
+    }
+  }
+}

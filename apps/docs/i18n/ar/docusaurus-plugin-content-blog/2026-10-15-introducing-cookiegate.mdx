@@ -1,0 +1,38 @@
+---
+title: نقدم لكم CookieGate
+description: استضف أشرطة موافقة وملفات تعريف ارتباط متعددة لجميع مواقعك على Cloudflare Worker واحد مستضاف ذاتياً دون أي سكربتات SaaS خارجية.
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cookie consent
+  - cloudflare workers
+  - self-hosted
+  - privacy
+tags:
+  - release
+  - privacy
+  - cloudflare workers
+---
+
+في كل مرة كنا نطلق فيها موقع توثيق جديداً أو تطبيق ويب، كنا نواجه العائق نفسه: إضافة شريط موافقة لملفات تعريف الارتباط تعني إما الدفع لكل نطاق مقابل سكربت خارجي ثقيل، أو نسخ ولصق نافذة هشة في كل مستودع.
+
+بنينا **CookieGate** لاستبدال هذا النمط بـ Cloudflare Worker واحد تملكه بالكامل.
+
+{/* truncate */}
+
+## Worker واحد لكل شريط موقع \{#one-worker-for-every-site-banner}
+
+بدلاً من إدارة لوحات تحكم SaaS منفصلة أو اشتراكات لكل نطاق، يقرأ CookieGate ملف `config.json` واحداً ويقدّم أشرطة مستقلة بحسب `data-banner-id`.
+
+يملك كل شريط قائمة `allowed_origins` الخاصة به وتصميمه المرئي ونصوصه ووسوم التتبع الاختيارية وقواعده الإقليمية ومصدر سياسة الخصوصية. وإضافة موقع جديد تعني إضافة مدخل شريط واحد وتشغيل `npx cookiegate deploy` ولصق وسم `<script>` مؤجّل صغير.
+
+## مبني داخل Shadow DOM \{#built-inside-shadow-dom}
+
+غالباً ما تتعطّل نوافذ الموافقة عندما تتجاوز ملفات أنماط الموقع المضيف هوامش الأزرار أو تباين الروابط أو قواعد `z-index`.
+
+يقدّم CookieGate ملف `/v1/banner.js` دون أي اعتماديات خارجية وقت التشغيل، ويصيّر التصاميم الأربعة المدمجة (`minimal-bar` و`floating-card` و`frosted-glass` و`docs-native`) داخل حاوية Shadow DOM معزولة تتكيّف تلقائياً مع الوضعين الفاتح والداكن.
+
+## ابدأ بأمر واحد \{#start-with-one-command}
+
+شغّل CLI مباشرة عبر `npx cookiegate` (أو ثبّته بشكل عام إذا فضّلت ذلك)، وأنشئ مجلد Worker، واتبع دليل [البدء السريع](/docs/getting-started/quick-start/) لنشر أول شريط لك خلال دقائق.

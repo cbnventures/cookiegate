@@ -1,0 +1,79 @@
+---
+id: overview
+title: Vue d'ensemble
+description: Hébergez des bannières de cookies et de consentement légères pour plusieurs sites web depuis un seul Cloudflare Worker auto-hébergé, sans aucun script SaaS tiers.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - vue d'ensemble
+  - bannière de cookies
+  - gestion du consentement
+  - cloudflare workers
+  - gpc
+  - auto-hébergé
+tags:
+  - overview
+  - getting-started
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Hébergez des bannières de cookies et de consentement légères pour chacun de vos sites sur votre propre compte Cloudflare, sans charger de script de consentement tiers.
+
+## Qu'est-ce que c'est ? \{#what-is-this}
+
+**CookieGate** fonctionne comme un <Terminology title="Votre déploiement CookieGate exécuté sur Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> Cloudflare auto-hébergé qui diffuse une ou plusieurs bannières de consentement aux cookies à partir d'un seul <Terminology title="Le fichier JSON ignoré par Git contenant vos paramètres et vos bannières" to="/docs/reference/terminology#cloudflare-and-deploy">fichier de configuration</Terminology>.
+
+Le suivi facultatif est désactivé par défaut, <Terminology title="En-tête de confidentialité du navigateur signalant le refus du suivi ou de la vente de données" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> fonctionne automatiquement et les enregistrements de consentement anonymes sont stockés dans votre propre espace de noms <Terminology title="Stockage clé-valeur Cloudflare hébergeant les journaux de consentement anonymes" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology>. Vous gérez vos bannières, consultez les résumés sur 30 jours et déployez avec `npx cookiegate`, sans rien installer.
+
+## Pourquoi utiliser CookieGate ? \{#why-use-cookiegate}
+
+1. Héberge les bannières de plusieurs sites depuis un seul déploiement Worker, ce qui vous permet de gérer les origines, les textes et les versions de politique au même endroit.
+2. Maintient les balises de suivi facultatives (telles que Google Analytics et Microsoft Clarity) désactivées par défaut et applique les choix enregistrés balise par balise.
+3. Respecte automatiquement <Terminology title="En-tête de confidentialité du navigateur signalant le refus du suivi ou de la vente de données" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> (`Sec-GPC: 1`) sans scripts de navigateur supplémentaires.
+4. Stocke les enregistrements de consentement anonymes dans votre propre espace de noms <Terminology title="Stockage clé-valeur Cloudflare hébergeant les journaux de consentement anonymes" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> sans collecter d'adresses IP, d'e-mails, de user-agents ni d'URL de pages.
+5. Se déploie en une seule commande `npx cookiegate deploy` qui provisionne le stockage KV, associe votre domaine personnalisé (ou une adresse workers.dev gratuite) et synchronise `ADMIN_TOKEN` sans aucune modification manuelle de `wrangler.toml`.
+
+## Fonctionnalités clés \{#key-capabilities}
+
+- **Hébergement multi-bannières** — Définissez plusieurs <Terminology title="L'invite de consentement, les origines et les paramètres de politique d'un site" to="/docs/reference/terminology#banners-and-consent">bannières</Terminology> dans un même `config.json`, chacune avec ses propres `allowed_origins`, son design, ses balises de suivi et son `policy_version`.
+- **Démarrage sans suivi** — Par défaut, les balises facultatives sont désactivées dans les deux modes. Définissez [`opt_out_default_on`](./features/consent-and-compliance.mdx) sur `true` pour une bannière en mode `opt-out` afin de les activer uniquement lors des nouvelles visites éligibles. Un état par défaut n'est jamais enregistré comme une acceptation.
+- **Quatre designs isolés** — Choisissez `minimal-bar`, `floating-card`, `frosted-glass` ou `docs-native` dans un conteneur <Terminology title="Barrière d'isolation du navigateur empêchant le CSS du site d'affecter la bannière" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology>, sans aucune dépendance d'exécution.
+- **Politiques Markdown intégrées** — Associez une politique de confidentialité HTTPS externe ou intégrez du Markdown affiché dans la fenêtre Préférences et sur `/v1/banners/:id/privacy-policy`.
+- **Dossiers XDG multi-Workers** — Séparez vos Workers de production, de préproduction ou clients dans `~/.config/cookiegate/<folder>/` avec des surcharges `.env` par dossier.
+- **Journaux respectueux de la vie privée et CLI** — Filtrez les résumés de consentement sur 30 jours et exportez des fichiers CSV protégés contre les injections de formules depuis le menu interactif ou en ligne de commande.
+
+## Comment ça fonctionne \{#how-it-works}
+
+```mermaid
+flowchart LR
+    Visitor[Visiteur du site] --> Site[Votre site web]
+    Site -->|Charge /v1/banner.js| Worker[Worker CookieGate]
+    Worker -->|Renvoie la config + la région| Site
+    Visitor -->|Accepte, refuse ou personnalise| Site
+    Site -->|Active ou coupe les balises| Tags[Balises de suivi]
+    Site -->|POST /v1/consent| Worker
+    Worker -->|Stocke un enregistrement anonyme| KV[(CONSENT_LOGS KV)]
+```
+
+Lorsqu'un visiteur charge votre page, le script différé `/v1/banner.js` récupère la configuration publique de votre bannière et la région Cloudflare approximative auprès de votre <Terminology title="Votre déploiement CookieGate exécuté sur Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology>.
+
+Les balises facultatives restent désactivées tant que CookieGate ne signale pas l'autorisation via `window.CookieGateOptions.onChange` ou `window.CookieGate.subscribe()`. Lorsque le visiteur enregistre son choix, le navigateur envoie une décision anonyme à `POST /v1/consent`, qui écrit un enregistrement respectueux de la vie privée dans <Terminology title="Stockage clé-valeur Cloudflare hébergeant les journaux de consentement anonymes" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology>.
+
+:::info
+CookieGate héberge vos bannières de consentement, la route de politique de confidentialité et l'API de journaux de consentement. Votre site continue d'héberger ses propres pages et active ou désactive les scripts facultatifs en réponse aux callbacks de consentement de CookieGate.
+:::
+
+## Prérequis \{#what-you-will-need}
+
+- **Node.js** — v22, v24 ou v26.
+- **Compte Cloudflare** — L'offre gratuite couvre Workers et Workers KV pour la plupart des sites.
+- **Un domaine sur Cloudflare (facultatif)** — Un sous-domaine tel que `consent.example.com` sur une zone de votre compte Cloudflare pour `settings.base_domain`. Sans domaine, CookieGate fonctionne sur une adresse `workers.dev` gratuite.
+- **Jeton API Cloudflare** — Limité aux autorisations Workers Scripts, Workers KV Storage et (avec un domaine personnalisé) Workers Routes (créé lors du [Déploiement](/docs/getting-started/deployment/)).
+
+## Étapes suivantes \{#next-steps}
+
+- **[Démarrage rapide](/docs/getting-started/quick-start/)** — Lancez la CLI avec `npx`, créez votre première bannière, déployez le Worker et intégrez-le sur votre site.
+- **[Déploiement](/docs/getting-started/deployment/)** — Vérifiez les autorisations requises pour le jeton API Cloudflare et ce que provisionne `npx cookiegate deploy`.
+- **[Dossiers multi-Workers](/docs/getting-started/multi-worker/)** — Gérez des Workers et des identifiants distincts dans `~/.config/cookiegate/`.
+- **[Bannières et designs](/docs/features/banners-and-designs/)** — Prévisualisez les quatre designs et configurez vos politiques de confidentialité.

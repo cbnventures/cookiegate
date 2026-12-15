@@ -1,0 +1,178 @@
+---
+id: connecting-sites
+title: Kết nối trang web
+description: Nhúng banner CookieGate vào bất kỳ trang tĩnh hay ứng dụng Docusaurus nào, đăng ký lắng nghe thay đổi đồng ý trực tiếp và loại trừ các đường dẫn nhạy cảm.
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - embed snippet
+  - window.CookieGate
+  - docusaurus
+  - route exclusions
+  - tracking
+tags:
+  - features
+  - integration
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Kết nối bất kỳ trang web hoặc ứng dụng Docusaurus nào với CookieGate Worker để các script tùy chọn luôn tắt cho đến khi CookieGate cấp quyền cho từng thẻ theo dõi.
+
+## Tạo đoạn mã nhúng \{#generate-an-embed-snippet}
+
+Đảm bảo origin chính xác của trang web đã được liệt kê trong `allowed_origins` của <Terminology title="Hộp thoại đồng ý, origin được phép và thiết lập chính sách của một trang web" to="/docs/reference/terminology#banners-and-consent">banner</Terminology> đích, sau đó in thẻ nhúng:
+
+```bash
+npx cookiegate snippet --banner-id main-site
+```
+
+Mặc định, `npx cookiegate snippet` dùng `https://<settings.base_domain>` từ tệp `config.json` đang dùng, hoặc URL workers.dev đã được `npx cookiegate deploy` lưu ở lần gần nhất khi `settings.base_domain` để trống. Truyền `--endpoint https://...` để ghi đè URL.
+
+```html
+<!-- Định nghĩa setTagEnabled trên trang web của bạn. Giữ các thẻ tùy chọn tắt cho đến khi được cấp quyền. -->
+<script>
+  window.CookieGateOptions = {
+    // Tùy chọn ghi đè hiển thị: theme: 'auto', design: 'docs-native', position: 'bottom-right', dismissible: true, showLocation: false,
+    // Tùy chọn: locale: 'auto', // 'auto' hoặc mã BCP-47 (ví dụ: 'fr', 'de', 'ar')
+    // Tùy chọn: disabledUrls: ['/checkout', '/privacy'],
+    // Tùy chọn: policy: { markdown: '# Privacy Policy', lastUpdated: '2026-12-12' },
+    // Tùy chọn: styleMode: 'extend', stylesheets: ['/cookiegate.css'], customCss: ':host { --cg-accent: #2563eb; }',
+    onChange: function (state) {
+      window.setTagEnabled("google_analytics", state.choices["google_analytics"] === true);
+      window.setTagEnabled("microsoft_clarity", state.choices["microsoft_clarity"] === true);
+    }
+  };
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+<!-- Với trình lắng nghe đăng ký muộn, dùng window.CookieGate.subscribe(callback). -->
+```
+
+Luôn giữ `referrerpolicy="no-referrer"` trên cả thẻ script tĩnh lẫn thẻ script chèn động để yêu cầu ban đầu không bao giờ gửi URL trang của khách truy cập về Worker.
+
+## Ghi đè hiển thị phía trang web \{#host-site-presentation-overrides}
+
+`window.CookieGateOptions` nhận các tùy chọn ghi đè hiển thị (`theme`, `design`, `position`, `dismissible` và `showLocation`) cùng với `locale`, `translations`, `policy`, `stylesheets`, `customCss`, `styleMode`, `disabledUrls`, `legacyScripts` và `onChange`. Giá trị không hợp lệ sẽ tự động quay về cấu hình máy chủ của banner.
+
+Các quy tắc tuân thủ và bảo mật (`allowed_origins`, `policy_version`, `consent_max_age_days`, `preset`, `default_mode`, `opt_in_regions`, `opt_out_default_on`, `reject_all`, `reject_all_regions`, `honor_gpc`, `unknown_region_mode`, `tags` và `entity_name`) vẫn chỉ thuộc quyền quản trị trong `config.json`.
+
+## Xử lý thay đổi đồng ý \{#handling-consent-changes}
+
+Mọi callback `onChange` và `subscribe()` đều nhận `{ status, choices, decided, blocked, gpc }`. Trạng thái ban đầu là `pending` với `choices` rỗng, tiếp theo là `ready` hoặc `error`; hãy coi mọi thẻ bị thiếu hoặc bằng `false` là đang tắt.
+
+```js
+// Đăng ký sau khi script banner tải xong. Trình đăng ký muộn sẽ nhận ngay trạng thái hiện tại.
+const unsubscribe = window.CookieGate.subscribe(({ choices }) => {
+  window.setTagEnabled('google_analytics', choices['google_analytics'] === true);
+});
+
+// Gọi unsubscribe() khi gỡ bỏ trình lắng nghe.
+```
+
+Khi bật `opt_out_default_on`, trạng thái hiệu lực của lựa chọn có thể là `true` trước khi người dùng quyết định. Đừng bao giờ xem đây là sự chấp nhận đã được ghi nhận. Hãy cài đặt đủ cả hai nhánh của `setTagEnabled` và đặt nút Tùy chọn quyền riêng tư dễ thấy để người dùng đổi lại sau.
+
+Với tích hợp có API bật và tắt, hãy trả về một hàm dọn dẹp đồng bộ. Ví dụ dưới đây giả định trang web của bạn có sẵn đối tượng `analytics`.
+
+```js
+window.CookieGate.onConsent('google_analytics', () => {
+  analytics.start();
+  return () => analytics.stop();
+});
+```
+
+Hàm dọn dẹp sẽ chạy khi quyền bị thu hồi, bao gồm lúc từ chối, lưu trạng thái tắt cho thẻ hoặc chuyển sang đường dẫn bị loại trừ. Tích hợp có thể khởi động lại khi được cấp quyền trở lại. Hãy hủy các lượt tải đang chờ, bộ hẹn giờ và sự kiện đang xếp hàng, tắt thu thập dữ liệu của nhà cung cấp và xóa bộ nhớ tùy chọn khi phù hợp. Gỡ bỏ thẻ script không thể dừng mã đã chạy hoặc thu hồi dữ liệu đã gửi. Cơ chế chèn script cũ (legacy) chỉ chạy khi có sự chấp thuận đã lưu hoặc rõ ràng và không cung cấp hàm dừng. Hãy dùng trình xử lý có thể đảo ngược cho các thẻ theo dõi đang hoạt động.
+
+### Các phương thức Runtime API \{#runtime-api-methods}
+
+| Phương thức                            | Mục đích                                                                                                     |
+|----------------------------------------|--------------------------------------------------------------------------------------------------------------|
+| `window.CookieGate.subscribe(fn)`      | Đăng ký nhận cập nhật trạng thái đồng ý trực tiếp; trả về hàm `unsubscribe`.                                 |
+| `window.CookieGate.getState()`         | Đọc toàn bộ đối tượng trạng thái hiện tại (`{ status, choices, decided, blocked, gpc }`).                    |
+| `window.CookieGate.getConsent()`       | Đọc đối tượng ánh xạ lựa chọn hiệu lực hiện tại theo từng thẻ.                                               |
+| `window.CookieGate.hasConsent(key)`    | Chỉ trả về `true` khi thẻ tùy chọn đó đang được cấp quyền hiệu lực trên URL hiện tại.                        |
+| `window.CookieGate.onConsent(key, fn)` | Chạy khi được bật. Trả về hàm dọn dẹp để dừng và khởi động lại, nếu không chỉ chạy một lần.                  |
+| `window.CookieGate.openPreferences()`  | Mở hộp thoại Tùy chỉnh theo yêu cầu (gắn vào nút "Tùy chọn quyền riêng tư" ở chân trang).                    |
+| `window.CookieGate.resetConsent()`     | Xóa quyết định đã lưu trên trình duyệt và hỏi lại khách truy cập.                                            |
+| `window.CookieGate.refresh()`          | Đánh giá lại danh sách loại trừ URL sau khi điều hướng trong các bộ định tuyến tùy chỉnh bỏ qua History API. |
+| `window.CookieGate.setTheme(theme)`    | Chuyển chế độ màu của banner lúc chạy (`'auto'`, `'light'` hoặc `'dark'`).                                   |
+| `window.CookieGate.setLocale(locale)`  | Chuyển ngôn ngữ của banner lúc chạy (`'auto'` hoặc mã BCP-47 như `'fr'` hoặc `'ar'`).                        |
+
+:::warning
+Giữ trình quản lý thẻ, script theo dõi, lượt xem trang tự động và ghi lại phiên (session replay) ở trạng thái tắt trước callback đầu tiên, ngay cả khi script không tải được. Viết từng trình xử lý sao cho gọi lặp lại vẫn an toàn, kiểm tra lại quyền sau khi tải bất đồng bộ và dừng thu thập ngay khi thẻ chuyển sang `false`.
+:::
+
+## Cung cấp chính sách Markdown từ trang web \{#supplying-policy-markdown-from-the-host-site}
+
+Đặt `window.CookieGateOptions.policy` trước khi tải `/v1/banner.js` để kết xuất Markdown trực tiếp từ gói mã nguồn trang web của bạn:
+
+- Cú pháp hỗ trợ gồm tiêu đề, đoạn văn, danh sách gạch đầu dòng, chữ in đậm và liên kết `https://` tuyệt đối.
+- Phần YAML front matter ở đầu tệp được tự động lược bỏ, còn thẻ HTML thô hoặc MDX sẽ hiển thị dạng văn bản thuần đã escape.
+- Truyền rõ ngày `lastUpdated` hợp lệ theo định dạng `YYYY-MM-DD`. Ngày không hợp lệ, nội dung rỗng hoặc front matter chưa đóng sẽ giữ các thẻ theo dõi tùy chọn ở trạng thái tắt.
+
+## Ví dụ tích hợp với Docusaurus \{#docusaurus-integration-example}
+
+Đọc tệp chính sách quyền riêng tư công khai lúc build trong `docusaurus.config.js`:
+
+```js title="docusaurus.config.js"
+import { readFileSync } from 'node:fs';
+
+const customFields = {
+  privacyMarkdown: readFileSync('docs/privacy.md', 'utf8'),
+  privacyUpdated: '2026-12-10',
+};
+```
+
+Tải banner một lần trong `src/theme/Root.js`, thay thế tên miền, mã banner, các đường dẫn loại trừ và hàm điều khiển theo dõi của bạn:
+
+```jsx title="src/theme/Root.js"
+import React, { useEffect } from 'react';
+import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
+import { setGoogleAnalytics, setMicrosoftClarity } from '../tracking';
+
+export default function Root({ children }) {
+  const { siteConfig: { customFields } } = useDocusaurusContext();
+
+  useEffect(() => {
+    if (document.getElementById('cookiegate-loader')) return;
+
+    window.CookieGateOptions = {
+      disabledUrls: ['/checkout', '/docs/private', '/search?preview=1', '#sensitive'],
+      policy: {
+        markdown: customFields.privacyMarkdown,
+        lastUpdated: customFields.privacyUpdated,
+      },
+      onChange({ choices }) {
+        setGoogleAnalytics(choices['google_analytics'] === true);
+        setMicrosoftClarity(choices['microsoft_clarity'] === true);
+      },
+    };
+
+    const loader = document.createElement('script');
+    loader.id = 'cookiegate-loader';
+    loader.dataset.bannerId = 'main-site';
+    loader.referrerPolicy = 'no-referrer';
+    loader.src = 'https://consent.example.com/v1/banner.js';
+    document.head.appendChild(loader);
+  }, [customFields]);
+
+  return <>{children}</>;
+}
+```
+
+## Loại trừ các trang nhạy cảm \{#excluding-sensitive-pages}
+
+Truyền đường dẫn tương đối từ gốc (bao gồm base path nếu có) hoặc URL tuyệt đối cùng origin vào `CookieGateOptions.disabledUrls`.
+
+- Việc so khớp bỏ qua dấu gạch chéo cuối và so sánh chính xác đường dẫn đã giải mã, vì vậy hãy liệt kê rõ từng đường dẫn con.
+- Quy tắc chỉ có đường dẫn sẽ áp dụng cho mọi query và hash trên đường dẫn đó; quy tắc có kèm query hoặc hash sẽ chỉ khớp đúng query hoặc hash đó.
+- CookieGate bắt các sự kiện tải trực tiếp, `history.pushState`, `history.replaceState`, `popstate` và `hashchange` ngay cục bộ trên trình duyệt mà không bao giờ gửi URL đã xem về Worker.
+- Trên đường dẫn bị loại trừ, các thẻ tùy chọn sẽ tắt cục bộ ngay cả khi khách đã chấp nhận trước đó. Khi quay lại đường dẫn được phép, lựa chọn đã lưu sẽ được khôi phục.
+
+:::info
+Việc tự động kích hoạt thẻ `<script type="text/plain">` kiểu cũ yêu cầu bật `legacyScripts: true` mà không dùng `disabledUrls` hay trình lắng nghe phía trang web. Vì thẻ script tĩnh không thể gỡ tải sau khi đã chạy, hãy chuyển các thẻ tùy chọn sang hàm bật/tắt của trang web.
+:::

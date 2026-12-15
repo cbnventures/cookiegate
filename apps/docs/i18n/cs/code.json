@@ -1,0 +1,154 @@
+{
+  "homepage.showcase.banners.label": {
+    "message": "Bannery",
+    "description": "Tab label for the Banners showcase workflow."
+  },
+  "homepage.showcase.banners.heading": {
+    "message": "Přidejte banner a vygenerujte vkládací kód",
+    "description": "Heading for the Banners showcase workflow."
+  },
+  "homepage.showcase.banners.description": {
+    "message": "Nastavte pro každý banner povolené originy, vzhled a zásady ochrany osobních údajů v souboru {configFile} a poté příkazem {snippetCmd} vypište hotový listener pro hostitelský web i odložený skript pro tagy.",
+    "description": "Description of adding a banner and printing its embed snippet."
+  },
+  "homepage.showcase.banners.linkLabel": {
+    "message": "Propojení webu",
+    "description": "Link label for the Connecting Sites documentation page."
+  },
+  "homepage.showcase.banners.alt": {
+    "message": "Přidání banneru CookieGate a výpis jeho vkládacího kódu",
+    "description": "Accessible label for the Banners CLI terminal frame."
+  },
+  "homepage.showcase.cli.label": {
+    "message": "CLI",
+    "description": "Tab label for the CLI showcase workflow."
+  },
+  "homepage.showcase.cli.heading": {
+    "message": "Jedno menu pro každý Worker i banner",
+    "description": "Heading for the interactive CLI showcase workflow."
+  },
+  "homepage.showcase.cli.description": {
+    "message": "Spusťte {cliCmd} bez argumentů, vyberte složku Workeru, upravte bannery, prohlédněte si 30denní přehledy souhlasů nebo rovnou nasaďte na Cloudflare.",
+    "description": "Description of the interactive CookieGate CLI menu."
+  },
+  "homepage.showcase.cli.linkLabel": {
+    "message": "Přejít na referenci CLI",
+    "description": "Link label for the CLI Reference documentation page."
+  },
+  "homepage.showcase.cli.alt": {
+    "message": "Interaktivní terminálové menu CookieGate",
+    "description": "Accessible label for the interactive CLI terminal frame."
+  },
+  "homepage.showcase.deploy.label": {
+    "message": "Nasazení",
+    "description": "Tab label for the Deploy showcase workflow."
+  },
+  "homepage.showcase.deploy.heading": {
+    "message": "Jediný příkaz pro přípravu i nasazení",
+    "description": "Heading for the Deploy showcase workflow."
+  },
+  "homepage.showcase.deploy.description": {
+    "message": "Nasazení ověří váš Cloudflare token a zónu, vytvoří jmenný prostor KV {kvNamespace}, zabalí konfiguraci do Workeru, připojí vlastní doménu a synchronizuje {adminToken}.",
+    "description": "Description of provisioning and deploying CookieGate to Cloudflare Workers."
+  },
+  "homepage.showcase.deploy.linkLabel": {
+    "message": "Nasazení na Cloudflare",
+    "description": "Link label for the Deployment documentation page."
+  },
+  "homepage.showcase.deploy.alt": {
+    "message": "Nasazení CookieGate Workeru na Cloudflare z CLI",
+    "description": "Accessible label for the Deploy CLI terminal frame."
+  },
+  "homepage.meta.description": {
+    "message": "Vlastní cookie banner a správa souhlasu na Cloudflare Workers pro jakýkoli web s blokováním skriptů podle CIPA, podporou GPC a protokoly souhlasů v KV šetrnými k soukromí",
+    "description": "Homepage meta description for search engines and social previews."
+  },
+  "homepage.meta.title": {
+    "message": "CookieGate - Jeden Worker pro každý cookie banner",
+    "description": "Homepage browser title."
+  },
+  "homepage.hero.eyebrow": {
+    "message": "Vlastní správa souhlasu s cookies",
+    "description": "Short eyebrow label above the homepage headline."
+  },
+  "homepage.hero.title": {
+    "message": "Jeden Worker pro každý cookie banner.",
+    "description": "Primary homepage headline."
+  },
+  "homepage.hero.tagline": {
+    "message": "Provozujte lehké cookie bannery pro všechny své weby na vlastním účtu Cloudflare. Volitelné skripty jsou ve výchozím stavu vypnuté, Global Privacy Control funguje automaticky a protokoly souhlasů šetrné k soukromí zůstávají ve vašem KV úložišti bez jakýchkoli externích SaaS skriptů.",
+    "description": "Homepage summary explaining self-hosted CookieGate banners and privacy defaults."
+  },
+  "homepage.hero.getStarted": {
+    "message": "Začít",
+    "description": "Primary call to action linking to the Quick Start guide."
+  },
+  "homepage.hero.learnMore": {
+    "message": "Zjistit více",
+    "description": "Secondary call to action linking to the Overview page."
+  },
+  "homepage.features.multiBanner.title": {
+    "message": "Hosting více bannerů",
+    "description": "Feature title for hosting multiple website banners from one Worker."
+  },
+  "homepage.features.multiBanner.description": {
+    "message": "Obsluhujte samostatné cookie bannery pro více webů z jediného nasazení Workeru, každý s vlastními povolenými originy, texty, vzhledem a verzí zásad.",
+    "description": "Feature description for multi-banner hosting."
+  },
+  "homepage.features.zeroTracking.title": {
+    "message": "Start bez sledování a GPC",
+    "description": "Feature title for default-off tracking and Global Privacy Control."
+  },
+  "homepage.features.zeroTracking.description": {
+    "message": "Volitelné tagy jsou ve výchozím stavu vypnuté. Vhodné opt-out bannery je mohou spustit dříve, přičemž stále respektují signál Global Privacy Control.",
+    "description": "Feature description for default-off tracking and GPC."
+  },
+  "homepage.features.isolatedDesigns.title": {
+    "message": "Čtyři izolované vzhledy",
+    "description": "Feature title for the four Shadow DOM banner designs."
+  },
+  "homepage.features.isolatedDesigns.description": {
+    "message": "Vyberte si minimal-bar, floating-card, frosted-glass nebo docs-native uvnitř kontejneru Shadow DOM, aby CSS vašeho webu nikdy nerozbilo vzhled banneru.",
+    "description": "Feature description for the four Shadow DOM banner designs."
+  },
+  "homepage.features.embeddedPolicies.title": {
+    "message": "Vložené zásady v Markdownu",
+    "description": "Feature title for embedded Markdown privacy policies."
+  },
+  "homepage.features.embeddedPolicies.description": {
+    "message": "Odkazujte na externí zásady přes HTTPS nebo vložte Markdown s datem last_updated, který se vykreslí přímo v okně Předvolby i na adrese /v1/banners/:id/privacy-policy.",
+    "description": "Feature description for embedded Markdown privacy policies."
+  },
+  "homepage.features.multiWorker.title": {
+    "message": "Složky XDG pro více Workerů",
+    "description": "Feature title for multi-worker XDG configuration folders."
+  },
+  "homepage.features.multiWorker.description": {
+    "message": "Spravujte oddělené stagingové, produkční nebo klientské Workery pod ~/.config/cookiegate/<folder>/ s vlastními soubory .env a sdílenými záložními přihlašovacími údaji.",
+    "description": "Feature description for multi-worker XDG configuration folders."
+  },
+  "homepage.features.oneCommandDeploy.title": {
+    "message": "Nasazení jedním příkazem a KV protokoly",
+    "description": "Feature title for one-command deployment and KV consent logs."
+  },
+  "homepage.features.oneCommandDeploy.description": {
+    "message": "Spusťte npx cookiegate deploy pro vytvoření KV CONSENT_LOGS, připojení vlastní domény a synchronizaci ADMIN_TOKEN bez ruční úpravy wrangler.toml a pak exportujte CSV protokoly chráněné proti injekci vzorců.",
+    "description": "Feature description for one-command deployment and KV consent logs."
+  },
+  "homepage.showcase.heading": {
+    "message": "Bližší pohled",
+    "description": "Heading for the interactive CLI workflow showcase section."
+  },
+  "homepage.showcase.tabsLabel": {
+    "message": "Pracovní postupy CookieGate",
+    "description": "Accessible label for the showcase workflow tabs."
+  },
+  "homepage.blog.heading": {
+    "message": "Z blogu",
+    "description": "Heading for the recent blog posts section on the homepage."
+  },
+  "homepage.blog.description": {
+    "message": "Poznámky k vydáním, návody k nasazení a postřehy k vlastní správě souhlasu s cookies.",
+    "description": "Subtitle for the recent blog posts section on the homepage."
+  }
+}

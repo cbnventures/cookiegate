@@ -1,0 +1,44 @@
+---
+title: Ühe käsuga juurutus ja mitme workeri CLI
+description: Juuruta CookieGate ilma wrangler.toml faili käsitsi muutmata, kasutades pakitud Workeri seadistusi, automaatset KV loomist ja XDG workeri kaustu.
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cli
+  - npx cookiegate deploy
+  - multi-worker
+  - xdg
+  - wrangler
+tags:
+  - release
+  - cli
+  - deployment
+---
+
+Cloudflare Workeri käsitsi juurutamine tähendab tavaliselt `wrangler.toml` failiga mässamist, KV-nimeruumi ID-de kopeerimist, `wrangler secret put` käivitamist ja muretsemist Cloudflare'i 5 KB `[vars]` piirangu pärast niipea, kui seadistus kasvab.
+
+CookieGate'i CLI (`npx cookiegate`, või globaalsel paigaldusel `cookiegate` / `cg`) eemaldab kogu selle käsitöö ühe käsuga juurutamise ja isoleeritud mitme workeri XDG-kaustadega.
+
+{/* truncate */}
+
+## Pakitud seadistus ilma 5 KB `[vars]` piiranguta \{#bundled-config-without-the-5-kb-vars-cap}
+
+Varasemad Cloudflare Workeri lahendused toppisid JSON-seadistuse stringid sageli `[vars]` alla, mis läheb katki niipea, kui majutad mitut bännerit või manustad täismahus Markdown-privaatsuspoliitika.
+
+`npx cookiegate generate` ja `npx cookiegate deploy` loovad selle asemel failid `.wrangler/cookiegate/config.json` ja `.wrangler/cookiegate/worker.js`, mis kutsub välja `createWorker(config)`. Wrangler pakib selle mooduli otse üleslaetavasse Workerisse, hoides `wrangler.toml` faili gitist väljas ja kaotades 5 KB muutujapiirangu täielikult.
+
+## Üks käsk valideerimisest töötava domeenini \{#one-command-from-validation-to-live-domain}
+
+Käsu `npx cookiegate deploy` käivitamine teeb kogu seadistustsükli automaatselt:
+
+1. Valideerib `config.json` faili ja kontrollib välja `settings.base_domain`.
+2. Kontrollib sinu `CLOUDFLARE_API_TOKEN` tõendit, leiab Cloudflare'i tsooni ning kontrollib Workers Scripts, KV Storage ja Workers Routes õigusi.
+3. Taaskasutab või loob `<worker_name>-consent-logs` KV-nimeruumi ja seob selle nimega `CONSENT_LOGS`.
+4. Genereerib `wrangler.toml` faili, juurutab kaasasoleva Wrangleri binaariga, seob kohandatud domeeni ja sünkroonib `ADMIN_TOKEN` väärtuse.
+
+## Eraldi testimis-, toodangu- ja kliendi-Workerid \{#separate-staging-production-and-client-workers}
+
+Käsuga `npx cookiegate worker create <name>` saab iga juurutus oma kausta asukohas `~/.config/cookiegate/<name>/`, millel on oma `config.json` ja valikulised `.env` ülekirjutused, kasutades puuduvate väärtuste puhul jagatud faili `~/.config/cookiegate/.env`.
+
+Esimese workeri kausta loomiseks vaata lehti [Juurutamine](/docs/getting-started/deployment/) ja [Mitme workeri kaustad](/docs/getting-started/multi-worker/).

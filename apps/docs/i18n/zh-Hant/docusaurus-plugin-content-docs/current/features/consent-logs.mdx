@@ -1,0 +1,96 @@
+---
+id: consent-logs
+title: 同意記錄
+description: 在不蒐集個人識別資訊的前提下將匿名同意決定存入 Cloudflare KV、檢視 30 天摘要、篩選記錄並匯出具備公式注入防護的 CSV 檔案。
+sidebar_position: 4
+keywords:
+  - cookiegate
+  - consent logs
+  - cloudflare kv
+  - csv export
+  - admin token
+  - audit trail
+tags:
+  - features
+  - logs
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+在您自己的 <Terminology title="存放匿名同意記錄的 Cloudflare 鍵值儲存區" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> 命名空間中儲存匿名的<Terminology title="寫入 CONSENT_LOGS KV 的匿名 JSON 稽核項目" to="/docs/reference/terminology#banners-and-consent">同意記錄</Terminology>，並透過 CLI 或互動式選單檢視 30 天摘要百分比及匯出具備公式注入防護的 CSV 報表。
+
+## 重視隱私的 KV 資料結構 \{#privacy-safe-kv-schema}
+
+當綁定 `CONSENT_LOGS`（由 `npx cookiegate deploy` 自動建置為 `<worker_name>-consent-logs`）時，Worker 會依橫幅將記錄儲存在 `consent_bucket:<banner_id>` 下，並設定符合 `settings.log_retention_days`（預設 `365` 天）的過期 TTL。這與保存同意記錄常見的 12 個月期間一致。若需要更長期保存同意證明，例如因應 2 至 3 年的請求權時效，請調高此值。已自行設定該值的設定檔會保留原值。
+
+當單一儲存桶超過 `settings.max_records`（預設 `20000` 筆）時，清理機制會優先移除已過期的項目，接著裁剪被取代的舊記錄，同時保留每個瀏覽器最新的一筆決定。
+
+| 欄位               | 說明                                                                             |
+|------------------|--------------------------------------------------------------------------------|
+| `id`             | 伺服器為單筆記錄產生的 UUID。                                                              |
+| `banner_id`      | 收到此決定的橫幅代稱。                                                                    |
+| `consent_id`     | 瀏覽器產生的匿名 UUID v4，儲存在該橫幅鍵值下的 `localStorage` 中。                                  |
+| `recorded_at`    | ISO-8601 UTC 時間戳記（若用戶端時間與伺服器時間差距在 24 小時內則採用用戶端時間，否則採用伺服器 UTC 時間）。              |
+| `method`         | `accept-all`、`reject-all`、`custom` 或 `default` 其中之一。                           |
+| `reason`         | 空字串，或 `region`、`gpc`、`new-choice-added`、`asked-again`、`not-all-accepted` 其中之一。 |
+| `policy_version` | 做出決定當下生效的 `policy_version` 字串。                                                 |
+| `country`        | 粗略的雙字母 Cloudflare 國家代碼（無法取得時為空字串）。                                             |
+| `region`         | 粗略的 Cloudflare 地區代碼（無法取得時為空字串）。                                                |
+| `choices`        | 已設定追蹤標籤鍵值對應至 `true`、`false` 或 `null` 的物件。                                      |
+
+:::info
+`POST /v1/consent` 會拒絕未定義的欄位鍵值。IP 位址、電子郵件地址、使用者代理標頭與造訪的頁面網址絕不會被蒐集或寫入 KV。
+:::
+
+## 使用 `ADMIN_TOKEN` 進行驗證 \{#authentication-with-admin_token}
+
+`GET /v1/admin/consents` 需要與 Worker 的 `ADMIN_TOKEN` 密鑰相符的 `Authorization: Bearer <token>` 標頭。
+
+- `npx cookiegate deploy` 會自動將您目前 `.env` 檔案中的 `COOKIEGATE_ADMIN_TOKEN` 同步為 Worker 的 `ADMIN_TOKEN` 密鑰。
+- `npx cookiegate logs` 會從目前 Worker 資料夾的 `.env`（或共用根 `.env`）讀取 `COOKIEGATE_ADMIN_TOKEN`，並預設將 `--endpoint` 設為 `https://<settings.base_domain>`（未使用自訂網域時，則預設為上次部署所儲存的 workers.dev 網址），因此幾乎不需要在指令列手動傳入 `--token` 或 `--endpoint`。
+
+:::warning
+請避免在 shell 指令中直接傳入 `--token`，以免管理員密鑰殘留在指令歷史記錄中。請改將 `COOKIEGATE_ADMIN_TOKEN` 儲存在權限為 `0600` 的 `.env` 檔案裡。
+:::
+
+## 檢視 30 天摘要 \{#viewing-30-day-summaries}
+
+執行 `npx cookiegate logs summary` 即可針對篩選後的記錄計算過去 30 天的滾動統計筆數與小數點後一位百分比：
+
+```bash
+npx cookiegate logs summary --worker main --banner-id main-site
+```
+
+摘要會將決定劃分為三個群組：
+
+- **全部接受** — 完整接受的筆數與百分比。
+- **全部關閉** — 合計筆數與百分比，並細分為**全部拒絕**、**地區**預設與 **GPC** 預設。
+- **自訂選擇** — 依個別標籤調整的自訂選擇。
+
+## 篩選與列出記錄 \{#filtering-and-listing-records}
+
+`logs` 的三個子指令（`summary`、`list` 與 `export`）皆支援相同的篩選旗標：
+
+```bash
+npx cookiegate logs list --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --country US-CA \
+  --tag google_analytics \
+  --state on
+```
+
+若要檢視離線備份檔案而非線上 Worker，請傳入 `--file ./records.json`。
+
+## 具備公式注入防護的 CSV 匯出 \{#formula-safe-csv-export}
+
+將篩選後的同意記錄匯出至標準輸出或指定檔案：
+
+```bash
+npx cookiegate logs export --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --output consent-log.csv
+```
+
+任何以試算表公式字元（`=`、`+`、`-`、`@`、Tab 或換行符號）開頭的儲存格，在進行 RFC 4180 引號處理前都會自動加上單引號前綴，確保匯出的檔案能在 Excel、Numbers 與 Google Sheets 中安全開啟。

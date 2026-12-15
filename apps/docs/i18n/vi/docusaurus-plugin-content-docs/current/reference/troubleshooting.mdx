@@ -1,0 +1,70 @@
+---
+id: troubleshooting
+title: Khắc phục sự cố
+description: Xử lý các lỗi thường gặp về triển khai CookieGate, Cloudflare API token, CORS origin, ADMIN_TOKEN, ghi đè GPC và loại trừ đường dẫn SPA.
+sidebar_position: 5
+keywords:
+  - cookiegate
+  - troubleshooting
+  - errors
+  - cors
+  - api token
+  - admin token
+tags:
+  - reference
+  - troubleshooting
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Chẩn đoán và khắc phục các lỗi thường gặp khi thiết lập, triển khai, cấu hình danh sách origin cho phép và xem nhật ký đồng ý.
+
+## `This Cloudflare account has no workers.dev subdomain yet` \{#this-cloudflare-account-has-no-workersdev-subdomain-yet}
+
+Khi `settings.base_domain` để trống, `npx cookiegate deploy` phát hành Worker tại `https://<worker_name>.<your-subdomain>.workers.dev`, và địa chỉ này cần tài khoản Cloudflare của bạn có một tên miền phụ workers.dev. Lệnh deploy kiểm tra điều này trước khi tạo hoặc tải lên bất cứ thứ gì, nên khi dừng ở bước này, tài khoản của bạn không bị thay đổi gì.
+
+- Mở đường dẫn trong thông báo (`https://dash.cloudflare.com/<account-id>/workers/onboarding`), đăng ký một tên miền phụ rồi chạy lại `npx cookiegate deploy`.
+- Hoặc triển khai lên tên miền của riêng bạn: đặt tên miền bằng `npx cookiegate settings edit --base-domain consent.example.com` (hoặc chỉnh trong `config.json`) và đảm bảo tên miền gốc (`example.com`) đã tồn tại dưới dạng một zone trong tài khoản Cloudflare của bạn.
+
+## `Your Cloudflare API token can access several accounts` \{#your-cloudflare-api-token-can-access-several-accounts}
+
+Khi không dùng tên miền tùy chỉnh, lệnh deploy tìm tài khoản của bạn thông qua API token. Nếu token truy cập được nhiều hơn một tài khoản, lệnh deploy không tương tác không thể tự đoán nên dùng tài khoản nào.
+
+- Thêm `CLOUDFLARE_ACCOUNT_ID=<account-id>` vào `.env` cạnh `config.json`. Thông báo lỗi liệt kê mọi account ID mà token truy cập được.
+- Hoặc chạy `npx cookiegate` và triển khai từ menu để chọn tài khoản từ một danh sách.
+- Nếu lệnh deploy báo `CLOUDFLARE_ACCOUNT_ID` không phải account ID hợp lệ, hãy kiểm tra xem đó có đúng là ID gồm 32 ký tự (chỉ gồm 0-9 và a-f) trong địa chỉ dashboard của bạn không.
+- Nếu lệnh deploy báo `CLOUDFLARE_ACCOUNT_ID` không phải tài khoản mà API token này truy cập được, hãy sửa lại ID (thông báo hiển thị 4 ký tự cuối của ID) hoặc dùng token của tài khoản đó.
+- Nếu lệnh deploy báo API token này không truy cập được tài khoản Cloudflare nào, `CLOUDFLARE_ACCOUNT_ID` không giúp được gì. Hãy chỉnh sửa token tại [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) và cấp cho nó quyền truy cập tài khoản sẽ chạy CookieGate.
+
+## Thiếu quyền trên Cloudflare API Token \{#missing-cloudflare-api-token-permissions}
+
+Nếu `npx cookiegate deploy` báo `Cloudflare API token needs these permissions:`, hãy mở [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) và kiểm tra xem <Terminology title="Thông tin xác thực Cloudflare có giới hạn phạm vi được npx cookiegate deploy sử dụng" to="/docs/reference/terminology#cloudflare-and-deploy">API token</Terminology> của bạn đã cấp các phạm vi sau chưa:
+
+- `Account > Workers Scripts > Edit`
+- `Account > Workers KV Storage > Edit`
+- `Zone > Workers Routes > Edit` (chỉ với tên miền tùy chỉnh, áp dụng cho zone chứa `settings.base_domain`)
+
+## Banner không hiển thị hoặc lỗi CORS \{#banner-does-not-appear-or-cors-fails}
+
+`/v1/banners/:id/config` và `POST /v1/consent` chỉ cho phép các origin có trong mảng `allowed_origins` của banner đó.
+
+- Kiểm tra giao thức, tên miền và cổng có khớp chính xác với `window.location.origin` của trang web hay không (ví dụ `https://docs.example.com` hoặc `http://localhost:3000`, không có dấu gạch chéo ở cuối).
+- Xác nhận `data-banner-id` trên thẻ `<script>` khớp với một `id` trong `config.json`, sau đó chạy lại `npx cookiegate deploy`.
+
+## `npx cookiegate logs` trả về `401 Unauthorized` \{#npx-cookiegate-logs-returns-401-unauthorized}
+
+`GET /v1/admin/consents` đối chiếu `Authorization: Bearer <token>` với secret `ADMIN_TOKEN` của Worker.
+
+- Kiểm tra `COOKIEGATE_ADMIN_TOKEN` đã được đặt trong `.env` cạnh `config.json` đang dùng, hoặc dưới dạng biến shell, chưa.
+- Chạy lại `npx cookiegate deploy` để secret `ADMIN_TOKEN` trên Worker khớp với `COOKIEGATE_ADMIN_TOKEN` ở máy cục bộ.
+
+## Thẻ tùy chọn vẫn tắt sau khi nhấn Chấp nhận tất cả \{#optional-tags-stay-off-after-clicking-accept-all}
+
+Có hai lớp bảo vệ quyền riêng tư tích hợp sẵn cố tình ghi đè lựa chọn chấp nhận đã lưu:
+
+- **Global Privacy Control** — Nếu trình duyệt gửi `navigator.globalPrivacyControl === true` hoặc `Sec-GPC: 1` và `honor_gpc` là `true`, CookieGate sẽ giữ các thẻ tùy chọn ở trạng thái tắt.
+- **URL bị loại trừ** — Nếu đường dẫn hiện tại khớp với một mục trong `window.CookieGateOptions.disabledUrls`, các thẻ tùy chọn sẽ vẫn tắt cục bộ cho đến khi khách chuyển sang đường dẫn được phép.
+
+## Bộ định tuyến SPA tùy chỉnh không kiểm tra lại `disabledUrls` \{#custom-spa-router-does-not-re-check-disabledurls}
+
+CookieGate tự động bắt các sự kiện `history.pushState`, `history.replaceState`, `popstate` và `hashchange`. Nếu bộ định tuyến tùy chỉnh chuyển trang mà không dùng History API, hãy gọi `window.CookieGate.refresh()` sau mỗi lần chuyển đường dẫn.

@@ -1,0 +1,111 @@
+---
+id: deployment
+title: Udrulning
+description: Opsæt tilladelser til Cloudflare API-token og udrul CookieGate med én kommando, der klargør KV, et brugerdefineret domæne eller en gratis workers.dev-adresse og Worker-hemmeligheder.
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - deployment
+  - cloudflare api token
+  - wrangler
+  - consent logs kv
+  - custom domain
+  - workers.dev
+tags:
+  - getting-started
+  - deployment
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Udrul CookieGate direkte fra CLI'en med automatisk klargøring af Cloudflare KV, routing af brugerdefineret domæne eller en gratis workers.dev-adresse og synkronisering af hemmeligheder.
+
+## Hvorfor bruge `npx cookiegate deploy`? \{#why-use-npx-cookiegate-deploy}
+
+1. Fjerner behovet for manuelle `wrangler.toml`-filer, så hver Worker-mappe genererer sin egen isolerede udrulningskonfiguration efter behov.
+2. Samler `config.json` direkte i din Worker via `createWorker(config)`, så konfigurationer med flere bannere aldrig rammer Cloudflares `[vars]`-grænse på 5 KB.
+3. Klargør og genbruger automatisk <Terminology title="Cloudflare key-value-lager med anonyme samtykkelogs" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology>-navnerummet `CONSENT_LOGS`.
+4. Synkroniserer `ADMIN_TOKEN` til den udrullede Worker, så `npx cookiegate logs` virker med det samme efter udrulning.
+
+## Tilladelser til API-token \{#api-token-permissions}
+
+Opret et brugerdefineret <Terminology title="Begrænset Cloudflare-legitimationsoplysning brugt af npx cookiegate deploy" to="/docs/reference/terminology#cloudflare-and-deploy">API-token</Terminology> hos [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) med disse tilladelser:
+
+| Område  | Ressource          | Adgang | Formål                                                                                                                 |
+|---------|--------------------|--------|------------------------------------------------------------------------------------------------------------------------|
+| Account | Workers Scripts    | Edit   | Upload det samlede Worker-script og synkronisér hemmeligheden `ADMIN_TOKEN`.                                           |
+| Account | Workers KV Storage | Edit   | Vis eksisterende navnerum og opret `<worker_name>-consent-logs` KV.                                                    |
+| Zone    | Workers Routes     | Edit   | Kun brugerdefineret domæne: find zonen for `settings.base_domain` og tilknyt domænet. Ikke nødvendigt for workers.dev. |
+
+Et kontobaseret API-token virker også. Gå til **Manage account > Account API tokens** i Cloudflare-dashboardet, og giv det de samme tilladelser.
+
+`npm run tail` bruger det samme token; deploy-tokenets Workers Scripts: Edit dækker allerede streaming af logs. Et token kun til tail skal blot have Account > Workers Tail > Read. `npm run tail` kører den Wrangler-version, der er installeret i projektet, aldrig en, der er hentet af `npx`.
+
+Gem tokenet som `CLOUDFLARE_API_TOKEN` i den `.env`, der ligger i samme mappe som din `config.json` (for eksempel `~/.config/cookiegate/<folder>/.env`). Under en interaktiv udrulning fra `npx cookiegate` beder CookieGate om tokenet, hvis det mangler, og gemmer det med filrettighederne `0600`.
+
+## Brugerdefineret domæne eller workers.dev \{#custom-domain-or-workersdev}
+
+`settings.base_domain` afgør, hvor din <Terminology title="Din CookieGate-udrulning, der kører på Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> kører:
+
+| `settings.base_domain`                       | Live-URL                                             | Hvad udrulningen gør                                                                                            |
+|----------------------------------------------|------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------|
+| Angivet (for eksempel `consent.example.com`) | `https://consent.example.com`                        | Finder zonen, tjekker Workers Routes, tilføjer en `custom_domain = true`-rute og skriver `workers_dev = false`. |
+| Tom eller mangler                            | `https://<worker_name>.<your-subdomain>.workers.dev` | Finder din konto, springer zonetjek over, tjekker workers.dev-underdomænet og skriver `workers_dev = true`.     |
+
+workers.dev-adressen er gratis og kræver ikke et domæne, du selv ejer. Webadresser kan ikke indeholde understregninger, så brug bindestreger i `settings.worker_name` (for eksempel `my-consent`). Hvis du vil skifte en eksisterende Worker-mappe til workers.dev, skal du rydde det brugerdefinerede domæne:
+
+```bash
+npx cookiegate settings edit --worker main --base-domain ""
+```
+
+Din Cloudflare-konto skal først have et workers.dev-underdomæne. Cloudflare beder dig vælge et, første gang du åbner **Workers & Pages** i dashboardet. Hvis din konto ikke har noget endnu, stopper udrulningen, før den opretter eller uploader noget, og viser linket, hvor du kan registrere et. Kør udrulningen igen, når underdomænet findes.
+
+Uden et brugerdefineret domæne finder udrulningen din konto via API-tokenet. Hvis du selv vil vælge kontoen, skal du tilføje `CLOUDFLARE_ACCOUNT_ID=<account-id>` til den `.env`, der ligger ved siden af `config.json` (konto-id'et er den 32 tegn lange del efter `dash.cloudflare.com/` i adressen til dit dashboard). Udrulningen læser det først fra Workerens egen `.env` og derefter fra en shell-variabel. Når den er angivet, bruger udrulningen altid den konto, også selvom tokenet kun har adgang til én, og stopper, hvis tokenet ikke har adgang til den. Uden den bruger udrulningen den eneste konto, tokenet har adgang til, eller lader dig vælge fra en liste i interaktive udrulninger fra `npx cookiegate`. Med et brugerdefineret domæne bruger udrulningen den konto, der ejer domænets zone, og ignorerer `CLOUDFLARE_ACCOUNT_ID`.
+
+Med et brugerdefineret domæne skriver udrulningen `workers_dev = false`, så en Worker, der også svarede på sin workers.dev-adresse, holder op med det efter næste udrulning. Hvis du skifter fra et brugerdefineret domæne til workers.dev, frakobles det gamle domæne ikke. Udrulningen minder dig om det, og du kan fjerne det i Cloudflare-dashboardet under **Workers & Pages** > din Worker > **Settings** > **Domains & Routes**, hvis du ikke længere vil have det.
+
+Efter hver udrulning udskriver CookieGate live-URL'en og gemmer den i `.wrangler/cookiegate/deployment.json`. Når `settings.base_domain` er tom, bruger `npx cookiegate snippet` og `npx cookiegate logs` den gemte workers.dev-URL.
+
+## Hvad `npx cookiegate deploy` gør \{#what-npx-cookiegate-deploy-does}
+
+```mermaid
+sequenceDiagram
+    participant CLI as cookiegate CLI
+    participant CF as Cloudflare API
+    participant W as Indbygget Wrangler
+
+    CLI->>CLI: Validér config.json
+    CLI->>CF: Verificér CLOUDFLARE_API_TOKEN
+    CLI->>CF: Find zone (brugerdefineret domæne) eller konto (workers.dev) & tjek tilladelser
+    CLI->>CF: Slå workers.dev-underdomænet op (kun workers.dev)
+    CLI->>CF: Find eller opret <worker_name>-consent-logs KV
+    CLI->>CLI: Skriv wrangler.toml & .wrangler/cookiegate/{worker.js, config.json}
+    CLI->>W: Udrul Worker + custom_domain-rute eller workers_dev
+    W->>CF: Upload samlet Worker-script
+    CLI->>CF: Synkronisér ADMIN_TOKEN-hemmelighed
+    CLI->>CLI: Udskriv & gem live-URL'en
+```
+
+Hvert trin kører automatisk i rækkefølge:
+
+- **Konfigurationsvalidering** — Parser `config.json` mod det strenge Zod-skema.
+- **Konto- og tilladelsestjek** — Med et brugerdefineret domæne gennemgås domænesuffikser i `settings.base_domain` for at finde den matchende Cloudflare-zone, og alle tre token-tilladelser verificeres. Uden et domæne finder CookieGate din konto (eller bruger `CLOUDFLARE_ACCOUNT_ID`), verificerer tilladelserne Workers Scripts og Workers KV Storage og stopper, hvis kontoen ikke har et workers.dev-underdomæne.
+- **KV-klargøring** — Viser kontoens KV-navnerum og genbruger `<worker_name>-consent-logs`, hvis det allerede findes, eller opretter det automatisk.
+- **Generering af bundle** — Skriver en gitignored `wrangler.toml` ved siden af `config.json` og genererer `.wrangler/cookiegate/worker.js` samt `.wrangler/cookiegate/config.json`, der importerer `createWorker(config)`.
+- **Wrangler-udrulning** — Kører den medfølgende `wrangler deploy --config`-binærfil for at udgive din Worker og tilknytte `settings.base_domain` som en `custom_domain = true`-rute med `workers_dev = false`, eller slå `workers_dev = true` til, når der ikke er angivet noget brugerdefineret domæne.
+- **Synkronisering af admin-token** — Uploader `COOKIEGATE_ADMIN_TOKEN` som Workerens `ADMIN_TOKEN`-hemmelighed. I interaktiv tilstand genererer CookieGate en tilfældig 32-byte hex-nøgle og gemmer den i den `.env`, der ligger ved siden af `config.json`, hvis hverken `COOKIEGATE_ADMIN_TOKEN` eller et eksisterende `ADMIN_TOKEN` findes.
+- **Live-URL** — Udskriver `Worker URL:` med live-URL'en (`https://<settings.base_domain>` eller `https://<worker_name>.<your-subdomain>.workers.dev`) og gemmer den i `.wrangler/cookiegate/deployment.json`.
+
+:::warning
+Ved ikke-interaktive CLI-kørsler (`npx cookiegate deploy`) skal `CLOUDFLARE_API_TOKEN` allerede være sat i den `.env`, der ligger ved siden af `config.json`, eller som en shell-variabel. `.env` ved siden af den aktive `config.json` har forrang; en shell-variabel bruges kun, når den `.env` ikke indeholder nøglen. Hvis `COOKIEGATE_ADMIN_TOKEN` ikke er sat, og der endnu ikke findes et eksternt `ADMIN_TOKEN`, giver en ikke-interaktiv udrulning en advarsel og springer upload af hemmeligheden over, indtil du sætter `COOKIEGATE_ADMIN_TOKEN` eller udruller interaktivt.
+:::
+
+## Generér filer uden at udrulle \{#generating-files-without-deploying}
+
+Kør `npx cookiegate generate` for at gennemse den genererede `wrangler.toml` og `.wrangler/cookiegate/`-bundlen lokalt uden at kontakte Cloudflare:
+
+```bash
+npx cookiegate generate --worker main
+```
+
+Både `wrangler.toml` og `.wrangler/` er gitignored og regenereres ved hver kørsel af `npx cookiegate generate` eller `npx cookiegate deploy`. Redigér dem ikke manuelt.

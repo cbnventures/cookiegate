@@ -1,0 +1,60 @@
+---
+id: terminology
+title: Thuật ngữ
+description: Định nghĩa banner, Shadow DOM, Global Privacy Control, phiên bản chính sách, Worker, Cloudflare KV và thư mục worker trong tài liệu CookieGate.
+sidebar_position: 4
+keywords:
+  - cookiegate
+  - terminology
+  - glossary
+  - banner
+  - gpc
+  - shadow dom
+  - cloudflare kv
+tags:
+  - reference
+  - glossary
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Các định nghĩa ngắn gọn, dễ hiểu cho những thuật ngữ về banner, tuân thủ, Cloudflare và CLI được dùng xuyên suốt tài liệu CookieGate.
+
+:::tip[Thuật ngữ chú giải]
+Xuyên suốt tài liệu, bạn sẽ thấy các <Terminology title="Gợi nhớ nhanh ngay tại vị trí bạn đang đọc" to="/docs/reference/terminology">thuật ngữ nổi bật</Terminology> có gạch chân chấm. Di chuột qua bất kỳ từ nào để xem nhanh ý nghĩa, hoặc nhấp vào để nhảy tới định nghĩa đầy đủ.
+:::
+
+## Banner và Đồng ý \{#banners-and-consent}
+
+| Thuật ngữ          | Tên gọi khác       | Định nghĩa                                                                                                                                                                          |
+|--------------------|--------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **banner**         | thông báo đồng ý   | Một mục trong mảng `banners` của `config.json`. Quy định `id`, `allowed_origins`, giao diện, thẻ theo dõi tùy chọn, nội dung hiển thị và nguồn chính sách quyền riêng tư của trang. |
+| **Shadow DOM**     | gốc DOM cách ly    | Ranh giới trình duyệt tách biệt mã đánh dấu và CSS của banner CookieGate khỏi CSS của trang web chủ để style trang không bao giờ làm méo giao diện đồng ý.                          |
+| **embed snippet**  | thẻ tải phía trang | Khối callback `window.CookieGateOptions` và thẻ `<script>` tải trì hoãn do `npx cookiegate snippet` in ra để kết nối một trang web với mã banner đang lưu trữ.                      |
+| **consent record** | bản ghi đồng ý     | Đối tượng JSON ẩn danh lưu trong `CONSENT_LOGS`, ghi lại `banner_id`, `consent_id`, `recorded_at`, `method`, `reason`, `policy_version`, khu vực địa lý khái quát và `choices`.     |
+
+## Quyền riêng tư và Tuân thủ \{#privacy-and-compliance}
+
+| Thuật ngữ                  | Tên gọi khác         | Định nghĩa                                                                                                                                                                                         |
+|----------------------------|----------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Global Privacy Control** | GPC                  | Tùy chọn trình duyệt (`navigator.globalPrivacyControl` và `Sec-GPC: 1`) báo hiệu phải giữ tắt theo dõi tùy chọn. Được tôn trọng tự động khi `honor_gpc` là `true`.                                 |
+| **policy version**         | phiên bản chính sách | Chuỗi `policy_version` lưu kèm mỗi quyết định của khách. Thay đổi chuỗi này sẽ làm hết hiệu lực lựa chọn cũ để nhắc khách truy cập chọn lại.                                                       |
+| **opt-in region**          | khu vực kiểm soát    | Mã quốc gia hoặc quốc gia-khu vực ISO trong `opt_in_regions` (mặc định 33 khu vực EU/EEA, `GB`, `CH` và `CA-QC`), nơi `requires_opt_in` luôn là `true` ngay cả ở chế độ `opt-out`.                 |
+| **privacy preset**         | hồ sơ khởi đầu       | Một trong bốn hồ sơ quyền riêng tư khởi đầu (`strict`, `balanced`, `permissive` hoặc `custom`) đặt sẵn quy tắc đồng ý trong `config.json`; các trường khai báo riêng luôn ghi đè preset.           |
+| **zero-tracking start**    | tắt mặc định         | Hành vi mặc định (trừ khi đủ điều kiện `opt_out_default_on`) trong đó lượt truy cập mới bắt đầu với mọi thẻ theo dõi tùy chọn ở trạng thái tắt ở cả chế độ `opt-in` và `opt-out` cho đến khi chọn. |
+
+## Cloudflare và Triển khai \{#cloudflare-and-deploy}
+
+| Thuật ngữ         | Tên gọi khác      | Định nghĩa                                                                                                                                                                  |
+|-------------------|-------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Worker**        | Cloudflare Worker | Bản triển khai CookieGate tự lưu trữ của bạn trên mạng biên Cloudflare, phục vụ `/v1/banner.js`, cấu hình banner, chính sách quyền riêng tư và các endpoint nhật ký đồng ý. |
+| **Cloudflare KV** | `CONSENT_LOGS`    | Namespace key-value tên `<worker_name>-consent-logs` được `npx cookiegate deploy` tự động cấp phát để lưu giữ bản ghi đồng ý ẩn danh theo từng bucket banner.               |
+| **API token**     | Cloudflare token  | Thông tin xác thực Cloudflare có giới hạn phạm vi lưu ở `CLOUDFLARE_API_TOKEN` với quyền sửa Workers Scripts, Workers KV Storage và Workers Routes.                         |
+| **config**        | `config.json`     | Tệp JSON (đã gitignore) chứa `settings` và `banners`. Được đóng gói vào `.wrangler/cookiegate/config.json` khi chạy `npx cookiegate generate` và `npx cookiegate deploy`.   |
+
+## Nhật ký và CLI \{#logs-and-cli}
+
+| Thuật ngữ         | Tên gọi khác       | Định nghĩa                                                                                                                                                                   |
+|-------------------|--------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **worker folder** | thư mục con XDG    | Thư mục có tên tại `~/.config/cookiegate/<folder>/` tạo bằng `npx cookiegate worker create <name>`, chứa `config.json` và tệp `.env` tùy chọn cho một Worker tách biệt.      |
+| **ADMIN_TOKEN**   | admin Bearer token | Secret của Worker được đồng bộ từ `COOKIEGATE_ADMIN_TOKEN` khi chạy `npx cookiegate deploy`, dùng để xác thực các yêu cầu `GET /v1/admin/consents` từ `npx cookiegate logs`. |

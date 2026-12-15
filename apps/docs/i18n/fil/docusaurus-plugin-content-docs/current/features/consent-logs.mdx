@@ -1,0 +1,96 @@
+---
+id: consent-logs
+title: Mga Consent Log
+description: Magtala ng mga anonymous na desisyon ng pahintulot sa Cloudflare KV nang walang PII, tingnan ang 30-araw na buod, mag-filter ng mga tala, at mag-export ng mga formula-safe na CSV file.
+sidebar_position: 4
+keywords:
+  - cookiegate
+  - consent logs
+  - cloudflare kv
+  - csv export
+  - admin token
+  - audit trail
+tags:
+  - features
+  - logs
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Mag-imbak ng mga anonymous na <Terminology title="Anonymous na JSON audit entry na nakasulat sa CONSENT_LOGS KV" to="/docs/reference/terminology#banners-and-consent">tala ng pahintulot</Terminology> sa sarili mong <Terminology title="Cloudflare key-value store na naglalaman ng mga anonymous na consent log" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> namespace, suriin ang 30-araw na buod ng porsyento, at mag-export ng mga formula-safe na CSV report mula sa CLI o interactive menu.
+
+## Privacy-Safe na KV Schema \{#privacy-safe-kv-schema}
+
+Kapag naka-bind ang `CONSENT_LOGS` (awtomatikong pino-provision ng `npx cookiegate deploy` bilang `<worker_name>-consent-logs`), iniimbak ng Worker ang mga tala bawat banner sa ilalim ng `consent_bucket:<banner_id>` na may expiration TTL na tumutugma sa `settings.log_retention_days` (default ay `365` araw). Tumutugma ito sa karaniwang 12-buwang panahon ng pag-iingat ng mga tala ng pahintulot. Dagdagan ito kung kailangan mo ng patunay ng pahintulot nang mas matagal, gaya ng kung maaari pang magsampa ng legal na kaso sa loob ng 2 hanggang 3 taon. Pananatilihin ng config na may sarili nang itinakdang halaga ang halagang iyon.
+
+Kapag lumampas ang isang bucket sa `settings.max_records` (default ay `20000`), unang inaalis ng pruning ang mga nag-expire nang entry at pagkatapos ay binabawasan ang mga napalitan nang row habang pinananatili ang pinakabagong desisyon ng bawat browser.
+
+| Field            | Paglalarawan                                                                                                |
+|------------------|-------------------------------------------------------------------------------------------------------------|
+| `id`             | UUID na binuo ng server para sa indibidwal na log entry.                                                    |
+| `banner_id`      | Banner slug na nakatanggap ng desisyon.                                                                     |
+| `consent_id`     | Anonymous na UUID v4 na binuo ng browser at nakaimbak sa `localStorage` sa ilalim ng banner key.            |
+| `recorded_at`    | ISO-8601 UTC timestamp (timestamp ng client kung nasa loob ng 24 oras ng oras ng server, kundi server UTC). |
+| `method`         | Isa sa `accept-all`, `reject-all`, `custom`, o `default`.                                                   |
+| `reason`         | Walang lamang string o isa sa `region`, `gpc`, `new-choice-added`, `asked-again`, `not-all-accepted`.       |
+| `policy_version` | Aktibong `policy_version` string sa oras ng desisyon.                                                       |
+| `country`        | Pangkalahatang dalawang-titik na code ng bansa mula sa Cloudflare (walang laman kapag hindi available).     |
+| `region`         | Pangkalahatang code ng rehiyon mula sa Cloudflare (walang laman kapag hindi available).                     |
+| `choices`        | Map ng mga naka-configure na tag key patungo sa `true`, `false`, o `null`.                                  |
+
+:::info
+Tinatanggihan ng `POST /v1/consent` ang mga hindi kilalang payload key. Hindi kailanman kinokolekta o isinusulat sa KV ang mga IP address, email address, user-agent header, at mga binisitang page URL.
+:::
+
+## Pag-authenticate gamit ang `ADMIN_TOKEN` \{#authentication-with-admin_token}
+
+Nangangailangan ang `GET /v1/admin/consents` ng `Authorization: Bearer <token>` na tumutugma sa `ADMIN_TOKEN` secret ng Worker.
+
+- Awtomatikong sini-sync ng `npx cookiegate deploy` ang `COOKIEGATE_ADMIN_TOKEN` mula sa aktibo mong `.env` file patungo sa `ADMIN_TOKEN` secret ng Worker.
+- Binabasa ng `npx cookiegate logs` ang `COOKIEGATE_ADMIN_TOKEN` mula sa `.env` ng aktibo mong worker folder (o nakabahaging root `.env`) at naka-default ang `--endpoint` sa `https://<settings.base_domain>` (o, kung walang custom domain, ang workers.dev URL na na-save ng huling deploy), kaya bihira mo nang kailanganing ipasa ang `--token` o `--endpoint` sa command line.
+
+:::warning
+Iwasang direktang ipasa ang `--token` sa mga shell command para manatiling wala sa shell history ang iyong admin secret. I-store na lang ang `COOKIEGATE_ADMIN_TOKEN` sa `.env` na may `0600` permissions.
+:::
+
+## Pagtingin sa 30-Araw na Buod \{#viewing-30-day-summaries}
+
+Patakbuhin ang `npx cookiegate logs summary` para kalkulahin ang rolling 30-araw na bilang at isang-decimal na porsyento sa mga na-filter na tala:
+
+```bash
+npx cookiegate logs summary --worker main --banner-id main-site
+```
+
+Hinahati ng buod ang mga desisyon sa tatlong grupo:
+
+- **Tanggapin lahat** — Kabuuang bilang at porsyento ng buong pagtanggap.
+- **Lahat naka-off** — Pinagsamang bilang at porsyento na hinati sa **Tanggihan lahat**, **Rehiyon** na default, at **GPC** na default.
+- **Sariling mga pinili** — Mga custom na pagpili bawat tag.
+
+## Pag-filter at Paglilista ng mga Tala \{#filtering-and-listing-records}
+
+Tumatanggap ng magkakaparehong filter flag ang lahat ng tatlong subcommand ng `logs` (`summary`, `list`, at `export`):
+
+```bash
+npx cookiegate logs list --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --country US-CA \
+  --tag google_analytics \
+  --state on
+```
+
+Para magsuri ng offline backup sa halip na live na Worker, ipasa ang `--file ./records.json`.
+
+## Formula-Safe na CSV Export \{#formula-safe-csv-export}
+
+I-export ang mga na-filter na tala ng pahintulot sa stdout o sa isang file:
+
+```bash
+npx cookiegate logs export --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --output consent-log.csv
+```
+
+Anumang cell na nagsisimula sa mga spreadsheet formula character (`=`, `+`, `-`, `@`, tab, o newline) ay nilalagyan ng single quote sa unahan bago ang RFC 4180 quoting para ligtas na mabuksan ang mga na-export na file sa Excel, Numbers, at Google Sheets.

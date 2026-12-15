@@ -1,0 +1,70 @@
+---
+id: troubleshooting
+title: トラブルシューティング
+description: CookieGateのデプロイ、Cloudflare APIトークン、CORSオリジン、ADMIN_TOKEN、GPC優先動作、SPAルート除外に関するよくある問題を解決します。
+sidebar_position: 5
+keywords:
+  - cookiegate
+  - troubleshooting
+  - errors
+  - cors
+  - api token
+  - admin token
+tags:
+  - reference
+  - troubleshooting
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+セットアップ、デプロイ、オリジン許可リスト、同意ログでよく発生するエラーの原因と解決策を確認できます。
+
+## `This Cloudflare account has no workers.dev subdomain yet` \{#this-cloudflare-account-has-no-workersdev-subdomain-yet}
+
+`settings.base_domain` が空の場合、`npx cookiegate deploy` はWorkerを `https://<worker_name>.<your-subdomain>.workers.dev` に公開します。そのためには、Cloudflareアカウントにworkers.devサブドメインが必要です。デプロイは何かを作成またはアップロードする前にサブドメインの有無を確認するため、ここで停止してもアカウントには何も変更が加わりません。
+
+- メッセージ内のリンク（`https://dash.cloudflare.com/<account-id>/workers/onboarding`）を開いてサブドメインを登録し、もう一度 `npx cookiegate deploy` を実行してください。
+- または、独自ドメインでデプロイします。`npx cookiegate settings edit --base-domain consent.example.com`（または `config.json` の編集）でホスト名を設定し、エイペックスドメイン（`example.com`）がCloudflareアカウントのゾーンとして登録済みであることを確認してください。
+
+## `Your Cloudflare API token can access several accounts` \{#your-cloudflare-api-token-can-access-several-accounts}
+
+カスタムドメインを使わない場合、デプロイはAPIトークンからアカウントを特定します。トークンが複数のアカウントにアクセスできると、非対話型のデプロイではどのアカウントを使うか判断できません。
+
+- `config.json` の隣の `.env` に `CLOUDFLARE_ACCOUNT_ID=<account-id>` を追加してください。エラーには、トークンがアクセスできるすべてのアカウントIDが表示されます。
+- または、`npx cookiegate` を実行し、メニューからデプロイして、一覧からアカウントを選択してください。
+- デプロイで `CLOUDFLARE_ACCOUNT_ID` が有効なアカウントIDではないと表示された場合は、ダッシュボードのアドレスにある32文字のID（0-9とa-fのみ）になっているか確認してください。
+- デプロイで `CLOUDFLARE_ACCOUNT_ID` がこのAPIトークンでアクセスできるアカウントではないと表示された場合は、IDを修正する（メッセージには末尾4文字が表示されます）か、そのアカウント用のトークンを使ってください。
+- デプロイでこのAPIトークンがどのCloudflareアカウントにもアクセスできないと表示された場合は、`CLOUDFLARE_ACCOUNT_ID` を設定しても解決しません。[Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) でトークンを編集し、CookieGateを実行するアカウントへのアクセス権を付与してください。
+
+## Cloudflare APIトークンの権限不足 \{#missing-cloudflare-api-token-permissions}
+
+`npx cookiegate deploy` が `Cloudflare API token needs these permissions:` と表示した場合は、[Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) を開き、<Terminology title="npx cookiegate deployが使用するスコープ限定Cloudflare認証情報" to="/docs/reference/terminology#cloudflare-and-deploy">APIトークン</Terminology> に次のスコープが付与されているか確認してください。
+
+- `Account > Workers Scripts > Edit`
+- `Account > Workers KV Storage > Edit`
+- `Zone > Workers Routes > Edit`（カスタムドメインのみ。`settings.base_domain` を含むゾーンが対象）
+
+## バナーが表示されない・CORSエラーが出る \{#banner-does-not-appear-or-cors-fails}
+
+`/v1/banners/:id/config` と `POST /v1/consent` は、そのバナーの `allowed_origins` 配列に登録されたオリジンのみを許可します。
+
+- スキーム・ホスト名・ポートがサイトの `window.location.origin` と完全一致しているか確認してください（例: `https://docs.example.com` や `http://localhost:3000`、末尾スラッシュなし）。
+- `<script>` タグの `data-banner-id` が `config.json` 内の `id` と一致していることを確認し、`npx cookiegate deploy` を再実行してください。
+
+## `npx cookiegate logs` が `401 Unauthorized` を返す \{#npx-cookiegate-logs-returns-401-unauthorized}
+
+`GET /v1/admin/consents` は `Authorization: Bearer <token>` をWorkerの `ADMIN_TOKEN` シークレットと照合します。
+
+- アクティブな `config.json` の隣にある `.env`、またはシェル変数に `COOKIEGATE_ADMIN_TOKEN` が設定されているか確認してください。
+- `npx cookiegate deploy` を再実行し、Workerの `ADMIN_TOKEN` シークレットをローカルの `COOKIEGATE_ADMIN_TOKEN` と一致させてください。
+
+## 「すべて同意」をクリックしても任意タグがオフのまま \{#optional-tags-stay-off-after-clicking-accept-all}
+
+組み込みの2つのプライバシー保護機能が、保存済みの同意よりも意図的に優先されます。
+
+- **Global Privacy Control** — ブラウザが `navigator.globalPrivacyControl === true` または `Sec-GPC: 1` を送信しており `honor_gpc` が `true` の場合、CookieGateは任意タグをオフに保ちます。
+- **除外URL** — 現在のルートが `window.CookieGateOptions.disabledUrls` のいずれかに一致する場合、許可されたルートへ移動するまでローカルで任意タグはオフのままになります。
+
+## カスタムSPAルーターで `disabledUrls` が再評価されない \{#custom-spa-router-does-not-re-check-disabledurls}
+
+CookieGateは `history.pushState`、`history.replaceState`、`popstate`、`hashchange` を自動的にフックします。History APIを使わずに画面を切り替える独自ルーターを使用している場合は、ルート遷移のたびに `window.CookieGate.refresh()` を呼び出してください。

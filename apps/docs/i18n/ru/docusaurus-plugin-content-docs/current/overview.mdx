@@ -1,0 +1,79 @@
+---
+id: overview
+title: Обзор
+description: Размещайте лёгкие баннеры согласия на файлы cookie для нескольких сайтов с помощью одного автономного Cloudflare Worker без сторонних SaaS-скриптов.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - overview
+  - cookie banner
+  - consent management
+  - cloudflare workers
+  - gpc
+  - self-hosted
+tags:
+  - overview
+  - getting-started
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Размещайте лёгкие баннеры согласия на файлы cookie для всех своих сайтов в собственном аккаунте Cloudflare — без подключения сторонних скриптов согласия.
+
+## Что это такое? \{#what-is-this}
+
+**CookieGate** работает как автономный Cloudflare <Terminology title="Ваше развёртывание CookieGate на Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology>, который обслуживает один или несколько баннеров согласия из единого <Terminology title="Файл JSON в .gitignore с настройками и баннерами" to="/docs/reference/terminology#cloudflare-and-deploy">файла конфигурации</Terminology>.
+
+Необязательное отслеживание отключено по умолчанию, <Terminology title="Заголовок конфиденциальности браузера, запрещающий отслеживание или продажу данных" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> работает автоматически, а анонимные записи о согласии хранятся в вашем собственном пространстве имён <Terminology title="Хранилище ключ-значение Cloudflare для анонимных журналов согласий" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology>. Вы управляете баннерами, просматриваете сводки за 30 дней и выполняете деплой через `npx cookiegate` без предварительной установки.
+
+## Зачем использовать CookieGate? \{#why-use-cookiegate}
+
+1. Обслуживает баннеры для нескольких сайтов из одного развёртывания Worker, чтобы вы управляли источниками, текстами и версиями политик в одном месте.
+2. Оставляет необязательные теги отслеживания (например, Google Analytics и Microsoft Clarity) отключёнными по умолчанию и применяет сохранённый выбор для каждого тега отдельно.
+3. Автоматически учитывает <Terminology title="Заголовок конфиденциальности браузера, запрещающий отслеживание или продажу данных" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> (`Sec-GPC: 1`) без дополнительных браузерных скриптов.
+4. Сохраняет анонимные записи о согласии в вашем пространстве имён <Terminology title="Хранилище ключ-значение Cloudflare для анонимных журналов согласий" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology>, не собирая IP-адреса, email, user-agent или URL страниц.
+5. Разворачивается одной командой `npx cookiegate deploy`, которая создаёт хранилище KV, подключает ваш домен (или бесплатный адрес workers.dev) и синхронизирует `ADMIN_TOKEN` без ручного редактирования `wrangler.toml`.
+
+## Ключевые возможности \{#key-capabilities}
+
+- **Несколько баннеров на одном Worker** — Описывайте несколько <Terminology title="Окно согласия одного сайта, его разрешённые источники и настройки политики" to="/docs/reference/terminology#banners-and-consent">баннеров</Terminology> в одном `config.json`, каждый со своими `allowed_origins`, дизайном, тегами отслеживания и `policy_version`.
+- **Старт без отслеживания** — По умолчанию необязательные теги отключены в обоих режимах. Установите [`opt_out_default_on`](./features/consent-and-compliance.mdx) в `true` для конкретного opt-out-баннера только для подходящих первых визитов. Значение по умолчанию никогда не записывается как явное согласие.
+- **Четыре изолированных дизайна** — Выбирайте `minimal-bar`, `floating-card`, `frosted-glass` или `docs-native` внутри контейнера <Terminology title="Граница изоляции в браузере, не позволяющая стилям сайта влиять на баннер" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology> без внешних зависимостей во время выполнения.
+- **Встроенные политики в Markdown** — Укажите внешнюю HTTPS-ссылку на политику конфиденциальности или встройте Markdown, который отобразится в окне настроек и по маршруту `/v1/banners/:id/privacy-policy`.
+- **Несколько Worker в папках XDG** — Храните отдельные Worker для production, staging или клиентов в `~/.config/cookiegate/<folder>/` с индивидуальными файлами `.env`.
+- **Анонимные журналы и CLI** — Фильтруйте сводки согласий за 30 дней и экспортируйте безопасные для электронных таблиц CSV-файлы через интерактивное меню или прямые команды CLI.
+
+## Как это работает \{#how-it-works}
+
+```mermaid
+flowchart LR
+    Visitor[Посетитель сайта] --> Site[Ваш сайт]
+    Site -->|Загружает /v1/banner.js| Worker[CookieGate Worker]
+    Worker -->|Возвращает конфиг баннера + регион| Site
+    Visitor -->|Принимает, отклоняет или настраивает| Site
+    Site -->|Запускает или останавливает теги| Tags[Теги отслеживания]
+    Site -->|POST /v1/consent| Worker
+    Worker -->|Сохраняет анонимную запись| KV[(CONSENT_LOGS KV)]
+```
+
+Когда посетитель открывает страницу, отложенный скрипт `/v1/banner.js` запрашивает публичные настройки баннера и приблизительный регион Cloudflare у вашего <Terminology title="Ваше развёртывание CookieGate на Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology>.
+
+Необязательные теги остаются выключенными, пока CookieGate не передаст разрешение через `window.CookieGateOptions.onChange` или `window.CookieGate.subscribe()`. Когда посетитель сохраняет выбор, браузер отправляет анонимное решение на `POST /v1/consent`, который сохраняет анонимную запись о согласии в <Terminology title="Хранилище ключ-значение Cloudflare для анонимных журналов согласий" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology>.
+
+:::info
+CookieGate размещает баннеры согласия, маршрут политики и API журналов согласий. Ваш сайт продолжает самостоятельно обслуживать свои страницы и запускать или останавливать необязательные скрипты в ответ на колбэки согласия CookieGate.
+:::
+
+## Что понадобится \{#what-you-will-need}
+
+- **Node.js** — версии v22, v24 или v26.
+- **Аккаунт Cloudflare** — для большинства сайтов достаточно бесплатного тарифа для Workers и Workers KV.
+- **Домен в Cloudflare (необязательно)** — поддомен вроде `consent.example.com` в зоне вашего аккаунта Cloudflare для `settings.base_domain`. Без него CookieGate работает на бесплатном адресе `workers.dev`.
+- **API-токен Cloudflare** — с правами на Workers Scripts, Workers KV Storage и (при использовании своего домена) Workers Routes (создаётся на этапе [Развёртывания](/docs/getting-started/deployment/)).
+
+## Следующие шаги \{#next-steps}
+
+- **[Быстрый старт](/docs/getting-started/quick-start/)** — Запустите CLI через `npx`, создайте первый баннер, разверните Worker и встройте скрипт на сайт.
+- **[Развёртывание](/docs/getting-started/deployment/)** — Изучите необходимые права API-токена Cloudflare и что именно создаёт `npx cookiegate deploy`.
+- **[Папки для нескольких Worker](/docs/getting-started/multi-worker/)** — Управляйте отдельными Worker и учётными данными в `~/.config/cookiegate/`.
+- **[Баннеры и оформление](/docs/features/banners-and-designs/)** — Посмотрите все четыре дизайна и настройте политики конфиденциальности.

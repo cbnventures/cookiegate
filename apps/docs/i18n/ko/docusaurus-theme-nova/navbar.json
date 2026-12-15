@@ -1,0 +1,42 @@
+{
+  "item.label.Docs": {
+    "message": "문서",
+    "description": "Navbar item with label \"Docs\""
+  },
+  "item.label.Overview": {
+    "message": "개요",
+    "description": "Navbar item with label \"Overview\""
+  },
+  "item.label.Features": {
+    "message": "기능",
+    "description": "Navbar item with label \"Features\""
+  },
+  "item.label.Reference": {
+    "message": "레퍼런스",
+    "description": "Navbar item with label \"Reference\""
+  },
+  "item.label.Quick Start": {
+    "message": "빠른 시작",
+    "description": "Navbar item with label \"Quick Start\""
+  },
+  "item.label.Blog": {
+    "message": "블로그",
+    "description": "Navbar item with label \"Blog\""
+  },
+  "item.label.Resources": {
+    "message": "리소스",
+    "description": "Navbar item with label \"Resources\""
+  },
+  "item.label.Troubleshooting": {
+    "message": "문제 해결",
+    "description": "Navbar item with label \"Troubleshooting\""
+  },
+  "item.label.Changelog": {
+    "message": "변경 이력",
+    "description": "Navbar item with label \"Changelog\""
+  },
+  "item.label.Report an Issue": {
+    "message": "이슈 제보",
+    "description": "Navbar item with label \"Report an Issue\""
+  }
+}

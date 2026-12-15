@@ -1,0 +1,101 @@
+---
+id: multi-worker
+title: Mitme workeri kaustad
+description: Halda eraldi CookieGate'i Workereid toodangu, testimise või klientide jaoks, kasutades XDG seadistuskaustu ja kaustapõhiseid .env faile.
+sidebar_position: 3
+keywords:
+  - cookiegate
+  - multi-worker
+  - xdg
+  - config folders
+  - env overrides
+  - staging
+tags:
+  - getting-started
+  - configuration
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Käivita ühest käsureast eraldi CookieGate'i <Terminology title="Sinu CookieGate'i juurutus Cloudflare Workersis" to="/docs/reference/terminology#cloudflare-and-deploy">Workereid</Terminology> testimise, toodangu või erinevate klientide jaoks, kasutades nimega XDG <Terminology title="Isoleeritud XDG seadistuskaust asukohas ~/.config/cookiegate/" to="/docs/reference/terminology#logs-and-cli">workeri kaustu</Terminology>.
+
+## Miks kasutada mitme workeri kaustu? \{#why-use-multi-worker-folders}
+
+1. Eraldab testimis- ja toodangu-Workerid, et saaksid bännerimuudatusi turvaliselt katsetada enne avalike saitide muutmist.
+2. Eraldab klientide või organisatsioonide Cloudflare'i kontod kaustapõhiste `.env` volituste abil.
+3. Hoiab iga Workeri `config.json` faili, genereeritud `wrangler.toml` faili ja `.wrangler/cookiegate/` paki eraldi puhtas kaustas.
+
+## Kuidas seadistuse otsimine töötab \{#how-config-discovery-works}
+
+Kui käivitad käsu ilma lippudeta `--config` või `--worker`, otsib CookieGate faili `config.json` täpselt selles järjekorras:
+
+1. **Praegune töökaust** (`./config.json`)
+2. **Projekti juurkaust** (lähim ülemkaust, mis sisaldab faili `package.json` või kausta `.git`)
+3. **XDG juurseadistuskaust** (`~/.config/cookiegate/config.json`, varasem ühe workeri asukoht)
+4. **Nimega XDG workeri alamkaustad** (`~/.config/cookiegate/<folder>/config.json`)
+
+Kui `config.json` faili ei leidu veel kuskil, loob CookieGate esmakäivitamisel faili `~/.config/cookiegate/default/config.json` näidisfaili `config.sample.json` põhjal.
+
+## Workeri kaustade loomine, migreerimine, ümbernimetamine ja kustutamine \{#creating-migrating-renaming-and-deleting-worker-folders}
+
+Workeri kaustade nimed peavad olema väiketähtedes tunnused, mis vastavad avaldisele `/^[a-z0-9][a-z0-9_-]{0,63}$/` (näiteks `default`, `staging` või `client-acme`).
+
+```bash
+# Loo uus workeri kaust esialgse config.json failiga
+npx cookiegate worker create staging
+
+# Loetle kõik nimega workeri kaustad asukohas ~/.config/cookiegate/
+npx cookiegate worker list
+
+# Migreeri varasemad juurfailid (config.json, .env, wrangler.toml, .wrangler) nimega kausta (vaikimisi: "default")
+npx cookiegate worker migrate
+npx cookiegate worker migrate main
+
+# Nimeta olemasolev workeri kaust ümber
+npx cookiegate worker rename default main
+
+# Kustuta workeri kaust (küsib kinnitust, kui ei ole antud lippu -y/--yes)
+npx cookiegate worker delete staging
+npx cookiegate worker delete staging --yes
+```
+
+Käsk `npx cookiegate worker create <name>` kirjutab faili `~/.config/cookiegate/<name>/config.json`, kus `settings.worker_name` on eeltäidetud väärtusega `<name>`.
+
+Käsk `npx cookiegate worker migrate [target]` liigutab varasemad juurtasandi failid (`config.json`, `.env`, `wrangler.toml` ja `.wrangler`) kaustast `~/.config/cookiegate/` kausta `~/.config/cookiegate/<target>/`, kirjutamata olemasolevaid kirjeid üle. Kui kaustas `<target>` on juba `config.json` või `.env`, ei liigu midagi ning kõik vanad failid jäävad juurkausta, nii et `config.json` ja selle `.env` püsivad alati koos.
+
+Käsk `npx cookiegate worker delete <name>` kustutab ka kausta `.env` faili koos selles olevate Cloudflare'i API-tõendi, `COOKIEGATE_ADMIN_TOKEN` väärtuse ja muude saladustega. Juurutatud Worker jääb Cloudflare'i alles.
+
+## Konkreetse workeri kausta valimine \{#targeting-a-worker-folder}
+
+Lisa igale CLI käsule `-w, --worker <name>` või kohandatud failitee korral `-c, --config <path>`:
+
+```bash
+npx cookiegate validate --worker staging
+npx cookiegate banner list --worker staging
+npx cookiegate deploy --worker staging
+npx cookiegate logs summary --worker staging
+```
+
+Interaktiivses menüüs (`npx cookiegate`) kuvab CookieGate käivitamisel **Worker Folder** valija alati, kui leitakse mitu seadistust, ning võimaldab kaustu vahetada, luua, migreerida, ümber nimetada või kustutada valikutest **Switch Worker Folder** ja **Manage Worker Folders**.
+
+## Kaustapõhised `.env` failid \{#per-folder-env-files}
+
+`.env` asub alati koos oma `config.json` failiga. CookieGate loeb ja salvestab saladusi ainult samas kaustas asuvasse `.env` faili, kus on aktiivne `config.json` (näiteks `~/.config/cookiegate/<folder>/.env` või `/path/to/.env` käsu `--config /path/to/config.json` puhul). Ta ei laena kunagi `.env` faili teisest workeri kaustast ega jagatud kaustast `~/.config/cookiegate/`.
+
+Kui CookieGate loeb väärtust `CLOUDFLARE_API_TOKEN` (käsule `deploy`) või `COOKIEGATE_ADMIN_TOKEN` (käskudele `deploy` ja `logs`): aktiivse `config.json` kõrval olev `.env` on ülimuslik; shelli muutujat kasutatakse ainult siis, kui selles `.env` failis seda võtit pole. `--token` on alati ülimuslik. Workeri kausta migreerimine, ümbernimetamine või kustutamine liigutab või eemaldab selle `.env` faili koos `config.json` failiga. Kausta vahetamine interaktiivses menüüs tühjendab eelmise kausta `.env` väärtused, nii et ühe workeri tõendit ei kasutata kunagi teise jaoks.
+
+```text title="~/.config/cookiegate/"
+~/.config/cookiegate/
+├── main/
+│   ├── config.json       # Toodangu bännerid ja seaded
+│   ├── .env              # Toodangu COOKIEGATE_ADMIN_TOKEN
+│   ├── wrangler.toml     # Genereeritud (gitist välja jäetud)
+│   └── .wrangler/        # Genereeritud pakk
+└── client-acme/
+    ├── config.json       # Kliendi bännerid ja seaded
+    └── .env              # Kliendipõhine CLOUDFLARE_API_TOKEN + COOKIEGATE_ADMIN_TOKEN
+```
+
+:::tip
+Pane `CLOUDFLARE_API_TOKEN` ja `COOKIEGATE_ADMIN_TOKEN` iga workeri kausta `.env` faili. Et jagada ühte Cloudflare'i tõendit mitme workeri vahel ilma seda kopeerimata, ekspordi see hoopis oma shellis.
+:::

@@ -1,0 +1,96 @@
+---
+id: consent-logs
+title: رضامندی کے لاگز
+description: ذاتی شناختی معلومات (PII) کے بغیر Cloudflare KV میں گمنام رضامندی کے فیصلے محفوظ کریں، 30 دن کے خلاصے دیکھیں، ریکارڈز فلٹر کریں، اور فارمولا سے محفوظ CSV فائلیں ایکسپورٹ کریں۔
+sidebar_position: 4
+keywords:
+  - cookiegate
+  - consent logs
+  - cloudflare kv
+  - csv export
+  - admin token
+  - audit trail
+tags:
+  - features
+  - logs
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+اپنے ہی <Terminology title="Cloudflare کا کی-ویلیو اسٹور جس میں گمنام رضامندی لاگز محفوظ ہوتے ہیں" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> namespace میں گمنام <Terminology title="CONSENT_LOGS KV میں لکھا جانے والا گمنام JSON آڈٹ اندراج" to="/docs/reference/terminology#banners-and-consent">رضامندی کے ریکارڈز</Terminology> محفوظ کریں، 30 دن کے خلاصہ فیصد دیکھیں، اور CLI یا انٹرایکٹو مینو سے فارمولا سے محفوظ CSV رپورٹس ایکسپورٹ کریں۔
+
+## رازداری کے لحاظ سے محفوظ KV اسکیما \{#privacy-safe-kv-schema}
+
+جب `CONSENT_LOGS` بائنڈ ہو (`npx cookiegate deploy` کی جانب سے خودکار طور پر `<worker_name>-consent-logs` کے طور پر بنایا جاتا ہے)، تو Worker ہر بینر کے ریکارڈز کو `consent_bucket:<banner_id>` کے تحت محفوظ کرتا ہے، جس کی میعاد ختم ہونے کا TTL `settings.log_retention_days` (ڈیفالٹ `365` دن) کے مطابق ہوتا ہے۔ یہ رضامندی کے لاگز رکھنے کی عام 12 ماہ کی مدت کے مطابق ہے۔ اگر آپ کو رضامندی کا ثبوت زیادہ عرصے تک درکار ہو، مثلاً قانونی دعووں کی 2 سے 3 سال کی مدت کے لیے، تو اسے بڑھا دیں۔ جس کنفیگ میں پہلے ہی اپنی قدر مقرر ہو، وہ اسی کو برقرار رکھتی ہے۔
+
+جب کوئی بکٹ `settings.max_records` (ڈیفالٹ `20000`) سے تجاوز کر جائے، تو صفائی کا عمل پہلے میعاد ختم شدہ اندراجات کو ہٹاتا ہے اور پھر ہر براؤزر کا تازہ ترین فیصلہ برقرار رکھتے ہوئے پرانی (superseded) قطاروں کو کم کر دیتا ہے۔
+
+| فیلڈ             | تفصیل                                                                                             |
+|------------------|---------------------------------------------------------------------------------------------------|
+| `id`             | انفرادی لاگ اندراج کے لیے سرور کا تیار کردہ UUID۔                                                 |
+| `banner_id`      | بینر سلگ جس نے فیصلہ موصول کیا۔                                                                   |
+| `consent_id`     | بینر کلید کے تحت `localStorage` میں محفوظ گمنام براؤزر کا تیار کردہ UUID v4۔                      |
+| `recorded_at`    | ISO-8601 UTC ٹائم اسٹیمپ (سرور وقت کے 24 گھنٹوں کے اندر کلائنٹ ٹائم اسٹیمپ، ورنہ سرور UTC)۔       |
+| `method`         | `accept-all`، `reject-all`، `custom`، یا `default` میں سے کوئی ایک۔                               |
+| `reason`         | خالی اسٹرنگ یا `region`، `gpc`، `new-choice-added`، `asked-again`، `not-all-accepted` میں سے ایک۔ |
+| `policy_version` | فیصلے کے وقت فعال `policy_version` اسٹرنگ۔                                                        |
+| `country`        | عمومی دو حرفی Cloudflare ملکی کوڈ (دستیاب نہ ہونے پر خالی)۔                                       |
+| `region`         | عمومی Cloudflare خطہ کوڈ (دستیاب نہ ہونے پر خالی)۔                                                |
+| `choices`        | کنفیگر شدہ ٹیگ کلیدوں کا `true`، `false`، یا `null` سے نقشہ۔                                      |
+
+:::info
+`POST /v1/consent` غیر مانوس پے لوڈ کلیدوں کو مسترد کر دیتا ہے۔ IP پتے، ای میل پتے، user-agent ہیڈرز، اور وزٹ کیے گئے صفحے کے URLs کبھی جمع نہیں کیے جاتے اور نہ ہی KV میں لکھے جاتے ہیں۔
+:::
+
+## `ADMIN_TOKEN` کے ساتھ توثیق \{#authentication-with-admin_token}
+
+`GET /v1/admin/consents` کے لیے `Authorization: Bearer <token>` درکار ہوتا ہے جو Worker کے `ADMIN_TOKEN` سیکرٹ سے میل کھاتا ہو۔
+
+- `npx cookiegate deploy` آپ کی فعال `.env` فائل سے `COOKIEGATE_ADMIN_TOKEN` کو خودکار طور پر Worker کے `ADMIN_TOKEN` سیکرٹ کے ساتھ سنک کر دیتا ہے۔
+- `npx cookiegate logs` آپ کے فعال ورکر فولڈر کی `.env` (یا مشترکہ روٹ `.env`) سے `COOKIEGATE_ADMIN_TOKEN` پڑھتا ہے اور ڈیفالٹ طور پر `--endpoint` کو `https://<settings.base_domain>` پر سیٹ کرتا ہے (یا کسٹم ڈومین نہ ہونے پر آخری ڈیپلائے میں محفوظ ہونے والے workers.dev URL پر)، اس لیے آپ کو شاذ و نادر ہی کمانڈ لائن پر `--token` یا `--endpoint` پاس کرنے کی ضرورت پڑتی ہے۔
+
+:::warning
+شیل کمانڈز میں براہِ راست `--token` پاس کرنے سے گریز کریں تاکہ آپ کا ایڈمن سیکرٹ شیل ہسٹری میں نہ جائے۔ اس کے بجائے `COOKIEGATE_ADMIN_TOKEN` کو `0600` اجازتوں کے ساتھ `.env` میں محفوظ کریں۔
+:::
+
+## 30 دن کے خلاصے دیکھنا \{#viewing-30-day-summaries}
+
+فلٹر شدہ ریکارڈز پر گزشتہ 30 دن کی گنتی اور ایک اعشاریہ تک فیصد کا حساب لگانے کے لیے `npx cookiegate logs summary` چلائیں:
+
+```bash
+npx cookiegate logs summary --worker main --banner-id main-site
+```
+
+خلاصہ فیصلوں کو تین گروپوں میں تقسیم کرتا ہے:
+
+- **سب قبول** — مکمل قبولیت کی تعداد اور فیصد۔
+- **سب بند** — مجموعی تعداد اور فیصد، جو **سب مسترد**، **خطہ** ڈیفالٹ، اور **GPC** ڈیفالٹ میں منقسم ہوتا ہے۔
+- **ذاتی اختیارات** — فی ٹیگ کسٹم انتخابات۔
+
+## ریکارڈز فلٹر کرنا اور فہرست دیکھنا \{#filtering-and-listing-records}
+
+تینوں `logs` سب کمانڈز (`summary`، `list`، اور `export`) ایک جیسے فلٹر فلیگز قبول کرتے ہیں:
+
+```bash
+npx cookiegate logs list --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --country US-CA \
+  --tag google_analytics \
+  --state on
+```
+
+لائیو Worker کے بجائے کسی آف لائن بیک اپ کا معائنہ کرنے کے لیے `--file ./records.json` پاس کریں۔
+
+## فارمولا سے محفوظ CSV ایکسپورٹ \{#formula-safe-csv-export}
+
+فلٹر شدہ رضامندی ریکارڈز کو stdout یا کسی فائل میں ایکسپورٹ کریں:
+
+```bash
+npx cookiegate logs export --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --output consent-log.csv
+```
+
+کوئی بھی سیل جو اسپریڈ شیٹ فارمولا حروف (`=`، `+`، `-`، `@`، ٹیب، یا نئی لائن) سے شروع ہو، RFC 4180 کوٹنگ سے پہلے اس کے شروع میں ایک سنگل کوٹ لگا دیا جاتا ہے تاکہ ایکسپورٹ کی گئی فائلیں Excel، Numbers، اور Google Sheets میں محفوظ طریقے سے کھلیں۔

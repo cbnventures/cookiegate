@@ -1,0 +1,133 @@
+---
+id: cli
+title: Referensi CLI
+description: Referensi lengkap setiap subperintah npx cookiegate, alur kerja menu interaktif, flag folder Worker, opsi filter log persetujuan, dan alias global opsional.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - cli
+  - cg
+  - commands
+  - interactive menu
+  - flags
+tags:
+  - reference
+  - cli
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Jalankan `npx cookiegate` tanpa menginstal apa pun untuk mengelola folder Worker, mengedit banner, membuat bundel deployment, melakukan deploy ke Cloudflare, dan mengaudit log persetujuan. Jika Anda lebih suka menginstalnya secara global (`npm install -g cookiegate`), Anda dapat langsung menjalankan `cookiegate` atau alias singkat `cg`.
+
+## Menu Interaktif \{#interactive-menu}
+
+Jalankan `npx cookiegate` tanpa argumen untuk membuka menu terminal interaktif:
+
+<Tabs groupId="install-state">
+  <TabItem value="npx" label="npx (tanpa instalasi)" default>
+
+    ```bash
+    npx cookiegate
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="Instalasi global opsional (cookiegate / cg)">
+
+    ```bash
+    cg
+    ```
+
+  </TabItem>
+</Tabs>
+
+Saat terdapat lebih dari satu <Terminology title="Folder konfigurasi XDG terisolasi di bawah ~/.config/cookiegate/" to="/docs/reference/terminology#logs-and-cli">folder Worker</Terminology> atau file `config.json` lokal, menu dimulai dengan pemilih folder Worker. Dari menu utama, Anda dapat mengelola banner, melihat atau mengekspor log persetujuan, mengedit pengaturan, melakukan deploy, berpindah folder Worker, atau mengelola folder Worker (memindahkan file konfigurasi lama ke dalam folder Worker, mengganti nama, atau menghapus). Deploy memeriksa `config.json` dan menghasilkan `wrangler.toml` sebelum mengunggah apa pun. Untuk menjalankan langkah-langkah tersebut saja, gunakan `npx cookiegate validate` atau `npx cookiegate generate`.
+
+## Perintah Tingkat Atas \{#top-level-commands}
+
+Setiap perintah langsung menerima `-c, --config <path>` atau `-w, --worker <name>` (kecuali subperintah `worker` dan perintah `init`).
+
+| Perintah                                   | Deskripsi                                                                                                                                  |
+|--------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------|
+| `npx cookiegate worker list`               | Menampilkan daftar folder Worker XDG bernama di bawah `~/.config/cookiegate/`.                                                             |
+| `npx cookiegate worker create <name>`      | Membuat `~/.config/cookiegate/<name>/config.json` dengan banner awal.                                                                      |
+| `npx cookiegate worker migrate [target]`   | Memindahkan file konfigurasi lama dari root ke `~/.config/cookiegate/<target>/` (default: `default`).                                      |
+| `npx cookiegate worker rename <old> <new>` | Mengganti nama folder Worker XDG bernama yang sudah ada.                                                                                   |
+| `npx cookiegate worker delete <name> [-y]` | Menghapus folder Worker XDG bernama (meminta konfirmasi kecuali `-y, --yes` diberikan).                                                    |
+| `npx cookiegate init`                      | Menulis `config.json` awal melalui wizard preset (`-p, --preset`, `-y, --yes`, `-o, --output`, `-f, --force`).                             |
+| `npx cookiegate validate`                  | Memvalidasi `config.json` terhadap skema Zod yang ketat.                                                                                   |
+| `npx cookiegate generate`                  | Menghasilkan file `wrangler.toml` yang di-gitignore dan bundel `.wrangler/cookiegate/`.                                                    |
+| `npx cookiegate deploy`                    | Memverifikasi token dan zona (atau akun), menyiapkan KV, membuat bundel, melakukan deploy, menyinkronkan token, dan menampilkan URL aktif. |
+| `npx cookiegate banner list`               | Mencetak daftar banner yang dikonfigurasi dari `config.json` aktif.                                                                        |
+| `npx cookiegate banner add`                | Menambahkan banner yang dihosting (`--id`, `--name`, `--entity-name` wajib).                                                               |
+| `npx cookiegate banner edit`               | Memperbarui banner yang ada berdasarkan `--id`.                                                                                            |
+| `npx cookiegate banner remove`             | Menghapus banner berdasarkan `--id`.                                                                                                       |
+| `npx cookiegate settings show`             | Mencetak `worker_name`, `base_domain`, `log_retention_days`, dan `max_records`.                                                            |
+| `npx cookiegate settings edit`             | Memperbarui kolom `settings` global di `config.json`.                                                                                      |
+| `npx cookiegate snippet`                   | Mencetak cuplikan sematan untuk `--banner-id` (opsional `--endpoint`).                                                                     |
+| `npx cookiegate logs summary`              | Mencetak jumlah dan persentase ringkasan persetujuan 30 hari.                                                                              |
+| `npx cookiegate logs list`                 | Merender catatan persetujuan yang difilter sebagai tabel terminal.                                                                         |
+| `npx cookiegate logs export`               | Mengekspor catatan persetujuan yang difilter sebagai CSV aman dari injeksi formula (`-o, --output`).                                       |
+
+`worker migrate` memindahkan `config.json`, `.env`, `wrangler.toml`, dan `.wrangler` lama sekaligus. Jika folder target sudah memiliki `config.json` atau `.env`, perintah ini tidak memindahkan apa pun dan membiarkan semua file lama di tempatnya, sehingga `config.json` tidak pernah terpisah dari `.env`-nya. Perintah ini menyebutkan file yang ditinggalkan beserta alasannya, misalnya `Left config.json, .env, wrangler.toml and .wrangler in "~/.config/cookiegate" because "~/.config/cookiegate/main" already has a config.json.`
+
+`worker delete` juga menghapus `.env` milik folder tersebut, termasuk token API Cloudflare, `COOKIEGATE_ADMIN_TOKEN`, dan secret lain di dalamnya. Konfirmasi menyebutkan hal ini, dan menandai folder dengan "(currently in use)" jika folder itu dipakai secara default. Worker yang sudah di-deploy tetap ada di Cloudflare.
+
+## Flag Banner (`banner add` dan `banner edit`) \{#banner-flags-banner-add-and-banner-edit}
+
+| Flag                                               | Deskripsi                                                                                                                                                        |
+|----------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `--id <id>`                                        | Slug banner huruf kecil yang unik (wajib).                                                                                                                       |
+| `--name <name>`                                    | Nama tampilan internal yang muncul di CLI dan menu interaktif.                                                                                                   |
+| `--entity-name <name>`                             | Nama organisasi yang ditampilkan di banner dan halaman kebijakan privasi yang dihosting.                                                                         |
+| `--privacy-url <url>`                              | URL kebijakan privasi `https://` eksternal.                                                                                                                      |
+| `--embedded-policy-title <title>`                  | Judul untuk kebijakan privasi Markdown sematan.                                                                                                                  |
+| `--embedded-policy-updated <date>`                 | Tanggal kalender (`YYYY-MM-DD`) untuk kebijakan privasi Markdown sematan.                                                                                        |
+| `--embedded-policy-body <body>`                    | Isi Markdown untuk kebijakan privasi sematan.                                                                                                                    |
+| `--terms-url <url>`                                | Tautan Ketentuan Penggunaan `https://` opsional.                                                                                                                 |
+| `--policy-version <version>`                       | String versi yang disimpan bersama keputusan; naikkan untuk meminta persetujuan ulang pengunjung yang kembali.                                                   |
+| `--consent-max-age-days <days>`                    | Jumlah hari pilihan yang tersimpan tetap berlaku sebelum banner meminta pilihan lagi (default `365`).                                                            |
+| `--origin <origin>`                                | Origin yang diizinkan untuk `banner add` (dapat diulang).                                                                                                        |
+| `--add-origin <origin>`                            | Menambahkan origin yang diizinkan di `banner edit` (dapat diulang).                                                                                              |
+| `--remove-origin <origin>`                         | Menghapus origin yang diizinkan di `banner edit` (dapat diulang).                                                                                                |
+| `--preset <preset>`                                | Preset privasi awal: `strict`, `balanced`, `permissive`, atau `custom`.                                                                                          |
+| `--opt-out-default-on` / `--no-opt-out-default-on` | Mengaktifkan atau menonaktifkan mulai otomatis pada kunjungan `opt-out` yang memenuhi syarat. Default nonaktif.                                                  |
+| `--default-mode <mode>`                            | Mode persetujuan: `opt-in` atau `opt-out`.                                                                                                                       |
+| `--unknown-region-mode <mode>`                     | Fallback saat lokasi tidak diketahui: `opt-in` (fail closed) atau `opt-out`.                                                                                     |
+| `--theme <theme>`                                  | Skema warna default: `auto`, `light`, atau `dark`.                                                                                                               |
+| `--design <design>`                                | Preset visual: `minimal-bar`, `floating-card`, `frosted-glass`, atau `docs-native`.                                                                              |
+| `--position <position>`                            | Penempatan: `bottom-bar`, `bottom-left`, atau `bottom-right`.                                                                                                    |
+| `--dismissible` / `--no-dismissible`               | Izinkan menutup tanpa memilih, atau wajibkan pilihan di dalam modal `<dialog>` dengan latar pemblokir.                                                           |
+| `--show-location` / `--no-show-location`           | Menampilkan atau menyembunyikan kode negara dan wilayah kasar Cloudflare di prompt.                                                                              |
+| `--reject-all <mode>`                              | Menampilkan tombol Tolak semua: `always`, `as-required`, atau `preferences-only`.                                                                                |
+| `--reject-all-regions <codes>`                     | Wilayah opt-in yang dipisahkan koma dan menampilkan Tolak semua di layar pertama pada `as-required`. Di `banner edit`, berikan `""` untuk menghapus batasan ini. |
+| `--honor-gpc` / `--no-honor-gpc`                   | Mematuhi atau mengabaikan sinyal Global Privacy Control (`Sec-GPC: 1`).                                                                                          |
+| `--tags <keys>`                                    | Daftar kunci tag pelacakan opsional dipisahkan koma (`banner add` dan `banner edit`).                                                                            |
+
+## Flag Pengaturan (`settings edit`) \{#settings-flags-settings-edit}
+
+| Flag                          | Deskripsi                                                                                                                       |
+|-------------------------------|---------------------------------------------------------------------------------------------------------------------------------|
+| `--worker-name <name>`        | Mengatur `settings.worker_name`.                                                                                                |
+| `--base-domain <domain>`      | Mengatur `settings.base_domain` (misalnya `consent.example.com`). Berikan `""` untuk mengosongkannya dan deploy ke workers.dev. |
+| `--log-retention-days <days>` | Mengatur `settings.log_retention_days` (bilangan bulat hari).                                                                   |
+| `--max-records <count>`       | Mengatur `settings.max_records` (batas bilangan bulat per banner).                                                              |
+
+## Flag Filter Log (`logs summary`, `logs list`, `logs export`) \{#log-filter-flags-logs-summary-logs-list-logs-export}
+
+| Flag                  | Deskripsi                                                                                                                           |
+|-----------------------|-------------------------------------------------------------------------------------------------------------------------------------|
+| `--file <path>`       | Membaca catatan persetujuan dari file JSON lokal alih-alih Worker aktif.                                                            |
+| `--endpoint <url>`    | URL `https://` Worker aktif (default ke `https://<settings.base_domain>`, atau URL workers.dev yang disimpan oleh deploy terakhir). |
+| `--token <token>`     | Token Bearer admin (utamakan `COOKIEGATE_ADMIN_TOKEN` di `.env` daripada flag CLI).                                                 |
+| `--banner-id <id>`    | Memfilter catatan untuk satu ID banner.                                                                                             |
+| `--from <date>`       | Batas bawah UTC (`YYYY-MM-DD` atau ISO-8601).                                                                                       |
+| `--to <date>`         | Batas atas UTC (`YYYY-MM-DD` atau ISO-8601).                                                                                        |
+| `--method <method>`   | Memfilter berdasarkan `accept-all`, `reject-all`, `custom`, atau `default`.                                                         |
+| `--reason <reason>`   | Memfilter berdasarkan `region`, `gpc`, `new-choice-added`, `asked-again`, atau `not-all-accepted`.                                  |
+| `--tag <key>`         | Memfilter berdasarkan kunci tag pelacakan opsional (pasangkan dengan `--state`).                                                    |
+| `--state <state>`     | Mensyaratkan kunci `--tag` bernilai `on` atau `off`.                                                                                |
+| `--country <code>`    | Memfilter berdasarkan kode negara atau negara-wilayah ISO kasar (`US`, `US-CA`, `DE`).                                              |
+| `--id <prefix>`       | Mencocokkan catatan yang `consent_id` anonimnya diawali prefiks yang diberikan.                                                     |
+| `-o, --output <path>` | Menulis output CSV ke file (khusus `logs export`).                                                                                  |

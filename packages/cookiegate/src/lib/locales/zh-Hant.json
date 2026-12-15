@@ -1,0 +1,33 @@
+{
+  "ui": {
+    "privacy_policy_link": "隱私權政策",
+    "terms_link": "使用條款",
+    "dismiss_label": "關閉",
+    "close_label": "關閉",
+    "location_prefix": "所在地區",
+    "policy_version_prefix": "政策版本",
+    "gpc_notice": "已關閉追蹤（Global Privacy Control）",
+    "blocked_notice": "此頁面已關閉追蹤",
+    "required_label": "必要",
+    "last_updated_prefix": "最後更新",
+    "privacy_modal_aria_label": "隱私權選擇"
+  },
+  "banner": {
+    "title": "您的隱私權選擇",
+    "description": "檢視目前啟用的選用 Cookie 及類似技術。您可以全部拒絕，或個別調整各項設定。",
+    "accept_all_label": "全部接受",
+    "reject_all_label": "全部拒絕",
+    "preferences_label": "偏好設定",
+    "save_label": "儲存偏好設定"
+  },
+  "tags": {
+    "google_analytics": {
+      "label": "Google Analytics",
+      "description": "統計本網站的頁面瀏覽次數與流量趨勢。"
+    },
+    "microsoft_clarity": {
+      "label": "Microsoft Clarity",
+      "description": "記錄匿名化的點擊與捲動行為，協助改善網站使用體驗。"
+    }
+  }
+}

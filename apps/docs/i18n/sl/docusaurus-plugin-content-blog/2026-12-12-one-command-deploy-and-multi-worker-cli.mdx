@@ -1,0 +1,44 @@
+---
+title: Namestitev z enim ukazom in CLI za več Workerjev
+description: Namestite CookieGate brez ročnega urejanja wrangler.toml z zapakiranimi konfiguracijami Workerja, samodejno pripravo KV in mapami Workerjev XDG.
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cli
+  - npx cookiegate deploy
+  - multi-worker
+  - xdg
+  - wrangler
+tags:
+  - release
+  - cli
+  - deployment
+---
+
+Ročna namestitev Cloudflare Workerja običajno pomeni žongliranje z `wrangler.toml`, kopiranje ID-jev imenskih prostorov KV, zaganjanje `wrangler secret put` in skrb zaradi omejitve Cloudflare 5 KB za `[vars]`, ko vaša konfiguracija zraste.
+
+CookieGate CLI (`npx cookiegate` oziroma `cookiegate` / `cg`, če je nameščen globalno) odpravi vso to ponavljajoče se delo z namestitvami v enem ukazu in izoliranimi mapami XDG za več Workerjev.
+
+{/* truncate */}
+
+## Zapakirana konfiguracija brez omejitve 5 KB za `[vars]` \{#bundled-config-without-the-5-kb-vars-cap}
+
+Starejše postavitve Cloudflare Workers so pogosto tlačile nize konfiguracije JSON v `[vars]`, kar se zalomi takoj, ko gostite več pasic ali vdelate celotno politiko zasebnosti v Markdownu.
+
+Ukaza `npx cookiegate generate` in `npx cookiegate deploy` namesto tega ustvarita `.wrangler/cookiegate/config.json` in `.wrangler/cookiegate/worker.js`, ki kliče `createWorker(config)`. Wrangler ta modul zapakira neposredno v naloženi Worker, s čimer `wrangler.toml` ostane v `.gitignore`, omejitev 5 KB za spremenljivke pa popolnoma izgine.
+
+## En ukaz od preverjanja do delujoče domene \{#one-command-from-validation-to-live-domain}
+
+Zagon `npx cookiegate deploy` samodejno izvede celoten postopek priprave:
+
+1. Preveri veljavnost `config.json` in `settings.base_domain`.
+2. Preveri vaš `CLOUDFLARE_API_TOKEN`, poišče cono Cloudflare in preveri dovoljenja za Workers Scripts, KV Storage ter Workers Routes.
+3. Ponovno uporabi ali ustvari imenski prostor KV `<worker_name>-consent-logs` in ga poveže kot `CONSENT_LOGS`.
+4. Ustvari `wrangler.toml`, namesti prek vgrajenega binarnega programa Wrangler, poveže vašo domeno po meri in sinhronizira `ADMIN_TOKEN`.
+
+## Ločeni Workerji za testiranje, produkcijo in stranke \{#separate-staging-production-and-client-workers}
+
+Z ukazom `npx cookiegate worker create <name>` vsaka namestitev dobi svojo mapo v `~/.config/cookiegate/<name>/` s svojo datoteko `config.json` in izbirnimi preglasitvami `.env`, pri čemer še vedno uporablja skupno datoteko `~/.config/cookiegate/.env` kot rezervo.
+
+Za nastavitev prve mape Workerja si oglejte [Namestitev](/docs/getting-started/deployment/) in [Mape za več Workerjev](/docs/getting-started/multi-worker/).

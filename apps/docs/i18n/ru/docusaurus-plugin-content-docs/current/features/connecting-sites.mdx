@@ -1,0 +1,178 @@
+---
+id: connecting-sites
+title: Подключение сайтов
+description: Встройте баннер CookieGate на любой статический сайт или в приложение Docusaurus, подпишитесь на изменения согласия в реальном времени и исключите чувствительные маршруты.
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - embed snippet
+  - window.CookieGate
+  - docusaurus
+  - route exclusions
+  - tracking
+tags:
+  - features
+  - integration
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Подключите любой веб-сайт или приложение Docusaurus к вашему CookieGate Worker, чтобы необязательные скрипты оставались выключенными до получения разрешения от CookieGate для каждого тега отслеживания.
+
+## Генерация кода для вставки \{#generate-an-embed-snippet}
+
+Убедитесь, что точный источник (origin) вашего сайта указан в `allowed_origins` нужного <Terminology title="Окно согласия одного сайта, его разрешённые источники и настройки политики" to="/docs/reference/terminology#banners-and-consent">баннера</Terminology>, затем выведите код для вставки:
+
+```bash
+npx cookiegate snippet --banner-id main-site
+```
+
+По умолчанию `npx cookiegate snippet` использует `https://<settings.base_domain>` из активного `config.json` либо, если `settings.base_domain` пуст, URL workers.dev, сохранённый последним `npx cookiegate deploy`. Передайте `--endpoint https://...`, чтобы переопределить URL.
+
+```html
+<!-- Define setTagEnabled on your site. Keep optional tags off until granted. -->
+<script>
+  window.CookieGateOptions = {
+    // Optional presentation overrides: theme: 'auto', design: 'docs-native', position: 'bottom-right', dismissible: true, showLocation: false,
+    // Optional: locale: 'auto', // 'auto' or BCP-47 tag (for example, 'fr', 'de', 'ar')
+    // Optional: disabledUrls: ['/checkout', '/privacy'],
+    // Optional: policy: { markdown: '# Privacy Policy', lastUpdated: '2026-12-12' },
+    // Optional: styleMode: 'extend', stylesheets: ['/cookiegate.css'], customCss: ':host { --cg-accent: #2563eb; }',
+    onChange: function (state) {
+      window.setTagEnabled("google_analytics", state.choices["google_analytics"] === true);
+      window.setTagEnabled("microsoft_clarity", state.choices["microsoft_clarity"] === true);
+    }
+  };
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+<!-- For late listeners use window.CookieGate.subscribe(callback). -->
+```
+
+Обязательно сохраняйте `referrerpolicy="no-referrer"` как в статических, так и в динамически добавляемых тегах скриптов, чтобы первый запрос никогда не передавал URL страницы посетителя в Worker.
+
+## Переопределение оформления со стороны сайта \{#host-site-presentation-overrides}
+
+`window.CookieGateOptions` принимает параметры оформления (`theme`, `design`, `position`, `dismissible` и `showLocation`) наряду с `locale`, `translations`, `policy`, `stylesheets`, `customCss`, `styleMode`, `disabledUrls`, `legacyScripts` и `onChange`. Некорректные значения откатываются к серверной конфигурации баннера.
+
+Правила соответствия и безопасности (`allowed_origins`, `policy_version`, `consent_max_age_days`, `preset`, `default_mode`, `opt_in_regions`, `opt_out_default_on`, `reject_all`, `reject_all_regions`, `honor_gpc`, `unknown_region_mode`, `tags` и `entity_name`) остаются строго под управлением администратора в `config.json`.
+
+## Обработка изменений согласия \{#handling-consent-changes}
+
+Каждый колбэк `onChange` и `subscribe()` получает объект `{ status, choices, decided, blocked, gpc }`. Начальный статус — `pending` с пустым `choices`, за которым следует `ready` или `error`; любой отсутствующий тег или тег со значением `false` считайте выключенным.
+
+```js
+// Подпишитесь после загрузки скрипта баннера. Поздние подписчики сразу получают текущее состояние.
+const unsubscribe = window.CookieGate.subscribe(({ choices }) => {
+  window.setTagEnabled('google_analytics', choices['google_analytics'] === true);
+});
+
+// Вызовите unsubscribe(), когда нужно отписаться от слушателя.
+```
+
+Когда включён параметр `opt_out_default_on`, действующие значения в `choices` могут быть `true` ещё до принятия решения. Никогда не трактуйте это как записанное согласие. Реализуйте обе ветки `setTagEnabled` и добавьте на сайт видимую кнопку «Настройки конфиденциальности» для последующего изменения выбора.
+
+Для интеграции с API запуска и остановки синхронно верните функцию очистки (cleanup). В этом примере предполагается, что на сайте доступен объект `analytics`.
+
+```js
+window.CookieGate.onConsent('google_analytics', () => {
+  analytics.start();
+  return () => analytics.stop();
+});
+```
+
+Функция очистки вызывается при отзыве разрешения, включая отказ, отключение тега в настройках или переход на исключённый маршрут. Интеграция может запуститься снова, когда разрешение вернётся. Отменяйте отложенные загрузки, таймеры и очереди событий, отключайте сбор данных у провайдера и при необходимости очищайте необязательное хранилище. Удаление тега `<script>` не выгружает уже работающий код и не отзывает отправленные данные. Устаревший режим вставки скриптов ожидает сохранённого или явного разрешения и не поддерживает остановку. Для активного отслеживания используйте обратимый обработчик.
+
+### Методы Runtime API \{#runtime-api-methods}
+
+| Метод                                  | Назначение                                                                                              |
+|----------------------------------------|---------------------------------------------------------------------------------------------------------|
+| `window.CookieGate.subscribe(fn)`      | Подписаться на обновления состояния согласия в реальном времени; возвращает функцию `unsubscribe`.      |
+| `window.CookieGate.getState()`         | Получить полный текущий объект состояния (`{ status, choices, decided, blocked, gpc }`).                |
+| `window.CookieGate.getConsent()`       | Получить текущую карту действующих разрешений по тегам.                                                 |
+| `window.CookieGate.hasConsent(key)`    | Вернуть `true`, только если указанный необязательный тег фактически разрешён на текущем URL.            |
+| `window.CookieGate.onConsent(key, fn)` | Запустить при включении тега. Если вернуть функцию очистки, поддерживает отзыв и повторный запуск.      |
+| `window.CookieGate.openPreferences()`  | Открыть модальное окно настроек по запросу (привяжите к видимой кнопке «Настройки конфиденциальности»). |
+| `window.CookieGate.resetConsent()`     | Очистить сохранённое решение в браузере и показать баннер посетителю повторно.                          |
+| `window.CookieGate.refresh()`          | Повторно проверить исключения URL после навигации в кастомных роутерах в обход History API.             |
+| `window.CookieGate.setTheme(theme)`    | Переключить тему баннера во время работы (`'auto'`, `'light'` или `'dark'`).                            |
+| `window.CookieGate.setLocale(locale)`  | Переключить язык баннера во время работы (`'auto'` или тег BCP-47, например `'fr'` или `'ar'`).         |
+
+:::warning
+Оставляйте менеджеры тегов, скрипты отслеживания, автоматические просмотры страниц и запись сессий выключенными до первого колбэка, даже если скрипт не загрузился. Сделайте каждый обработчик безопасным для повторного вызова, перепроверяйте разрешение после асинхронной загрузки и останавливайте сбор данных, когда тег становится `false`.
+:::
+
+## Передача Markdown-политики со стороны сайта \{#supplying-policy-markdown-from-the-host-site}
+
+Задайте `window.CookieGateOptions.policy` до загрузки `/v1/banner.js`, чтобы отрендерить Markdown прямо из бандла вашего сайта:
+
+- Поддерживаются заголовки, абзацы, маркированные списки, жирный текст и абсолютные ссылки `https://`.
+- Начальный YAML front matter автоматически удаляется, а сырой HTML и теги MDX выводятся как экранированный обычный текст.
+- Явно передавайте корректную дату `lastUpdated` в формате `YYYY-MM-DD`. Неверные даты, пустое содержимое или незакрытый front matter оставляют необязательное отслеживание выключенным.
+
+## Пример интеграции с Docusaurus \{#docusaurus-integration-example}
+
+Прочитайте публичный файл политики конфиденциальности на этапе сборки в `docusaurus.config.js`:
+
+```js title="docusaurus.config.js"
+import { readFileSync } from 'node:fs';
+
+const customFields = {
+  privacyMarkdown: readFileSync('docs/privacy.md', 'utf8'),
+  privacyUpdated: '2026-12-10',
+};
+```
+
+Загрузите баннер один раз в `src/theme/Root.js`, подставив свой домен, идентификатор баннера, исключённые пути и обработчики отслеживания:
+
+```jsx title="src/theme/Root.js"
+import React, { useEffect } from 'react';
+import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
+import { setGoogleAnalytics, setMicrosoftClarity } from '../tracking';
+
+export default function Root({ children }) {
+  const { siteConfig: { customFields } } = useDocusaurusContext();
+
+  useEffect(() => {
+    if (document.getElementById('cookiegate-loader')) return;
+
+    window.CookieGateOptions = {
+      disabledUrls: ['/checkout', '/docs/private', '/search?preview=1', '#sensitive'],
+      policy: {
+        markdown: customFields.privacyMarkdown,
+        lastUpdated: customFields.privacyUpdated,
+      },
+      onChange({ choices }) {
+        setGoogleAnalytics(choices['google_analytics'] === true);
+        setMicrosoftClarity(choices['microsoft_clarity'] === true);
+      },
+    };
+
+    const loader = document.createElement('script');
+    loader.id = 'cookiegate-loader';
+    loader.dataset.bannerId = 'main-site';
+    loader.referrerPolicy = 'no-referrer';
+    loader.src = 'https://consent.example.com/v1/banner.js';
+    document.head.appendChild(loader);
+  }, [customFields]);
+
+  return <>{children}</>;
+}
+```
+
+## Исключение чувствительных страниц \{#excluding-sensitive-pages}
+
+Передайте пути от корня сайта (включая базовый путь, если он есть) или абсолютные URL того же источника в `CookieGateOptions.disabledUrls`.
+
+- Сопоставление игнорирует завершающие слэши и точно сравнивает декодированные пути, поэтому дочерние маршруты нужно перечислять явно.
+- Правило с путём охватывает все query-параметры и хеши на этом пути; правило с query или хешем срабатывает только при точном совпадении query или хеша.
+- CookieGate локально перехватывает прямые загрузки, `history.pushState`, `history.replaceState`, `popstate` и `hashchange` в браузере, никогда не отправляя посещённые URL в Worker.
+- На исключённом маршруте необязательные теги остаются локально выключенными, даже если посетитель ранее дал согласие. При возврате на разрешённый маршрут сохранённый выбор восстанавливается.
+
+:::info
+Автоматическая активация устаревших тегов `<script type="text/plain">` требует установки `legacyScripts: true` без `disabledUrls` и без слушателей на сайте. Поскольку статические теги скриптов невозможно выгрузить после выполнения, переведите необязательные теги на функции запуска и остановки на стороне сайта.
+:::

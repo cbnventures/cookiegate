@@ -1,0 +1,82 @@
+---
+id: consent-and-compliance
+title: Đồng ý và Tuân thủ
+description: Áp dụng chế độ không theo dõi mặc định cho CIPA, quy tắc opt-in theo khu vực cho GDPR, tự động xử lý Global Privacy Control và hỏi lại theo phiên bản chính sách.
+sidebar_position: 3
+keywords:
+  - cookiegate
+  - cipa
+  - gdpr
+  - gpc
+  - opt-in regions
+  - tracking tags
+tags:
+  - features
+  - compliance
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Giữ các thẻ theo dõi tùy chọn tắt mặc định ở lượt truy cập mới, thực thi quy tắc opt-in theo khu vực và tự động tôn trọng Global Privacy Control trên mọi banner.
+
+## Các bộ thiết lập quyền riêng tư khởi đầu \{#starter-privacy-presets}
+
+Chọn một `preset` cho từng banner để bạn không cần ghi nhớ các quy định quyền riêng tư theo vùng trước khi ra mắt:
+
+- **`balanced` (mặc định)** — Dùng chế độ `opt-out` với thẻ tùy chọn tắt cho đến khi người dùng chọn (`opt_out_default_on: false`), hiển thị **Từ chối tất cả** ở màn hình đầu khi cần (`reject_all: "as-required"`), đóng mặc định khi không rõ vị trí (`unknown_region_mode: "opt-in"`) và tôn trọng GPC.
+- **`strict`** — Yêu cầu chấp nhận rõ ràng (opt-in) ở mọi nơi (`default_mode: "opt-in"`, `reject_all: "always"`). Khuyên dùng nếu trang web của bạn có Microsoft Clarity, ghi lại phiên (session replay) hoặc pixel quảng cáo.
+- **`permissive`** — Bật sẵn thẻ tùy chọn cho lượt truy cập mới ngoài `opt_in_regions` (`opt_out_default_on: true`, `reject_all: "as-required"`). Có rủi ro về CIPA của Mỹ, ghi lại phiên và tính cân xứng khi từ chối.
+- **`custom`** — Bắt đầu từ các giá trị đóng mặc định để bạn tự ghi đè tường minh từng trường.
+
+## Khởi đầu không theo dõi (CIPA § 631) \{#zero-tracking-start-cipa--631}
+
+Theo mặc định, ở lượt truy cập mới chưa có quyết định khớp nào được lưu, CookieGate khởi động với mọi thẻ theo dõi tùy chọn ở trạng thái **tắt** trong cả hai chế độ `opt-in` và `opt-out`.
+
+- Với mặc định đó, các thẻ tùy chọn như Google Analytics, Microsoft Clarity và mọi thẻ theo dõi tùy chỉnh đều bị chặn cho đến khi khách truy cập cấp quyền rõ ràng hoặc có quyết định đã lưu khớp với `banner_id` và <Terminology title="Chuỗi phiên bản kích hoạt hỏi lại khi thay đổi" to="/docs/reference/terminology#privacy-and-compliance">phiên bản chính sách</Terminology> hiện tại.
+- Bộ nhớ thực sự cần thiết luôn hoạt động và không bao giờ xuất hiện dưới dạng công tắc tùy chọn.
+
+### Tùy chọn bật sẵn ở chế độ opt-out \{#optional-opt-out-start}
+
+Đặt `"preset": "permissive"` (hoặc `"default_mode": "opt-out"` kèm `"opt_out_default_on": true`) trên một banner để bật thẻ tùy chọn trước khi có quyết định. Chỉ sử dụng thiết lập này khi đánh giá pháp lý của bạn cho phép thu thập trước khi người dùng chọn; hãy dùng `strict` nếu bạn chạy Microsoft Clarity hoặc pixel quảng cáo.
+
+- Worker phải xác định `requires_opt_in: false` cho lượt truy cập đó. Với mặc định `unknown_region_mode: "opt-in"`, lượt truy cập mới từ Mỹ đủ điều kiện trong khi Đức, Quebec, lượt truy cập từ Canada bị thiếu tỉnh bang, vị trí không xác định và lỗi tải cấu hình vẫn sẽ tắt.
+- Đặt `unknown_region_mode: "opt-out"` cũng cho phép các lượt truy cập thiếu thông tin vị trí đủ điều kiện khi `default_mode` là `"opt-out"`. Các trang bị loại trừ, GPC được tôn trọng và lựa chọn từ chối hoặc tùy chỉnh đã lưu vẫn luôn được ưu tiên cao hơn.
+- Với `reject_all: "always"`, nút **Từ chối tất cả** xuất hiện ngay màn hình đầu; với `reject_all: "as-required"`, nút này xuất hiện trong **Tùy chỉnh** (và ngay màn hình đầu ở các khu vực opt-in, hoặc chỉ ở các khu vực trong `reject_all_regions` nếu có thiết lập). Lựa chọn hiệu lực có thể là `true` khi `decided` là `false`, và CookieGate không bao giờ ghi nhật ký trạng thái bật mặc định là sự chấp nhận.
+- Nhấn từ chối sẽ dừng mọi thẻ đã kết nối, và gạt tắt một thẻ sẽ dừng thẻ đó ngay lập tức trên trang hiện tại. Hãy [kết nối các hàm dọn dẹp](./connecting-sites.mdx) trước khi bật thiết lập này.
+
+## Quy tắc Opt-In theo khu vực \{#regional-opt-in-rules}
+
+Mỗi banner khai báo `default_mode` (`"opt-in"` hoặc `"opt-out"`), danh sách `opt_in_regions` gồm mã quốc gia hoặc mã quốc gia-khu vực theo chuẩn ISO, và `unknown_region_mode` (`"opt-in"` hoặc `"opt-out"`).
+
+- Mặc định, `opt_in_regions` gồm 33 khu vực phủ khắp EU/EEA, `GB` (Vương quốc Anh), `CH` (Thụy Sĩ) và `CA-QC` (Quebec).
+- Khi `/v1/banners/:id/config` chạy trên Cloudflare, Worker đọc siêu dữ liệu quốc gia và khu vực địa lý khái quát của Cloudflare rồi trả về `requires_opt_in: true` bất cứ khi nào `default_mode` là `"opt-in"` hoặc khu vực của khách khớp với `opt_in_regions`. Khi thiếu thông tin vị trí hoặc thiếu tỉnh bang Canada, Worker trả về `true` với `unknown_region_mode: "opt-in"` (mặc định) và `false` với `unknown_region_mode: "opt-out"`.
+- `reject_all: "as-required"` chỉ hiển thị **Từ chối tất cả** ở màn hình đầu khi `requires_opt_in` là `true`, và luôn có sẵn trong **Tùy chỉnh**.
+- `reject_all_regions` (tùy chọn) thu hẹp `"as-required"` lại chỉ còn một số khu vực opt-in của bạn. Mọi mã trong đó cũng phải có trong `opt_in_regions`, và mã quốc gia như `US` cũng bao gồm `US-CA`. Worker trả về `requires_reject_all: true` khi mã quốc gia hoặc mã quốc gia-khu vực của khách truy cập khớp với danh sách, hoặc khi thiếu hay không xác định được vị trí. Nút **Từ chối tất cả** ở màn hình đầu chỉ xuất hiện khi cả `requires_opt_in` lẫn `requires_reject_all` đều là `true`. Những khách truy cập khác cần opt-in sẽ thấy **Chấp nhận tất cả** và **Tùy chỉnh**, nơi họ vẫn có thể từ chối tất cả. Với `default_mode: "opt-in"`, nhóm này gồm mọi khách truy cập ngoài danh sách. Không khai báo trường này để hiển thị **Từ chối tất cả** ở màn hình đầu ở bất cứ đâu có `requires_opt_in` là `true`.
+- `reject_all: "preferences-only"` ẩn **Từ chối tất cả** ở màn hình đầu nhưng vẫn giữ trong **Tùy chỉnh**. Tránh kết hợp `"preferences-only"` với `opt_in_regions`, `dismissible: false` hoặc `opt_out_default_on: true` trừ khi bộ phận tuân thủ của bạn phê duyệt, vì cơ quan quản lý thường yêu cầu nút từ chối hiển thị ngang hàng ngay ở màn hình đầu.
+
+## Global Privacy Control (GPC) \{#global-privacy-control-gpc}
+
+Khi `honor_gpc` là `true` (mặc định), CookieGate kiểm tra cả tín hiệu `navigator.globalPrivacyControl` của trình duyệt lẫn header yêu cầu `Sec-GPC: 1`.
+
+- Tín hiệu <Terminology title="Header quyền riêng tư của trình duyệt báo hiệu không theo dõi hoặc bán dữ liệu" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> đang bật sẽ giữ mọi thẻ tùy chọn ở trạng thái tắt, ngay cả khi trình duyệt đang lưu lựa chọn chấp nhận trước đó.
+- Bản ghi đồng ý được ghi khi GPC đang bật sẽ lưu `method: "default"` và `reason: "gpc"` để việc kiểm tra tuân thủ phân biệt rõ ràng giữa chặn do GPC và từ chối thủ công.
+
+## Các thẻ theo dõi tùy chọn \{#optional-tracking-tags}
+
+Mặc định, mỗi banner khởi đầu tạo sẵn hai thẻ theo dõi riêng biệt:
+
+| Khóa                | Nhãn              | Mô tả mặc định                                                                                  |
+|---------------------|-------------------|-------------------------------------------------------------------------------------------------|
+| `google_analytics`  | Google Analytics  | Đo lường lượt xem trang và xu hướng lưu lượng truy cập trên trang web này.                      |
+| `microsoft_clarity` | Microsoft Clarity | Ghi lại các lượt nhấp và cuộn trang đã ẩn danh để giúp cải thiện trải nghiệm sử dụng trang web. |
+
+Khóa thẻ phải bắt đầu bằng chữ cái thường, chỉ chứa chữ thường, chữ số, dấu gạch dưới hoặc dấu gạch ngang và phải là duy nhất trong mỗi banner. Cập nhật danh sách khóa thẻ của banner qua `config.json` hoặc `npx cookiegate banner edit --id <id> --tags google_analytics,microsoft_clarity,linkedin_insight`.
+
+## Phiên bản chính sách và Hỏi lại \{#policy-versions-and-re-prompting}
+
+Quyết định đã lưu của khách truy cập được gắn với cả `banner_id` và `policy_version`.
+
+- Thay đổi `policy_version` (ví dụ từ `"2026-12-12"` sang `"2027-01-15"`) sẽ làm hết hiệu lực các lựa chọn đã lưu trước đó và nhắc khách truy cập chọn lại.
+- Lựa chọn đã lưu cũng hết hạn sau `consent_max_age_days` (mặc định `365`, tức chu kỳ gia hạn 12 tháng thường dùng) và banner sẽ hỏi lại. Những lựa chọn được lưu trước khi có cài đặt này không có ngày, nên các khách truy cập đó sẽ được hỏi lại một lần.
+- Thẻ mới thêm chưa có trong quyết định đã lưu sẽ ở trạng thái tắt. Hãy đổi `policy_version` để hỏi lại.
+- Thay đổi `embedded_privacy_policy.last_updated` chỉ cập nhật ngày hiển thị trong hộp thoại chính sách mà không ép hỏi lại.

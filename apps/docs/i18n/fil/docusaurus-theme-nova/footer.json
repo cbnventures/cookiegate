@@ -1,0 +1,86 @@
+{
+  "layout.docs.title": {
+    "message": "Dokumentasyon",
+    "description": "Title of footer column \"docs\""
+  },
+  "layout.resources.title": {
+    "message": "Mga Mapagkukunan",
+    "description": "Title of footer column \"resources\""
+  },
+  "layout.company.title": {
+    "message": "Kumpanya",
+    "description": "Title of footer column \"company\""
+  },
+  "layout.legal.title": {
+    "message": "Legal",
+    "description": "Title of footer column \"legal\""
+  },
+  "sections.docs.0.label": {
+    "message": "Pangkalahatang-ideya",
+    "description": "Label of link 1 in footer section \"docs\""
+  },
+  "sections.docs.1.label": {
+    "message": "Mga Tampok",
+    "description": "Label of link 2 in footer section \"docs\""
+  },
+  "sections.docs.2.label": {
+    "message": "Sanggunian",
+    "description": "Label of link 3 in footer section \"docs\""
+  },
+  "sections.resources.0.label": {
+    "message": "Blog",
+    "description": "Label of link 1 in footer section \"resources\""
+  },
+  "sections.resources.1.label": {
+    "message": "Pag-troubleshoot",
+    "description": "Label of link 2 in footer section \"resources\""
+  },
+  "sections.resources.2.label": {
+    "message": "Changelog",
+    "description": "Label of link 3 in footer section \"resources\""
+  },
+  "sections.resources.3.label": {
+    "message": "Mag-ulat ng Isyu",
+    "description": "Label of link 4 in footer section \"resources\""
+  },
+  "sections.resources.4.label": {
+    "message": "Source Code",
+    "description": "Label of link 5 in footer section \"resources\""
+  },
+  "sections.company.0.label": {
+    "message": "Tungkol sa Amin",
+    "description": "Label of link 1 in footer section \"company\""
+  },
+  "sections.company.1.label": {
+    "message": "Iba Pang App",
+    "description": "Label of link 2 in footer section \"company\""
+  },
+  "sections.company.2.label": {
+    "message": "Open Source",
+    "description": "Label of link 3 in footer section \"company\""
+  },
+  "sections.company.3.label": {
+    "message": "Maging Sponsor",
+    "description": "Label of link 4 in footer section \"company\""
+  },
+  "sections.company.4.label": {
+    "message": "Makipag-ugnayan",
+    "description": "Label of link 5 in footer section \"company\""
+  },
+  "sections.legal.0.label": {
+    "message": "Mga Tuntunin ng Paggamit",
+    "description": "Label of link 1 in footer section \"legal\""
+  },
+  "sections.legal.1.label": {
+    "message": "Patakaran sa Privacy",
+    "description": "Label of link 2 in footer section \"legal\""
+  },
+  "cta.label": {
+    "message": "Handa ka na bang magmay-ari ng sarili mong consent banner?",
+    "description": "The footer call-to-action link label"
+  },
+  "copyright": {
+    "message": "Copyright © 2026 CBN Ventures LLC. Inilabas sa ilalim ng MIT.",
+    "description": "The footer copyright text"
+  }
+}

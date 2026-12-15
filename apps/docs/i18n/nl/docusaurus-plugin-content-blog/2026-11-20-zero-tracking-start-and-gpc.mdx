@@ -1,0 +1,43 @@
+---
+title: Starten zonder tracking, GPC en privacyvriendelijke KV-logs
+description: Hoe CookieGate optionele tracking standaard uitzet bij nieuwe bezoeken, Global Privacy Control automatisch respecteert en toestemming vastlegt zonder persoonsgegevens.
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cipa
+  - gpc
+  - toestemmingslogs
+  - cloudflare kv
+  - privacy
+tags:
+  - privacy
+  - compliance
+  - architecture
+---
+
+Een toestemmingsbanner die eerst trackingscripts laadt en pas daarna toestemming vraagt, schiet zijn eigen doel voorbij. CookieGate is ontworpen rond een strengere regel: optionele tracking staat standaard uit, ongeacht of de banner in `opt-in`- of `opt-out`-modus draait.
+
+{/* truncate */}
+
+## Waarom nieuwe bezoeken standaard zonder tracking starten \{#why-fresh-visits-start-off-by-default}
+
+Versie 1.0.0 voegt een uitzondering per banner toe voor in aanmerking komende opt-out-bezoeken met `opt_out_default_on: true`. Hieronder beschrijven we de standaardconfiguratie.
+
+Bij een eerste bezoek zonder overeenkomende opgeslagen keuze voor de actieve `banner_id` en `policy_version`, rapporteert `window.CookieGateOptions.onChange` elke optionele trackingtag als uitgeschakeld.
+
+Google Analytics, Microsoft Clarity en eventuele eigen trackingtags worden pas ingeschakeld zodra de bezoeker een expliciete keuze maakt of terugkeert met een geldige opgeslagen beslissing. Als je gevoelige pagina's zoals `/checkout` uitsluit via `disabledUrls`, houdt CookieGate optionele tags op die routes lokaal uit zonder ooit bezochte URL's naar de Worker te sturen.
+
+## Automatische Global Privacy Control \{#automatic-global-privacy-control}
+
+Wanneer `honor_gpc` is ingeschakeld, controleert CookieGate zowel `navigator.globalPrivacyControl` in de browser als `Sec-GPC: 1` op het verzoek.
+
+Als de browser van een bezoeker GPC meestuurt, blijven optionele tags uit, zelfs wanneer er een oudere opgeslagen acceptatie in `localStorage` staat. Het bijbehorende toestemmingsrecord logt `method: "default"` en `reason: "gpc"`, zodat 30-daagse overzichten precies laten zien hoeveel bezoeken door GPC zijn beschermd.
+
+## Audittrails zonder persoonsgegevens te verzamelen \{#audit-trails-without-collecting-pii}
+
+Complianceteams hebben vaak bewijs nodig van toestemmingspercentages, maar willen niet dat de logopslag zelf een nieuw risico voor persoonsgegevens wordt.
+
+Wanneer `CONSENT_LOGS` is gekoppeld in Cloudflare KV, weigert `POST /v1/consent` onbekende payload-sleutels strikt en schrijft alleen een anonieme UUID (`consent_id`), tijdstempel, methode, reden, `policy_version`, globale Cloudflare-land-/regiocode en keuzes per tag weg. IP-adressen, e-mailadressen, user-agents en pagina-URL's worden nooit opgeslagen.
+
+Lees [Toestemming en compliance](/docs/features/consent-and-compliance/) en [Toestemmingslogs](/docs/features/consent-logs/) voor het volledige schema en de CSV-exportvlaggen.

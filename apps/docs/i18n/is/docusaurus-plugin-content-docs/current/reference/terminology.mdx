@@ -1,0 +1,60 @@
+---
+id: terminology
+title: Hugtök
+description: Skilgreiningar á borða, Shadow DOM, Global Privacy Control, útgáfu stefnu, Worker, Cloudflare KV og Worker-möppu í CookieGate-skjöluninni.
+sidebar_position: 4
+keywords:
+  - cookiegate
+  - terminology
+  - glossary
+  - banner
+  - gpc
+  - shadow dom
+  - cloudflare kv
+tags:
+  - reference
+  - glossary
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Stuttar, hagnýtar skilgreiningar á hugtökum um borða, regluverk, Cloudflare og skipanalínu sem notuð eru í CookieGate-skjöluninni.
+
+:::tip[Orðalistahugtök]
+Í gegnum skjölunina sérðu <Terminology title="Fljótleg áminning, beint þar sem þú lest" to="/docs/reference/terminology">auðkennd hugtök</Terminology> með punktalínu undir. Haltu bendlinum yfir hverju þeirra til að sjá stutta áminningu um merkingu, eða smelltu til að hoppa í fulla skilgreiningu.
+:::
+
+## Borðar og samþykki \{#banners-and-consent}
+
+| Hugtak               | Einnig þekkt sem    | Skilgreining                                                                                                                                                          |
+|----------------------|---------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **borði**            | samþykkisgluggi     | Ein færsla í `banners`-fylki `config.json`. Skilgreinir `id`, `allowed_origins`, útlitsforstillingu, valfrjáls rakningarmerki, texta og uppruna persónuverndarstefnu. |
+| **Shadow DOM**       | einangruð DOM-rót   | Mörk í vafra sem aðskilja HTML og CSS CookieGate-borðans frá CSS hýsilvefsins svo stílar síðunnar skemmi aldrei samþykkisviðmótið.                                    |
+| **innfellingarkóði** | hleðslumerki hýsils | `window.CookieGateOptions`-bakfallsblokkin og seinkaða `<script>`-merkið sem `npx cookiegate snippet` prentar og tengir vefsvæði við hýst borðaauðkenni.              |
+| **samþykkisskrá**    | endurskoðunarfærsla | Nafnlaus JSON-hlutur geymdur í `CONSENT_LOGS` sem skráir `banner_id`, `consent_id`, `recorded_at`, `method`, `reason`, `policy_version`, gróft svæði og `choices`.    |
+
+## Persónuvernd og regluverk \{#privacy-and-compliance}
+
+| Hugtak                        | Einnig þekkt sem  | Skilgreining                                                                                                                                                                                              |
+|-------------------------------|-------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Global Privacy Control**    | GPC               | Vafrastilling (`navigator.globalPrivacyControl` og `Sec-GPC: 1`) sem gefur til kynna að slökkt skuli vera á valfrjálsri rakningu. Virt sjálfkrafa þegar `honor_gpc` er `true`.                            |
+| **útgáfa stefnu**             | útgáfustimpill    | `policy_version`-strengurinn sem vistaður er með hverri ákvörðun gests. Breyting á honum ógildir eldri vistuð val svo gestir sem koma aftur séu spurðir á ný.                                             |
+| **opt-in svæði**              | regluvætt svæði   | ISO lands- eða lands-svæðiskóði í `opt_in_regions` (33 ESB/EES-svæði, `GB`, `CH` og `CA-QC` sjálfgefið) þar sem `requires_opt_in` er alltaf `true`, jafnvel í `opt-out` ham.                              |
+| **persónuverndarforstilling** | upphafssnið       | Eitt af fjórum upphafssniðum (`strict`, `balanced`, `permissive` eða `custom`) sem setur sjálfgefnar samþykkisreglur í `config.json`; skýrir reitir yfirskrifa alltaf forstillinguna.                     |
+| **engin rakning í upphafi**   | sjálfgefið slökkt | Sjálfgefin hegðun (nema skilyrði `opt_out_default_on` séu uppfyllt) þar sem nýjar heimsóknir byrja með slökkt á öllum valfrjálsum rakningarmerkjum í bæði `opt-in` og `opt-out` ham þar til gestur velur. |
+
+## Cloudflare og dreifing \{#cloudflare-and-deploy}
+
+| Hugtak            | Einnig þekkt sem  | Skilgreining                                                                                                                                                                     |
+|-------------------|-------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Worker**        | Cloudflare Worker | Sjálfhýst CookieGate-dreifing þín á jaðarneti Cloudflare sem birtir `/v1/banner.js`, borðastillingar, persónuverndarstefnur og samþykkisannálaendapunkta.                        |
+| **Cloudflare KV** | `CONSENT_LOGS`    | Lykil-gildis nafnrými nefnt `<worker_name>-consent-logs` sem `npx cookiegate deploy` setur upp sjálfkrafa til að geyma nafnlausar samþykkisskrár í gagnabálki fyrir hvern borða. |
+| **API-lykill**    | Cloudflare-lykill | Afmörkuð Cloudflare-aðgangsheimild geymd sem `CLOUDFLARE_API_TOKEN` með breytingaheimildum á Workers Scripts, Workers KV Storage og Workers Routes.                              |
+| **stillingaskrá** | `config.json`     | JSON-skrá (í `.gitignore`) sem inniheldur `settings` og `banners`. Pakkað í `.wrangler/cookiegate/config.json` við `npx cookiegate generate` og `npx cookiegate deploy`.         |
+
+## Annálar og skipanalína \{#logs-and-cli}
+
+| Hugtak           | Einnig þekkt sem         | Skilgreining                                                                                                                                                            |
+|------------------|--------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Worker-mappa** | XDG-stillingaundirmappa  | Nafngreind mappa á `~/.config/cookiegate/<folder>/` búin til með `npx cookiegate worker create <name>` sem geymir `config.json` og valfrjálsa `.env` fyrir einn Worker. |
+| **ADMIN_TOKEN**  | stjórnenda-Bearer-lykill | Worker-leyndarmál samstillt úr `COOKIEGATE_ADMIN_TOKEN` við `npx cookiegate deploy` sem heimilar `GET /v1/admin/consents`-beiðnir frá `npx cookiegate logs`.            |

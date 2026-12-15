@@ -1,0 +1,43 @@
+---
+title: Start bez śledzenia, GPC i logi w KV chroniące prywatność
+description: Jak CookieGate utrzymuje opcjonalne śledzenie wyłączone przy nowych wizytach, automatycznie respektuje Global Privacy Control i zapisuje zgody bez danych osobowych (PII).
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cipa
+  - gpc
+  - logi zgód
+  - cloudflare kv
+  - prywatność
+tags:
+  - privacy
+  - compliance
+  - architecture
+---
+
+Baner zgód, który najpierw ładuje skrypty śledzące, a dopiero potem pyta o pozwolenie, mija się ze swoim celem. CookieGate powstał wokół bardziej rygorystycznej zasady: opcjonalne śledzenie jest domyślnie wyłączone, niezależnie od tego, czy baner działa w trybie `opt-in`, czy `opt-out`.
+
+{/* truncate */}
+
+## Dlaczego nowe wizyty domyślnie startują bez śledzenia \{#why-fresh-visits-start-off-by-default}
+
+Wersja 1.0.0 dodaje wyjątek na poziomie pojedynczego banera dla kwalifikujących się wizyt `opt-out` z ustawieniem `opt_out_default_on: true`. Poniżej opisano konfigurację domyślną.
+
+Podczas pierwszej wizyty bez pasującego zapisanego wyboru dla aktywnego `banner_id` i `policy_version` wywołanie `window.CookieGateOptions.onChange` raportuje każdy opcjonalny tag śledzący jako wyłączony.
+
+Google Analytics, Microsoft Clarity oraz wszelkie własne tagi śledzące włączają się dopiero wtedy, gdy odwiedzający podejmie wyraźną decyzję lub wróci z pasującym zapisanym wyborem. Jeśli wykluczysz wrażliwe strony, takie jak `/checkout`, za pomocą `disabledUrls`, CookieGate lokalnie utrzymuje opcjonalne tagi wyłączone na tych trasach, nigdy nie wysyłając odwiedzanych adresów URL do Workera.
+
+## Automatyczne Global Privacy Control \{#automatic-global-privacy-control}
+
+Gdy włączone jest `honor_gpc`, CookieGate sprawdza zarówno `navigator.globalPrivacyControl` w przeglądarce, jak i nagłówek `Sec-GPC: 1` w żądaniu.
+
+Jeśli przeglądarka odwiedzającego wysyła sygnał GPC, opcjonalne tagi pozostają wyłączone, nawet gdy w `localStorage` istnieje wcześniejsza zapisana akceptacja. Powstały rekord zgody zapisuje `method: "default"` oraz `reason: "gpc"`, dzięki czemu 30-dniowe podsumowania dokładnie pokazują, ile wizyt chronił sygnał GPC.
+
+## Ścieżki audytu bez zbierania danych osobowych (PII) \{#audit-trails-without-collecting-pii}
+
+Zespoły ds. zgodności często potrzebują dowodów na poziom wyrażonych zgód, ale bez zamieniania magazynu logów w kolejne ryzyko związane z danymi osobowymi.
+
+Gdy przestrzeń `CONSENT_LOGS` jest podpięta w Cloudflare KV, `POST /v1/consent` rygorystycznie odrzuca nieznane klucze w treści żądania i zapisuje wyłącznie anonimowy UUID (`consent_id`), znacznik czasu, metodę, powód, `policy_version`, ogólny kod kraju/regionu Cloudflare oraz wybory dla poszczególnych tagów. Adresy IP, e-maile, nagłówki user agent oraz adresy URL stron nigdy nie są przechowywane.
+
+Przeczytaj [Zgody i zgodność z przepisami](/docs/features/consent-and-compliance/) oraz [Logi zgód](/docs/features/consent-logs/), aby poznać pełny schemat i flagi eksportu CSV.

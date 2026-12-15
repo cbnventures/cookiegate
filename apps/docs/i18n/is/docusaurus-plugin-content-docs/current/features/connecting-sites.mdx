@@ -1,0 +1,178 @@
+---
+id: connecting-sites
+title: Tenging vefsvæða
+description: Felldu CookieGate-borða inn á hvaða kyrrstæða vef eða Docusaurus-forrit sem er, gerstu áskrifandi að samþykkisbreytingum í rauntíma og útilokaðu viðkvæmar slóðir.
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - embed snippet
+  - window.CookieGate
+  - docusaurus
+  - route exclusions
+  - tracking
+tags:
+  - features
+  - integration
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Tengdu hvaða vefsvæði eða Docusaurus-forrit sem er við CookieGate Worker-inn þinn svo valfrjálsar skriftur haldist slökktar þar til CookieGate tilkynnir um leyfi fyrir hvert rakningarmerki.
+
+## Búðu til innfellingarkóða \{#generate-an-embed-snippet}
+
+Gakktu úr skugga um að nákvæmt upprunalén vefsvæðisins sé skráð í `allowed_origins` fyrir viðkomandi <Terminology title="Samþykkisgluggi, leyfileg upprunalén og stefnustillingar fyrir eitt vefsvæði" to="/docs/reference/terminology#banners-and-consent">borða</Terminology> og prentaðu síðan innfellingarkóðann:
+
+```bash
+npx cookiegate snippet --banner-id main-site
+```
+
+Sjálfgefið notar `npx cookiegate snippet` slóðina `https://<settings.base_domain>` úr virkri `config.json`, eða workers.dev-slóðina sem síðasta `npx cookiegate deploy` vistaði þegar `settings.base_domain` er tómt. Sendu `--endpoint https://...` til að yfirskrifa slóðina.
+
+```html
+<!-- Define setTagEnabled on your site. Keep optional tags off until granted. -->
+<script>
+  window.CookieGateOptions = {
+    // Optional presentation overrides: theme: 'auto', design: 'docs-native', position: 'bottom-right', dismissible: true, showLocation: false,
+    // Optional: locale: 'auto', // 'auto' or BCP-47 tag (for example, 'fr', 'de', 'ar')
+    // Optional: disabledUrls: ['/checkout', '/privacy'],
+    // Optional: policy: { markdown: '# Privacy Policy', lastUpdated: '2026-12-12' },
+    // Optional: styleMode: 'extend', stylesheets: ['/cookiegate.css'], customCss: ':host { --cg-accent: #2563eb; }',
+    onChange: function (state) {
+      window.setTagEnabled("google_analytics", state.choices["google_analytics"] === true);
+      window.setTagEnabled("microsoft_clarity", state.choices["microsoft_clarity"] === true);
+    }
+  };
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+<!-- For late listeners use window.CookieGate.subscribe(callback). -->
+```
+
+Haltu `referrerpolicy="no-referrer"` á kyrrstæðum og dýnamískt innsettum skriftumerkjum svo upphafsbeiðnin sendi aldrei vefslóð gestsins til Worker-sins.
+
+## Útlitsyfirskrifir á hýsilvef \{#host-site-presentation-overrides}
+
+`window.CookieGateOptions` tekur við útlitsyfirskrifum (`theme`, `design`, `position`, `dismissible` og `showLocation`) ásamt `locale`, `translations`, `policy`, `stylesheets`, `customCss`, `styleMode`, `disabledUrls`, `legacyScripts` og `onChange`. Ógild gildi falla aftur á netþjónsstillingar borðans.
+
+Regluverks- og öryggisreglur (`allowed_origins`, `policy_version`, `consent_max_age_days`, `preset`, `default_mode`, `opt_in_regions`, `opt_out_default_on`, `reject_all`, `reject_all_regions`, `honor_gpc`, `unknown_region_mode`, `tags` og `entity_name`) eru áfram stranglega aðeins fyrir stjórnendur í `config.json`.
+
+## Meðhöndlun samþykkisbreytinga \{#handling-consent-changes}
+
+Hvert `onChange`- og `subscribe()`-bakfall fær `{ status, choices, decided, blocked, gpc }`. Upphafsstaðan er `pending` með tómum valkostum, síðan `ready` eða `error`; meðhöndlaðu öll merki sem vantar eða eru `false` sem slökkt.
+
+```js
+// Gerstu áskrifandi eftir að borðaskriftan hleðst inn. Síðbúnir áskrifendur fá núverandi stöðu strax.
+const unsubscribe = window.CookieGate.subscribe(({ choices }) => {
+  window.setTagEnabled('google_analytics', choices['google_analytics'] === true);
+});
+
+// Kallaðu á unsubscribe() þegar hlustarinn er tekinn niður.
+```
+
+Þegar `opt_out_default_on` er virkt geta virkir valkostir verið `true` áður en ákvörðun er tekin. Aldrei meðhöndla þá sem skráð samþykki. Útfærðu báðar greinar `setTagEnabled` og hafðu sýnilegan „Persónuverndarstillingar“-hnapp fyrir síðari breytingar.
+
+Fyrir samþættingu með ræsi- og stöðvunar-API skaltu skila hreinsunarfalli samstillt (synchronously). Þetta dæmi gerir ráð fyrir að vefurinn þinn útvegi `analytics`.
+
+```js
+window.CookieGate.onConsent('google_analytics', () => {
+  analytics.start();
+  return () => analytics.stop();
+});
+```
+
+Hreinsunarfallið keyrir þegar leyfi lýkur, þar á meðal við höfnun, þegar slökkt merki er vistað eða þegar farið er á útilokaða slóð. Samþættingin getur ræst aftur þegar leyfi kemur á ný. Hættu við óafgreiddar hleðslur, tímamæla og atburði í biðröð, slökktu á gagnasöfnun veitanda og hreinsaðu valfrjálsa geymslu eftir því sem við á. Að fjarlægja skriftu getur ekki tekið keyrandi kóða úr minni eða afturkallað gögn sem þegar hafa verið send. Eldri skriftuinnspýting (`legacyScripts`) bíður eftir vistuðu eða beinu leyfi og býður ekki upp á niðurrif. Notaðu afturkræfan meðhöndlara fyrir virka rakningu.
+
+### Aðferðir keyrslutíma-API \{#runtime-api-methods}
+
+| Aðferð                                 | Tilgangur                                                                                                   |
+|----------------------------------------|-------------------------------------------------------------------------------------------------------------|
+| `window.CookieGate.subscribe(fn)`      | Gerast áskrifandi að samþykkisbreytingum í rauntíma; skilar `unsubscribe`-falli.                            |
+| `window.CookieGate.getState()`         | Lesa heildarstöðuhlutinn (`{ status, choices, decided, blocked, gpc }`).                                    |
+| `window.CookieGate.getConsent()`       | Lesa núverandi kort yfir virk gildi fyrir hvert merki.                                                      |
+| `window.CookieGate.hasConsent(key)`    | Skilar `true` aðeins þegar nefnt valfrjálst merki hefur virkt leyfi á núverandi slóð.                       |
+| `window.CookieGate.onConsent(key, fn)` | Ræsir þegar virkt. Skilaðu hreinsunarfalli fyrir afturköllun og endurræsingu, annars keyrir það einu sinni. |
+| `window.CookieGate.openPreferences()`  | Opnar stillingargluggann eftir þörfum (tengdu við sýnilegan „Persónuverndarstillingar“-hnapp í fæti).       |
+| `window.CookieGate.resetConsent()`     | Hreinsar vistaða ákvörðun vafrans og birtir borðann gestinum aftur.                                         |
+| `window.CookieGate.refresh()`          | Endurmetur útilokanir slóða eftir flettingu í sérsniðnum leiðarbeinum sem fara framhjá History API.         |
+| `window.CookieGate.setTheme(theme)`    | Skiptir um þema borðans á keyrslutíma (`'auto'`, `'light'` eða `'dark'`).                                   |
+| `window.CookieGate.setLocale(locale)`  | Skiptir um tungumál borðans á keyrslutíma (`'auto'` eða BCP-47-kóða eins og `'fr'` eða `'ar'`).             |
+
+:::warning
+Haltu merkjasöfnum (tag managers), rakningarskriftum, sjálfvirkum síðuflettingum og lotuupptökum slökktum fyrir fyrsta bakfallið, jafnvel þó skriftan hlaðist ekki inn. Gerðu hvern meðhöndlara öruggan fyrir endurtekin köll, athugaðu leyfi aftur eftir ósamstilltar hleðslur og stöðvaðu gagnasöfnun þegar merki verður `false`.
+:::
+
+## Útvega Markdown-stefnu frá hýsilvef \{#supplying-policy-markdown-from-the-host-site}
+
+Stilltu `window.CookieGateOptions.policy` áður en `/v1/banner.js` hleðst inn til að birta Markdown beint úr pakka vefsins þíns:
+
+- Studd málskipan felur í sér fyrirsagnir, málsgreinar, punktalista, feitletrun og fullar `https://` slóðir.
+- YAML-haus (front matter) í upphafi er fjarlægður sjálfkrafa og hrátt HTML eða MDX-merki birtast sem varinn venjulegur texti.
+- Sendu gilda `YYYY-MM-DD` `lastUpdated`-dagsetningu beint. Ógildar dagsetningar, tómt efni eða ólokaður YAML-haus halda valfrjálsri rakningu slökktri.
+
+## Dæmi um Docusaurus-samþættingu \{#docusaurus-integration-example}
+
+Lestu opinberu persónuverndarstefnuskrána þína á smíðatíma í `docusaurus.config.js`:
+
+```js title="docusaurus.config.js"
+import { readFileSync } from 'node:fs';
+
+const customFields = {
+  privacyMarkdown: readFileSync('docs/privacy.md', 'utf8'),
+  privacyUpdated: '2026-12-10',
+};
+```
+
+Hladdu borðanum einu sinni í `src/theme/Root.js` og skiptu út léni, borðaauðkenni, útilokuðum slóðum og rakningarmeðhöndlurum:
+
+```jsx title="src/theme/Root.js"
+import React, { useEffect } from 'react';
+import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
+import { setGoogleAnalytics, setMicrosoftClarity } from '../tracking';
+
+export default function Root({ children }) {
+  const { siteConfig: { customFields } } = useDocusaurusContext();
+
+  useEffect(() => {
+    if (document.getElementById('cookiegate-loader')) return;
+
+    window.CookieGateOptions = {
+      disabledUrls: ['/checkout', '/docs/private', '/search?preview=1', '#sensitive'],
+      policy: {
+        markdown: customFields.privacyMarkdown,
+        lastUpdated: customFields.privacyUpdated,
+      },
+      onChange({ choices }) {
+        setGoogleAnalytics(choices['google_analytics'] === true);
+        setMicrosoftClarity(choices['microsoft_clarity'] === true);
+      },
+    };
+
+    const loader = document.createElement('script');
+    loader.id = 'cookiegate-loader';
+    loader.dataset.bannerId = 'main-site';
+    loader.referrerPolicy = 'no-referrer';
+    loader.src = 'https://consent.example.com/v1/banner.js';
+    document.head.appendChild(loader);
+  }, [customFields]);
+
+  return <>{children}</>;
+}
+```
+
+## Útiloka viðkvæmar síður \{#excluding-sensitive-pages}
+
+Sendu rótarhlutfallslegar slóðir (þar með talið grunnslóð) eða fullar slóðir af sama upprunaléni í `CookieGateOptions.disabledUrls`.
+
+- Pörun hunsar skástrik í lokin og ber nákvæmlega saman afkóðaðar slóðir, svo skráðu undirslóðir sérstaklega.
+- Slóðaregla nær yfir allar fyrirspurnir (query) og merki (hash) á þeirri slóð; regla með fyrirspurn eða merki passar við nákvæmlega þá fyrirspurn eða það merki.
+- CookieGate tengist beinum hleðslum, `history.pushState`, `history.replaceState`, `popstate` og `hashchange` staðbundið í vafranum án þess að senda heimsóttar slóðir nokkurn tíma til Worker-sins.
+- Á útilokaðri slóð haldast valfrjáls merki slökkt staðbundið jafnvel þó gesturinn hafi samþykkt áður. Þegar farið er aftur á leyfða slóð endurheimtist vistað val þeirra.
+
+:::info
+Sjálfvirk virkjun eldri `<script type="text/plain">`-merkja krefst þess að `legacyScripts: true` sé stillt án `disabledUrls` eða hýsilhlustara. Þar sem ekki er hægt að taka kyrrstæð skriftumerki úr keyrslu eftir að þau hafa keyrt ættirðu að færa valfrjáls merki yfir í ræsi-/stöðvunarföll hýsilvefsins.
+:::

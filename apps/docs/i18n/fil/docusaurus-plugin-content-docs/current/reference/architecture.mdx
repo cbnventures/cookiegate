@@ -1,0 +1,62 @@
+---
+id: architecture
+title: Arkitektura
+description: Unawain kung paano bina-bundle ng CookieGate ang config.json sa Worker nang hindi umaabot sa 5 KB na limitasyon ng vars, at suriin ang bawat HTTP endpoint ng Worker.
+sidebar_position: 3
+keywords:
+  - cookiegate
+  - architecture
+  - createWorker
+  - endpoints
+  - wrangler
+  - cloudflare workers
+tags:
+  - reference
+  - architecture
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Suriin kung paano bumubuo ang CookieGate ng mga self-contained na Worker bundle mula sa `config.json` at nag-e-expose ng mga pampublikong banner at authenticated na admin HTTP route nito.
+
+## Naka-bundle na Worker Config (`createWorker`) \{#bundled-worker-config-createworker}
+
+Nagpapatupad ang Cloudflare Workers ng 5 KB na limitasyon sa bawat `[vars]` text binding sa `wrangler.toml`, na mabilis na nalalampasan ng mga multi-banner config na may naka-embed na Markdown na patakaran.
+
+Sa halip na i-serialize ang JSON sa `[vars]`, nagsusulat ang `npx cookiegate generate` at `npx cookiegate deploy` ng dalawang nabuong file sa loob ng `.wrangler/cookiegate/` sa tabi ng iyong `config.json`:
+
+- **`.wrangler/cookiegate/config.json`** — Ang na-validate na kopya ng iyong Worker configuration.
+- **`.wrangler/cookiegate/worker.js`** — Isang nabuong entry module na nag-i-import ng `createWorker` mula sa `cookiegate` package at nag-e-export ng `createWorker(config)`.
+
+```mermaid
+flowchart LR
+    Config[config.json] -->|"npx cookiegate generate / deploy"| Bundle[".wrangler/cookiegate/worker.js + config.json"]
+    Config -->|"npx cookiegate generate / deploy"| Toml[wrangler.toml]
+    Bundle --> Wrangler["Packaged Wrangler"]
+    Toml --> Wrangler
+    Wrangler -->|"Nagde-deploy ng bundle + custom_domain"| Edge["Cloudflare Edge Worker"]
+    Edge -->|"Nagbabasa/Nagsusulat"| KV[(CONSENT_LOGS KV)]
+```
+
+Dahil direktang bina-bundle ng Wrangler ang static JSON import sa Worker script, naisasama ang iyong configuration sa loob ng Worker nang walang runtime JSON parsing overhead at walang 5 KB `[vars]` limit.
+
+## Mga HTTP Endpoint ng Worker \{#worker-http-endpoints}
+
+Ang bawat na-deploy na CookieGate <Terminology title="Ang iyong CookieGate deployment na tumatakbo sa Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> ay nag-e-expose ng mga pampublikong banner route at isang Bearer-authenticated na admin endpoint:
+
+| Method | Path                             | Layunin                                                                                                                                                  |
+|--------|----------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `GET`  | `/`                              | Nagse-serve ng minimal na Worker status landing page (sinusuportahan din ang `HEAD`).                                                                    |
+| `GET`  | `/health`                        | Nagbabalik ng `{ ok: true, service: "cookiegate", banner_count }` para sa mga uptime check.                                                              |
+| `GET`  | `/v1/banner.js`                  | Nagse-serve ng zero-dependency na Shadow DOM banner script (`Cache-Control: public, max-age=300`).                                                       |
+| `GET`  | `/v1/banners/:id/config`         | Nagbabalik ng pampublikong banner config, pangkalahatang Cloudflare country/region, `requires_opt_in`, at `requires_reject_all` na may mahigpit na CORS. |
+| `GET`  | `/v1/config?banner_id=:id`       | Query-parameter alias para sa `/v1/banners/:id/config`.                                                                                                  |
+| `GET`  | `/v1/banners/:id/privacy-policy` | Nire-render ang naka-escape na standalone HTML policy page o nagbabalik ng `302` redirect sa `privacy_policy_url`.                                       |
+| `POST` | `/v1/consent`                    | Vina-validate ang origin, bersyon ng patakaran, mga panuntunan ng GPC, at payload, saka nagsusulat ng `ConsentRecord` sa KV.                             |
+| `GET`  | `/v1/admin/consents`             | Nagbabalik ng na-filter na JSON summary + mga tala o CSV kapag awtorisado gamit ang `Authorization: Bearer <token>`.                                     |
+
+## Mga Hangganan ng Origin at Privacy \{#origin-and-privacy-boundaries}
+
+- **Mahigpit na origin allowlist** — Sinusuri ng `/v1/banners/:id/config` at `POST /v1/consent` ang `Origin` header laban sa listahan ng `allowed_origins` ng banner (`https://` o `http://localhost`).
+- **Walang mga page URL sa mga request** — Ang pagtatakda ng `referrerpolicy="no-referrer"` sa `<script>` tag ay nagpapanatiling wala sa Worker logs ang mga binisitang URL, at tinatanggihan ng `POST /v1/consent` ang anumang hindi inaasahang JSON key.
+- **Paghihiwalay ng Shadow DOM** — Nire-render ang `/v1/banner.js` sa loob ng nakahiwalay na <Terminology title="Hangganan ng paghihiwalay sa browser na pumipigil sa CSS ng site na masira ang banner" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology> root na may host-synced na `data-cg-theme` attribute, naipapasang `--cg-*` CSS custom property, at tahasang `::part(...)` hook. Fail-closed na vina-validate ang mga opsyonal na `stylesheets` URL (`https:` o same-origin/localhost `http:` lang), at mahigpit na inilalagay ang `customCss` sa pamamagitan ng `textContent`.

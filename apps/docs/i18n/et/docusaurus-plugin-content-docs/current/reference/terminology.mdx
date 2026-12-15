@@ -1,0 +1,60 @@
+---
+id: terminology
+title: Terminoloogia
+description: "Selgitused CookieGate'i dokumentatsioonis kasutatavatele terminitele: bänner, Shadow DOM, Global Privacy Control, poliitika versioon, Worker, Cloudflare KV ja workeri kaust."
+sidebar_position: 4
+keywords:
+  - cookiegate
+  - terminology
+  - glossary
+  - banner
+  - gpc
+  - shadow dom
+  - cloudflare kv
+tags:
+  - reference
+  - glossary
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Lühikesed ja praktilised selgitused CookieGate'i dokumentatsioonis kasutatavatele bänneri, vastavuse, Cloudflare'i ja CLI terminitele.
+
+:::tip[Sõnastiku terminid]
+Kogu dokumentatsioonis näed punktiirjoonega allajoonitud <Terminology title="Kiire meeldetuletus otse lugemise ajal" to="/docs/reference/terminology">esiletõstetud termineid</Terminology>. Vii kursor ükskõik millise kohale kiireks meeldetuletuseks või klõpsa, et hüpata täieliku selgituse juurde.
+:::
+
+## Bännerid ja nõusolek \{#banners-and-consent}
+
+| Termin             | Tuntud ka kui        | Selgitus                                                                                                                                                                             |
+|--------------------|----------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **bänner**         | nõusolekuaken        | Üks kirje `config.json` faili `banners` massiivis. Määrab saidi `id`, `allowed_origins`, visuaalse kujunduse, valikulised jälgimismärgendid, tekstid ja privaatsuspoliitika allika.  |
+| **Shadow DOM**     | isoleeritud DOM-juur | Brauseri isolatsioonipiir, mis eraldab CookieGate'i bänneri märgistuse ja stiilid host-veebisaidi CSS-ist, et lehe stiilid ei moonutaks kunagi nõusoleku kasutajaliidest.            |
+| **manustuskood**   | host-laadija märgend | `window.CookieGateOptions` tagasikutseplokk ja viivitatud `<script>` märgend, mille väljastab `npx cookiegate snippet` ning mis ühendab veebisaidi majutatud bänneri ID-ga.          |
+| **nõusolekukirje** | auditilogikirje      | Anonüümne JSON-objekt hoidlas `CONSENT_LOGS`, mis talletab väljad `banner_id`, `consent_id`, `recorded_at`, `method`, `reason`, `policy_version`, ligikaudse piirkonna ja `choices`. |
+
+## Privaatsus ja vastavus \{#privacy-and-compliance}
+
+| Termin                     | Tuntud ka kui    | Selgitus                                                                                                                                                                                                                |
+|----------------------------|------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Global Privacy Control** | GPC              | Brauseri eelistus (`navigator.globalPrivacyControl` ja `Sec-GPC: 1`), mis annab märku, et valikuline jälgimine peab jääma välja lülitatuks. Austatakse automaatselt, kui `honor_gpc` on `true`.                         |
+| **poliitika versioon**     | versioonitempel  | `policy_version` string, mis salvestatakse iga külastaja otsuse juurde. Selle muutmine tunnistab varasemad salvestatud valikud kehtetuks, et naasvatelt külastajatelt uuesti küsida.                                    |
+| **opt-in piirkond**        | reguleeritud ala | ISO riigi- või riigi-piirkonna kood loendis `opt_in_regions` (vaikimisi 33 EL/EMP piirkonda, `GB`, `CH` ja `CA-QC`), kus `requires_opt_in` on alati `true` isegi `opt-out` režiimis.                                    |
+| **privaatsuseelseadistus** | algprofiil       | Üks neljast algsest privaatsusprofiilist (`strict`, `balanced`, `permissive` või `custom`), mis määrab failis `config.json` nõusolekureeglite vaikeväärtused; selgesõnalised väljad kirjutavad eelseadistuse alati üle. |
+| **jälgimisvaba algus**     | vaikimisi väljas | Vaikekäitumine (kui pole lubatud `opt_out_default_on`), mille puhul algavad esmakülastused nii `opt-in` kui ka `opt-out` režiimis kõigi valikuliste jälgimismärgenditega väljalülitatuna, kuni külastaja teeb valiku.   |
+
+## Cloudflare ja juurutamine \{#cloudflare-and-deploy}
+
+| Termin            | Tuntud ka kui      | Selgitus                                                                                                                                                                                         |
+|-------------------|--------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Worker**        | Cloudflare Worker  | Sinu isemajutatud CookieGate'i juurutus Cloudflare'i servavõrgus, mis teenindab `/v1/banner.js`, bänneri seadeid, privaatsuspoliitikaid ja nõusolekulogide otspunkte.                            |
+| **Cloudflare KV** | `CONSENT_LOGS`     | Võti-väärtus nimeruum nimega `<worker_name>-consent-logs`, mille `npx cookiegate deploy` loob automaatselt anonüümsete nõusolekukirjete talletamiseks bänneri hoidlate kaupa.                    |
+| **API-tõend**     | Cloudflare'i tõend | Piiratud õigustega Cloudflare'i volitus muutujas `CLOUDFLARE_API_TOKEN`, millel on Workers Scripts, Workers KV Storage ja Workers Routes muutmise õigused.                                       |
+| **seadistus**     | `config.json`      | Gitist välja jäetud JSON-fail, mis sisaldab välju `settings` ja `banners`. Pakitakse faili `.wrangler/cookiegate/config.json` käskude `npx cookiegate generate` ja `npx cookiegate deploy` ajal. |
+
+## Logid ja CLI \{#logs-and-cli}
+
+| Termin            | Tuntud ka kui                | Selgitus                                                                                                                                                                                         |
+|-------------------|------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **workeri kaust** | XDG seadistuse alamkaust     | Nimega kaust asukohas `~/.config/cookiegate/<folder>/`, mis luuakse käsuga `npx cookiegate worker create <name>` ja sisaldab isoleeritud Workeri `config.json` ning valikulist `.env` faili.     |
+| **ADMIN_TOKEN**   | administraatori Bearer-tõend | Workeri saladus, mis sünkroonitakse muutujast `COOKIEGATE_ADMIN_TOKEN` käsu `npx cookiegate deploy` ajal ja mis autoriseerib `GET /v1/admin/consents` päringuid käskudest `npx cookiegate logs`. |

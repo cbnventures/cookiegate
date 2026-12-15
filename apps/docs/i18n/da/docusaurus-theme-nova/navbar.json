@@ -1,0 +1,42 @@
+{
+  "item.label.Docs": {
+    "message": "Dokumentation",
+    "description": "Navbar item with label \"Docs\""
+  },
+  "item.label.Overview": {
+    "message": "Oversigt",
+    "description": "Navbar item with label \"Overview\""
+  },
+  "item.label.Features": {
+    "message": "Funktioner",
+    "description": "Navbar item with label \"Features\""
+  },
+  "item.label.Reference": {
+    "message": "Reference",
+    "description": "Navbar item with label \"Reference\""
+  },
+  "item.label.Quick Start": {
+    "message": "Hurtig start",
+    "description": "Navbar item with label \"Quick Start\""
+  },
+  "item.label.Blog": {
+    "message": "Blog",
+    "description": "Navbar item with label \"Blog\""
+  },
+  "item.label.Resources": {
+    "message": "Ressourcer",
+    "description": "Navbar item with label \"Resources\""
+  },
+  "item.label.Troubleshooting": {
+    "message": "Fejlfinding",
+    "description": "Navbar item with label \"Troubleshooting\""
+  },
+  "item.label.Changelog": {
+    "message": "Ændringslog",
+    "description": "Navbar item with label \"Changelog\""
+  },
+  "item.label.Report an Issue": {
+    "message": "Rapportér et problem",
+    "description": "Navbar item with label \"Report an Issue\""
+  }
+}

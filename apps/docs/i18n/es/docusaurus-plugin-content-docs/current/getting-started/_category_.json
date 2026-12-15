@@ -1,0 +1,9 @@
+{
+  "label": "Primeros pasos",
+  "position": 2,
+  "collapsible": true,
+  "collapsed": true,
+  "link": {
+    "type": "generated-index"
+  }
+}

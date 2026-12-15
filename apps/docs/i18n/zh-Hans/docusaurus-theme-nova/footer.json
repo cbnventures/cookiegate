@@ -1,0 +1,86 @@
+{
+  "layout.docs.title": {
+    "message": "文档",
+    "description": "Title of footer column \"docs\""
+  },
+  "layout.resources.title": {
+    "message": "资源",
+    "description": "Title of footer column \"resources\""
+  },
+  "layout.company.title": {
+    "message": "公司",
+    "description": "Title of footer column \"company\""
+  },
+  "layout.legal.title": {
+    "message": "法律",
+    "description": "Title of footer column \"legal\""
+  },
+  "sections.docs.0.label": {
+    "message": "概览",
+    "description": "Label of link 1 in footer section \"docs\""
+  },
+  "sections.docs.1.label": {
+    "message": "功能特性",
+    "description": "Label of link 2 in footer section \"docs\""
+  },
+  "sections.docs.2.label": {
+    "message": "参考",
+    "description": "Label of link 3 in footer section \"docs\""
+  },
+  "sections.resources.0.label": {
+    "message": "博客",
+    "description": "Label of link 1 in footer section \"resources\""
+  },
+  "sections.resources.1.label": {
+    "message": "故障排查",
+    "description": "Label of link 2 in footer section \"resources\""
+  },
+  "sections.resources.2.label": {
+    "message": "更新日志",
+    "description": "Label of link 3 in footer section \"resources\""
+  },
+  "sections.resources.3.label": {
+    "message": "反馈问题",
+    "description": "Label of link 4 in footer section \"resources\""
+  },
+  "sections.resources.4.label": {
+    "message": "源代码",
+    "description": "Label of link 5 in footer section \"resources\""
+  },
+  "sections.company.0.label": {
+    "message": "关于",
+    "description": "Label of link 1 in footer section \"company\""
+  },
+  "sections.company.1.label": {
+    "message": "其他应用",
+    "description": "Label of link 2 in footer section \"company\""
+  },
+  "sections.company.2.label": {
+    "message": "开源项目",
+    "description": "Label of link 3 in footer section \"company\""
+  },
+  "sections.company.3.label": {
+    "message": "赞助支持",
+    "description": "Label of link 4 in footer section \"company\""
+  },
+  "sections.company.4.label": {
+    "message": "联系我们",
+    "description": "Label of link 5 in footer section \"company\""
+  },
+  "sections.legal.0.label": {
+    "message": "使用条款",
+    "description": "Label of link 1 in footer section \"legal\""
+  },
+  "sections.legal.1.label": {
+    "message": "隐私政策",
+    "description": "Label of link 2 in footer section \"legal\""
+  },
+  "cta.label": {
+    "message": "准备好掌控自己的同意横幅了吗？",
+    "description": "The footer call-to-action link label"
+  },
+  "copyright": {
+    "message": "版权所有 © 2026 CBN Ventures LLC。基于 MIT 许可证发布。",
+    "description": "The footer copyright text"
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "item.label.Docs": {
+    "message": "Dokumentacija",
+    "description": "Navbar item with label \"Docs\""
+  },
+  "item.label.Overview": {
+    "message": "Pregled",
+    "description": "Navbar item with label \"Overview\""
+  },
+  "item.label.Features": {
+    "message": "Funkcije",
+    "description": "Navbar item with label \"Features\""
+  },
+  "item.label.Reference": {
+    "message": "Referenca",
+    "description": "Navbar item with label \"Reference\""
+  },
+  "item.label.Quick Start": {
+    "message": "Hitri začetek",
+    "description": "Navbar item with label \"Quick Start\""
+  },
+  "item.label.Blog": {
+    "message": "Blog",
+    "description": "Navbar item with label \"Blog\""
+  },
+  "item.label.Resources": {
+    "message": "Viri",
+    "description": "Navbar item with label \"Resources\""
+  },
+  "item.label.Troubleshooting": {
+    "message": "Odpravljanje težav",
+    "description": "Navbar item with label \"Troubleshooting\""
+  },
+  "item.label.Changelog": {
+    "message": "Seznam sprememb",
+    "description": "Navbar item with label \"Changelog\""
+  },
+  "item.label.Report an Issue": {
+    "message": "Prijavi težavo",
+    "description": "Navbar item with label \"Report an Issue\""
+  }
+}

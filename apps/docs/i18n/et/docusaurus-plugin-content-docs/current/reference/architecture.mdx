@@ -1,0 +1,62 @@
+---
+id: architecture
+title: Arhitektuur
+description: Saa aru, kuidas CookieGate pakib config.json faili Workerisse ilma 5 KB vars piirangut ületamata, ja tutvu iga Workeri HTTP-otspunktiga.
+sidebar_position: 3
+keywords:
+  - cookiegate
+  - architecture
+  - createWorker
+  - endpoints
+  - wrangler
+  - cloudflare workers
+tags:
+  - reference
+  - architecture
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Vaata, kuidas CookieGate ehitab failist `config.json` iseseisvad Workeri pakid ning pakub avalikke bänneri ja autenditud administraatori HTTP-marsruute.
+
+## Pakitud Workeri seadistus (`createWorker`) \{#bundled-worker-config-createworker}
+
+Cloudflare Workers seab failis `wrangler.toml` igale `[vars]` tekstisidemele 5 KB piirangu, mille mitme bänneri ja manustatud Markdown-poliitikatega seadistused kiiresti ületavad.
+
+JSON-i `[vars]` alla serialiseerimise asemel kirjutavad `npx cookiegate generate` ja `npx cookiegate deploy` sinu `config.json` faili kõrvale kausta `.wrangler/cookiegate/` kaks genereeritud faili:
+
+- **`.wrangler/cookiegate/config.json`** — Sinu Workeri seadistuse valideeritud koopia.
+- **`.wrangler/cookiegate/worker.js`** — Genereeritud sisenemismoodul, mis impordib `createWorker` funktsiooni paketist `cookiegate` ja ekspordib `createWorker(config)`.
+
+```mermaid
+flowchart LR
+    Config[config.json] -->|npx cookiegate generate / deploy| Bundle[.wrangler/cookiegate/worker.js + config.json]
+    Config -->|npx cookiegate generate / deploy| Toml[wrangler.toml]
+    Bundle --> Wrangler[Kaasasolev Wrangler]
+    Toml --> Wrangler
+    Wrangler -->|Juurutab paki + custom_domain| Edge[Cloudflare Edge Worker]
+    Edge -->|Loeb/Kirjutab| KV[(CONSENT_LOGS KV)]
+```
+
+Kuna Wrangler pakib staatilise JSON-impordi otse Workeri skripti, liigub seadistus Workeriga kaasa ilma käitusaja JSON-i parsimise lisakuluta ja ilma 5 KB `[vars]` piiranguta.
+
+## Workeri HTTP-otspunktid \{#worker-http-endpoints}
+
+Iga juurutatud CookieGate'i <Terminology title="Sinu CookieGate'i juurutus Cloudflare Workersis" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> pakub avalikke bännerimarsruute ja üht Bearer-tõendiga autenditud administraatori otspunkti:
+
+| Meetod | Tee                              | Eesmärk                                                                                                                                       |
+|--------|----------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------|
+| `GET`  | `/`                              | Teenindab minimalistlikku Workeri olekulehte (toetatud on ka `HEAD`).                                                                         |
+| `GET`  | `/health`                        | Tagastab `{ ok: true, service: "cookiegate", banner_count }` tööaja kontrollideks.                                                            |
+| `GET`  | `/v1/banner.js`                  | Teenindab sõltuvusteta Shadow DOM bänneriskripti (`Cache-Control: public, max-age=300`).                                                      |
+| `GET`  | `/v1/banners/:id/config`         | Tagastab avaliku bänneri seadistuse, Cloudflare'i ligikaudse riigi/piirkonna, `requires_opt_in` ja `requires_reject_all` koos range CORS-iga. |
+| `GET`  | `/v1/config?banner_id=:id`       | Päringuparameetriga alias marsruudile `/v1/banners/:id/config`.                                                                               |
+| `GET`  | `/v1/banners/:id/privacy-policy` | Kuvab turvaliselt kodeeritud eraldiseisva HTML-poliitikalehe või tagastab `302` ümbersuunamise aadressile `privacy_policy_url`.               |
+| `POST` | `/v1/consent`                    | Kontrollib päritolu, poliitika versiooni, GPC reegleid ja päringu sisu ning kirjutab `ConsentRecord` kirje KV-sse.                            |
+| `GET`  | `/v1/admin/consents`             | Tagastab filtreeritud JSON-kokkuvõtte ja kirjed või CSV, kui päring on autenditud päisega `Authorization: Bearer <token>`.                    |
+
+## Päritolu- ja privaatsuspiirid \{#origin-and-privacy-boundaries}
+
+- **Ranged päritolude lubamisloendid** — `/v1/banners/:id/config` ja `POST /v1/consent` kontrollivad `Origin` päist bänneri `allowed_origins` loendi vastu (`https://` või `http://localhost`).
+- **Päringutes puuduvad lehe URL-id** — Atribuudi `referrerpolicy="no-referrer"` määramine `<script>` märgendil hoiab külastatud URL-id Workeri logidest eemal ning `POST /v1/consent` lükkab tagasi kõik ootamatud JSON-võtmed.
+- **Shadow DOM isolatsioon** — `/v1/banner.js` kuvatakse isoleeritud <Terminology title="Brauseri isolatsioonipiir, mis hoiab saidi CSS-i bännerist eemal" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology> juures host-saidiga sünkroonitud `data-cg-theme` atribuutide, päritud `--cg-*` CSS-i kohandatud omaduste ja selgesõnaliste `::part(...)` haakidega. Valikuliste `stylesheets` URL-ide kontroll on fail-closed (lubatud ainult `https:` või sama päritolu/localhost `http:`) ning `customCss` sisestatakse rangelt `textContent` kaudu.

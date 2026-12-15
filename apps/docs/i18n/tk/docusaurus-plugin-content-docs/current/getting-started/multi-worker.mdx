@@ -1,0 +1,101 @@
+---
+id: multi-worker
+title: Köp Worker-li bukjalar
+description: XDG sazlama bukjalary we her bukja üçin aýratyn .env faýllary arkaly önümçilik, synag ýa-da müşderiler üçin aýratyn CookieGate Worker-lerini dolandyryň.
+sidebar_position: 3
+keywords:
+  - cookiegate
+  - multi-worker
+  - xdg
+  - config folders
+  - env overrides
+  - staging
+tags:
+  - getting-started
+  - configuration
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Atlandyrylan XDG <Terminology title="~/.config/cookiegate/ astyndaky izolirlenen XDG sazlama bukjasy" to="/docs/reference/terminology#logs-and-cli">worker bukjalary</Terminology> arkaly ýeke-täk CLI-dan synag, önümçilik ýa-da dürli müşderiler üçin aýratyn CookieGate <Terminology title="Cloudflare Workers-da işleýän CookieGate ýerleşdirmäňiz" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology>-lerini işlediň.
+
+## Näme üçin köp Worker-li bukjalary ulanmaly? \{#why-use-multi-worker-folders}
+
+1. Janly saýtlara degmezden öň banner üýtgeşmelerini howpsuz synap bilmegiňiz üçin synag we önümçilik Worker-lerini aýyrýar.
+2. Her bukja üçin `.env` ygtyýarlyklaryny ulanyp, müşderi ýa-da gurama Cloudflare hasaplaryny izolirleýär.
+3. Her Worker-iň `config.json`, döredilen `wrangler.toml` we `.wrangler/cookiegate/` toplamasyny öz arassa bukjasynda saklaýar.
+
+## Sazlama gözlegi nähili işleýär \{#how-config-discovery-works}
+
+Buýrugy `--config` ýa-da `--worker` bolmazdan işledeniňizde, CookieGate `config.json` faýlyny şu takyk ileri tutma tertibinde gözleýär:
+
+1. **Häzirki iş bukjasy** (`./config.json`)
+2. **Taslama düýbi** (`package.json` ýa-da `.git` saklaýan iň ýakyn ýokarky bukja)
+3. **XDG esasy sazlama bukjasy** (`~/.config/cookiegate/config.json`, öňki ýeke Worker ýerleşişi)
+4. **Atlandyrylan XDG worker kiçi bukjalary** (`~/.config/cookiegate/<folder>/config.json`)
+
+Eger entek hiç ýerde `config.json` ýok bolsa, CookieGate ilkinji işledişde `config.sample.json` faýlyndan `~/.config/cookiegate/default/config.json` döredýär.
+
+## Worker bukjalaryny döretmek, geçirmek, adyny üýtgetmek we pozmak \{#creating-migrating-renaming-and-deleting-worker-folders}
+
+Worker bukjasynyň atlary `/^[a-z0-9][a-z0-9_-]{0,63}$/` şablonyna gabat gelýän kiçi harply identifikatorlar bolmalydyr (mysal üçin `default`, `staging` ýa-da `client-acme`).
+
+```bash
+# Başlangyç config.json bilen täze worker bukjasyny döretmek
+npx cookiegate worker create staging
+
+# ~/.config/cookiegate/ astyndaky ähli atlandyrylan worker bukjalarynyň sanawyny görmek
+npx cookiegate worker list
+
+# Köne düýp faýllaryny (config.json, .env, wrangler.toml, .wrangler) atlandyrylan bukja geçirmek (adaty: "default")
+npx cookiegate worker migrate
+npx cookiegate worker migrate main
+
+# Bar bolan worker bukjasynyň adyny üýtgetmek
+npx cookiegate worker rename default main
+
+# Worker bukjasyny pozmak (-y/--yes berilmese, tassyklama soraýar)
+npx cookiegate worker delete staging
+npx cookiegate worker delete staging --yes
+```
+
+`npx cookiegate worker create <name>` buýrugy `settings.worker_name` görkezijisi öňünden `<name>` edip bellenen `~/.config/cookiegate/<name>/config.json` faýlyny ýazýar.
+
+`npx cookiegate worker migrate [target]` buýrugy `~/.config/cookiegate/` bukjasynyň düýbündäki köne faýllary (`config.json`, `.env`, `wrangler.toml` we `.wrangler`) bar bolan elementleriň üstünden ýazman, `~/.config/cookiegate/<target>/` bukjasyna geçirýär. Eger `<target>` bukjasynda eýýäm `config.json` ýa-da `.env` bar bolsa, hiç zat geçirilmeýär we ähli köne faýllar düýpde galýar, şeýlelikde `config.json` we onuň `.env` faýly hemişe bile galýar.
+
+`npx cookiegate worker delete <name>` buýrugy bukjanyň `.env` faýlyny hem pozýar, onuň içindäki Cloudflare API tokeni, `COOKIEGATE_ADMIN_TOKEN` we beýleki gizlin maglumatlar bilen bilelikde. Ýerleşdirilen Worker Cloudflare-de galýar.
+
+## Worker bukjasyny nyşana almak \{#targeting-a-worker-folder}
+
+Islendik CLI buýrugyna `-w, --worker <name>` geçiriň ýa-da ýörite faýl ýoly üçin `-c, --config <path>` geçiriň:
+
+```bash
+npx cookiegate validate --worker staging
+npx cookiegate banner list --worker staging
+npx cookiegate deploy --worker staging
+npx cookiegate logs summary --worker staging
+```
+
+Interaktiw menýuda (`npx cookiegate`), birnäçe sazlama tapylanda CookieGate başlangyçda **Worker bukjasy** saýlaýjysyny görkezýär we **Switch Worker Folder** hem-de **Manage Worker Folders** bölümlerinden bukjalary çalyşmaga, döretmäge, geçirmäge, adyny üýtgetmäge ýa-da pozmaga mümkinçilik berýär.
+
+## Her bukja üçin `.env` faýllary \{#per-folder-env-files}
+
+`.env` faýly hemişe öz `config.json` faýly bilen bile durýar. CookieGate gizlin maglumatlary diňe işjeň `config.json` bilen şol bir bukjadaky `.env` faýlyndan okaýar we şol faýla saklaýar (mysal üçin `~/.config/cookiegate/<folder>/.env` ýa-da `--config /path/to/config.json` üçin `/path/to/.env`). Ol hiç haçan başga worker bukjasyndan ýa-da umumy `~/.config/cookiegate/` bukjasyndan `.env` almaýar.
+
+CookieGate `CLOUDFLARE_API_TOKEN` (`deploy` üçin) ýa-da `COOKIEGATE_ADMIN_TOKEN` (`deploy` we `logs` üçin) bahasyny okanda: işjeň `config.json` bilen ýanaşyk `.env` ileri tutulýar; shell üýtgeýjisi diňe şol `.env` faýlynda açar ýok wagtynda ulanylýar. `--token` hemişe ileri tutulýar. Worker bukjasyny geçirmek, adyny üýtgetmek ýa-da pozmak onuň `.env` faýlyny `config.json` bilen bilelikde süýşürýär ýa-da aýyrýar. Interaktiw menýuda worker bukjalaryny çalyşmak öňki bukjanyň `.env` bahalaryny arassalaýar, şeýlelikde bir worker-iň tokeni hiç haçan başgasy üçin gaýtadan ulanylmaýar.
+
+```text title="~/.config/cookiegate/"
+~/.config/cookiegate/
+├── main/
+│   ├── config.json       # Önümçilik bannerleri we sazlamalary
+│   ├── .env              # Önümçilik COOKIEGATE_ADMIN_TOKEN
+│   ├── wrangler.toml     # Döredilen (Git-de yzarlanmaýar)
+│   └── .wrangler/        # Döredilen toplama
+└── client-acme/
+    ├── config.json       # Müşderi bannerleri we sazlamalary
+    └── .env              # Müşderä degişli CLOUDFLARE_API_TOKEN + COOKIEGATE_ADMIN_TOKEN
+```
+
+:::tip
+`CLOUDFLARE_API_TOKEN` we `COOKIEGATE_ADMIN_TOKEN` tokenlerini her worker bukjasynyň `.env` faýlynda saklaň. Bir Cloudflare tokenini nusgalamazdan birnäçe worker-de paýlaşmak üçin, ony shell-de export ediň.
+:::

@@ -1,0 +1,70 @@
+---
+id: troubleshooting
+title: פתרון תקלות
+description: פתרו תקלות נפוצות בפריסת CookieGate, טוקן ה-API של Cloudflare, מקורות CORS, ADMIN_TOKEN, עקיפת GPC והחרגת נתיבים ב-SPA.
+sidebar_position: 5
+keywords:
+  - cookiegate
+  - troubleshooting
+  - errors
+  - cors
+  - api token
+  - admin token
+tags:
+  - reference
+  - troubleshooting
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+אבחנו ותקנו שגיאות נפוצות בהתקנה, בפריסה, ברשימות היתר של מקורות (origins) ובלוגי ההסכמה.
+
+## `This Cloudflare account has no workers.dev subdomain yet` \{#this-cloudflare-account-has-no-workersdev-subdomain-yet}
+
+כש-`settings.base_domain` ריק, הפקודה `npx cookiegate deploy` מפרסמת את ה-Worker בכתובת `https://<worker_name>.<your-subdomain>.workers.dev`, ולשם כך נדרש תת-דומיין של workers.dev בחשבון ה-Cloudflare שלכם. הפריסה בודקת זאת לפני שהיא יוצרת או מעלה משהו, ולכן כשהיא נעצרת כאן שום דבר בחשבון שלכם לא משתנה.
+
+- פתחו את הקישור שבהודעה (`https://dash.cloudflare.com/<account-id>/workers/onboarding`), רשמו תת-דומיין והריצו שוב `npx cookiegate deploy`.
+- או פרסו לדומיין משלכם: הגדירו את שם המארח באמצעות `npx cookiegate settings edit --base-domain consent.example.com` (או ישירות בתוך `config.json`) וודאו שדומיין השורש (`example.com`) כבר קיים בתור zone בחשבון ה-Cloudflare שלכם.
+
+## `Your Cloudflare API token can access several accounts` \{#your-cloudflare-api-token-can-access-several-accounts}
+
+ללא דומיין מותאם אישית, הפריסה מאתרת את החשבון שלכם דרך טוקן ה-API. כשהטוקן מגיע ליותר מחשבון אחד, פריסה לא אינטראקטיבית לא יכולה לנחש באיזה חשבון להשתמש.
+
+- הוסיפו `CLOUDFLARE_ACCOUNT_ID=<account-id>` לקובץ `.env` שלצד `config.json`. השגיאה מפרטת את כל מזהי החשבונות שהטוקן מגיע אליהם.
+- או הריצו `npx cookiegate` ופרסו מהתפריט כדי לבחור את החשבון מתוך רשימה.
+- אם הפריסה מדווחת ש-`CLOUDFLARE_ACCOUNT_ID` אינו מזהה חשבון תקין, ודאו שזה המזהה בן 32 התווים (רק 0-9 ו-a-f) מכתובת לוח הבקרה שלכם.
+- אם הפריסה מדווחת ש-`CLOUDFLARE_ACCOUNT_ID` אינו חשבון שטוקן ה-API הזה מגיע אליו, תקנו את המזהה (ההודעה מציגה את 4 התווים האחרונים שלו) או השתמשו בטוקן של אותו חשבון.
+- אם הפריסה מדווחת שטוקן ה-API הזה לא מגיע לאף חשבון Cloudflare, `CLOUDFLARE_ACCOUNT_ID` לא יעזור. ערכו את הטוקן ב-[Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) ותנו לו גישה לחשבון שאמור להריץ את CookieGate.
+
+## חסרות הרשאות בטוקן ה-API של Cloudflare \{#missing-cloudflare-api-token-permissions}
+
+אם `npx cookiegate deploy` מדווח `Cloudflare API token needs these permissions:`, פתחו את [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) וודאו ש-<Terminology title="פרט גישה מוגבל הרשאות של Cloudflare המשמש את npx cookiegate deploy" to="/docs/reference/terminology#cloudflare-and-deploy">טוקן ה-API</Terminology> שלכם מעניק את ההרשאות הבאות:
+
+- `Account > Workers Scripts > Edit`
+- `Account > Workers KV Storage > Edit`
+- `Zone > Workers Routes > Edit` (לדומיין מותאם אישית בלבד, מוגבל ל-zone שמכיל את `settings.base_domain`)
+
+## הבאנר לא מופיע או ש-CORS נכשל \{#banner-does-not-appear-or-cors-fails}
+
+הנתיבים `/v1/banners/:id/config` ו-`POST /v1/consent` מתירים רק מקורות (origins) שמופיעים במערך `allowed_origins` של אותו באנר.
+
+- בדקו שהפרוטוקול, שם המארח והפורט תואמים במדויק ל-`window.location.origin` של האתר שלכם (למשל `https://docs.example.com` או `http://localhost:3000`, ללא לוכסן בסוף הכתובת).
+- ודאו ש-`data-banner-id` על תג ה-`<script>` תואם ל-`id` בקובץ `config.json`, ואז הריצו שוב `npx cookiegate deploy`.
+
+## `npx cookiegate logs` מחזיר `401 Unauthorized` \{#npx-cookiegate-logs-returns-401-unauthorized}
+
+הנתיב `GET /v1/admin/consents` בודק את `Authorization: Bearer <token>` מול הסוד `ADMIN_TOKEN` של ה-Worker.
+
+- ודאו ש-`COOKIEGATE_ADMIN_TOKEN` מוגדר בקובץ `.env` שלצד ה-`config.json` הפעיל, או כמשתנה ב-shell.
+- הריצו שוב `npx cookiegate deploy` כדי שהסוד `ADMIN_TOKEN` ב-Worker יתאים ל-`COOKIEGATE_ADMIN_TOKEN` המקומי שלכם.
+
+## תגים אופציונליים נשארים כבויים אחרי לחיצה על אישור הכול \{#optional-tags-stay-off-after-clicking-accept-all}
+
+שתי הגנות פרטיות מובנות גוברות בכוונה על אישור שמור:
+
+- **Global Privacy Control** — אם הדפדפן שולח `navigator.globalPrivacyControl === true` או `Sec-GPC: 1` ו-`honor_gpc` הוא `true`, CookieGate משאיר את התגים האופציונליים כבויים.
+- **כתובות URL מוחרגות** — אם הנתיב הנוכחי תואם לרשומה ב-`window.CookieGateOptions.disabledUrls`, תגים אופציונליים נשארים כבויים מקומית עד שהמבקר עובר לנתיב מותר.
+
+## נתב SPA מותאם לא בודק מחדש את `disabledUrls` \{#custom-spa-router-does-not-re-check-disabledurls}
+
+CookieGate מתחבר אוטומטית ל-`history.pushState`, `history.replaceState`, `popstate` ו-`hashchange`. אם נתב מותאם אישית מחליף תצוגות בלי להשתמש ב-History API, קראו ל-`window.CookieGate.refresh()` אחרי כל מעבר נתיב.

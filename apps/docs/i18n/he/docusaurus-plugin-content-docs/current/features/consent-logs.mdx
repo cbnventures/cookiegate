@@ -1,0 +1,96 @@
+---
+id: consent-logs
+title: לוגי הסכמה
+description: תעדו החלטות הסכמה אנונימיות ב-Cloudflare KV ללא מידע מזהה אישי (PII), צפו בסיכומים של 30 יום, סננו רשומות וייצאו קובצי CSV מוגנים מהזרקת נוסחאות.
+sidebar_position: 4
+keywords:
+  - cookiegate
+  - consent logs
+  - cloudflare kv
+  - csv export
+  - admin token
+  - audit trail
+tags:
+  - features
+  - logs
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+שמרו <Terminology title="רשומת ביקורת אנונימית בפורמט JSON שנכתבת ל-CONSENT_LOGS KV" to="/docs/reference/terminology#banners-and-consent">רשומות הסכמה</Terminology> אנונימיות במרחב השמות שלכם ב-<Terminology title="מאגר מפתח-ערך של Cloudflare ששומר לוגי הסכמה אנונימיים" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology>, בדקו אחוזי סיכום של 30 יום וייצאו דוחות CSV מוגנים מהזרקת נוסחאות מה-CLI או מהתפריט האינטראקטיבי.
+
+## סכמת KV שומרת פרטיות \{#privacy-safe-kv-schema}
+
+כאשר `CONSENT_LOGS` מחובר (מוקם אוטומטית על ידי `npx cookiegate deploy` בשם `<worker_name>-consent-logs`), ה-Worker שומר רשומות לכל באנר תחת `consent_bucket:<banner_id>` עם TTL תפוגה שתואם ל-`settings.log_retention_days` (ברירת מחדל: `365` ימים). זה תואם את התקופה הנפוצה של 12 חודשים לשמירת יומני הסכמה. אם נדרשת לכם הוכחת הסכמה לתקופה ארוכה יותר, למשל בשל תקופת התיישנות של 2 עד 3 שנים לתביעות משפטיות, אפשר להגדיל את הערך. תצורה שכבר מגדירה ערך משלה שומרת עליו.
+
+כאשר מאגר (bucket) חורג מ-`settings.max_records` (ברירת מחדל: `20000`), הניקוי מוחק תחילה רשומות שפג תוקפן ולאחר מכן מצמצם שורות ישנות שהוחלפו, תוך שמירה על ההחלטה העדכנית ביותר של כל דפדפן.
+
+| שדה              | תיאור                                                                                           |
+|------------------|-------------------------------------------------------------------------------------------------|
+| `id`             | מזהה UUID שנוצר בשרת עבור רשומת הלוג הבודדת.                                                    |
+| `banner_id`      | מזהה הבאנר (slug) שקיבל את ההחלטה.                                                              |
+| `consent_id`     | מזהה UUID v4 אנונימי שנוצר בדפדפן ונשמר ב-`localStorage` תחת מפתח הבאנר.                        |
+| `recorded_at`    | חותמת זמן ISO-8601 ב-UTC (חותמת הלקוח אם היא בטווח 24 שעות מזמן השרת, אחרת UTC של השרת).        |
+| `method`         | אחד מבין `accept-all`, `reject-all`, `custom` או `default`.                                     |
+| `reason`         | מחרוזת ריקה או אחד מבין `region`, `gpc`, `new-choice-added`, `asked-again`, `not-all-accepted`. |
+| `policy_version` | מחרוזת `policy_version` הפעילה בזמן ההחלטה.                                                     |
+| `country`        | קוד מדינה כללי בן שתי אותיות מ-Cloudflare (ריק כשאינו זמין).                                    |
+| `region`         | קוד אזור כללי מ-Cloudflare (ריק כשאינו זמין).                                                   |
+| `choices`        | מיפוי של מפתחות התגים המוגדרים ל-`true`, `false` או `null`.                                     |
+
+:::info
+הנתיב `POST /v1/consent` דוחה מפתחות לא מוכרים בגוף הבקשה. כתובות IP, כתובות דוא״ל, כותרות User-Agent וכתובות עמודים שנצפו לעולם אינם נאספים או נכתבים ל-KV.
+:::
+
+## אימות עם `ADMIN_TOKEN` \{#authentication-with-admin_token}
+
+הנתיב `GET /v1/admin/consents` דורש `Authorization: Bearer <token>` התואם לסוד `ADMIN_TOKEN` של ה-Worker.
+
+- `npx cookiegate deploy` מסנכרן אוטומטית את `COOKIEGATE_ADMIN_TOKEN` מקובץ ה-`.env` הפעיל אל הסוד `ADMIN_TOKEN` של ה-Worker.
+- `npx cookiegate logs` קורא את `COOKIEGATE_ADMIN_TOKEN` מקובץ ה-`.env` של תיקיית ה-Worker הפעילה (או מ-`.env` המשותף בשורש) ומגדיר כברירת מחדל את `--endpoint` ל-`https://<settings.base_domain>` (או, בלי דומיין מותאם אישית, כתובת ה-workers.dev ששמרה הפריסה האחרונה), כך שכמעט אף פעם לא צריך להעביר `--token` או `--endpoint` בשורת הפקודה.
+
+:::warning
+הימנעו מהעברת `--token` ישירות בשורת הפקודה כדי שסוד הניהול שלכם לא יישמר בהיסטוריית ה-shell. שמרו במקום זאת את `COOKIEGATE_ADMIN_TOKEN` בקובץ `.env` עם הרשאות `0600`.
+:::
+
+## צפייה בסיכומים של 30 יום \{#viewing-30-day-summaries}
+
+הריצו `npx cookiegate logs summary` כדי לחשב ספירות מתגלגלות של 30 יום ואחוזים בדיוק של ספרה אחת אחרי הנקודה על פני רשומות מסוננות:
+
+```bash
+npx cookiegate logs summary --worker main --banner-id main-site
+```
+
+הסיכום מחלק את ההחלטות לשלוש קבוצות:
+
+- **אישור הכול** — ספירה ואחוז של אישור מלא.
+- **הכול כבוי** — ספירה ואחוז משולבים המחולקים ל**דחיית הכול**, ברירת מחדל לפי **אזור** וברירת מחדל לפי **GPC**.
+- **בחירות מותאמות** — בחירות פרטניות לכל תג.
+
+## סינון והצגת רשומות \{#filtering-and-listing-records}
+
+כל שלוש תת-הפקודות של `logs` (`summary`, `list` ו-`export`) מקבלות דגלי סינון זהים:
+
+```bash
+npx cookiegate logs list --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --country US-CA \
+  --tag google_analytics \
+  --state on
+```
+
+כדי לבדוק גיבוי מקומי במקום Worker פעיל, העבירו `--file ./records.json`.
+
+## ייצוא CSV מוגן מהזרקת נוסחאות \{#formula-safe-csv-export}
+
+ייצאו רשומות הסכמה מסוננות אל הפלט הסטנדרטי (stdout) או לקובץ:
+
+```bash
+npx cookiegate logs export --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --output consent-log.csv
+```
+
+לכל תא שמתחיל בתווי נוסחה של גיליונות אלקטרוניים (`=`, `+`, `-`, `@`, טאב או ירידת שורה) נוסף גרש בודד לפני העטיפה במירכאות לפי RFC 4180, כך שקבצים מיוצאים נפתחים בבטחה ב-Excel, ב-Numbers וב-Google Sheets.

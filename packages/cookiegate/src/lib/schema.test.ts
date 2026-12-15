@@ -1,3 +1,7 @@
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
 import {
   describe,
   expect,
@@ -5,6 +9,8 @@ import {
 } from 'vitest';
 
 import {
+  collectBannerWarnings,
+  collectConfigWarnings,
   createDefaultBanner,
   createDefaultConfig,
   defaultOptInRegions,
@@ -13,12 +19,21 @@ import {
   isValidTagKey,
   parseConfig,
   requiresOptIn,
+  requiresRejectAll,
+  stripLegacyBannerKeys,
 } from './schema.js';
 
 import type {
   Lib_SchemaTest_Banner,
   Lib_SchemaTest_Config,
+  Lib_SchemaTest_GeoPairs,
+  Lib_SchemaTest_MinimalBanner,
   Lib_SchemaTest_OptionalBanner,
+  Lib_SchemaTest_RawBanner,
+  Lib_SchemaTest_RawBanners,
+  Lib_SchemaTest_RawConfig,
+  Lib_SchemaTest_StripResult,
+  Lib_SchemaTest_Warnings,
 } from '../types/lib/schema.test.d.ts';
 
 describe('CookieGate multi-banner schema', () => {
@@ -29,7 +44,7 @@ describe('CookieGate multi-banner schema', () => {
 
     expect(config['settings']['base_domain']).toBe('consent.example.com');
 
-    expect(config['settings']['log_retention_days']).toBe(1095);
+    expect(config['settings']['log_retention_days']).toBe(365);
 
     expect(config['settings']['max_records']).toBe(20000);
 
@@ -49,16 +64,26 @@ describe('CookieGate multi-banner schema', () => {
 
     expect(banner['privacy_policy_url']).toBe('https://example.com/privacy');
 
+    expect(banner['preset']).toBe('strict');
+
     expect(banner['default_mode']).toBe('opt-in');
 
     expect(banner['honor_gpc']).toBe(true);
 
     expect(banner).toMatchObject({
-      mask: false,
+      preset: 'strict',
+      default_mode: 'opt-in',
+      opt_out_default_on: false,
+      reject_all: 'always',
+      honor_gpc: true,
+      unknown_region_mode: 'opt-in',
       dismissible: true,
       show_location: false,
-      reject_all: 'always',
+      theme: 'auto',
+      consent_max_age_days: 365,
     });
+
+    expect('mask' in banner).toBe(false);
 
     expect(() => parseConfig({
       banners: [{
@@ -92,9 +117,14 @@ describe('CookieGate multi-banner schema', () => {
       description: 'Records anonymized clicks and scrolling to help improve site usability.',
     });
 
-    expect(defaultOptInRegions).toHaveLength(32);
+    expect(defaultOptInRegions).toHaveLength(33);
 
     expect(defaultOptInRegions).toContain('GB');
+
+    expect(defaultOptInRegions.slice(defaultOptInRegions.indexOf('GB'), defaultOptInRegions.indexOf('GB') + 2)).toEqual([
+      'GB',
+      'CH',
+    ]);
 
     expect(defaultOptInRegions).toContain('CA-QC');
 
@@ -256,6 +286,263 @@ describe('CookieGate multi-banner schema', () => {
       }],
     })).toThrow();
 
+    expect(() => parseConfig({
+      ...base,
+      banners: [{
+        ...first,
+        mask: true,
+      }],
+    })).toThrow();
+
+    expect(() => parseConfig({
+      ...base,
+      banners: [{
+        ...first,
+        reject_all: 'never',
+      }],
+    })).toThrow();
+
+    expect(() => parseConfig({
+      ...base,
+      banners: [{
+        ...first,
+        theme: 'sepia',
+      }],
+    })).toThrow();
+
+    return;
+  });
+
+  it('defaults log_retention_days and consent_max_age_days to 365 and rejects non-positive or fractional ages', () => {
+    const withoutMaxAge: Lib_SchemaTest_RawBanner = { ...createDefaultBanner() };
+
+    Reflect.deleteProperty(withoutMaxAge, 'consent_max_age_days');
+
+    const parsed: Lib_SchemaTest_Config = parseConfig({ banners: [withoutMaxAge] });
+
+    expect(parsed['settings']['log_retention_days']).toBe(365);
+
+    expect(parsed['banners'].map((banner) => banner['consent_max_age_days'])).toEqual([365]);
+
+    const custom: Lib_SchemaTest_Config = parseConfig({
+      banners: [createDefaultBanner({ consent_max_age_days: 180 })],
+    });
+
+    expect(custom['banners'].map((banner) => banner['consent_max_age_days'])).toEqual([180]);
+
+    for (const invalid of [
+      0,
+      -1,
+      1.5,
+      '365',
+    ]) {
+      expect(() => parseConfig({
+        banners: [{
+          ...withoutMaxAge,
+          consent_max_age_days: invalid,
+        }],
+      })).toThrow();
+    }
+
+    return;
+  });
+
+  it('ships config.sample.json with the strict preset and its opt-in values', () => {
+    const sampleConfig: Lib_SchemaTest_Config = parseConfig(JSON.parse(readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..', 'config.sample.json'), 'utf-8')));
+
+    expect(sampleConfig['banners'][0]).toMatchObject({
+      preset: 'strict',
+      default_mode: 'opt-in',
+      opt_out_default_on: false,
+      reject_all: 'always',
+      honor_gpc: true,
+      unknown_region_mode: 'opt-in',
+      consent_max_age_days: 365,
+    });
+
+    expect(sampleConfig['banners'].map((banner) => banner['opt_in_regions'])).toEqual([[...defaultOptInRegions]]);
+
+    expect(sampleConfig['settings']['log_retention_days']).toBe(365);
+
+    return;
+  });
+
+  it('expands strict, balanced, permissive, and custom presets while letting explicit fields override', () => {
+    const minimal: Lib_SchemaTest_MinimalBanner = {
+      id: 'site',
+      name: 'Site',
+      entity_name: 'Example Organization',
+      privacy_policy_url: 'https://example.com/privacy',
+      policy_version: '2026-12-14',
+      allowed_origins: ['https://example.com'],
+    };
+
+    const defaultStrict: Lib_SchemaTest_Config = parseConfig({ banners: [minimal] });
+
+    expect(defaultStrict['banners'][0]).toMatchObject({
+      preset: 'strict',
+      default_mode: 'opt-in',
+      opt_out_default_on: false,
+      reject_all: 'always',
+      honor_gpc: true,
+      unknown_region_mode: 'opt-in',
+      dismissible: true,
+      theme: 'auto',
+    });
+
+    const balancedConfig: Lib_SchemaTest_Config = parseConfig({
+      banners: [{
+        ...minimal,
+        preset: 'balanced',
+      }],
+    });
+
+    expect(balancedConfig['banners'][0]).toMatchObject({
+      preset: 'balanced',
+      default_mode: 'opt-out',
+      opt_out_default_on: false,
+      reject_all: 'as-required',
+      honor_gpc: true,
+      unknown_region_mode: 'opt-in',
+      dismissible: true,
+    });
+
+    const strictConfig: Lib_SchemaTest_Config = parseConfig({
+      banners: [{
+        ...minimal,
+        preset: 'strict',
+      }],
+    });
+
+    expect(strictConfig['banners'][0]).toMatchObject({
+      preset: 'strict',
+      default_mode: 'opt-in',
+      opt_out_default_on: false,
+      reject_all: 'always',
+      honor_gpc: true,
+      unknown_region_mode: 'opt-in',
+      dismissible: true,
+    });
+
+    const permissiveConfig: Lib_SchemaTest_Config = parseConfig({
+      banners: [{
+        ...minimal,
+        preset: 'permissive',
+      }],
+    });
+
+    expect(permissiveConfig['banners'][0]).toMatchObject({
+      preset: 'permissive',
+      default_mode: 'opt-out',
+      opt_out_default_on: true,
+      reject_all: 'as-required',
+      honor_gpc: true,
+      unknown_region_mode: 'opt-in',
+      dismissible: true,
+    });
+
+    const customConfig: Lib_SchemaTest_Config = parseConfig({
+      banners: [{
+        ...minimal,
+        preset: 'custom',
+      }],
+    });
+
+    expect(customConfig['banners'][0]).toMatchObject({
+      preset: 'custom',
+      default_mode: 'opt-in',
+      opt_out_default_on: false,
+      reject_all: 'always',
+      honor_gpc: true,
+      unknown_region_mode: 'opt-in',
+      dismissible: true,
+    });
+
+    const overriddenConfig: Lib_SchemaTest_Config = parseConfig({
+      banners: [{
+        ...minimal,
+        preset: 'strict',
+        default_mode: 'opt-out',
+        reject_all: 'preferences-only',
+        unknown_region_mode: 'opt-out',
+        dismissible: false,
+        honor_gpc: false,
+        theme: 'dark',
+      }],
+    });
+
+    expect(overriddenConfig['banners'][0]).toMatchObject({
+      preset: 'strict',
+      default_mode: 'opt-out',
+      reject_all: 'preferences-only',
+      unknown_region_mode: 'opt-out',
+      dismissible: false,
+      honor_gpc: false,
+      theme: 'dark',
+    });
+
+    return;
+  });
+
+  it('collects compliance warnings for permissive mode, disabled GPC, and preferences-only reject_all', () => {
+    const safeWarnings: Lib_SchemaTest_Warnings = collectBannerWarnings(createDefaultBanner({ preset: 'strict' }));
+
+    expect(safeWarnings).toEqual([]);
+
+    const permissiveWarnings: Lib_SchemaTest_Warnings = collectBannerWarnings(createDefaultBanner({ preset: 'permissive' }));
+
+    expect(permissiveWarnings.some((warning) => warning.includes('CIPA'))).toBe(true);
+
+    const gpcWarnings: Lib_SchemaTest_Warnings = collectBannerWarnings(createDefaultBanner({ honor_gpc: false }));
+
+    expect(gpcWarnings.some((warning) => warning.includes('Global Privacy Control'))).toBe(true);
+
+    const prefsOnlyWarnings: Lib_SchemaTest_Warnings = collectBannerWarnings(createDefaultBanner({
+      reject_all: 'preferences-only',
+      dismissible: false,
+    }));
+
+    expect(prefsOnlyWarnings.some((warning) => warning.includes('preferences-only'))).toBe(true);
+
+    return;
+  });
+
+  it('warns only when log_retention_days is shorter than a banner consent_max_age_days', () => {
+    const defaults: Lib_SchemaTest_Config = createDefaultConfig();
+    const defaultWarnings: Lib_SchemaTest_Warnings = collectConfigWarnings(defaults);
+
+    expect(defaultWarnings).toEqual([]);
+
+    const longer: Lib_SchemaTest_Config = {
+      ...defaults,
+      settings: {
+        ...defaults['settings'],
+        log_retention_days: 730,
+      },
+    };
+
+    expect(collectConfigWarnings(longer)).toEqual([]);
+
+    const mixed: Lib_SchemaTest_Config = {
+      settings: {
+        ...defaults['settings'],
+        log_retention_days: 200,
+      },
+      banners: [
+        createDefaultBanner({
+          id: 'short',
+          consent_max_age_days: 90,
+        }),
+        createDefaultBanner({
+          id: 'equal',
+          consent_max_age_days: 200,
+        }),
+        createDefaultBanner({ id: 'long' }),
+      ],
+    };
+
+    expect(collectConfigWarnings(mixed)).toEqual(['Banner "long": settings.log_retention_days (200) is shorter than consent_max_age_days (365), so consent records can be deleted before the consent they prove has expired. Raise settings.log_retention_days if you need to show proof later, for example for a 2- to 3-year legal claims window.']);
+
     return;
   });
 
@@ -268,6 +555,8 @@ describe('CookieGate multi-banner schema', () => {
     expect(requiresOptIn('US', 'CA', optOutBanner)).toBe(false);
 
     expect(requiresOptIn('DE', '', optOutBanner)).toBe(true);
+
+    expect(requiresOptIn('CH', '', optOutBanner)).toBe(true);
 
     expect(requiresOptIn('CA', '', optOutBanner)).toBe(true);
 
@@ -284,6 +573,197 @@ describe('CookieGate multi-banner schema', () => {
     expect(requiresOptIn('', '', optOutBanner)).toBe(true);
 
     expect(requiresOptIn('unknown', '', optOutBanner)).toBe(true);
+
+    const unknownOptOutBanner: Lib_SchemaTest_Banner = createDefaultBanner({
+      default_mode: 'opt-out',
+      unknown_region_mode: 'opt-out',
+    });
+
+    expect(requiresOptIn('', '', unknownOptOutBanner)).toBe(false);
+
+    expect(requiresOptIn('XX', '', unknownOptOutBanner)).toBe(false);
+
+    expect(requiresOptIn('ZZ', '', unknownOptOutBanner)).toBe(false);
+
+    expect(requiresOptIn('CA', '', unknownOptOutBanner)).toBe(false);
+
+    expect(requiresOptIn('CA', 'QC', unknownOptOutBanner)).toBe(true);
+
+    expect(requiresOptIn('DE', '', unknownOptOutBanner)).toBe(true);
+
+    const strictUnknownOptOutBanner: Lib_SchemaTest_Banner = createDefaultBanner({
+      default_mode: 'opt-in',
+      unknown_region_mode: 'opt-out',
+    });
+
+    expect(requiresOptIn('', '', strictUnknownOptOutBanner)).toBe(true);
+
+    return;
+  });
+
+  it('accepts reject_all_regions only as valid codes inside opt_in_regions and adds no default', () => {
+    const defaults: Lib_SchemaTest_Config = createDefaultConfig();
+    const parsedDefaults: Lib_SchemaTest_Config = parseConfig(defaults);
+
+    expect(parsedDefaults['banners'].some((banner) => 'reject_all_regions' in banner)).toBe(false);
+
+    const limited: Lib_SchemaTest_Config = parseConfig({
+      banners: [createDefaultBanner({
+        reject_all: 'as-required',
+        reject_all_regions: [
+          'DE',
+          'ca-qc',
+        ],
+      })],
+    });
+
+    expect(limited).toMatchObject({
+      banners: [{
+        reject_all_regions: [
+          'DE',
+          'ca-qc',
+        ],
+      }],
+    });
+
+    const subdivisionOfCountry: Lib_SchemaTest_Config = parseConfig({
+      banners: [createDefaultBanner({
+        reject_all: 'as-required',
+        opt_in_regions: ['US'],
+        reject_all_regions: ['US-CA'],
+      })],
+    });
+
+    expect(subdivisionOfCountry).toMatchObject({
+      banners: [{
+        reject_all_regions: ['US-CA'],
+      }],
+    });
+
+    expect(() => parseConfig({
+      banners: [createDefaultBanner({
+        reject_all: 'as-required',
+        reject_all_regions: [
+          'DE',
+          'US',
+        ],
+      })],
+    })).toThrow('Every reject_all_regions code must also be in opt_in_regions. Missing from opt_in_regions: US.');
+
+    expect(() => parseConfig({
+      banners: [createDefaultBanner({
+        reject_all: 'as-required',
+        opt_in_regions: ['US-CA'],
+        reject_all_regions: ['US'],
+      })],
+    })).toThrow('Missing from opt_in_regions: US.');
+
+    expect(() => parseConfig({
+      banners: [createDefaultBanner({
+        reject_all: 'as-required',
+        reject_all_regions: ['Germany'],
+      })],
+    })).toThrow('Must be a valid ISO country or country-region code');
+
+    expect(() => parseConfig({
+      banners: [createDefaultBanner({
+        reject_all: 'as-required',
+        reject_all_regions: [],
+      })],
+    })).toThrow('reject_all_regions needs at least one region. Leave it out to show Reject all in every opt-in region.');
+
+    return;
+  });
+
+  it('warns when reject_all_regions is set but reject_all is not "as-required"', () => {
+    const asRequired: Lib_SchemaTest_Warnings = collectBannerWarnings(createDefaultBanner({
+      reject_all: 'as-required',
+      reject_all_regions: ['DE'],
+    }));
+
+    expect(asRequired.some((warning) => warning.includes('reject_all_regions'))).toBe(false);
+
+    const always: Lib_SchemaTest_Warnings = collectBannerWarnings(createDefaultBanner({
+      reject_all: 'always',
+      reject_all_regions: ['DE'],
+    }));
+
+    expect(always).toContain('Banner "main-site": reject_all_regions is ignored because reject_all is "always". It only applies with "as-required".');
+
+    return;
+  });
+
+  it('evaluates requiresRejectAll against reject_all_regions with the same region matching as requiresOptIn', () => {
+    const unlimited: Lib_SchemaTest_Banner = createDefaultBanner({
+      default_mode: 'opt-out',
+      reject_all: 'as-required',
+    });
+
+    const geoPairs: Lib_SchemaTest_GeoPairs = [
+      {
+        country: 'DE',
+        region: '',
+      },
+      {
+        country: 'FR',
+        region: '',
+      },
+      {
+        country: 'US',
+        region: 'CA',
+      },
+      {
+        country: 'CA',
+        region: 'QC',
+      },
+      {
+        country: 'CA',
+        region: '',
+      },
+      {
+        country: 'XX',
+        region: '',
+      },
+    ];
+
+    for (const pair of geoPairs) {
+      expect(requiresRejectAll(pair['country'], pair['region'], unlimited)).toBe(requiresOptIn(pair['country'], pair['region'], unlimited));
+    }
+
+    const limited: Lib_SchemaTest_Banner = createDefaultBanner({
+      default_mode: 'opt-out',
+      reject_all: 'as-required',
+      reject_all_regions: [
+        'de',
+        'CA-QC',
+      ],
+    });
+
+    expect(requiresRejectAll('DE', '', limited)).toBe(true);
+
+    expect(requiresRejectAll('de', 'BE', limited)).toBe(true);
+
+    expect(requiresRejectAll('FR', '', limited)).toBe(false);
+
+    expect(requiresRejectAll('CA', 'QC', limited)).toBe(true);
+
+    expect(requiresRejectAll('CA', 'ON', limited)).toBe(false);
+
+    expect(requiresRejectAll('CA', '', limited)).toBe(true);
+
+    expect(requiresRejectAll('XX', '', limited)).toBe(true);
+
+    expect(requiresRejectAll(undefined, undefined, limited)).toBe(true);
+
+    const optInMode: Lib_SchemaTest_Banner = createDefaultBanner({
+      default_mode: 'opt-in',
+      reject_all: 'as-required',
+      reject_all_regions: ['DE'],
+    });
+
+    expect(requiresRejectAll('US', 'CA', optInMode)).toBe(false);
+
+    expect(requiresRejectAll('DE', '', optInMode)).toBe(true);
 
     return;
   });
@@ -441,6 +921,46 @@ describe('CookieGate multi-banner schema', () => {
     expect(isValidTagKey('__proto__')).toBe(false);
 
     expect(isValidTagKey('a'.repeat(65))).toBe(false);
+
+    return;
+  });
+
+  it('strips the legacy mask key from every banner without touching the input or other keys', () => {
+    const base: Lib_SchemaTest_Config = createDefaultConfig();
+    const input: Lib_SchemaTest_RawConfig = {
+      settings: base['settings'],
+      banners: [
+        {
+          ...base['banners'][0],
+          mask: false,
+        },
+        {
+          ...base['banners'][0],
+          id: 'second-site',
+          mask: true,
+          backdrop: true,
+        },
+      ],
+    };
+    const stripped: Lib_SchemaTest_StripResult = stripLegacyBannerKeys(input);
+    const strippedBanners: Lib_SchemaTest_RawBanners = (stripped['config'] as Lib_SchemaTest_RawConfig)['banners'] as Lib_SchemaTest_RawBanners;
+
+    expect(stripped['removedMask']).toBe(true);
+
+    expect(strippedBanners.some((banner) => Object.hasOwn(banner, 'mask') === true)).toBe(false);
+
+    expect((strippedBanners[1] ?? {})['backdrop']).toBe(true);
+
+    expect(((input['banners'] as Lib_SchemaTest_RawBanners)[0] ?? {})['mask']).toBe(false);
+
+    expect(() => parseConfig(stripped['config'])).toThrow();
+
+    expect(stripLegacyBannerKeys(createDefaultConfig())['removedMask']).toBe(false);
+
+    expect(stripLegacyBannerKeys('not-an-object')).toEqual({
+      config: 'not-an-object',
+      removedMask: false,
+    });
 
     return;
   });

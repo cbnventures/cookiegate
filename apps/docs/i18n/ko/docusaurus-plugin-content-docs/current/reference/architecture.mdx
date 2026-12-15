@@ -1,0 +1,62 @@
+---
+id: architecture
+title: 아키텍처
+description: CookieGate가 5 KB vars 제한에 걸리지 않고 config.json을 Worker에 번들링하는 방식과 모든 Worker HTTP 엔드포인트를 살펴보세요.
+sidebar_position: 3
+keywords:
+  - cookiegate
+  - architecture
+  - createWorker
+  - endpoints
+  - wrangler
+  - cloudflare workers
+tags:
+  - reference
+  - architecture
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+CookieGate가 `config.json`에서 독립 실행형 Worker 번들을 빌드하는 방식과 공개 배너 및 인증된 관리자 HTTP 라우트를 확인하세요.
+
+## 번들된 Worker 설정 (`createWorker`) \{#bundled-worker-config-createworker}
+
+Cloudflare Workers는 `wrangler.toml`의 `[vars]` 텍스트 바인딩당 5 KB 제한을 적용하므로, Markdown 정책이 내장된 멀티 배너 설정은 금방 이 제한을 초과하게 됩니다.
+
+JSON을 `[vars]`에 직렬화하는 대신 `npx cookiegate generate`와 `npx cookiegate deploy`는 `config.json` 옆의 `.wrangler/cookiegate/` 내부에 두 개의 파일을 생성합니다.
+
+- **`.wrangler/cookiegate/config.json`** — 검증을 통과한 Worker 설정 사본.
+- **`.wrangler/cookiegate/worker.js`** — `cookiegate` 패키지에서 `createWorker`를 가져와 `createWorker(config)`를 내보내는 자동 생성 진입 모듈.
+
+```mermaid
+flowchart LR
+    Config[config.json] -->|npx cookiegate generate / deploy| Bundle[.wrangler/cookiegate/worker.js + config.json]
+    Config -->|npx cookiegate generate / deploy| Toml[wrangler.toml]
+    Bundle --> Wrangler[Packaged Wrangler]
+    Toml --> Wrangler
+    Wrangler -->|번들 + custom_domain 배포| Edge[Cloudflare Edge Worker]
+    Edge -->|읽기/쓰기| KV[(CONSENT_LOGS KV)]
+```
+
+Wrangler가 정적 JSON import를 Worker 스크립트에 직접 번들링하므로 런타임 JSON 파싱 오버헤드나 5 KB `[vars]` 제한 없이 설정이 Worker 내부에 함께 배포됩니다.
+
+## Worker HTTP 엔드포인트 \{#worker-http-endpoints}
+
+배포된 모든 CookieGate <Terminology title="Cloudflare Workers에서 실행되는 CookieGate 배포" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology>는 공개 배너 라우트와 Bearer 인증이 필요한 관리자 엔드포인트 하나를 제공합니다.
+
+| 메서드    | 경로                               | 용도                                                                                          |
+|--------|----------------------------------|---------------------------------------------------------------------------------------------|
+| `GET`  | `/`                              | 최소한의 Worker 상태 랜딩 페이지 제공 (`HEAD`도 지원).                                                      |
+| `GET`  | `/health`                        | 가동 상태 확인용 `{ ok: true, service: "cookiegate", banner_count }` 반환.                           |
+| `GET`  | `/v1/banner.js`                  | 의존성 없는 Shadow DOM 배너 스크립트 제공 (`Cache-Control: public, max-age=300`).                        |
+| `GET`  | `/v1/banners/:id/config`         | 엄격한 CORS와 함께 공개 배너 설정, Cloudflare의 대략적인 국가/지역, `requires_opt_in`, `requires_reject_all` 반환. |
+| `GET`  | `/v1/config?banner_id=:id`       | `/v1/banners/:id/config`의 쿼리 파라미터 별칭.                                                       |
+| `GET`  | `/v1/banners/:id/privacy-policy` | 이스케이프 처리된 독립 HTML 정책 페이지 렌더링 또는 `privacy_policy_url`로 `302` 리디렉션 반환.                        |
+| `POST` | `/v1/consent`                    | 출처, 정책 버전, GPC 규칙, 페이로드를 검증한 뒤 KV에 `ConsentRecord` 기록.                                      |
+| `GET`  | `/v1/admin/consents`             | `Authorization: Bearer <token>` 인증 시 필터링된 JSON 요약 + 레코드 또는 CSV 반환.                          |
+
+## 출처 및 개인정보 보호 경계 \{#origin-and-privacy-boundaries}
+
+- **엄격한 출처 허용 목록** — `/v1/banners/:id/config`와 `POST /v1/consent`는 요청의 `Origin` 헤더를 배너의 `allowed_origins` 목록(`https://` 또는 `http://localhost`)과 대조해 검증합니다.
+- **요청에 페이지 URL 미포함** — `<script>` 태그에 `referrerpolicy="no-referrer"`를 지정해 방문 URL이 Worker 로그에 남지 않도록 하며, `POST /v1/consent`는 허용되지 않은 JSON 키를 모두 거부합니다.
+- **Shadow DOM 격리** — `/v1/banner.js`는 호스트와 동기화되는 `data-cg-theme` 속성, 상속 가능한 `--cg-*` CSS 커스텀 속성, 명시적 `::part(...)` 훅을 갖춘 격리된 <Terminology title="사이트 CSS가 배너에 영향을 주지 않도록 차단하는 브라우저 격리 경계" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology> 루트 내부에 렌더링됩니다. 선택적 `stylesheets` URL은 fail-closed 방식으로 검증되며(`https:` 또는 동일 출처/localhost `http:`만 허용) `customCss`는 엄격히 `textContent`로만 삽입됩니다.

@@ -1,0 +1,144 @@
+---
+id: quick-start
+title: Kiirstart
+description: Käivita CookieGate CLI käsuga npx, loo workeri kaust, kohanda esimene nõusolekubänner, juuruta Cloudflare'i ja manusta skriptimärgend.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - quick start
+  - npx
+  - deploy
+  - snippet
+  - cloudflare workers
+tags:
+  - getting-started
+  - quickstart
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Käivita CLI käsuga `npx`, loo esialgne bänneri seadistus, juuruta Worker Cloudflare'i ja kleebi manustuskood oma saidile.
+
+## 1. Käivita CLI \{#1-run-the-cli}
+
+Käivita CookieGate otse käsuga `npx` ilma midagi paigaldamata. Kui eelistad globaalset paigaldust, muudab `npm install -g cookiegate` käsud `cookiegate` ja lühikese `cg` otse kättesaadavaks.
+
+<Tabs groupId="install-state">
+  <TabItem value="npx" label="npx (paigalduseta)" default>
+
+    ```bash
+    npx cookiegate --version
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="Valikuline globaalne paigaldus (cookiegate / cg)">
+
+    ```bash
+    npm install -g cookiegate
+    ```
+
+  </TabItem>
+</Tabs>
+
+## 2. Loo seadistusfail \{#2-create-a-config-file}
+
+Loo nimega <Terminology title="Isoleeritud XDG seadistuskaust asukohas ~/.config/cookiegate/" to="/docs/reference/terminology#logs-and-cli">workeri kaust</Terminology> asukohas `~/.config/cookiegate/` või käivita `npx cookiegate init`, et valida praegusesse kausta algne privaatsuseelseadistus (`balanced`, `strict`, `permissive` või `custom`).
+
+<Tabs groupId="install-state">
+  <TabItem value="npx" label="npx (paigalduseta)" default>
+
+    ```bash
+    # Loo nimega XDG workeri kaust (~/.config/cookiegate/main/config.json)
+    npx cookiegate worker create main
+
+    # Või kirjuta config.json praegusesse kausta
+    npx cookiegate init
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="Valikuline globaalne paigaldus (cookiegate / cg)">
+
+    ```bash
+    # Loo nimega XDG workeri kaust (~/.config/cookiegate/main/config.json)
+    cg worker create main
+
+    # Või kirjuta config.json praegusesse kausta
+    cg init
+    ```
+
+  </TabItem>
+</Tabs>
+
+## 3. Seadista domeen ja bänner \{#3-configure-your-domain-and-banner}
+
+Määra `settings.base_domain` domeeninimeks, kus sinu <Terminology title="Sinu CookieGate'i juurutus Cloudflare Workersis" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> hakkab töötama (näiteks `consent.example.com`), või tühjenda see lipuga `--base-domain ""`, et kasutada hoopis oma tasuta workers.dev aadressi, seejärel uuenda esialgne `main-site` bänner oma organisatsiooni nime, lubatud päritolu ja privaatsuspoliitika URL-iga.
+
+```bash
+npx cookiegate settings edit --worker main --base-domain consent.example.com
+
+npx cookiegate banner edit --worker main \
+  --id main-site \
+  --name "Main Website" \
+  --entity-name "Acme Inc." \
+  --privacy-url https://example.com/privacy \
+  --add-origin https://example.com
+```
+
+:::tip
+Käivita `npx cookiegate` ilma argumentideta, et avada interaktiivne menüü ning muuta seadeid, bännereid ja kujundusi samm-sammult. Kui paigaldasid paketi globaalselt, saad otse käivitada `cookiegate` või `cg`.
+:::
+
+Kontrolli seadistust enne juurutamist:
+
+```bash
+npx cookiegate validate --worker main
+```
+
+## 4. Juuruta Cloudflare'i \{#4-deploy-to-cloudflare}
+
+Käivita `npx cookiegate deploy` interaktiivselt (menüü kaudu) või pärast `CLOUDFLARE_API_TOKEN` lisamist oma `.env` faili.
+
+```bash
+npx cookiegate deploy --worker main
+```
+
+`npx cookiegate deploy` kontrollib sinu Cloudflare'i API-tõendit ja tsooni (workers.dev puhul kontot), loob või taaskasutab `<worker_name>-consent-logs` <Terminology title="Cloudflare'i võti-väärtus hoidla anonüümsete nõusolekulogide talletamiseks" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> nimeruumi, genereerib `config.json` kõrvale gitist välja jäetud `wrangler.toml` ja pakitud seadistuse, juurutab kaasasoleva Wrangleri abil, seob `settings.base_domain` domeeni (või lülitab sisse workers.dev), sünkroonib `ADMIN_TOKEN` väärtuse ja kuvab avaliku URL-i.
+
+Täpsed Cloudflare'i API-tõendi õigused leiad lehelt [Juurutamine](/docs/getting-started/deployment/).
+
+## 5. Manusta bänner oma saidile \{#5-embed-the-banner-on-your-site}
+
+Kuva oma bänneri jaoks kopeerimiseks valmis host-kuulaja ja viivitatud skriptimärgend:
+
+```bash
+npx cookiegate snippet --worker main --banner-id main-site
+```
+
+Kleebi koodijupp oma saidi `<head>` ossa ja ühenda märgendipõhised laadijad `onChange` funktsioonis:
+
+```html
+<script>
+  window.CookieGateOptions = {
+    onChange: function (state) {
+      window.setTagEnabled("google_analytics", state.choices["google_analytics"] === true);
+      window.setTagEnabled("microsoft_clarity", state.choices["microsoft_clarity"] === true);
+    },
+  };
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+```
+
+Jäta skriptimärgendile `referrerpolicy="no-referrer"`, et algne päring ei saadaks kunagi külastaja lehe URL-i Workerile.
+
+## Järgmised sammud \{#next-steps}
+
+- **[Juurutamine](/docs/getting-started/deployment/)** — Seadista Cloudflare'i API-tõendi õigused ja `ADMIN_TOKEN` saladuse sünkroonimine.
+- **[Bännerid ja kujundused](/docs/features/banners-and-designs/)** — Vali visuaalne kujundus ja manusta Markdown-privaatsuspoliitika.
+- **[Saitide ühendamine](/docs/features/connecting-sites/)** — Välista tundlikud URL-id ja ühenda Docusaurus või SPA-marsruuterid.

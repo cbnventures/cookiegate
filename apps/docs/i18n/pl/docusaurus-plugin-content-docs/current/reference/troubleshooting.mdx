@@ -1,0 +1,70 @@
+---
+id: troubleshooting
+title: Rozwiązywanie problemów
+description: Rozwiązuj najczęstsze problemy z wdrażaniem CookieGate, tokenem API Cloudflare, listą CORS, ADMIN_TOKEN, nadpisaniem GPC oraz wykluczaniem tras w SPA.
+sidebar_position: 5
+keywords:
+  - cookiegate
+  - rozwiązywanie problemów
+  - błędy
+  - cors
+  - api token
+  - admin token
+tags:
+  - reference
+  - troubleshooting
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Diagnozuj i naprawiaj najczęstsze błędy konfiguracji, wdrażania, list dozwolonych originów oraz logów zgód.
+
+## `This Cloudflare account has no workers.dev subdomain yet` \{#this-cloudflare-account-has-no-workersdev-subdomain-yet}
+
+Gdy `settings.base_domain` jest pusta, `npx cookiegate deploy` publikuje Workera pod adresem `https://<worker_name>.<your-subdomain>.workers.dev`, a to wymaga subdomeny workers.dev na Twoim koncie Cloudflare. Wdrożenie sprawdza to, zanim cokolwiek utworzy lub prześle, więc gdy zatrzyma się w tym miejscu, nic na Twoim koncie się nie zmienia.
+
+- Otwórz link z komunikatu (`https://dash.cloudflare.com/<account-id>/workers/onboarding`), zarejestruj subdomenę i ponownie uruchom `npx cookiegate deploy`.
+- Albo wdróż na własnej domenie: ustaw nazwę hosta za pomocą `npx cookiegate settings edit --base-domain consent.example.com` (lub bezpośrednio w `config.json`) i upewnij się, że domena główna (`example.com`) istnieje już jako strefa na Twoim koncie Cloudflare.
+
+## `Your Cloudflare API token can access several accounts` \{#your-cloudflare-api-token-can-access-several-accounts}
+
+Bez własnej domeny wdrożenie znajduje Twoje konto przez token API. Gdy token ma dostęp do więcej niż jednego konta, nieinteraktywne wdrożenie nie może zgadnąć, którego użyć.
+
+- Dodaj `CLOUDFLARE_ACCOUNT_ID=<account-id>` do pliku `.env` obok `config.json`. Komunikat o błędzie wymienia identyfikatory wszystkich kont, do których token ma dostęp.
+- Albo uruchom `npx cookiegate` i wdróż z poziomu menu, aby wybrać konto z listy.
+- Jeśli wdrożenie zgłasza, że `CLOUDFLARE_ACCOUNT_ID` nie jest prawidłowym identyfikatorem konta, sprawdź, czy to 32-znakowy identyfikator (tylko 0-9 i a-f) z adresu panelu.
+- Jeśli wdrożenie zgłasza, że `CLOUDFLARE_ACCOUNT_ID` nie jest kontem, do którego ten token API ma dostęp, popraw identyfikator (komunikat pokazuje jego ostatnie 4 znaki) lub użyj tokenu dla tego konta.
+- Jeśli wdrożenie zgłasza, że ten token API nie ma dostępu do żadnego konta Cloudflare, `CLOUDFLARE_ACCOUNT_ID` nie pomoże. Edytuj token w [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) i nadaj mu dostęp do konta, na którym ma działać CookieGate.
+
+## Brakujące uprawnienia tokenu API Cloudflare \{#missing-cloudflare-api-token-permissions}
+
+Jeśli `npx cookiegate deploy` zgłasza `Cloudflare API token needs these permissions:`, otwórz [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) i sprawdź, czy Twój <Terminology title="Token Cloudflare o ograniczonym zakresie używany przez npx cookiegate deploy" to="/docs/reference/terminology#cloudflare-and-deploy">token API</Terminology> posiada te zakresy:
+
+- `Account > Workers Scripts > Edit`
+- `Account > Workers KV Storage > Edit`
+- `Zone > Workers Routes > Edit` (tylko własna domena, ograniczone do strefy zawierającej `settings.base_domain`)
+
+## Baner się nie pojawia lub występuje błąd CORS \{#banner-does-not-appear-or-cors-fails}
+
+Endpointy `/v1/banners/:id/config` oraz `POST /v1/consent` dopuszczają wyłącznie originy wymienione w tablicy `allowed_origins` danego banera.
+
+- Sprawdź, czy schemat, nazwa hosta i port dokładnie odpowiadają `window.location.origin` Twojej strony (na przykład `https://docs.example.com` lub `http://localhost:3000`, bez końcowego ukośnika).
+- Potwierdź, że `data-banner-id` w tagu `<script>` pasuje do `id` w `config.json`, a następnie ponownie uruchom `npx cookiegate deploy`.
+
+## `npx cookiegate logs` zwraca `401 Unauthorized` \{#npx-cookiegate-logs-returns-401-unauthorized}
+
+Endpoint `GET /v1/admin/consents` sprawdza nagłówek `Authorization: Bearer <token>` względem sekretu `ADMIN_TOKEN` Workera.
+
+- Sprawdź, czy `COOKIEGATE_ADMIN_TOKEN` jest ustawiony w pliku `.env` obok aktywnego `config.json` lub jako zmienna powłoki.
+- Uruchom ponownie `npx cookiegate deploy`, aby sekret `ADMIN_TOKEN` Workera był zgodny z lokalnym `COOKIEGATE_ADMIN_TOKEN`.
+
+## Opcjonalne tagi pozostają wyłączone po kliknięciu Zaakceptuj wszystkie \{#optional-tags-stay-off-after-clicking-accept-all}
+
+Dwa wbudowane mechanizmy ochrony prywatności celowo nadpisują zapisaną akceptację:
+
+- **Global Privacy Control** — Jeśli przeglądarka wysyła `navigator.globalPrivacyControl === true` lub `Sec-GPC: 1`, a `honor_gpc` ma wartość `true`, CookieGate utrzymuje opcjonalne tagi wyłączone.
+- **Wykluczone adresy URL** — Jeśli bieżąca trasa pasuje do wpisu w `window.CookieGateOptions.disabledUrls`, opcjonalne tagi pozostają lokalnie wyłączone, dopóki odwiedzający nie przejdzie na dozwoloną trasę.
+
+## Własny router SPA nie sprawdza ponownie `disabledUrls` \{#custom-spa-router-does-not-re-check-disabledurls}
+
+CookieGate automatycznie przechwytuje `history.pushState`, `history.replaceState`, `popstate` oraz `hashchange`. Jeśli niestandardowy router zmienia widoki bez użycia History API, wywołaj `window.CookieGate.refresh()` po każdej zmianie trasy.

@@ -1,0 +1,70 @@
+---
+id: troubleshooting
+title: Pemecahan Masalah
+description: Atasi masalah umum deployment CookieGate, token API Cloudflare, origin CORS, ADMIN_TOKEN, override GPC, dan pengecualian rute SPA.
+sidebar_position: 5
+keywords:
+  - cookiegate
+  - troubleshooting
+  - errors
+  - cors
+  - api token
+  - admin token
+tags:
+  - reference
+  - troubleshooting
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Diagnosis dan selesaikan kesalahan umum pada penyiapan, deployment, daftar izin origin, dan log persetujuan.
+
+## `This Cloudflare account has no workers.dev subdomain yet` \{#this-cloudflare-account-has-no-workersdev-subdomain-yet}
+
+Saat `settings.base_domain` kosong, `npx cookiegate deploy` memublikasikan Worker di `https://<worker_name>.<your-subdomain>.workers.dev`, yang memerlukan subdomain workers.dev pada akun Cloudflare Anda. Deploy memeriksanya sebelum membuat atau mengunggah apa pun, sehingga tidak ada yang berubah di akun Anda saat deploy berhenti di sini.
+
+- Buka tautan pada pesan (`https://dash.cloudflare.com/<account-id>/workers/onboarding`), daftarkan subdomain, lalu jalankan `npx cookiegate deploy` lagi.
+- Atau deploy ke domain Anda sendiri: atur hostname melalui `npx cookiegate settings edit --base-domain consent.example.com` (atau langsung di dalam `config.json`) dan pastikan domain apex (`example.com`) sudah terdaftar sebagai zona di akun Cloudflare Anda.
+
+## `Your Cloudflare API token can access several accounts` \{#your-cloudflare-api-token-can-access-several-accounts}
+
+Tanpa domain kustom, deploy menemukan akun Anda melalui token API. Jika token dapat mengakses lebih dari satu akun, deploy non-interaktif tidak dapat menebak akun mana yang harus dipakai.
+
+- Tambahkan `CLOUDFLARE_ACCOUNT_ID=<account-id>` ke `.env` di samping `config.json` Anda. Pesan kesalahan mencantumkan semua ID akun yang dapat diakses token.
+- Atau jalankan `npx cookiegate` dan deploy dari menu untuk memilih akun dari daftar.
+- Jika deploy menyatakan `CLOUDFLARE_ACCOUNT_ID` bukan ID akun yang valid, pastikan itu adalah ID 32 karakter (hanya 0-9 dan a-f) dari alamat dasbor Anda.
+- Jika deploy menyatakan `CLOUDFLARE_ACCOUNT_ID` bukan akun yang dapat dijangkau token API ini, perbaiki ID tersebut (pesan menampilkan 4 karakter terakhirnya) atau gunakan token untuk akun itu.
+- Jika deploy menyatakan token API ini tidak dapat menjangkau akun Cloudflare mana pun, `CLOUDFLARE_ACCOUNT_ID` tidak membantu. Ubah token di [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) dan beri akses ke akun yang akan menjalankan CookieGate.
+
+## Izin Token API Cloudflare Tidak Lengkap \{#missing-cloudflare-api-token-permissions}
+
+Jika `npx cookiegate deploy` menampilkan `Cloudflare API token needs these permissions:`, buka [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) dan pastikan <Terminology title="Kredensial Cloudflare dengan cakupan khusus yang digunakan oleh npx cookiegate deploy" to="/docs/reference/terminology#cloudflare-and-deploy">token API</Terminology> Anda memberikan cakupan berikut:
+
+- `Account > Workers Scripts > Edit`
+- `Account > Workers KV Storage > Edit`
+- `Zone > Workers Routes > Edit` (hanya domain kustom, tercakup pada zona yang memuat `settings.base_domain`)
+
+## Banner Tidak Muncul atau CORS Gagal \{#banner-does-not-appear-or-cors-fails}
+
+`/v1/banners/:id/config` dan `POST /v1/consent` hanya mengizinkan origin yang tercantum dalam array `allowed_origins` banner tersebut.
+
+- Periksa apakah skema, hostname, dan port cocok persis dengan `window.location.origin` situs Anda (misalnya `https://docs.example.com` atau `http://localhost:3000`, tanpa garis miring di akhir).
+- Pastikan `data-banner-id` pada tag `<script>` Anda cocok dengan salah satu `id` di `config.json`, lalu jalankan ulang `npx cookiegate deploy`.
+
+## `npx cookiegate logs` Mengembalikan `401 Unauthorized` \{#npx-cookiegate-logs-returns-401-unauthorized}
+
+`GET /v1/admin/consents` memeriksa `Authorization: Bearer <token>` terhadap secret `ADMIN_TOKEN` milik Worker.
+
+- Pastikan `COOKIEGATE_ADMIN_TOKEN` sudah diatur di `.env` di samping `config.json` aktif, atau sebagai variabel shell.
+- Jalankan ulang `npx cookiegate deploy` agar secret `ADMIN_TOKEN` pada Worker cocok dengan `COOKIEGATE_ADMIN_TOKEN` lokal Anda.
+
+## Tag Opsional Tetap Nonaktif Setelah Mengklik Terima Semua \{#optional-tags-stay-off-after-clicking-accept-all}
+
+Dua perlindungan privasi bawaan secara sengaja menimpa persetujuan yang tersimpan:
+
+- **Global Privacy Control** — Jika browser mengirim `navigator.globalPrivacyControl === true` atau `Sec-GPC: 1` dan `honor_gpc` bernilai `true`, CookieGate menjaga tag opsional tetap nonaktif.
+- **URL yang Dikecualikan** — Jika rute saat ini cocok dengan entri di `window.CookieGateOptions.disabledUrls`, tag opsional tetap nonaktif secara lokal sampai pengunjung berpindah ke rute yang diizinkan.
+
+## Router SPA Kustom Tidak Memeriksa Ulang `disabledUrls` \{#custom-spa-router-does-not-re-check-disabledurls}
+
+CookieGate mengaitkan `history.pushState`, `history.replaceState`, `popstate`, dan `hashchange` secara otomatis. Jika router kustom mengganti tampilan tanpa menggunakan History API, panggil `window.CookieGate.refresh()` setelah setiap perpindahan rute.

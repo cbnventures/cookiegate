@@ -1,0 +1,33 @@
+{
+  "ui": {
+    "privacy_policy_link": "Политика за поверителност",
+    "terms_link": "Условия",
+    "dismiss_label": "Скрий",
+    "close_label": "Затвори",
+    "location_prefix": "Местоположение",
+    "policy_version_prefix": "Версия на политиката",
+    "gpc_notice": "Проследяването е изключено (Global Privacy Control)",
+    "blocked_notice": "Проследяването е изключено на тази страница",
+    "required_label": "Задължителни",
+    "last_updated_prefix": "Последна актуализация",
+    "privacy_modal_aria_label": "Настройки за поверителност"
+  },
+  "banner": {
+    "title": "Вашите настройки за поверителност",
+    "description": "Прегледайте кои незадължителни бисквитки и подобни технологии са активни. Можете да отхвърлите всички или да промените отделните настройки.",
+    "accept_all_label": "Приемам всички",
+    "reject_all_label": "Отхвърлям всички",
+    "preferences_label": "Настройки",
+    "save_label": "Запази настройките"
+  },
+  "tags": {
+    "google_analytics": {
+      "label": "Google Analytics",
+      "description": "Измерва преглежданията на страници и тенденциите в трафика на този сайт."
+    },
+    "microsoft_clarity": {
+      "label": "Microsoft Clarity",
+      "description": "Записва анонимизирани кликвания и превъртания, за да подобри удобството при ползване на сайта."
+    }
+  }
+}

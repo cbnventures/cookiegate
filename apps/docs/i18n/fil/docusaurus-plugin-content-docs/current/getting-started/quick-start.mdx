@@ -1,0 +1,144 @@
+---
+id: quick-start
+title: Mabilisang Simula
+description: Patakbuhin ang CookieGate CLI gamit ang npx, gumawa ng worker folder, i-customize ang una mong consent banner, i-deploy sa Cloudflare, at i-embed ang script tag.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - quick start
+  - npx
+  - deploy
+  - snippet
+  - cloudflare workers
+tags:
+  - getting-started
+  - quickstart
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Patakbuhin ang CLI gamit ang `npx`, gumawa ng panimulang configuration ng banner, i-deploy ang iyong Worker sa Cloudflare, at i-paste ang embed tag sa iyong site.
+
+## 1. Patakbuhin ang CLI \{#1-run-the-cli}
+
+Patakbuhin nang direkta ang CookieGate gamit ang `npx` nang walang ini-install. Kung mas gusto mong i-install ito nang global, ginagawang direkta ring magagamit ng `npm install -g cookiegate` ang mga command na `cookiegate` at ang maikling `cg`.
+
+<Tabs groupId="install-state">
+  <TabItem value="npx" label="npx (walang install)" default>
+
+    ```bash
+    npx cookiegate --version
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="Opsyonal na global install (cookiegate / cg)">
+
+    ```bash
+    npm install -g cookiegate
+    ```
+
+  </TabItem>
+</Tabs>
+
+## 2. Gumawa ng Config File \{#2-create-a-config-file}
+
+Gumawa ng pinangalanang <Terminology title="Isang nakahiwalay na XDG config folder sa ilalim ng ~/.config/cookiegate/" to="/docs/reference/terminology#logs-and-cli">worker folder</Terminology> sa ilalim ng `~/.config/cookiegate/`, o patakbuhin ang `npx cookiegate init` para pumili ng panimulang privacy preset (`balanced`, `strict`, `permissive`, o `custom`) sa kasalukuyan mong direktoryo.
+
+<Tabs groupId="install-state">
+  <TabItem value="npx" label="npx (walang install)" default>
+
+    ```bash
+    # Gumawa ng pinangalanang XDG worker folder (~/.config/cookiegate/main/config.json)
+    npx cookiegate worker create main
+
+    # O magsulat ng config.json sa kasalukuyang direktoryo
+    npx cookiegate init
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="Opsyonal na global install (cookiegate / cg)">
+
+    ```bash
+    # Gumawa ng pinangalanang XDG worker folder (~/.config/cookiegate/main/config.json)
+    cg worker create main
+
+    # O magsulat ng config.json sa kasalukuyang direktoryo
+    cg init
+    ```
+
+  </TabItem>
+</Tabs>
+
+## 3. I-configure ang Iyong Domain at Banner \{#3-configure-your-domain-and-banner}
+
+Itakda ang `settings.base_domain` sa hostname kung saan tatakbo ang iyong <Terminology title="Ang iyong CookieGate deployment na tumatakbo sa Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> (halimbawa `consent.example.com`), o alisin ito gamit ang `--base-domain ""` para gamitin na lang ang iyong libreng workers.dev address, pagkatapos ay i-update ang panimulang `main-site` banner gamit ang pangalan ng iyong organisasyon, pinapayagang origin, at URL ng patakaran sa privacy.
+
+```bash
+npx cookiegate settings edit --worker main --base-domain consent.example.com
+
+npx cookiegate banner edit --worker main \
+  --id main-site \
+  --name "Main Website" \
+  --entity-name "Acme Inc." \
+  --privacy-url https://example.com/privacy \
+  --add-origin https://example.com
+```
+
+:::tip
+Patakbuhin ang `npx cookiegate` nang walang argumento para buksan ang interactive menu at i-edit ang mga setting, banner, at disenyo sa pamamagitan ng sunod-sunod na prompt. Kung na-install mo ang package nang global, maaari mong direktang patakbuhin ang `cookiegate` o `cg`.
+:::
+
+I-validate ang configuration bago mag-deploy:
+
+```bash
+npx cookiegate validate --worker main
+```
+
+## 4. I-deploy sa Cloudflare \{#4-deploy-to-cloudflare}
+
+Patakbuhin ang `npx cookiegate deploy` nang interactive (sa pamamagitan ng menu) o pagkatapos itakda ang `CLOUDFLARE_API_TOKEN` sa iyong `.env` file.
+
+```bash
+npx cookiegate deploy --worker main
+```
+
+Vine-verify ng `npx cookiegate deploy` ang iyong Cloudflare token at zone (o account para sa workers.dev), ginagawa o muling ginagamit ang `<worker_name>-consent-logs` <Terminology title="Cloudflare key-value store na naglalaman ng mga anonymous na consent log" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> namespace, bumubuo ng naka-gitignore na `wrangler.toml` at naka-bundle na config sa tabi ng `config.json`, nagde-deploy gamit ang naka-package na Wrangler, ikinokonekta ang `settings.base_domain` (o ino-on ang workers.dev), sini-sync ang `ADMIN_TOKEN`, at ipi-print ang live URL.
+
+Tingnan ang [Pag-deploy](/docs/getting-started/deployment/) para sa eksaktong mga pahintulot sa Cloudflare API token.
+
+## 5. I-embed ang Banner sa Iyong Site \{#5-embed-the-banner-on-your-site}
+
+Ilabas ang handang i-paste na host listener at deferred script tag para sa iyong banner:
+
+```bash
+npx cookiegate snippet --worker main --banner-id main-site
+```
+
+I-paste ang snippet sa `<head>` ng iyong site at ikonekta ang iyong mga per-tag loader sa loob ng `onChange`:
+
+```html
+<script>
+  window.CookieGateOptions = {
+    onChange: function (state) {
+      window.setTagEnabled("google_analytics", state.choices["google_analytics"] === true);
+      window.setTagEnabled("microsoft_clarity", state.choices["microsoft_clarity"] === true);
+    },
+  };
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+```
+
+Panatilihin ang `referrerpolicy="no-referrer"` sa script tag para hindi kailanman maipadala ng unang request ang page URL ng bisita sa Worker.
+
+## Mga Susunod na Hakbang \{#next-steps}
+
+- **[Pag-deploy](/docs/getting-started/deployment/)** — I-configure ang mga scope ng Cloudflare token at pag-sync ng `ADMIN_TOKEN` secret.
+- **[Mga Banner at Disenyo](/docs/features/banners-and-designs/)** — Pumili ng visual preset at mag-embed ng Markdown na patakaran sa privacy.
+- **[Pagkonekta ng mga Site](/docs/features/connecting-sites/)** — Magbukod ng mga sensitibong URL at mag-integrate sa Docusaurus o mga SPA router.

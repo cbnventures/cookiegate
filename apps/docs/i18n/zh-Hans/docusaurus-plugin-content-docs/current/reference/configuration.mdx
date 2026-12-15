@@ -1,0 +1,134 @@
+---
+id: configuration
+title: 配置参考
+description: 查阅 CookieGate config.json Schema 中的全部字段、config.sample.json 默认值以及 .env 环境变量说明。
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - config.json
+  - configuration
+  - settings
+  - banners
+  - env variables
+tags:
+  - reference
+  - configuration
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+在已加入 `.gitignore` 的 `config.json` 文件中配置全局 Worker 参数以及每个横幅的行为、允许来源、外观设计和隐私政策。
+
+## 顶层结构 \{#top-level-structure}
+
+每份 `config.json`（参见仓库中的 `config.sample.json`）均包含两个顶层键：
+
+- **`settings`** — Worker 名称、自定义主域名、KV 保留天数以及单横幅记录上限。
+- **`banners`** — 非空的 <Terminology title="单个网站的同意提示横幅、允许来源与隐私政策配置" to="/docs/reference/terminology#banners-and-consent">横幅</Terminology> 定义数组，每项须拥有唯一的小写 `id`。
+
+```json title="config.json"
+{
+  "settings": {
+    "worker_name": "cookiegate",
+    "base_domain": "consent.example.com",
+    "log_retention_days": 365,
+    "max_records": 20000
+  },
+  "banners": [
+    {
+      "id": "main-site",
+      "name": "Main Website",
+      "entity_name": "Example Organization",
+      "privacy_policy_url": "https://example.com/privacy",
+      "terms_url": "https://example.com/terms",
+      "policy_version": "2026-12-12",
+      "consent_max_age_days": 365,
+      "allowed_origins": ["https://example.com"],
+      "preset": "strict",
+      "default_mode": "opt-in",
+      "unknown_region_mode": "opt-in",
+      "reject_all": "always",
+      "opt_out_default_on": false,
+      "honor_gpc": true,
+      "theme": "auto",
+      "design": "docs-native",
+      "position": "bottom-right"
+    }
+  ]
+}
+```
+
+## `settings` 字段 \{#settings-fields}
+
+| 字段                            | 类型       | 默认值                     | 说明                                                                                                            |
+|-------------------------------|----------|-------------------------|---------------------------------------------------------------------------------------------------------------|
+| `settings.worker_name`        | `string` | `"cookiegate"`          | Cloudflare Worker 脚本名称，以及 `<worker_name>-consent-logs` KV 的命名前缀。                                              |
+| `settings.base_domain`        | `string` | `"consent.example.com"` | 执行 `npx cookiegate deploy` 时绑定到 Worker 的自定义主机名。留空则改为部署到 `https://<worker_name>.<your-subdomain>.workers.dev`。 |
+| `settings.log_retention_days` | `number` | `365`                   | 同意记录在 Cloudflare KV 中的保留天数，到期后自动过期。如需更长时间地留存同意证明（例如覆盖 2 至 3 年的诉讼时效），可调高该值。                                    |
+| `settings.max_records`        | `number` | `20000`                 | 触发裁剪前每个横幅存储桶允许保留的最大同意记录数。                                                                                     |
+
+## `banners[]` 字段 \{#banners-fields}
+
+| 字段                        | 类型         | 默认值                                    | 说明                                                                                                                          |
+|---------------------------|------------|----------------------------------------|-----------------------------------------------------------------------------------------------------------------------------|
+| `id`                      | `string`   | `"main-site"`                          | 传递给 `data-banner-id` 的小写标识（`a-z`、`0-9`、`_`、`-`，最多 64 字符）。                                                                   |
+| `name`                    | `string`   | `"Main Website"`                       | 在 CLI 和交互式菜单中展示的内部名称。                                                                                                       |
+| `entity_name`             | `string`   | `"Example Organization"`               | 在横幅与托管隐私政策页面中展示的组织名称。                                                                                                       |
+| `allowed_origins`         | `string[]` | `["https://example.com"]`              | 允许进行 CORS 请求和调用 `POST /v1/consent` 的精确 `https://` 或 `http://localhost` 来源列表。                                                |
+| `policy_version`          | `string`   | `"2026-12-12"`                         | 随访客决策保存的版本字符串；修改该值会促使回访访客重新做出选择。                                                                                            |
+| `consent_max_age_days`    | `number`   | `365`                                  | 已保存的选择的有效天数。到期后，横幅会再次询问访客。未记录日期的已保存选择会被再询问一次。                                                                               |
+| `preset`                  | `string`   | `"strict"`                             | 初始隐私预设：`"strict"`、`"balanced"`、`"permissive"` 或 `"custom"`。下方显式配置的字段始终覆盖预设默认值。                                              |
+| `default_mode`            | `string`   | `"opt-in"`（来自 `strict`）                | `"opt-in"` 或 `"opt-out"`。除非将 `opt_out_default_on` 设为 `true`，否则两种模式下可选标签均默认关闭。                                               |
+| `opt_out_default_on`      | `boolean`  | `false`                                | 仅在符合条件的首次 opt-out 访问时默认启用标签。已保存的选择、排除路由和生效的 GPC 始终优先。                                                                       |
+| `opt_in_regions`          | `string[]` | 33 个地区（EU/EEA、`GB`、`CH`、`CA-QC`）       | 即使在 `opt-out` 模式下也始终要求事前同意（opt-in）的 ISO 国家或国家-地区代码列表。                                                                       |
+| `unknown_region_mode`     | `string`   | `"opt-in"`                             | 当位置信息或加拿大省份不可用时的回退策略：`"opt-in"`（故障关闭）或 `"opt-out"`。                                                                         |
+| `honor_gpc`               | `boolean`  | `true`                                 | 为 `true` 时，检测到有效的全球隐私控制（GPC）信号即阻断可选标签。                                                                                      |
+| `theme`                   | `string`   | `"auto"`                               | 默认配色方案：`"auto"`、`"light"` 或 `"dark"`。                                                                                       |
+| `design`                  | `string`   | `"docs-native"`                        | 视觉预设：`minimal-bar`、`floating-card`、`frosted-glass` 或 `docs-native`。                                                         |
+| `position`                | `string`   | `"bottom-right"`                       | 屏幕展示位置：`bottom-bar`、`bottom-left` 或 `bottom-right`。                                                                         |
+| `dismissible`             | `boolean`  | `true`                                 | 是否允许未做选择即关闭；设为 `false` 时会以带半透明阻断遮罩的 `<dialog>` 模态框展示，同时保持隐私政策链接可点击。                                                         |
+| `reject_all`              | `string`   | `"always"`（来自 `strict`）                | `"always"` 在所有地区首屏均显示“全部拒绝”；`"as-required"` 仅在 `requires_opt_in` 为 `true` 时于首屏显示（并保留在偏好设置内）；`"preferences-only"` 仅在偏好设置内显示。 |
+| `reject_all_regions`      | `string[]` | —                                      | 可选。在 `"as-required"` 下仅在这些代码对应的地区于首屏显示“全部拒绝”（每个代码都必须同时出现在 `opt_in_regions` 中）。位置未知的访客仍会看到该按钮。其他访客可在偏好设置内拒绝全部选项。             |
+| `show_location`           | `boolean`  | `false`                                | 在提示中显示粗粒度 Cloudflare 国家与地区代码（仅作展示用途）。                                                                                       |
+| `privacy_policy_url`      | `string`   | `"https://example.com/privacy"`        | 外部 `https://` 隐私政策 URL。若未配置 `embedded_privacy_policy` 则必填。                                                                  |
+| `embedded_privacy_policy` | `object`   | —                                      | 内嵌对象 `{ title, body, last_updated }`（`YYYY-MM-DD`），同时在弹窗与 Worker 路由中渲染。                                                     |
+| `terms_url`               | `string`   | `"https://example.com/terms"`          | 可选的 `https://` 使用条款链接。                                                                                                      |
+| `tags`                    | `array`    | `google_analytics`、`microsoft_clarity` | 在偏好设置中展示的扁平化可选追踪标签列表（`{ key, label, description }`，键名须唯一）。                                                                  |
+| `banner`                  | `object`   | 标准中性文案                                 | 自定义 `title`、`description`、`accept_all_label`、`reject_all_label`、`preferences_label` 和 `save_label` 文案。                      |
+| `default_locale`          | `string`   | `"en"`                                 | 当自动检测未匹配到页面或浏览器语言时使用的默认 BCP-47 语言标签。                                                                                        |
+| `translations`            | `object`   | —                                      | 可选的按 BCP-47 语言标签索引的映射表，用于覆盖 `banner`、`tags`、法律链接、`embedded_privacy_policy` 或 `ui` 文案。                                       |
+
+## 隐私预设 \{#privacy-presets}
+
+在 `config.json` 中（或执行 `npx cookiegate init` 时）选择一套 `preset`，即可直接应用协调一致的默认隐私规则，无需逐项手配。`config.json` 中显式填写的字段始终优先于预设值。未设置 `preset` 的横幅使用 `strict`；如需 `balanced`、`permissive` 或 `custom`，请显式选择。
+
+| 预设           | `default_mode` | `opt_out_default_on` | `reject_all`    | `honor_gpc` | `unknown_region_mode` | `dismissible` |
+|--------------|----------------|----------------------|-----------------|-------------|-----------------------|---------------|
+| `strict`     | `"opt-in"`     | `false`              | `"always"`      | `true`      | `"opt-in"`            | `true`        |
+| `balanced`   | `"opt-out"`    | `false`              | `"as-required"` | `true`      | `"opt-in"`            | `true`        |
+| `permissive` | `"opt-out"`    | `true`               | `"as-required"` | `true`      | `"opt-in"`            | `true`        |
+| `custom`     | `"opt-in"`     | `false`              | `"always"`      | `true`      | `"opt-in"`            | `true`        |
+
+:::warning
+`permissive` 预设会在非严格地区于访客做出选择前启动追踪，这会带来美国 CIPA、会话回放及 opt-out 对称性合规风险。如果您的站点运行了 Microsoft Clarity 或广告像素，请使用 `strict`。
+:::
+
+:::info
+所有预设均默认保持 `honor_gpc: true`。仅当您的法务评估明确允许时才手动关闭 `honor_gpc`，因为忽略全球隐私控制（GPC）信号可能违反 CCPA/CPRA 及其他美国州隐私法规。
+:::
+
+## 管理员配置与宿主站点配置 \{#admin-vs-host-site-settings}
+
+CookieGate 将集中式合规策略与各站点的视觉呈现清晰分离：
+
+- **仅限管理员（`config.json`）** — `allowed_origins`、`policy_version`、`consent_max_age_days`、`preset`、`default_mode`、`opt_in_regions`、`opt_out_default_on`、`reject_all`、`reject_all_regions`、`honor_gpc`、`unknown_region_mode`、`tags` 和 `entity_name` 仅受 Worker 配置控制，宿主页面无法覆盖。
+- **宿主站点呈现（`window.CookieGateOptions`）** — 站点可覆盖 `theme`、`design`、`position`、`dismissible` 和 `showLocation`，以及 `locale`、`translations`、`policy`、`stylesheets`、`customCss`、`styleMode`、`disabledUrls`、`legacyScripts` 和 `onChange`。
+
+## 环境变量（`.env`） \{#environment-variables-env}
+
+将凭据保存在与当前激活的 `config.json` 位于同一目录的 `.env` 中（例如 `~/.config/cookiegate/<folder>/.env`），详见[目录级 `.env` 文件](/docs/getting-started/multi-worker/#per-folder-env-files)。执行 `deploy` 和 `logs` 时：当前激活的 `config.json` 旁的 `.env` 优先；仅当该 `.env` 中没有对应键时，才会使用 Shell 变量。CookieGate 会以 `0600` 权限写入 `.env` 和 `config.json`，并以 `0700` 权限创建 Worker 目录，因此只有您的用户可以读取。请将每行写成 `KEY=value`：`export KEY=value` 行会被跳过，带引号的值可以包含 `#` 且其后可跟 `# 注释`，不带引号的值则按原样使用。加载 Worker 的 `.env` 时，CookieGate 会忽略其中的 `NODE_OPTIONS` 及其他 `NODE_*` 键，并提示被跳过的键名和文件。
+
+| 变量名                      | 是否必需         | 敏感信息 | 用途                                                                    |
+|--------------------------|--------------|------|-----------------------------------------------------------------------|
+| `CLOUDFLARE_API_TOKEN`   | `deploy` 时必需 | 是    | 用于区域查询、KV 创建、Worker 上传与密钥同步的 Cloudflare API 令牌。                       |
+| `COOKIEGATE_ADMIN_TOKEN` | `logs` 时必需   | 是    | 作为 `ADMIN_TOKEN` 上传至 Worker、供 `npx cookiegate logs` 子命令读取的 Bearer 令牌。 |

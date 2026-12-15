@@ -1,0 +1,43 @@
+---
+title: Start bez sledování, GPC a protokoly v KV šetrné k soukromí
+description: Jak CookieGate při prvních návštěvách drží volitelné sledování vypnuté, automaticky respektuje Global Privacy Control a zaznamenává souhlasy bez osobních údajů.
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cipa
+  - gpc
+  - protokoly souhlasů
+  - cloudflare kv
+  - soukromí
+tags:
+  - privacy
+  - compliance
+  - architecture
+---
+
+Cookie banner, který nejprve načte sledovací skripty a teprve potom žádá o svolení, popírá svůj vlastní smysl. CookieGate jsme navrhli podle přísnějšího pravidla: volitelné sledování je ve výchozím stavu vypnuté bez ohledu na to, zda banner běží v režimu `opt-in` nebo `opt-out`.
+
+{/* truncate */}
+
+## Proč první návštěvy začínají ve výchozím stavu vypnuté \{#why-fresh-visits-start-off-by-default}
+
+Verze 1.0.0 přidává výjimku pro jednotlivé bannery u opt-out návštěv splňujících podmínky pomocí `opt_out_default_on: true`. Následující popis platí pro výchozí konfiguraci.
+
+Při první návštěvě bez odpovídající uložené volby pro aktivní `banner_id` a `policy_version` nahlásí `window.CookieGateOptions.onChange` všechny volitelné sledovací tagy jako vypnuté.
+
+Google Analytics, Microsoft Clarity i jakékoli vlastní sledovací tagy se zapnou teprve tehdy, když návštěvník provede výslovnou volbu nebo se vrátí s odpovídajícím uloženým rozhodnutím. Pokud citlivé stránky jako `/checkout` vyloučíte přes `disabledUrls`, CookieGate na těchto trasách ponechá volitelné tagy lokálně vypnuté, aniž by kdykoli odesílal navštívené adresy URL na Worker.
+
+## Automatické respektování Global Privacy Control \{#automatic-global-privacy-control}
+
+Když je zapnuto `honor_gpc`, CookieGate kontroluje jak `navigator.globalPrivacyControl` v prohlížeči, tak hlavičku `Sec-GPC: 1` v požadavku.
+
+Pokud prohlížeč návštěvníka posílá GPC, volitelné tagy zůstanou vypnuté i tehdy, když je v `localStorage` uložen starší souhlas. Výsledný záznam souhlasu uloží `method: "default"` a `reason: "gpc"`, takže 30denní přehledy přesně ukážou, kolik návštěv bylo chráněno přes GPC.
+
+## Auditní stopy bez sběru osobních údajů \{#audit-trails-without-collecting-pii}
+
+Týmy pro soulad s předpisy často potřebují doklad o míře souhlasů, aniž by se úložiště protokolů stalo dalším rizikem z hlediska osobních údajů.
+
+Když je v Cloudflare KV připojen jmenný prostor `CONSENT_LOGS`, endpoint `POST /v1/consent` přísně odmítá neznámé klíče a zapisuje pouze anonymní UUID (`consent_id`), časové razítko, metodu, důvod, `policy_version`, hrubý kód země/regionu Cloudflare a volby jednotlivých tagů. IP adresy, e-maily, user agenty ani URL stránek se nikdy neukládají.
+
+Celé schéma a přepínače exportu CSV najdete v dokumentaci [Souhlas a soulad s předpisy](/docs/features/consent-and-compliance/) a [Protokoly souhlasů](/docs/features/consent-logs/).

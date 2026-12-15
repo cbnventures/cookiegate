@@ -1,0 +1,44 @@
+---
+title: এক-কমান্ডে ডিপ্লয় এবং মাল্টি-Worker CLI
+description: বান্ডেল করা Worker কনফিগ, স্বয়ংক্রিয় KV প্রোভিশনিং এবং XDG Worker ফোল্ডার ব্যবহার করে wrangler.toml হাতে সম্পাদনা না করেই CookieGate ডিপ্লয় করুন।
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cli
+  - npx cookiegate deploy
+  - multi-worker
+  - xdg
+  - wrangler
+tags:
+  - release
+  - cli
+  - deployment
+---
+
+ম্যানুয়ালি একটি Cloudflare Worker ডিপ্লয় করার মানে সাধারণত `wrangler.toml` সামলানো, KV নেমস্পেস আইডি কপি করা, `wrangler secret put` চালানো এবং কনফিগারেশন বড় হলেই Cloudflare-এর ৫ KB `[vars]` সীমা নিয়ে দুশ্চিন্তা করা।
+
+CookieGate-এর CLI (`npx cookiegate`, অথবা গ্লোবালি ইনস্টল করা থাকলে `cookiegate` / `cg`) এক-কমান্ডে ডিপ্লয় এবং আলাদা মাল্টি-Worker XDG ফোল্ডারের মাধ্যমে এসব ঝামেলা পুরোপুরি দূর করে।
+
+{/* truncate */}
+
+## ৫ KB `[vars]` সীমা ছাড়াই বান্ডেল করা কনফিগ \{#bundled-config-without-the-5-kb-vars-cap}
+
+আগের Cloudflare Worker সেটআপগুলোতে প্রায়ই `[vars]`-এর ভেতরে JSON কনফিগ স্ট্রিং রাখা হতো, যা কয়েকটি ব্যানার হোস্ট করা বা পূর্ণ Markdown গোপনীয়তা নীতি এম্বেড করার সাথে সাথেই ভেঙে যেত।
+
+এর বদলে `npx cookiegate generate` এবং `npx cookiegate deploy` `.wrangler/cookiegate/config.json` এবং `createWorker(config)` কল করা `.wrangler/cookiegate/worker.js` তৈরি করে। Wrangler সেই মডিউলটিকে সরাসরি আপলোড হওয়া Worker-এর সাথে বান্ডেল করে, `wrangler.toml`-কে gitignored রাখে এবং ৫ KB ভেরিয়েবল সীমা পুরোপুরি দূর করে।
+
+## যাচাই থেকে লাইভ ডোমেইন পর্যন্ত এক কমান্ড \{#one-command-from-validation-to-live-domain}
+
+`npx cookiegate deploy` চালালে পুরো প্রোভিশনিং প্রক্রিয়া স্বয়ংক্রিয়ভাবে সম্পন্ন হয়:
+
+1. `config.json` যাচাই করে এবং `settings.base_domain` পরীক্ষা করে।
+2. আপনার `CLOUDFLARE_API_TOKEN` যাচাই করে, Cloudflare জোন খুঁজে বের করে এবং Workers Scripts, KV Storage ও Workers Routes অনুমতি পরীক্ষা করে।
+3. `<worker_name>-consent-logs` KV নেমস্পেস পুনরায় ব্যবহার বা তৈরি করে এবং তা `CONSENT_LOGS` হিসেবে যুক্ত করে।
+4. `wrangler.toml` তৈরি করে, প্যাকেজড Wrangler বাইনারি দিয়ে ডিপ্লয় করে, আপনার কাস্টম ডোমেইন যুক্ত করে এবং `ADMIN_TOKEN` সিঙ্ক করে।
+
+## আলাদা স্টেজিং, প্রোডাকশন ও ক্লায়েন্ট Worker \{#separate-staging-production-and-client-workers}
+
+`npx cookiegate worker create <name>` ব্যবহার করে প্রতিটি ডিপ্লয়মেন্ট `~/.config/cookiegate/<name>/`-এর অধীনে নিজের ফোল্ডার পায়—যেখানে তার নিজস্ব `config.json` ও ঐচ্ছিক `.env` ওভাররাইড থাকে, আর বাকি মানগুলো শেয়ার্ড `~/.config/cookiegate/.env` থেকে ফলব্যাক হিসেবে আসে।
+
+আপনার প্রথম Worker ফোল্ডার সেটআপ করতে [ডিপ্লয়মেন্ট](/docs/getting-started/deployment/) এবং [মাল্টি-Worker ফোল্ডার](/docs/getting-started/multi-worker/) দেখুন।

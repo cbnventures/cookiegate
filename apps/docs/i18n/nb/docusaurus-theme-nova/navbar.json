@@ -1,0 +1,42 @@
+{
+  "item.label.Docs": {
+    "message": "Dokumentasjon",
+    "description": "Navbar item with label \"Docs\""
+  },
+  "item.label.Overview": {
+    "message": "Oversikt",
+    "description": "Navbar item with label \"Overview\""
+  },
+  "item.label.Features": {
+    "message": "Funksjoner",
+    "description": "Navbar item with label \"Features\""
+  },
+  "item.label.Reference": {
+    "message": "Referanse",
+    "description": "Navbar item with label \"Reference\""
+  },
+  "item.label.Quick Start": {
+    "message": "Hurtigstart",
+    "description": "Navbar item with label \"Quick Start\""
+  },
+  "item.label.Blog": {
+    "message": "Blogg",
+    "description": "Navbar item with label \"Blog\""
+  },
+  "item.label.Resources": {
+    "message": "Ressurser",
+    "description": "Navbar item with label \"Resources\""
+  },
+  "item.label.Troubleshooting": {
+    "message": "Feilsøking",
+    "description": "Navbar item with label \"Troubleshooting\""
+  },
+  "item.label.Changelog": {
+    "message": "Endringslogg",
+    "description": "Navbar item with label \"Changelog\""
+  },
+  "item.label.Report an Issue": {
+    "message": "Rapporter et problem",
+    "description": "Navbar item with label \"Report an Issue\""
+  }
+}

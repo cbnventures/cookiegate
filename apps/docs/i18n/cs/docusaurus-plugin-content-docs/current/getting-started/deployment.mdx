@@ -1,0 +1,111 @@
+---
+id: deployment
+title: Nasazení
+description: Nastavte oprávnění Cloudflare API tokenu a nasaďte CookieGate jediným příkazem, který připraví KV, vlastní doménu nebo bezplatnou adresu workers.dev i tajné klíče Workeru.
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - nasazení
+  - cloudflare api token
+  - wrangler
+  - consent logs kv
+  - vlastní doména
+  - workers.dev
+tags:
+  - getting-started
+  - deployment
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Nasaďte CookieGate přímo z CLI s automatickým vytvořením Cloudflare KV, směrováním vlastní domény nebo bezplatnou adresou workers.dev a synchronizací tajných klíčů.
+
+## Proč používat `npx cookiegate deploy`? \{#why-use-npx-cookiegate-deploy}
+
+1. Odstraňuje nutnost ručně psát soubory `wrangler.toml`, takže každá složka Workeru si na vyžádání vygeneruje vlastní izolovanou konfiguraci nasazení.
+2. Zabalí `config.json` přímo do Workeru přes `createWorker(config)`, takže konfigurace s mnoha bannery nikdy nenarazí na limit 5 KB pro `[vars]` na Cloudflare.
+3. Automaticky vytvoří a znovu použije jmenný prostor <Terminology title="Úložiště klíč-hodnota Cloudflare pro anonymní protokoly souhlasů" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> `CONSENT_LOGS`.
+4. Synchronizuje `ADMIN_TOKEN` do nasazeného Workeru, takže příkaz `npx cookiegate logs` funguje hned po nasazení.
+
+## Oprávnění API tokenu \{#api-token-permissions}
+
+Vytvořte vlastní <Terminology title="Omezený přihlašovací údaj Cloudflare používaný příkazem npx cookiegate deploy" to="/docs/reference/terminology#cloudflare-and-deploy">API token</Terminology> v sekci [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) s těmito oprávněními:
+
+| Rozsah  | Zdroj              | Přístup | Účel                                                                                                             |
+|---------|--------------------|---------|------------------------------------------------------------------------------------------------------------------|
+| Account | Workers Scripts    | Edit    | Nahrání zabaleného skriptu Workeru a synchronizace tajného klíče `ADMIN_TOKEN`.                                  |
+| Account | Workers KV Storage | Edit    | Výpis stávajících jmenných prostorů a vytvoření KV `<worker_name>-consent-logs`.                                 |
+| Zone    | Workers Routes     | Edit    | Pouze vlastní doména: nalezení zóny pro `settings.base_domain` a připojení domény. Pro workers.dev není potřeba. |
+
+Funguje i API token účtu. V administraci Cloudflare přejděte do sekce **Manage account > Account API tokens** a nastavte mu stejná oprávnění.
+
+Příkaz `npm run tail` používá stejný token; oprávnění Workers Scripts: Edit z nasazovacího tokenu už zahrnuje streamování logů. Token jen pro tail potřebuje pouze Account > Workers Tail > Read. Příkaz `npm run tail` spouští verzi Wrangleru nainstalovanou v projektu, nikdy ne tu, kterou by stáhl `npx`.
+
+Uložte token jako `CLOUDFLARE_API_TOKEN` do souboru `.env` ve stejné složce jako váš `config.json` (například `~/.config/cookiegate/<folder>/.env`). Při interaktivním nasazení přes `npx cookiegate` si CookieGate token vyžádá, pokud chybí, a uloží jej s oprávněním souboru `0600`.
+
+## Vlastní doména, nebo workers.dev \{#custom-domain-or-workersdev}
+
+Hodnota `settings.base_domain` určuje, kde poběží váš <Terminology title="Vaše nasazení CookieGate běžící na Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology>:
+
+| `settings.base_domain`                      | Adresa po nasazení                                   | Co udělá nasazení                                                                                          |
+|---------------------------------------------|------------------------------------------------------|------------------------------------------------------------------------------------------------------------|
+| Nastaveno (například `consent.example.com`) | `https://consent.example.com`                        | Najde zónu, zkontroluje Workers Routes, přidá trasu `custom_domain = true` a zapíše `workers_dev = false`. |
+| Prázdné nebo chybí                          | `https://<worker_name>.<your-subdomain>.workers.dev` | Najde váš účet, přeskočí kontroly zóny, zkontroluje subdoménu workers.dev a zapíše `workers_dev = true`.   |
+
+Adresa workers.dev je zdarma a nepotřebujete k ní vlastní doménu. Webové adresy nemohou obsahovat podtržítka, proto v `settings.worker_name` používejte pomlčky (například `my-consent`). Chcete-li stávající složku Workeru přepnout na workers.dev, vlastní doménu vymažte:
+
+```bash
+npx cookiegate settings edit --worker main --base-domain ""
+```
+
+Váš účet Cloudflare musí mít nejprve subdoménu workers.dev. Cloudflare vás požádá o její výběr, když poprvé otevřete **Workers & Pages** v dashboardu. Pokud ji váš účet ještě nemá, nasazení se zastaví dřív, než cokoli vytvoří nebo nahraje, a zobrazí odkaz, kde si ji můžete zaregistrovat. Až subdoména existuje, spusťte nasazení znovu.
+
+Bez vlastní domény najde nasazení váš účet pomocí API tokenu. Chcete-li účet vybrat sami, přidejte `CLOUDFLARE_ACCOUNT_ID=<account-id>` do souboru `.env` vedle `config.json` (ID účtu je 32znaková část za `dash.cloudflare.com/` v adrese vašeho dashboardu). Nasazení ji načte nejprve ze souboru `.env` daného Workeru, poté z proměnné shellu. Když je nastaveno, nasazení vždy použije tento účet, i když token dosáhne jen na jeden, a zastaví se, pokud se k němu token nedostane. Bez něj nasazení použije jediný účet, na který token dosáhne, nebo vám při interaktivním nasazení přes `npx cookiegate` umožní vybrat účet ze seznamu. U vlastní domény nasazení použije účet, který vlastní zónu domény, a `CLOUDFLARE_ACCOUNT_ID` ignoruje.
+
+U vlastní domény nasazení zapíše `workers_dev = false`, takže Worker, který odpovídal i na adrese workers.dev, na ní po dalším nasazení přestane odpovídat. Přepnutím z vlastní domény na workers.dev se stará doména neodpojí. Nasazení vám to připomene a pokud ji už nechcete, můžete ji odebrat v dashboardu Cloudflare v části **Workers & Pages** > váš Worker > **Settings** > **Domains & Routes**.
+
+Po každém nasazení CookieGate vypíše adresu, na které Worker běží, a uloží ji do `.wrangler/cookiegate/deployment.json`. Když je `settings.base_domain` prázdné, příkazy `npx cookiegate snippet` a `npx cookiegate logs` použijí tuto uloženou adresu workers.dev.
+
+## Co dělá `npx cookiegate deploy` \{#what-npx-cookiegate-deploy-does}
+
+```mermaid
+sequenceDiagram
+    participant CLI as cookiegate CLI
+    participant CF as Cloudflare API
+    participant W as Přibalený Wrangler
+
+    CLI->>CLI: Ověření config.json
+    CLI->>CF: Ověření CLOUDFLARE_API_TOKEN
+    CLI->>CF: Nalezení zóny (vlastní doména) nebo účtu (workers.dev) a kontrola oprávnění
+    CLI->>CF: Dohledání subdomény workers.dev (pouze workers.dev)
+    CLI->>CF: Nalezení nebo vytvoření KV <worker_name>-consent-logs
+    CLI->>CLI: Zápis wrangler.toml a .wrangler/cookiegate/{worker.js, config.json}
+    CLI->>W: Nasazení Workeru + trasy custom_domain nebo workers_dev
+    W->>CF: Nahrání zabaleného skriptu Workeru
+    CLI->>CF: Synchronizace tajného klíče ADMIN_TOKEN
+    CLI->>CLI: Výpis a uložení adresy po nasazení
+```
+
+Jednotlivé kroky probíhají automaticky v tomto pořadí:
+
+- **Validace konfigurace** — Zpracuje `config.json` podle přísného schématu Zod.
+- **Kontrola účtu a oprávnění** — U vlastní domény projde doménové přípony `settings.base_domain`, najde odpovídající zónu Cloudflare a ověří všechna tři oprávnění tokenu. Bez ní najde váš účet (nebo použije `CLOUDFLARE_ACCOUNT_ID`) a ověří oprávnění Workers Scripts a Workers KV Storage a zastaví se, pokud účet nemá subdoménu workers.dev.
+- **Příprava KV** — Vypíše jmenné prostory KV v účtu a znovu použije `<worker_name>-consent-logs`, pokud už existuje, jinak jej automaticky vytvoří.
+- **Generování balíčku** — Zapíše Gitem ignorovaný `wrangler.toml` vedle `config.json` a vygeneruje `.wrangler/cookiegate/worker.js` a `.wrangler/cookiegate/config.json` importující `createWorker(config)`.
+- **Nasazení přes Wrangler** — Spustí přibalenou binárku `wrangler deploy --config`, publikuje Worker a připojí `settings.base_domain` jako trasu `custom_domain = true` s `workers_dev = false`, nebo zapne `workers_dev = true`, pokud není nastavena žádná vlastní doména.
+- **Synchronizace administrátorského tokenu** — Nahraje `COOKIEGATE_ADMIN_TOKEN` jako tajný klíč `ADMIN_TOKEN` Workeru. V interaktivním režimu, pokud neexistuje ani `COOKIEGATE_ADMIN_TOKEN`, ani vzdálený `ADMIN_TOKEN`, CookieGate vygeneruje náhodný 32bajtový hexadecimální token a uloží jej do souboru `.env` vedle `config.json`.
+- **Adresa po nasazení** — Vypíše `Worker URL:` s adresou, na které Worker běží (`https://<settings.base_domain>` nebo `https://<worker_name>.<your-subdomain>.workers.dev`), a uloží ji do `.wrangler/cookiegate/deployment.json`.
+
+:::warning
+Při neinteraktivním spuštění CLI (`npx cookiegate deploy`) musí být `CLOUDFLARE_API_TOKEN` už nastaven v souboru `.env` vedle `config.json` nebo jako proměnná shellu. Rozhoduje `.env` vedle aktivního `config.json`; proměnná shellu se použije, jen když tento `.env` klíč neobsahuje. Pokud není nastaven `COOKIEGATE_ADMIN_TOKEN` a neexistuje ani vzdálený `ADMIN_TOKEN`, neinteraktivní nasazení zobrazí varování a přeskočí nahrání tajného klíče, dokud nenastavíte `COOKIEGATE_ADMIN_TOKEN` nebo nenasadíte interaktivně.
+:::
+
+## Generování souborů bez nasazení \{#generating-files-without-deploying}
+
+Spusťte `npx cookiegate generate`, pokud si chcete lokálně prohlédnout vygenerovaný `wrangler.toml` a balíček `.wrangler/cookiegate/` bez kontaktování Cloudflare:
+
+```bash
+npx cookiegate generate --worker main
+```
+
+Jak `wrangler.toml`, tak `.wrangler/` jsou ignorované Gitem a přegenerují se při každém spuštění `npx cookiegate generate` nebo `npx cookiegate deploy`. Neupravujte je ručně.

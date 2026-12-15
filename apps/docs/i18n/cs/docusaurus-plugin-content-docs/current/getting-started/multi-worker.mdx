@@ -1,0 +1,101 @@
+---
+id: multi-worker
+title: Složky pro více Workerů
+description: Spravujte oddělené CookieGate Workery pro produkci, staging nebo klienty pomocí konfiguračních složek XDG a souborů .env pro jednotlivé složky.
+sidebar_position: 3
+keywords:
+  - cookiegate
+  - multi-worker
+  - xdg
+  - konfigurační složky
+  - přepsání env
+  - staging
+tags:
+  - getting-started
+  - configuration
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Provozujte oddělené CookieGate <Terminology title="Vaše nasazení CookieGate běžící na Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Workery</Terminology> pro staging, produkci nebo různé klienty z jednoho CLI pomocí pojmenovaných XDG <Terminology title="Izolovaná konfigurační složka XDG pod ~/.config/cookiegate/" to="/docs/reference/terminology#logs-and-cli">složek Workerů</Terminology>.
+
+## Proč používat složky pro více Workerů? \{#why-use-multi-worker-folders}
+
+1. Odděluje stagingové a produkční Workery, takže změny bannerů otestujete bezpečně, než zasáhnete do živých webů.
+2. Izoluje účty Cloudflare jednotlivých klientů nebo organizací pomocí přihlašovacích údajů v `.env` pro každou složku zvlášť.
+3. Drží `config.json`, vygenerovaný `wrangler.toml` i balíček `.wrangler/cookiegate/` každého Workeru v samostatném přehledném adresáři.
+
+## Jak funguje vyhledávání konfigurace \{#how-config-discovery-works}
+
+Když spustíte příkaz bez `--config` nebo `--worker`, CookieGate hledá soubor `config.json` přesně v tomto pořadí priority:
+
+1. **Aktuální pracovní adresář** (`./config.json`)
+2. **Kořen projektu** (nejbližší nadřazený adresář obsahující `package.json` nebo `.git`)
+3. **Kořenový adresář XDG** (`~/.config/cookiegate/config.json`, starší umístění pro jeden Worker)
+4. **Pojmenované podsložky XDG pro Workery** (`~/.config/cookiegate/<folder>/config.json`)
+
+Pokud ještě nikde neexistuje žádný `config.json`, CookieGate při prvním spuštění vytvoří `~/.config/cookiegate/default/config.json` podle šablony `config.sample.json`.
+
+## Vytváření, migrace, přejmenování a mazání složek Workerů \{#creating-migrating-renaming-and-deleting-worker-folders}
+
+Názvy složek Workerů musí být slugy psané malými písmeny odpovídající `/^[a-z0-9][a-z0-9_-]{0,63}$/` (například `default`, `staging` nebo `client-acme`).
+
+```bash
+# Vytvoření nové složky Workeru s výchozím config.json
+npx cookiegate worker create staging
+
+# Výpis všech pojmenovaných složek Workerů pod ~/.config/cookiegate/
+npx cookiegate worker list
+
+# Přesun starších kořenových souborů (config.json, .env, wrangler.toml, .wrangler) do pojmenované složky (výchozí: "default")
+npx cookiegate worker migrate
+npx cookiegate worker migrate main
+
+# Přejmenování existující složky Workeru
+npx cookiegate worker rename default main
+
+# Smazání složky Workeru (vyžádá si potvrzení, pokud nepoužijete -y/--yes)
+npx cookiegate worker delete staging
+npx cookiegate worker delete staging --yes
+```
+
+Příkaz `npx cookiegate worker create <name>` zapíše `~/.config/cookiegate/<name>/config.json` s předvyplněnou hodnotou `settings.worker_name` nastavenou na `<name>`.
+
+Příkaz `npx cookiegate worker migrate [target]` přesune starší soubory z kořenové úrovně (`config.json`, `.env`, `wrangler.toml` a `.wrangler`) z `~/.config/cookiegate/` do `~/.config/cookiegate/<target>/`, aniž by přepsal existující položky. Pokud `<target>` už obsahuje `config.json` nebo `.env`, nic se nepřesune a všechny staré soubory zůstanou v kořenu, takže `config.json` a jeho `.env` zůstanou vždy pohromadě.
+
+Příkaz `npx cookiegate worker delete <name>` smaže i `.env` dané složky, a tedy i API token Cloudflare, `COOKIEGATE_ADMIN_TOKEN` a všechna další tajemství, která v něm jsou. Nasazený Worker na Cloudflare zůstane zachován.
+
+## Výběr složky Workeru \{#targeting-a-worker-folder}
+
+Předejte `-w, --worker <name>` libovolnému příkazu CLI, případně použijte `-c, --config <path>` pro vlastní cestu k souboru:
+
+```bash
+npx cookiegate validate --worker staging
+npx cookiegate banner list --worker staging
+npx cookiegate deploy --worker staging
+npx cookiegate logs summary --worker staging
+```
+
+V interaktivním menu (`npx cookiegate`) zobrazí CookieGate při spuštění výběr **Složky Workeru**, kdykoli najde více konfigurací, a umožní složky přepínat, vytvářet, migrovat, přejmenovávat nebo mazat v nabídkách **Switch Worker Folder** a **Manage Worker Folders**.
+
+## Soubory `.env` pro jednotlivé složky \{#per-folder-env-files}
+
+Soubor `.env` vždy leží vedle svého `config.json`. CookieGate čte a ukládá tajné hodnoty pouze do `.env` ve stejné složce jako aktivní `config.json` (například `~/.config/cookiegate/<folder>/.env` nebo `/path/to/.env` pro `--config /path/to/config.json`). Nikdy si nepůjčuje `.env` z jiné složky Workeru ani ze sdílené složky `~/.config/cookiegate/`.
+
+Když CookieGate čte `CLOUDFLARE_API_TOKEN` (pro `deploy`) nebo `COOKIEGATE_ADMIN_TOKEN` (pro `deploy` a `logs`): rozhoduje `.env` vedle aktivního `config.json`; proměnná shellu se použije, jen když tento `.env` klíč neobsahuje. `--token` má vždy přednost. Migrace, přejmenování nebo smazání složky Workeru přesune či odstraní její `.env` společně s `config.json`. Přepnutí složky Workeru v interaktivním menu vymaže hodnoty `.env` předchozí složky, takže se token jednoho Workeru nikdy nepoužije pro jiný.
+
+```text title="~/.config/cookiegate/"
+~/.config/cookiegate/
+├── main/
+│   ├── config.json       # Produkční bannery a nastavení
+│   ├── .env              # Produkční COOKIEGATE_ADMIN_TOKEN
+│   ├── wrangler.toml     # Vygenerováno (ignorováno Gitem)
+│   └── .wrangler/        # Vygenerovaný balíček
+└── client-acme/
+    ├── config.json       # Klientské bannery a nastavení
+    └── .env              # Klientský CLOUDFLARE_API_TOKEN + COOKIEGATE_ADMIN_TOKEN
+```
+
+:::tip
+`CLOUDFLARE_API_TOKEN` i `COOKIEGATE_ADMIN_TOKEN` ukládejte do `.env` v každé složce Workeru. Chcete-li sdílet jeden token Cloudflare mezi Workery bez kopírování, exportujte jej raději v shellu.
+:::

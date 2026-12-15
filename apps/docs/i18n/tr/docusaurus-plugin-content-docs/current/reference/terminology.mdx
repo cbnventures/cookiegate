@@ -1,0 +1,60 @@
+---
+id: terminology
+title: Terminoloji
+description: CookieGate belgelerinde kullanılan banner, Shadow DOM, Global Privacy Control, politika sürümü, Worker, Cloudflare KV ve Worker klasörü terimlerinin tanımları.
+sidebar_position: 4
+keywords:
+  - cookiegate
+  - terminology
+  - glossary
+  - banner
+  - gpc
+  - shadow dom
+  - cloudflare kv
+tags:
+  - reference
+  - glossary
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+CookieGate belgeleri boyunca kullanılan banner, uyumluluk, Cloudflare ve CLI terimleri için kısa ve pratik tanımlar.
+
+:::tip[Sözlük Terimleri]
+Belgeler boyunca noktalı alt çizgili <Terminology title="Tam okuduğunuz yerde hızlı bir hatırlatma" to="/docs/reference/terminology">vurgulanmış terimler</Terminology> göreceksiniz. Ne anlama geldiklerini hızlıca görmek için üzerlerine gelin veya tam tanıma gitmek için tıklayın.
+:::
+
+## Banner'lar ve Onay \{#banners-and-consent}
+
+| Terim                | Diğer adı         | Tanım                                                                                                                                                                                                |
+|----------------------|-------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **banner**           | onay istemi       | `config.json` içindeki `banners` dizisinin bir öğesi. Bir sitenin `id`, `allowed_origins`, görsel tasarım, isteğe bağlı izleme etiketleri, metin ve gizlilik politikası kaynağını tanımlar.          |
+| **Shadow DOM**       | izole DOM kökü    | CookieGate'in banner işaretlemesini ve stillerini ana web sitesinin CSS kurallarından ayıran tarayıcı sınırı; böylece sayfa stilleri onay arayüzünü asla bozmaz.                                     |
+| **yerleştirme kodu** | yükleyici etiketi | Bir web sitesini barındırılan bir banner kimliğine bağlayan, `npx cookiegate snippet` tarafından yazdırılan `window.CookieGateOptions` geri çağrı (callback) bloğu ve ertelenmiş `<script>` etiketi. |
+| **onay kaydı**       | denetim kaydı     | `CONSENT_LOGS` içinde saklanan; `banner_id`, `consent_id`, `recorded_at`, `method`, `reason`, `policy_version`, kaba bölge ve `choices` alanlarını tutan anonim JSON nesnesi.                        |
+
+## Gizlilik ve Uyumluluk \{#privacy-and-compliance}
+
+| Terim                        | Diğer adı         | Tanım                                                                                                                                                                                                             |
+|------------------------------|-------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Global Privacy Control**   | GPC               | İsteğe bağlı izlemenin kapalı kalması gerektiğini bildiren bir tarayıcı tercihi (`navigator.globalPrivacyControl` ve `Sec-GPC: 1`). `honor_gpc` `true` olduğunda otomatik olarak dikkate alınır.                  |
+| **politika sürümü**          | sürüm damgası     | Her ziyaretçi kararıyla birlikte kaydedilen `policy_version` dizesi. Değiştirilmesi önceki kayıtlı seçimleri geçersiz kılar ve geri dönen ziyaretçilere yeniden sorulmasını sağlar.                               |
+| **opt-in bölgesi**           | düzenlenmiş bölge | `opt-out` modunda bile `requires_opt_in` değerinin her zaman `true` olduğu `opt_in_regions` listesindeki ISO ülke veya ülke-bölge kodu (33 AB/AEA, `GB`, `CH` ve `CA-QC` varsayılanları).                         |
+| **gizlilik ön ayarı**        | başlangıç profili | `config.json` içinde varsayılan onay kurallarını belirleyen dört başlangıç gizlilik profilinden (`strict`, `balanced`, `permissive` veya `custom`) biri; açık alanlar her zaman ön ayarı geçersiz kılar.          |
+| **sıfır izlemeli başlangıç** | varsayılan kapalı | İlk ziyaretlerin, ziyaretçi karar verene kadar hem `opt-in` hem de `opt-out` modlarında tüm isteğe bağlı izleme etiketleri kapalı olarak başladığı varsayılan davranış (`opt_out_default_on` için uygun değilse). |
+
+## Cloudflare ve Dağıtım \{#cloudflare-and-deploy}
+
+| Terim             | Diğer adı            | Tanım                                                                                                                                                                                         |
+|-------------------|----------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Worker**        | Cloudflare Worker    | Cloudflare uç ağında çalışan; `/v1/banner.js`, banner yapılandırmaları, gizlilik politikaları ve onay kaydı uç noktalarını sunan kendi barındırdığınız CookieGate dağıtımınız.                |
+| **Cloudflare KV** | `CONSENT_LOGS`       | `npx cookiegate deploy` tarafından banner kovası başına anonim onay kayıtlarını saklamak üzere otomatik oluşturulan `<worker_name>-consent-logs` adlı anahtar-değer ad alanı.                 |
+| **API belirteci** | Cloudflare belirteci | Workers Scripts, Workers KV Storage ve Workers Routes düzenleme izinlerine sahip, `CLOUDFLARE_API_TOKEN` olarak saklanan kapsamlı Cloudflare kimlik bilgisi.                                  |
+| **yapılandırma**  | `config.json`        | `settings` ve `banners` içeren, gitignore ile hariç tutulan JSON dosyası. `npx cookiegate generate` ve `npx cookiegate deploy` sırasında `.wrangler/cookiegate/config.json` içine paketlenir. |
+
+## Kayıtlar ve CLI \{#logs-and-cli}
+
+| Terim              | Diğer adı                 | Tanım                                                                                                                                                                                              |
+|--------------------|---------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Worker klasörü** | XDG yapılandırma dizini   | `npx cookiegate worker create <name>` ile oluşturulan, izole bir Worker'ın `config.json` ve isteğe bağlı `.env` dosyasını tutan `~/.config/cookiegate/<folder>/` dizini.                           |
+| **ADMIN_TOKEN**    | yönetici Bearer belirteci | `npx cookiegate deploy` sırasında `COOKIEGATE_ADMIN_TOKEN` değerinden eşitlenen ve `npx cookiegate logs` üzerinden gelen `GET /v1/admin/consents` isteklerini yetkilendiren Worker gizli anahtarı. |

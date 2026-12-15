@@ -1,0 +1,44 @@
+---
+title: Deploy Satu Perintah dan CLI Multi-Worker
+description: Deploy CookieGate tanpa mengedit wrangler.toml secara manual menggunakan konfigurasi Worker terbundel, penyediaan KV otomatis, dan folder Worker XDG.
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cli
+  - npx cookiegate deploy
+  - multi-worker
+  - xdg
+  - wrangler
+tags:
+  - release
+  - cli
+  - deployment
+---
+
+Men-deploy Cloudflare Worker secara manual biasanya berarti mengurus `wrangler.toml`, menyalin ID namespace KV, menjalankan `wrangler secret put`, dan khawatir terbentur batas 5 KB `[vars]` Cloudflare saat konfigurasi semakin besar.
+
+CLI CookieGate (`npx cookiegate`, atau `cookiegate` / `cg` jika diinstal secara global) menghilangkan semua kerumitan tersebut dengan deploy satu perintah dan folder XDG multi-worker yang terisolasi.
+
+{/* truncate */}
+
+## Konfigurasi Terbundel Tanpa Batas 5 KB `[vars]` \{#bundled-config-without-the-5-kb-vars-cap}
+
+Pengaturan Cloudflare Worker sebelumnya sering memasukkan string konfigurasi JSON ke dalam `[vars]`, yang langsung gagal begitu Anda menyajikan beberapa banner atau menyematkan kebijakan privasi Markdown lengkap.
+
+Sebagai gantinya, `npx cookiegate generate` dan `npx cookiegate deploy` menghasilkan `.wrangler/cookiegate/config.json` dan `.wrangler/cookiegate/worker.js` yang memanggil `createWorker(config)`. Wrangler membundel modul tersebut langsung ke dalam Worker yang diunggah, menjaga `wrangler.toml` tetap di-gitignore, dan menghapus batas variabel 5 KB sepenuhnya.
+
+## Satu Perintah dari Validasi hingga Domain Aktif \{#one-command-from-validation-to-live-domain}
+
+Menjalankan `npx cookiegate deploy` menangani seluruh siklus penyediaan secara otomatis:
+
+1. Memvalidasi `config.json` dan memeriksa `settings.base_domain`.
+2. Memverifikasi `CLOUDFLARE_API_TOKEN` Anda, menemukan zona Cloudflare, serta memeriksa izin Workers Scripts, KV Storage, dan Workers Routes.
+3. Menggunakan ulang atau membuat namespace KV `<worker_name>-consent-logs` dan mengikatnya sebagai `CONSENT_LOGS`.
+4. Menghasilkan `wrangler.toml`, melakukan deploy melalui biner Wrangler bawaan, memasang domain kustom Anda, dan menyinkronkan `ADMIN_TOKEN`.
+
+## Pisahkan Worker Staging, Produksi, dan Klien \{#separate-staging-production-and-client-workers}
+
+Dengan `npx cookiegate worker create <name>`, setiap deployment mendapatkan foldernya sendiri di bawah `~/.config/cookiegate/<name>/` lengkap dengan `config.json` dan override `.env` opsional sambil tetap mewarisi `~/.config/cookiegate/.env` bersama.
+
+Lihat [Deployment](/docs/getting-started/deployment/) dan [Folder Multi-Worker](/docs/getting-started/multi-worker/) untuk menyiapkan folder Worker pertama Anda.

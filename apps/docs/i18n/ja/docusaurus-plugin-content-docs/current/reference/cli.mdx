@@ -1,0 +1,133 @@
+---
+id: cli
+title: CLIリファレンス
+description: npx cookiegateの全サブコマンド、対話メニュー、Workerフォルダフラグ、同意ログフィルターオプション、任意のグローバルエイリアス一覧です。
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - cli
+  - cg
+  - commands
+  - interactive menu
+  - flags
+tags:
+  - reference
+  - cli
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+何もインストールせずに `npx cookiegate` を実行するだけで、Workerフォルダ管理、バナー編集、デプロイバンドル生成、Cloudflareへのデプロイ、同意ログ監査まで行えます。グローバルインストール（`npm install -g cookiegate`）した場合は、`cookiegate` または短縮エイリアス `cg` を直接実行できます。
+
+## 対話メニュー \{#interactive-menu}
+
+引数なしで `npx cookiegate` を実行すると、ガイド付きのターミナルメニューが開きます。
+
+<Tabs groupId="install-state">
+  <TabItem value="npx" label="npx（インストール不要）" default>
+
+    ```bash
+    npx cookiegate
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="グローバルインストール（任意・cookiegate / cg）">
+
+    ```bash
+    cg
+    ```
+
+  </TabItem>
+</Tabs>
+
+複数の <Terminology title="~/.config/cookiegate/配下の分離されたXDG設定フォルダ" to="/docs/reference/terminology#logs-and-cli">Workerフォルダ</Terminology> やローカルの `config.json` が見つかった場合、最初にWorkerフォルダの選択画面が表示されます。メインメニューからはバナー管理、同意ログの確認・エクスポート、設定編集、デプロイ、Workerフォルダの切り替え、Workerフォルダの管理（古い設定ファイルのWorkerフォルダへの移動、名前変更、削除）を行えます。デプロイでは、アップロードの前に `config.json` の検証と `wrangler.toml` の生成が行われます。これらの手順だけを実行したい場合は、`npx cookiegate validate` または `npx cookiegate generate` を使用してください。
+
+## トップレベルコマンド \{#top-level-commands}
+
+直接実行するすべてのコマンドは `-c, --config <path>` または `-w, --worker <name>` を受け付けます（`worker` サブコマンドと `init` は対象外）。
+
+| コマンド                                       | 説明                                                                                              |
+|--------------------------------------------|-------------------------------------------------------------------------------------------------|
+| `npx cookiegate worker list`               | `~/.config/cookiegate/` 配下の名前付きXDG Workerフォルダを一覧表示します。                                          |
+| `npx cookiegate worker create <name>`      | スターターバナー入りの `~/.config/cookiegate/<name>/config.json` を作成します。                                   |
+| `npx cookiegate worker migrate [target]`   | レガシーなルート直下の設定ファイルを `~/.config/cookiegate/<target>/` に移動します（デフォルト: `default`）。                   |
+| `npx cookiegate worker rename <old> <new>` | 既存の名前付きXDG Workerフォルダの名前を変更します。                                                                 |
+| `npx cookiegate worker delete <name> [-y]` | 名前付きXDG Workerフォルダを削除します（`-y, --yes` を指定しない限り確認を求めます）。                                          |
+| `npx cookiegate init`                      | プリセットウィザードでスターター `config.json` を作成します（`-p, --preset`、`-y, --yes`、`-o, --output`、`-f, --force`）。 |
+| `npx cookiegate validate`                  | 厳格なZodスキーマに対して `config.json` を検証します。                                                            |
+| `npx cookiegate generate`                  | gitignore対象の `wrangler.toml` と `.wrangler/cookiegate/` バンドルファイルを生成します。                          |
+| `npx cookiegate deploy`                    | トークンとゾーン（またはアカウント）の検証、KV作成、バンドル生成、デプロイ、トークン同期、公開URLの表示を実行します。                                   |
+| `npx cookiegate banner list`               | アクティブな `config.json` に定義されたバナー一覧を表示します。                                                         |
+| `npx cookiegate banner add`                | ホストするバナーを追加します（`--id`、`--name`、`--entity-name` は必須）。                                            |
+| `npx cookiegate banner edit`               | `--id` で指定した既存バナーを更新します。                                                                        |
+| `npx cookiegate banner remove`             | `--id` で指定したバナーを削除します。                                                                          |
+| `npx cookiegate settings show`             | `worker_name`、`base_domain`、`log_retention_days`、`max_records` を表示します。                          |
+| `npx cookiegate settings edit`             | `config.json` のグローバル `settings` 項目を更新します。                                                       |
+| `npx cookiegate snippet`                   | `--banner-id` の埋め込みスニペットを出力します（`--endpoint` は任意）。                                               |
+| `npx cookiegate logs summary`              | 直近30日間の同意サマリー件数と割合を表示します。                                                                       |
+| `npx cookiegate logs list`                 | 絞り込んだ同意レコードをターミナル表形式で表示します。                                                                     |
+| `npx cookiegate logs export`               | 絞り込んだ同意レコードを数式インジェクション対策済みCSVで出力します（`-o, --output`）。                                            |
+
+`worker migrate` は、古い `config.json`、`.env`、`wrangler.toml`、`.wrangler` をまとめて移動します。移行先フォルダにすでに `config.json` または `.env` がある場合は何も移動せず、古いファイルはすべて元の場所に残すため、`config.json` が `.env` と離れてしまうことはありません。残したファイルとその理由は、たとえば `Left config.json, .env, wrangler.toml and .wrangler in "~/.config/cookiegate" because "~/.config/cookiegate/main" already has a config.json.` のように表示されます。
+
+`worker delete` は、フォルダ内の `.env` も削除します。Cloudflare APIトークン、`COOKIEGATE_ADMIN_TOKEN`、その他のシークレットも一緒に消えます。確認プロンプトにもその旨が表示され、コマンドがそのフォルダをデフォルトで使用している場合は「(currently in use)」と表示されます。デプロイ済みのWorkerはCloudflare上に残ります。
+
+## バナー用フラグ（`banner add`・`banner edit`） \{#banner-flags-banner-add-and-banner-edit}
+
+| フラグ                                                | 説明                                                                                  |
+|----------------------------------------------------|-------------------------------------------------------------------------------------|
+| `--id <id>`                                        | 一意の小文字バナースラッグ（必須）。                                                                  |
+| `--name <name>`                                    | CLIや対話メニューに表示される内部管理名。                                                              |
+| `--entity-name <name>`                             | バナーおよびホストされたプライバシーポリシーページに表示される組織名。                                                 |
+| `--privacy-url <url>`                              | 外部の `https://` プライバシーポリシーURL。                                                       |
+| `--embedded-policy-title <title>`                  | 埋め込みMarkdownプライバシーポリシーのタイトル。                                                        |
+| `--embedded-policy-updated <date>`                 | 埋め込みMarkdownプライバシーポリシーの更新日（`YYYY-MM-DD`）。                                           |
+| `--embedded-policy-body <body>`                    | 埋め込みMarkdownプライバシーポリシーの本文。                                                          |
+| `--terms-url <url>`                                | 任意の `https://` 利用規約リンク。                                                             |
+| `--policy-version <version>`                       | 同意決定と一緒に保存されるバージョン文字列。変更すると再訪問者に再確認します。                                             |
+| `--consent-max-age-days <days>`                    | 保存された選択が有効な日数。この期間を過ぎるとバナーが再度確認します（デフォルト `365`）。                                    |
+| `--origin <origin>`                                | `banner add` 用の許可オリジン（複数回指定可）。                                                      |
+| `--add-origin <origin>`                            | `banner edit` で許可オリジンを追加（複数回指定可）。                                                   |
+| `--remove-origin <origin>`                         | `banner edit` で許可オリジンを削除（複数回指定可）。                                                   |
+| `--preset <preset>`                                | スタータープライバシープリセット: `strict`、`balanced`、`permissive`、`custom`。                        |
+| `--opt-out-default-on` / `--no-opt-out-default-on` | 対象となるオプトアウト訪問時の自動開始を有効化・無効化。デフォルトはオフ。                                               |
+| `--default-mode <mode>`                            | 同意モード: `opt-in` または `opt-out`。                                                      |
+| `--unknown-region-mode <mode>`                     | 地域不明時のフォールバック: `opt-in`（フェイルクローズ）または `opt-out`。                                     |
+| `--theme <theme>`                                  | デフォルトのカラーモード: `auto`、`light`、`dark`。                                                |
+| `--design <design>`                                | デザインプリセット: `minimal-bar`、`floating-card`、`frosted-glass`、`docs-native`。             |
+| `--position <position>`                            | 表示位置: `bottom-bar`、`bottom-left`、`bottom-right`。                                    |
+| `--dismissible` / `--no-dismissible`               | 未選択のまま閉じることを許可するか、背景マスク付き `<dialog>` モーダルで選択を必須にするか。                                |
+| `--show-location` / `--no-show-location`           | バナー内にCloudflareの大まかな国・地域コードを表示または非表示。                                               |
+| `--reject-all <mode>`                              | 「すべて拒否」の表示条件: `always`、`as-required`、`preferences-only`。                            |
+| `--reject-all-regions <codes>`                     | `as-required` で最初の画面に「すべて拒否」を表示するオプトイン地域（カンマ区切り）。`banner edit` で `""` を渡すと制限を解除します。 |
+| `--honor-gpc` / `--no-honor-gpc`                   | Global Privacy Control（`Sec-GPC: 1`）シグナルを尊重するか無視するか。                                |
+| `--tags <keys>`                                    | カンマ区切りの任意トラッキングタグキー（`banner add`・`banner edit`）。                                    |
+
+## 設定用フラグ（`settings edit`） \{#settings-flags-settings-edit}
+
+| フラグ                           | 説明                                                                                           |
+|-------------------------------|----------------------------------------------------------------------------------------------|
+| `--worker-name <name>`        | `settings.worker_name` を設定します。                                                               |
+| `--base-domain <domain>`      | `settings.base_domain` を設定します（例: `consent.example.com`）。`""` を渡すと設定を解除し、workers.devへデプロイします。 |
+| `--log-retention-days <days>` | `settings.log_retention_days`（整数の日数）を設定します。                                                  |
+| `--max-records <count>`       | `settings.max_records`（バナーごとの最大保持件数）を設定します。                                                  |
+
+## ログフィルター用フラグ（`logs summary`・`logs list`・`logs export`） \{#log-filter-flags-logs-summary-logs-list-logs-export}
+
+| フラグ                   | 説明                                                                                                    |
+|-----------------------|-------------------------------------------------------------------------------------------------------|
+| `--file <path>`       | 本番WorkerではなくローカルJSONファイルから同意レコードを読み込みます。                                                              |
+| `--endpoint <url>`    | 本番Workerの `https://` URL（デフォルトは `https://<settings.base_domain>`。空の場合は、前回のデプロイで保存されたworkers.devのURL）。 |
+| `--token <token>`     | 管理Bearerトークン（CLIフラグではなく `.env` の `COOKIEGATE_ADMIN_TOKEN` を推奨）。                                       |
+| `--banner-id <id>`    | 特定のバナーIDでレコードを絞り込みます。                                                                                 |
+| `--from <date>`       | UTC下限日時（`YYYY-MM-DD` または ISO-8601）。                                                                   |
+| `--to <date>`         | UTC上限日時（`YYYY-MM-DD` または ISO-8601）。                                                                   |
+| `--method <method>`   | `accept-all`、`reject-all`、`custom`、`default` で絞り込みます。                                                 |
+| `--reason <reason>`   | `region`、`gpc`、`new-choice-added`、`asked-again`、`not-all-accepted` で絞り込みます。                           |
+| `--tag <key>`         | 任意トラッキングタグキーで絞り込みます（`--state` と併用）。                                                                   |
+| `--state <state>`     | `--tag` で指定したキーが `on` または `off` のレコードに絞り込みます。                                                         |
+| `--country <code>`    | 大まかなISO国コードまたは国-地域コード（`US`、`US-CA`、`DE`）で絞り込みます。                                                      |
+| `--id <prefix>`       | 匿名 `consent_id` が指定プレフィックスで始まるレコードに一致させます。                                                            |
+| `-o, --output <path>` | CSV出力をファイルへ書き込みます（`logs export` のみ）。                                                                  |

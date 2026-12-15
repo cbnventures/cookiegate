@@ -1,0 +1,43 @@
+---
+title: 零追踪启动、GPC 与保护隐私的 KV 日志
+description: 深入了解 CookieGate 如何在首次访问时默认关闭可选追踪、自动遵循全球隐私控制（GPC），并在不收集个人身份信息（PII）的前提下记录同意日志。
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cipa
+  - gpc
+  - consent logs
+  - cloudflare kv
+  - privacy
+tags:
+  - privacy
+  - compliance
+  - architecture
+---
+
+如果一个同意横幅先加载追踪脚本、事后再征求许可，那就失去了本身的意义。CookieGate 从设计之初就坚持更严格的原则：无论横幅处于 `opt-in` 还是 `opt-out` 模式，可选追踪默认一律关闭。
+
+{/* truncate */}
+
+## 为什么首次访问默认关闭追踪 \{#why-fresh-visits-start-off-by-default}
+
+1.0.0 版本新增了按横幅配置的例外选项 `opt_out_default_on: true`，适用于符合条件的 opt-out 访问。以下说明针对默认配置。
+
+当访客首次访问且本地不存在匹配当前 `banner_id` 与 `policy_version` 的已保存选择时，`window.CookieGateOptions.onChange` 会将所有可选追踪标签报告为关闭。
+
+Google Analytics、Microsoft Clarity 以及任意自定义追踪标签，只有在访客做出明确选择或回访时持有匹配的已保存决策后才会启用。如果您通过 `disabledUrls` 排除了 `/checkout` 等敏感页面，CookieGate 会在浏览器本地保持这些路由上的可选标签关闭，绝不会将访问过的 URL 发送到 Worker。
+
+## 自动响应全球隐私控制（GPC） \{#automatic-global-privacy-control}
+
+开启 `honor_gpc` 后，CookieGate 会同时检查浏览器中的 `navigator.globalPrivacyControl` 与请求头中的 `Sec-GPC: 1`。
+
+一旦检测到访客浏览器发送了 GPC 信号，即便 `localStorage` 中存有早先保存的“接受”记录，所有可选标签也会保持关闭。对应的同意记录会标记为 `method: "default"` 与 `reason: "gpc"`，让您能在 30 天摘要中清晰看到有多少次访问受到 GPC 保护。
+
+## 不收集个人身份信息（PII）的合规审计日志 \{#audit-trails-without-collecting-pii}
+
+合规团队通常需要留存同意率证明，但又不希望日志存储本身变成新的个人数据合规负担。
+
+当在 Cloudflare KV 中绑定 `CONSENT_LOGS` 后，`POST /v1/consent` 会严格拒绝任何未定义的字段，仅写入匿名 UUID（`consent_id`）、时间戳、方式、原因、`policy_version`、粗粒度 Cloudflare 国家/地区代码以及逐标签选择。系统绝不存储 IP 地址、电子邮箱、User-Agent 或页面 URL。
+
+如需查看完整数据结构与 CSV 导出参数，请阅读[同意管理与合规](/docs/features/consent-and-compliance/)和[同意日志](/docs/features/consent-logs/)。

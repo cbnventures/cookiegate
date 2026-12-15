@@ -1,0 +1,79 @@
+---
+id: overview
+title: পরিচিতি
+description: কোনো থার্ড-পার্টি SaaS স্ক্রিপ্ট ছাড়াই একটি সেল্ফ-হোস্টেড Cloudflare Worker থেকে একাধিক ওয়েবসাইটের জন্য হালকা কুকি ও সম্মতি ব্যানার হোস্ট করুন।
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - overview
+  - cookie banner
+  - consent management
+  - cloudflare workers
+  - gpc
+  - self-hosted
+tags:
+  - overview
+  - getting-started
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+কোনো থার্ড-পার্টি সম্মতি স্ক্রিপ্ট লোড না করেই নিজের Cloudflare অ্যাকাউন্টে আপনার প্রতিটি সাইটের জন্য হালকা কুকি ও সম্মতি ব্যানার হোস্ট করুন।
+
+## এটি কী? \{#what-is-this}
+
+**CookieGate** একটি সেল্ফ-হোস্টেড Cloudflare <Terminology title="Cloudflare Workers-এ চলমান আপনার CookieGate ডিপ্লয়মেন্ট" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> হিসেবে কাজ করে, যা একটি মাত্র <Terminology title="আপনার সেটিংস ও ব্যানার ধারণকারী gitignored JSON ফাইল" to="/docs/reference/terminology#cloudflare-and-deploy">কনফিগ</Terminology> থেকে এক বা একাধিক কুকি সম্মতি ব্যানার সার্ভ করে।
+
+ঐচ্ছিক ট্র্যাকিং ডিফল্টভাবে বন্ধ থাকে, <Terminology title="ট্র্যাকিং বা ডেটা বিক্রি নিষেধ করার ব্রাউজার গোপনীয়তা হেডার" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> স্বয়ংক্রিয়ভাবে কাজ করে এবং পরিচয়বিহীন সম্মতি রেকর্ড আপনার নিজের <Terminology title="পরিচয়বিহীন সম্মতি লগ সংরক্ষণের জন্য Cloudflare কী-ভ্যালু স্টোর" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> নেমস্পেসে জমা থাকে। কিছুই ইনস্টল না করেই আপনি `npx cookiegate` দিয়ে ব্যানার পরিচালনা করতে, ৩০ দিনের সারাংশ দেখতে এবং ডিপ্লয় করতে পারেন।
+
+## কেন CookieGate ব্যবহার করবেন? \{#why-use-cookiegate}
+
+1. একটি Worker ডিপ্লয়মেন্ট থেকেই একাধিক সাইটের ব্যানার হোস্ট করে, ফলে অরিজিন, লেখা এবং নীতির সংস্করণ এক জায়গা থেকেই পরিচালনা করা যায়।
+2. ঐচ্ছিক ট্র্যাকিং ট্যাগ (যেমন Google Analytics ও Microsoft Clarity) ডিফল্টভাবে বন্ধ রাখে এবং প্রতিটি ট্যাগের জন্য সংরক্ষিত পছন্দ প্রয়োগ করে।
+3. কোনো অতিরিক্ত ব্রাউজার স্ক্রিপ্ট ছাড়াই <Terminology title="ট্র্যাকিং বা ডেটা বিক্রি নিষেধ করার ব্রাউজার গোপনীয়তা হেডার" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> (`Sec-GPC: 1`) স্বয়ংক্রিয়ভাবে মেনে চলে।
+4. আইপি ঠিকানা, ইমেইল, ইউজার এজেন্ট বা পেজ URL সংগ্রহ না করেই আপনার নিজের <Terminology title="পরিচয়বিহীন সম্মতি লগ সংরক্ষণের জন্য Cloudflare কী-ভ্যালু স্টোর" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> নেমস্পেসে পরিচয়বিহীন সম্মতি রেকর্ড সংরক্ষণ করে।
+5. হাতে `wrangler.toml` সম্পাদনা না করেই একটি মাত্র `npx cookiegate deploy` কমান্ডে ডিপ্লয় করে—যা KV স্টোরেজ প্রোভিশন করে, আপনার কাস্টম ডোমেইন (অথবা বিনামূল্যের workers.dev ঠিকানা) যুক্ত করে এবং `ADMIN_TOKEN` সিঙ্ক করে।
+
+## মূল সক্ষমতা \{#key-capabilities}
+
+- **মাল্টি-ব্যানার হোস্টিং** — একটি `config.json`-এ একাধিক <Terminology title="একটি সাইটের সম্মতি প্রম্পট, অরিজিন ও নীতি সেটিংস" to="/docs/reference/terminology#banners-and-consent">ব্যানার</Terminology> নির্ধারণ করুন—প্রতিটির নিজস্ব `allowed_origins`, ডিজাইন, ট্র্যাকিং ট্যাগ এবং `policy_version` সহ।
+- **শুরু থেকেই জিরো-ট্র্যাকিং** — ডিফল্টভাবে উভয় মোডেই ঐচ্ছিক ট্যাগ বন্ধ অবস্থায় শুরু হয়। শুধুমাত্র উপযুক্ত নতুন ভিজিটের জন্য প্রতিটি `opt-out` ব্যানারে [`opt_out_default_on`](./features/consent-and-compliance.mdx) মান `true` সেট করতে পারেন। ডিফল্ট অবস্থা কখনোই সম্মতি হিসেবে রেকর্ড হয় না।
+- **চারটি আইসোলেটেড ডিজাইন** — কোনো রানটাইম ডিপেন্ডেন্সি ছাড়াই <Terminology title="ব্রাউজার আইসোলেশন বাউন্ডারি যা সাইটের CSS ব্যানারে প্রভাব ফেলতে দেয় না" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology> কন্টেইনারের ভেতরে `minimal-bar`, `floating-card`, `frosted-glass` অথবা `docs-native` বেছে নিন।
+- **এম্বেডেড Markdown নীতি** — বাইরের HTTPS গোপনীয়তা নীতির লিংক দিন অথবা Markdown এম্বেড করুন, যা পছন্দসমূহ মোডালে ও `/v1/banners/:id/privacy-policy` ঠিকানায় দেখায়।
+- **মাল্টি-Worker XDG ফোল্ডার** — ফোল্ডারভিত্তিক `.env` ওভাররাইডসহ `~/.config/cookiegate/<folder>/`-এর অধীনে প্রোডাকশন, স্টেজিং বা ক্লায়েন্ট Worker আলাদাভাবে রাখুন।
+- **গোপনীয়তা-বান্ধব লগ ও CLI** — ইন্টারঅ্যাক্টিভ মেনু বা সরাসরি CLI কমান্ড থেকে ৩০ দিনের সম্মতি সারাংশ ফিল্টার করুন এবং ফর্মুলা-নিরাপদ CSV ফাইল এক্সপোর্ট করুন।
+
+## এটি কীভাবে কাজ করে \{#how-it-works}
+
+```mermaid
+flowchart LR
+    Visitor[Site Visitor] --> Site[Your Website]
+    Site -->|Loads /v1/banner.js| Worker[CookieGate Worker]
+    Worker -->|Returns banner config + region| Site
+    Visitor -->|Accepts, rejects, or customizes| Site
+    Site -->|Starts or stops optional tags| Tags[Tracking Tags]
+    Site -->|POST /v1/consent| Worker
+    Worker -->|Stores anonymous record| KV[(CONSENT_LOGS KV)]
+```
+
+কোনো ভিজিটর আপনার পেজ লোড করলে ডিফার্ড `/v1/banner.js` স্ক্রিপ্টটি আপনার <Terminology title="Cloudflare Workers-এ চলমান আপনার CookieGate ডিপ্লয়মেন্ট" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> থেকে ব্যানারের পাবলিক সেটিংস এবং Cloudflare থেকে সাধারণ অঞ্চল (region) তথ্য সংগ্রহ করে।
+
+CookieGate `window.CookieGateOptions.onChange` বা `window.CookieGate.subscribe()`-এর মাধ্যমে অনুমতি না জানানো পর্যন্ত ঐচ্ছিক ট্যাগগুলো বন্ধ থাকে। ভিজিটর কোনো পছন্দ সংরক্ষণ করলে ব্রাউজার `POST /v1/consent`-এ একটি পরিচয়বিহীন সিদ্ধান্ত পাঠায়, যা <Terminology title="পরিচয়বিহীন সম্মতি লগ সংরক্ষণের জন্য Cloudflare কী-ভ্যালু স্টোর" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology>-তে একটি গোপনীয়তা-নিরাপদ রেকর্ড লিখে রাখে।
+
+:::info
+CookieGate আপনার সম্মতি ব্যানার, নীতি রুট এবং সম্মতি লগ API হোস্ট করে। আপনার ওয়েবসাইট আগের মতোই নিজের পেজগুলো হোস্ট করবে এবং CookieGate-এর সম্মতি কলব্যাক অনুযায়ী ঐচ্ছিক স্ক্রিপ্ট চালু বা বন্ধ করবে।
+:::
+
+## আপনার যা প্রয়োজন হবে \{#what-you-will-need}
+
+- **Node.js** — v22, v24 অথবা v26।
+- **Cloudflare অ্যাকাউন্ট** — বেশিরভাগ সাইটের জন্য ফ্রি প্ল্যানেই Workers এবং Workers KV যথেষ্ট।
+- **Cloudflare-এ একটি ডোমেইন (ঐচ্ছিক)** — `settings.base_domain`-এর জন্য আপনার Cloudflare অ্যাকাউন্টের কোনো জোনে একটি সাবডোমেইন, যেমন `consent.example.com`। ডোমেইন না থাকলে CookieGate বিনামূল্যের `workers.dev` ঠিকানায় চলে।
+- **Cloudflare API টোকেন** — Workers Scripts, Workers KV Storage এবং (কাস্টম ডোমেইন থাকলে) Workers Routes অনুমতিসহ ([ডিপ্লয়মেন্ট](/docs/getting-started/deployment/) ধাপে তৈরি করা হয়)।
+
+## পরবর্তী ধাপ \{#next-steps}
+
+- **[দ্রুত শুরু](/docs/getting-started/quick-start/)** — `npx` দিয়ে CLI চালান, প্রথম ব্যানার তৈরি করুন, Worker ডিপ্লয় করুন এবং সাইটে এম্বেড করুন।
+- **[ডিপ্লয়মেন্ট](/docs/getting-started/deployment/)** — প্রয়োজনীয় Cloudflare API টোকেন অনুমতি এবং `npx cookiegate deploy` কী কী প্রোভিশন করে তা দেখুন।
+- **[মাল্টি-Worker ফোল্ডার](/docs/getting-started/multi-worker/)** — `~/.config/cookiegate/`-এর অধীনে আলাদা Worker ও ক্রেডেনশিয়াল পরিচালনা করুন।
+- **[ব্যানার ও ডিজাইন](/docs/features/banners-and-designs/)** — চারটি ডিজাইনের প্রিভিউ দেখুন এবং গোপনীয়তা নীতি কনফিগার করুন।

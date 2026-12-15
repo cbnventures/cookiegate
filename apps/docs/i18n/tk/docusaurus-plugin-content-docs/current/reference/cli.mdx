@@ -1,0 +1,133 @@
+---
+id: cli
+title: CLI salgylanmasy
+description: Her npx cookiegate kiçi buýrugy, interaktiw menýu iş akymy, worker bukja baýdagy, razylyk žurnaly süzgüç opsiýasy we islege görä global lakamlar boýunça salgylanma.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - cli
+  - cg
+  - commands
+  - interactive menu
+  - flags
+tags:
+  - reference
+  - cli
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Worker bukjalaryny dolandyrmak, bannerleri redaktirlemek, ýerleşdiriş toplamalaryny döretmek, Cloudflare-e ýerleşdirmek we razylyk žurnallaryny barlamak üçin hiç zat gurnamazdan `npx cookiegate` işlediň. Eger global görnüşde gurnamagy saýlasaňyz (`npm install -g cookiegate`), `cookiegate` ýa-da gysga `cg` lakamyny göni işledip bilersiňiz.
+
+## Interaktiw menýu \{#interactive-menu}
+
+Görkezme berýän terminal menýusyny açmak üçin `npx cookiegate` buýrugyny argumentsiz işlediň:
+
+<Tabs groupId="install-state">
+  <TabItem value="npx" label="npx (gurnamazdan)" default>
+
+    ```bash
+    npx cookiegate
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="Islege görä global gurnama (cookiegate / cg)">
+
+    ```bash
+    cg
+    ```
+
+  </TabItem>
+</Tabs>
+
+Birnäçe <Terminology title="~/.config/cookiegate/ astyndaky izolirlenen XDG sazlama bukjasy" to="/docs/reference/terminology#logs-and-cli">worker bukjasy</Terminology> ýa-da ýerli `config.json` faýllary bar bolanda, menýu worker bukjasyny saýlaýjy bilen başlaýar. Esasy menýudan bannerleri dolandyryp, razylyk žurnallaryny görüp ýa-da eksport edip, sazlamalary redaktirläp, ýerleşdirip, worker bukjalaryny çalşyp ýa-da olary dolandyryp (köne sazlama faýllaryny worker bukjasyna geçirip, adyny üýtgedip ýa-da pozup) bilersiňiz. Ýerleşdirme hiç zat ýüklemezden öň `config.json` faýlyny barlaýar we `wrangler.toml` döredýär. Diňe şol ädimleri ýerine ýetirmek üçin `npx cookiegate validate` ýa-da `npx cookiegate generate` ulanyň.
+
+## Ýokary derejeli buýruklar \{#top-level-commands}
+
+Her göni buýruk `-c, --config <path>` ýa-da `-w, --worker <name>` kabul edýär (`worker` kömekçi buýruklaryndan we `init` buýrugyndan başga).
+
+| Buýruk                                     | Düşündiriş                                                                                                                        |
+|--------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------|
+| `npx cookiegate worker list`               | `~/.config/cookiegate/` astyndaky atlandyrylan XDG worker bukjalarynyň sanawyny görkezýär.                                        |
+| `npx cookiegate worker create <name>`      | Başlangyç banner bilen `~/.config/cookiegate/<name>/config.json` döredýär.                                                        |
+| `npx cookiegate worker migrate [target]`   | Köne kök sazlama faýllaryny `~/.config/cookiegate/<target>/` bukjasyna geçirýär (adaty: `default`).                               |
+| `npx cookiegate worker rename <old> <new>` | Bar bolan atlandyrylan XDG worker bukjasynyň adyny üýtgedýär.                                                                     |
+| `npx cookiegate worker delete <name> [-y]` | Atlandyrylan XDG worker bukjasyny pozýar (`-y, --yes` berilmese, tassyklama soraýar).                                             |
+| `npx cookiegate init`                      | Şablon ussasy arkaly başlangyç `config.json` ýazýar (`-p, --preset`, `-y, --yes`, `-o, --output`, `-f, --force`).                 |
+| `npx cookiegate validate`                  | `config.json` faýlyny berk Zod shemasyna görä barlaýar.                                                                           |
+| `npx cookiegate generate`                  | Git-de yzarlanmaýan `wrangler.toml` we `.wrangler/cookiegate/` toplama faýllaryny döredýär.                                       |
+| `npx cookiegate deploy`                    | Tokeni we zonany (ýa-da hasaby) barlaýar, KV döredýär, toplama ýasaýar, ýerleşdirýär, tokeni sinhronlaýar, janly URL-i çap edýär. |
+| `npx cookiegate banner list`               | Işjeň `config.json` faýlyndaky sazlanan bannerleri çap edýär.                                                                     |
+| `npx cookiegate banner add`                | Ýerleşdirilýän banner goşýar (`--id`, `--name`, `--entity-name` hökmany).                                                         |
+| `npx cookiegate banner edit`               | Bar bolan banneri `--id` boýunça täzeleýär.                                                                                       |
+| `npx cookiegate banner remove`             | Banneri `--id` boýunça aýyrýar.                                                                                                   |
+| `npx cookiegate settings show`             | `worker_name`, `base_domain`, `log_retention_days`, `max_records` bahalaryny çap edýär.                                           |
+| `npx cookiegate settings edit`             | `config.json` faýlyndaky global `settings` meýdanlaryny täzeleýär.                                                                |
+| `npx cookiegate snippet`                   | `--banner-id` üçin goýma koduny çap edýär (islege görä `--endpoint`).                                                             |
+| `npx cookiegate logs summary`              | 30 günlük razylyk jemlemesi sanlaryny we göterimlerini çap edýär.                                                                 |
+| `npx cookiegate logs list`                 | Süzülen razylyk ýazgylaryny terminal tablisasy hökmünde görkezýär.                                                                |
+| `npx cookiegate logs export`               | Süzülen razylyk ýazgylaryny formula taýdan howpsuz CSV hökmünde eksport edýär (`-o, --output`).                                   |
+
+`worker migrate` köne `config.json`, `.env`, `wrangler.toml` we `.wrangler` faýllaryny bilelikde geçirýär. Maksatly bukjada eýýäm `config.json` ýa-da `.env` bar bolsa, hiç zat geçirmeýär we köne faýllaryň hemmesini öz ýerinde galdyrýar, şonuň üçin `config.json` hiç haçan öz `.env` faýlyndan aýrylmaýar. Buýruk galdyran faýllaryny we munuň sebäbini görkezýär, mysal üçin `Left config.json, .env, wrangler.toml and .wrangler in "~/.config/cookiegate" because "~/.config/cookiegate/main" already has a config.json.`
+
+`worker delete` bukjadaky `.env` faýlyny hem içindäki Cloudflare API tokeni, `COOKIEGATE_ADMIN_TOKEN` we beýleki gizlin maglumatlar bilen bilelikde pozýar. Tassyklama habary muny duýdurýar we buýruklar bu bukjany adaty ýagdaýda ulanýan bolsa, ony "(currently in use)" diýip bellýär. Ýerleşdirilen Worker Cloudflare-de galýar.
+
+## Banner baýdaklary (`banner add` we `banner edit`) \{#banner-flags-banner-add-and-banner-edit}
+
+| Baýdak                                             | Düşündiriş                                                                                                                                                                               |
+|----------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `--id <id>`                                        | Özboluşly kiçi harply banner identifikatory (hökmany).                                                                                                                                   |
+| `--name <name>`                                    | CLI we interaktiw menýuda görkezilýän içerki at.                                                                                                                                         |
+| `--entity-name <name>`                             | Bannerde we ýerleşdirilen gizlinlik syýasaty sahypasynda görkezilýän gurama ady.                                                                                                         |
+| `--privacy-url <url>`                              | Daşarky `https://` gizlinlik syýasaty URL-i.                                                                                                                                             |
+| `--embedded-policy-title <title>`                  | Içerki Markdown gizlinlik syýasaty üçin sözbaşy.                                                                                                                                         |
+| `--embedded-policy-updated <date>`                 | Içerki Markdown gizlinlik syýasaty üçin senenama senesi (`YYYY-MM-DD`).                                                                                                                  |
+| `--embedded-policy-body <body>`                    | Içerki gizlinlik syýasaty üçin Markdown mazmuny.                                                                                                                                         |
+| `--terms-url <url>`                                | Islege görä `https://` Ulanyş şertleri baglanyşygy.                                                                                                                                      |
+| `--policy-version <version>`                       | Kararlar bilen ýatda saklanýan wersiýa setiri; gaýdyp gelýän myhmanlardan gaýtadan soramak üçin üýtgediň.                                                                                |
+| `--consent-max-age-days <days>`                    | Banner ýene soramazdan öň saklanan saýlawyň güýçde galýan gün sany (başlangyç `365`).                                                                                                    |
+| `--origin <origin>`                                | `banner add` üçin rugsat berlen çeşme (gaýtalap bolýar).                                                                                                                                 |
+| `--add-origin <origin>`                            | `banner edit` içinde rugsat berlen çeşme goşmak (gaýtalap bolýar).                                                                                                                       |
+| `--remove-origin <origin>`                         | `banner edit` içinde rugsat berlen çeşmäni aýyrmak (gaýtalap bolýar).                                                                                                                    |
+| `--preset <preset>`                                | Başlangyç gizlinlik şablony: `strict`, `balanced`, `permissive` ýa-da `custom`.                                                                                                          |
+| `--opt-out-default-on` / `--no-opt-out-default-on` | Laýyk gelýän opt-out girişlerde awtomatik işletmäni açmak ýa-da öçürmek. Başlangyçda öçürilen.                                                                                           |
+| `--default-mode <mode>`                            | Razylyk tertibi: `opt-in` ýa-da `opt-out`.                                                                                                                                               |
+| `--unknown-region-mode <mode>`                     | Ýerleşiş näbelli bolanda ätiýaçlyk tertip: `opt-in` (ýapyk şowsuzlyk) ýa-da `opt-out`.                                                                                                   |
+| `--theme <theme>`                                  | Başlangyç reňk tertibi: `auto`, `light` ýa-da `dark`.                                                                                                                                    |
+| `--design <design>`                                | Wizual şablon: `minimal-bar`, `floating-card`, `frosted-glass` ýa-da `docs-native`.                                                                                                      |
+| `--position <position>`                            | Ýerleşiş: `bottom-bar`, `bottom-left` ýa-da `bottom-right`.                                                                                                                              |
+| `--dismissible` / `--no-dismissible`               | Kararsyz ýapmaga rugsat bermek ýa-da petikleýji `<dialog>` penjire arka fonynda saýlaw talap etmek.                                                                                      |
+| `--show-location` / `--no-show-location`           | Bildirişde umumy Cloudflare ýurt we sebit kodlaryny görkezmek ýa-da gizlemek.                                                                                                            |
+| `--reject-all <mode>`                              | Hemmesini ret et düwmesini görkezmek: `always`, `as-required` ýa-da `preferences-only`.                                                                                                  |
+| `--reject-all-regions <codes>`                     | Otur bilen bölünen opt-in sebitleri: `as-required` astynda Hemmesini ret et düwmesi ilkinji ekranda diňe şu sebitlerde görkezilýär. `banner edit` içinde çägi aýyrmak üçin `""` geçiriň. |
+| `--honor-gpc` / `--no-honor-gpc`                   | Global Privacy Control (`Sec-GPC: 1`) signallaryny berjaý etmek ýa-da hasaba almazlyk.                                                                                                   |
+| `--tags <keys>`                                    | Otur bilen bölünen hökmany däl yzarlama teg açarlary (`banner add` we `banner edit`).                                                                                                    |
+
+## Sazlama baýdaklary (`settings edit`) \{#settings-flags-settings-edit}
+
+| Baýdak                        | Düşündiriş                                                                                                                                    |
+|-------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------|
+| `--worker-name <name>`        | `settings.worker_name` görkezijisini belleýär.                                                                                                |
+| `--base-domain <domain>`      | `settings.base_domain` görkezijisini belleýär (mysal üçin `consent.example.com`). Ony arassalap workers.dev-e ýerleşdirmek üçin `""` geçiriň. |
+| `--log-retention-days <days>` | `settings.log_retention_days` görkezijisini belleýär (bitin gün sany).                                                                        |
+| `--max-records <count>`       | `settings.max_records` görkezijisini belleýär (her banner üçin bitin çäk).                                                                    |
+
+## Žurnal süzgüç baýdaklary (`logs summary`, `logs list`, `logs export`) \{#log-filter-flags-logs-summary-logs-list-logs-export}
+
+| Baýdak                | Düşündiriş                                                                                                                               |
+|-----------------------|------------------------------------------------------------------------------------------------------------------------------------------|
+| `--file <path>`       | Janly Worker ýerine ýerli JSON faýlyndan razylyk ýazgylaryny okaýar.                                                                     |
+| `--endpoint <url>`    | Janly Worker `https://` URL-i (başlangyç `https://<settings.base_domain>`, ol ýok bolsa soňky ýerleşdirişde saklanan workers.dev URL-i). |
+| `--token <token>`     | Admin Bearer tokeni (CLI baýdaklarynyň ýerine `.env` faýlynda `COOKIEGATE_ADMIN_TOKEN` ulanyň).                                          |
+| `--banner-id <id>`    | Bir banner ID-si üçin ýazgylary süzýär.                                                                                                  |
+| `--from <date>`       | Aşaky UTC serhedi (`YYYY-MM-DD` ýa-da ISO-8601).                                                                                         |
+| `--to <date>`         | Ýokarky UTC serhedi (`YYYY-MM-DD` ýa-da ISO-8601).                                                                                       |
+| `--method <method>`   | `accept-all`, `reject-all`, `custom` ýa-da `default` boýunça süzýär.                                                                     |
+| `--reason <reason>`   | `region`, `gpc`, `new-choice-added`, `asked-again` ýa-da `not-all-accepted` boýunça süzýär.                                              |
+| `--tag <key>`         | Hökmany däl yzarlama teg açary boýunça süzýär (`--state` bilen jübütläň).                                                                |
+| `--state <state>`     | `--tag` açarynyň `on` ýa-da `off` bolmagyny talap edýär.                                                                                 |
+| `--country <code>`    | Umumy ISO ýurt ýa-da ýurt-sebit kody boýunça süzýär (`US`, `US-CA`, `DE`).                                                               |
+| `--id <prefix>`       | Anonim `consent_id` bahasy berlen prefiks bilen başlaýan ýazgylary tapýar.                                                               |
+| `-o, --output <path>` | CSV netijesini faýla ýazýar (diňe `logs export`).                                                                                        |

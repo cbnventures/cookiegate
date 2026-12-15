@@ -9,10 +9,10 @@ import {
   createDefaultConfig,
 } from '../lib/schema.js';
 import handler, { createWorker } from './index.js';
-import { landingPage } from './landing-page.js';
 
 import type {
   Worker_IndexTest_Config,
+  Worker_IndexTest_GeoCases,
   Worker_IndexTest_JsonBody,
   Worker_IndexTest_KvKeyList,
   Worker_IndexTest_KvListOptions,
@@ -76,6 +76,7 @@ describe('CookieGate multi-banner Worker handler', () => {
         id: 'main-site',
         name: 'Main Website',
         allowed_origins: ['https://example.com'],
+        preset: 'balanced',
         dismissible: false,
         default_mode: 'opt-out',
         opt_out_default_on: true,
@@ -109,21 +110,21 @@ describe('CookieGate multi-banner Worker handler', () => {
 
     expect(homeHtml).toContain('<title>CookieGate</title>');
 
-    expect(homeHtml).toContain('/v1/banner.js');
+    expect(homeHtml).not.toContain('/v1/banner.js');
 
-    expect(homeHtml).toContain('/v1/banners/:id/config');
+    expect(homeHtml).not.toContain('/v1/banners/:id/config');
 
-    expect(homeHtml).toContain('/v1/consent');
+    expect(homeHtml).not.toContain('/v1/consent');
 
-    expect(homeHtml).toContain('/health');
+    expect(homeHtml).not.toContain('/health');
 
-    expect(homeHtml).toContain('prefers-color-scheme');
+    expect(homeHtml).toContain('https://cookiegate.cbnventures.io/');
+
+    expect(homeHtml).toContain('https://github.com/cbnventures/cookiegate');
 
     expect(homeHtml).not.toContain('Edit src/worker/index.ts');
 
     expect(homeHtml).not.toContain('nova.cbnventures.io');
-
-    expect(homeHtml).not.toContain('A CBN Ventures project');
 
     const headResponse: Worker_IndexTest_Response = await handler.fetch(new Request('https://consent.example.com/', { method: 'HEAD' }));
 
@@ -143,17 +144,6 @@ describe('CookieGate multi-banner Worker handler', () => {
       service: 'cookiegate',
       banner_count: 2,
     });
-
-    const escaped: Worker_IndexTest_Response = landingPage('<b>test</b>');
-    const escapedHtml: Worker_IndexTest_String = await escaped.text();
-
-    expect(escapedHtml).toContain('&lt;b&gt;test&lt;/b&gt;');
-
-    expect(escapedHtml).not.toContain('<div class="actions">');
-
-    expect(escapedHtml).toContain('@media (max-width: 420px)');
-
-    expect(escapedHtml).toContain('overflow-wrap: anywhere');
 
     return;
   });
@@ -181,13 +171,17 @@ describe('CookieGate multi-banner Worker handler', () => {
 
     expect(body).toMatchObject({
       dismissible: false,
-      mask: true,
       default_mode: 'opt-out',
+      unknown_region_mode: 'opt-in',
       opt_out_default_on: true,
       gpc_detected: false,
       show_location: false,
-      reject_all: 'always',
+      reject_all: 'as-required',
+      theme: 'auto',
+      consent_max_age_days: 365,
     });
+
+    expect('mask' in body).toBe(false);
 
     expect(body['country']).toBe('US');
 
@@ -225,6 +219,132 @@ describe('CookieGate multi-banner Worker handler', () => {
     );
 
     expect(missingRes['status']).toBe(404);
+
+    const unknownOptOutWorker: Worker_IndexTest_WorkerHandler = createWorker({
+      ...createDefaultConfig(),
+      banners: [createDefaultBanner({
+        id: 'open-geo',
+        default_mode: 'opt-out',
+        unknown_region_mode: 'opt-out',
+        theme: 'dark',
+      })],
+    });
+    const unknownGeoReq: Worker_IndexTest_Request = new Request('https://consent.example.com/v1/banners/open-geo/config');
+
+    Object.defineProperty(unknownGeoReq, 'cf', {
+      value: {
+        country: 'XX',
+        regionCode: '',
+      },
+    });
+
+    const unknownGeoRes: Worker_IndexTest_Response = await unknownOptOutWorker.fetch(unknownGeoReq);
+    const unknownGeoBody: Worker_IndexTest_JsonBody = await unknownGeoRes.json();
+
+    expect(unknownGeoRes['status']).toBe(200);
+
+    expect(unknownGeoBody['unknown_region_mode']).toBe('opt-out');
+
+    expect(unknownGeoBody['theme']).toBe('dark');
+
+    expect(unknownGeoBody['requires_opt_in']).toBe(false);
+
+    return;
+  });
+
+  it('returns requires_reject_all from reject_all_regions and mirrors requires_opt_in when the field is absent', async () => {
+    const limitedWorker: Worker_IndexTest_WorkerHandler = createWorker({
+      ...createDefaultConfig(),
+      banners: [
+        createDefaultBanner({
+          id: 'limited',
+          default_mode: 'opt-out',
+          reject_all: 'as-required',
+          reject_all_regions: [
+            'DE',
+            'CA-QC',
+          ],
+        }),
+        createDefaultBanner({
+          id: 'unlimited',
+          default_mode: 'opt-out',
+          reject_all: 'as-required',
+        }),
+      ],
+    });
+    const cases: Worker_IndexTest_GeoCases = [
+      {
+        bannerId: 'limited',
+        country: 'DE',
+        regionCode: '',
+        requiresOptIn: true,
+        requiresRejectAll: true,
+      },
+      {
+        bannerId: 'limited',
+        country: 'FR',
+        regionCode: '',
+        requiresOptIn: true,
+        requiresRejectAll: false,
+      },
+      {
+        bannerId: 'limited',
+        country: 'CA',
+        regionCode: 'QC',
+        requiresOptIn: true,
+        requiresRejectAll: true,
+      },
+      {
+        bannerId: 'limited',
+        country: 'CA',
+        regionCode: 'ON',
+        requiresOptIn: false,
+        requiresRejectAll: false,
+      },
+      {
+        bannerId: 'limited',
+        country: 'US',
+        regionCode: 'CA',
+        requiresOptIn: false,
+        requiresRejectAll: false,
+      },
+      {
+        bannerId: 'unlimited',
+        country: 'FR',
+        regionCode: '',
+        requiresOptIn: true,
+        requiresRejectAll: true,
+      },
+      {
+        bannerId: 'unlimited',
+        country: 'US',
+        regionCode: 'CA',
+        requiresOptIn: false,
+        requiresRejectAll: false,
+      },
+    ];
+
+    for (const geoCase of cases) {
+      const req: Worker_IndexTest_Request = new Request(`https://consent.example.com/v1/banners/${geoCase['bannerId']}/config`);
+
+      Object.defineProperty(req, 'cf', {
+        value: {
+          country: geoCase['country'],
+          regionCode: geoCase['regionCode'],
+        },
+      });
+
+      const res: Worker_IndexTest_Response = await limitedWorker.fetch(req);
+      const body: Worker_IndexTest_JsonBody = await res.json();
+
+      expect(res['status']).toBe(200);
+
+      expect({
+        ...geoCase,
+        requiresOptIn: body['requires_opt_in'],
+        requiresRejectAll: body['requires_reject_all'],
+      }).toEqual(geoCase);
+    }
 
     return;
   });
@@ -266,6 +386,60 @@ describe('CookieGate multi-banner Worker handler', () => {
     );
 
     expect(notFoundRes['status']).toBe(404);
+
+    // Localized standalone policy via ?locale= query param and RTL dir attribute.
+    const frRes: Worker_IndexTest_Response = await multiBannerWorker.fetch(
+      new Request('https://consent.example.com/v1/banners/docs-site/privacy-policy?locale=fr'),
+    );
+    const frHtml: Worker_IndexTest_String = await frRes.text();
+
+    expect(frRes['status']).toBe(200);
+
+    expect(frHtml).toContain('<html lang="fr" dir="ltr">');
+
+    expect(frHtml).toContain('Version de la politique');
+
+    expect(frHtml).toContain('Dernière mise à jour 2024-02-29');
+
+    const arRes: Worker_IndexTest_Response = await multiBannerWorker.fetch(
+      new Request('https://consent.example.com/v1/banners/docs-site/privacy-policy?locale=ar'),
+    );
+    const arHtml: Worker_IndexTest_String = await arRes.text();
+
+    expect(arRes['status']).toBe(200);
+
+    expect(arHtml).toContain('<html lang="ar" dir="rtl">');
+
+    expect(arHtml).toContain('إصدار السياسة');
+
+    expect(arHtml).toContain('آخر تحديث 2024-02-29');
+
+    // Localized standalone policy via banner default_locale when ?locale= is omitted.
+    const deWorker: Worker_IndexTest_WorkerHandler = createWorker({
+      ...createDefaultConfig(),
+      banners: [createDefaultBanner({
+        id: 'de-site',
+        default_locale: 'de',
+        privacy_policy_url: undefined,
+        embedded_privacy_policy: {
+          title: 'Datenschutzerklärung',
+          last_updated: '2026-12-14',
+          body: 'Wir schützen Ihre Daten.',
+        },
+      })],
+    });
+    const deRes: Worker_IndexTest_Response = await deWorker.fetch(
+      new Request('https://consent.example.com/v1/banners/de-site/privacy-policy'),
+    );
+    const deHtml: Worker_IndexTest_String = await deRes.text();
+
+    expect(deRes['status']).toBe(200);
+
+    expect(deHtml).toContain('<html lang="de" dir="ltr">');
+
+    expect(deHtml).toContain('Richtlinienversion');
+
+    expect(deHtml).toContain('Zuletzt aktualisiert 2026-12-14');
 
     return;
   });

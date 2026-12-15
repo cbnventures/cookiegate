@@ -1,0 +1,154 @@
+{
+  "homepage.showcase.banners.label": {
+    "message": "Banery",
+    "description": "Tab label for the Banners showcase workflow."
+  },
+  "homepage.showcase.banners.heading": {
+    "message": "Dodaj baner i wygeneruj kod do osadzenia",
+    "description": "Heading for the Banners showcase workflow."
+  },
+  "homepage.showcase.banners.description": {
+    "message": "Skonfiguruj dozwolone domeny, wygląd i politykę prywatności każdego banera w pliku {configFile}, a następnie wygeneruj gotowy do wklejenia listener i tag skryptu z atrybutem defer poleceniem {snippetCmd}.",
+    "description": "Description of adding a banner and printing its embed snippet."
+  },
+  "homepage.showcase.banners.linkLabel": {
+    "message": "Podłącz witrynę",
+    "description": "Link label for the Connecting Sites documentation page."
+  },
+  "homepage.showcase.banners.alt": {
+    "message": "Dodawanie banera CookieGate i generowanie jego kodu do osadzenia",
+    "description": "Accessible label for the Banners CLI terminal frame."
+  },
+  "homepage.showcase.cli.label": {
+    "message": "CLI",
+    "description": "Tab label for the CLI showcase workflow."
+  },
+  "homepage.showcase.cli.heading": {
+    "message": "Jedno menu dla każdego Workera i banera",
+    "description": "Heading for the interactive CLI showcase workflow."
+  },
+  "homepage.showcase.cli.description": {
+    "message": "Uruchom {cliCmd} bez argumentów, aby wybrać katalog Workera, edytować banery, przeglądać 30-dniowe podsumowania zgód lub wdrożyć zmiany bezpośrednio na Cloudflare.",
+    "description": "Description of the interactive CookieGate CLI menu."
+  },
+  "homepage.showcase.cli.linkLabel": {
+    "message": "Przeczytaj dokumentację CLI",
+    "description": "Link label for the CLI Reference documentation page."
+  },
+  "homepage.showcase.cli.alt": {
+    "message": "Interaktywne menu terminala CookieGate",
+    "description": "Accessible label for the interactive CLI terminal frame."
+  },
+  "homepage.showcase.deploy.label": {
+    "message": "Wdrożenie",
+    "description": "Tab label for the Deploy showcase workflow."
+  },
+  "homepage.showcase.deploy.heading": {
+    "message": "Jedno polecenie do konfiguracji i wdrożenia",
+    "description": "Heading for the Deploy showcase workflow."
+  },
+  "homepage.showcase.deploy.description": {
+    "message": "Wdrożenie weryfikuje token i strefę Cloudflare, tworzy przestrzeń nazw KV {kvNamespace}, dołącza konfigurację do Workera, podpina własną domenę i synchronizuje {adminToken}.",
+    "description": "Description of provisioning and deploying CookieGate to Cloudflare Workers."
+  },
+  "homepage.showcase.deploy.linkLabel": {
+    "message": "Wdróż na Cloudflare",
+    "description": "Link label for the Deployment documentation page."
+  },
+  "homepage.showcase.deploy.alt": {
+    "message": "Wdrażanie Workera CookieGate na Cloudflare z poziomu CLI",
+    "description": "Accessible label for the Deploy CLI terminal frame."
+  },
+  "homepage.meta.description": {
+    "message": "Samodzielnie hostowany baner plików cookie i zgód na Cloudflare Workers dla dowolnej witryny, z blokowaniem skryptów CIPA, obsługą GPC i logami w KV chroniącymi prywatność",
+    "description": "Homepage meta description for search engines and social previews."
+  },
+  "homepage.meta.title": {
+    "message": "CookieGate - Jeden Worker dla każdego banera zgód",
+    "description": "Homepage browser title."
+  },
+  "homepage.hero.eyebrow": {
+    "message": "Samodzielnie hostowane zgody na pliki cookie",
+    "description": "Short eyebrow label above the homepage headline."
+  },
+  "homepage.hero.title": {
+    "message": "Jeden Worker dla każdego banera zgód.",
+    "description": "Primary homepage headline."
+  },
+  "homepage.hero.tagline": {
+    "message": "Hostuj lekkie banery zgód dla wszystkich swoich witryn na własnym koncie Cloudflare. Opcjonalne skrypty są domyślnie wyłączone, Global Privacy Control działa automatycznie, a logi zgód chroniące prywatność trafiają do Twojej własnej przestrzeni nazw KV bez zewnętrznych skryptów SaaS.",
+    "description": "Homepage summary explaining self-hosted CookieGate banners and privacy defaults."
+  },
+  "homepage.hero.getStarted": {
+    "message": "Rozpocznij",
+    "description": "Primary call to action linking to the Quick Start guide."
+  },
+  "homepage.hero.learnMore": {
+    "message": "Dowiedz się więcej",
+    "description": "Secondary call to action linking to the Overview page."
+  },
+  "homepage.features.multiBanner.title": {
+    "message": "Obsługa wielu banerów",
+    "description": "Feature title for hosting multiple website banners from one Worker."
+  },
+  "homepage.features.multiBanner.description": {
+    "message": "Udostępniaj oddzielne banery plików cookie dla wielu witryn z jednego wdrożenia Workera, z osobnymi dozwolonymi domenami, treścią, wyglądem i wersją polityki.",
+    "description": "Feature description for multi-banner hosting."
+  },
+  "homepage.features.zeroTracking.title": {
+    "message": "Start bez śledzenia i obsługa GPC",
+    "description": "Feature title for default-off tracking and Global Privacy Control."
+  },
+  "homepage.features.zeroTracking.description": {
+    "message": "Opcjonalne tagi są domyślnie wyłączone. Odpowiednio skonfigurowane banery opt-out mogą uruchamiać je wcześniej, jednocześnie respektując Global Privacy Control.",
+    "description": "Feature description for default-off tracking and GPC."
+  },
+  "homepage.features.isolatedDesigns.title": {
+    "message": "Cztery izolowane style",
+    "description": "Feature title for the four Shadow DOM banner designs."
+  },
+  "homepage.features.isolatedDesigns.description": {
+    "message": "Wybierz minimal-bar, floating-card, frosted-glass lub docs-native wewnątrz kontenera Shadow DOM, dzięki czemu style CSS Twojej strony nigdy nie zepsują banera.",
+    "description": "Feature description for the four Shadow DOM banner designs."
+  },
+  "homepage.features.embeddedPolicies.title": {
+    "message": "Osadzone polityki w Markdown",
+    "description": "Feature title for embedded Markdown privacy policies."
+  },
+  "homepage.features.embeddedPolicies.description": {
+    "message": "Podlinkuj zewnętrzną politykę HTTPS lub osadź dokument Markdown z datą last_updated, wyświetlany w oknie ustawień oraz pod adresem /v1/banners/:id/privacy-policy.",
+    "description": "Feature description for embedded Markdown privacy policies."
+  },
+  "homepage.features.multiWorker.title": {
+    "message": "Katalogi XDG dla wielu Workerów",
+    "description": "Feature title for multi-worker XDG configuration folders."
+  },
+  "homepage.features.multiWorker.description": {
+    "message": "Zarządzaj oddzielnymi Workerami dla środowisk staging, produkcyjnych lub klienckich w ~/.config/cookiegate/<folder>/ z lokalnymi nadpisaniami .env i współdzielonymi danymi zapasowymi.",
+    "description": "Feature description for multi-worker XDG configuration folders."
+  },
+  "homepage.features.oneCommandDeploy.title": {
+    "message": "Wdrożenie jednym poleceniem i logi KV",
+    "description": "Feature title for one-command deployment and KV consent logs."
+  },
+  "homepage.features.oneCommandDeploy.description": {
+    "message": "Uruchom npx cookiegate deploy, aby utworzyć przestrzeń nazw CONSENT_LOGS KV, podpiąć własną domenę i zsynchronizować ADMIN_TOKEN bez ręcznej edycji wrangler.toml, a potem eksportuj logi do pliku CSV chronionego przed wstrzykiwaniem formuł.",
+    "description": "Feature description for one-command deployment and KV consent logs."
+  },
+  "homepage.showcase.heading": {
+    "message": "Z bliska",
+    "description": "Heading for the interactive CLI workflow showcase section."
+  },
+  "homepage.showcase.tabsLabel": {
+    "message": "Scenariusze pracy z CookieGate",
+    "description": "Accessible label for the showcase workflow tabs."
+  },
+  "homepage.blog.heading": {
+    "message": "Z bloga",
+    "description": "Heading for the recent blog posts section on the homepage."
+  },
+  "homepage.blog.description": {
+    "message": "Informacje o wydaniach, poradniki wdrażania i notatki na temat samodzielnie hostowanych zgód na pliki cookie.",
+    "description": "Subtitle for the recent blog posts section on the homepage."
+  }
+}

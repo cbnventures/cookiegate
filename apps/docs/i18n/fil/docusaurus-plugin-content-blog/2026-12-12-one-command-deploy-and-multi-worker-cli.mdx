@@ -1,0 +1,44 @@
+---
+title: One-Command Deploy at Multi-Worker CLI
+description: I-deploy ang CookieGate nang hindi mano-manong ine-edit ang wrangler.toml gamit ang mga naka-bundle na Worker config, awtomatikong pag-provision ng KV, at mga XDG worker folder.
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cli
+  - npx cookiegate deploy
+  - multi-worker
+  - xdg
+  - wrangler
+tags:
+  - release
+  - cli
+  - deployment
+---
+
+Ang mano-manong pag-deploy ng Cloudflare Worker ay karaniwang nangangahulugang pag-aasikaso sa `wrangler.toml`, pagkopya ng mga KV namespace ID, pagpapatakbo ng `wrangler secret put`, at pag-aalala sa 5 KB na limitasyon ng `[vars]` sa Cloudflare kapag lumaki na ang configuration mo.
+
+Inaalis ng CLI ng CookieGate (`npx cookiegate`, o `cookiegate` / `cg` kung naka-install nang global) ang lahat ng boilerplate na iyon gamit ang mga one-command deploy at nakahiwalay na multi-worker XDG folder.
+
+{/* truncate */}
+
+## Naka-bundle na Config nang Walang 5 KB `[vars]` Limit \{#bundled-config-without-the-5-kb-vars-cap}
+
+Madalas na isinisiksik ng mga mas lumang setup ng Cloudflare Worker ang mga JSON config string sa `[vars]`, na agad nasisira sa sandaling mag-host ka ng ilang banner o mag-embed ng buong Markdown na patakaran sa privacy.
+
+Sa halip, bumubuo ang `npx cookiegate generate` at `npx cookiegate deploy` ng `.wrangler/cookiegate/config.json` at `.wrangler/cookiegate/worker.js` na tumatawag sa `createWorker(config)`. Direktang bina-bundle ng Wrangler ang module na iyon sa ina-upload na Worker, na nagpapanatiling naka-gitignore ang `wrangler.toml` at tuluyang nag-aalis ng 5 KB variable ceiling.
+
+## Isang Command Mula Validation Hanggang Live Domain \{#one-command-from-validation-to-live-domain}
+
+Awtomatikong pinangangasiwaan ng pagpapatakbo ng `npx cookiegate deploy` ang buong lifecycle ng pag-provision:
+
+1. Vina-validate ang `config.json` at sinusuri ang `settings.base_domain`.
+2. Vine-verify ang iyong `CLOUDFLARE_API_TOKEN`, hinahanap ang Cloudflare zone, at sinusuri ang mga pahintulot sa Workers Scripts, KV Storage, at Workers Routes.
+3. Muling ginagamit o ginagawa ang `<worker_name>-consent-logs` KV namespace at bina-bind ito bilang `CONSENT_LOGS`.
+4. Bumubuo ng `wrangler.toml`, nagde-deploy gamit ang naka-package na Wrangler binary, ikinokonekta ang iyong custom domain, at sini-sync ang `ADMIN_TOKEN`.
+
+## Magkakahiwalay na Staging, Production, at Client Worker \{#separate-staging-production-and-client-workers}
+
+Sa `npx cookiegate worker create <name>`, nagkakaroon ang bawat deployment ng sarili nitong folder sa ilalim ng `~/.config/cookiegate/<name>/` na may sariling `config.json` at mga opsyonal na `.env` override habang bumabalik pa rin sa nakabahagi mong `~/.config/cookiegate/.env`.
+
+Tingnan ang [Pag-deploy](/docs/getting-started/deployment/) at [Mga Multi-Worker Folder](/docs/getting-started/multi-worker/) para i-set up ang una mong worker folder.

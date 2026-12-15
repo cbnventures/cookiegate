@@ -1,0 +1,62 @@
+---
+id: architecture
+title: Архитектура
+description: Сазнајте како CookieGate уграђује config.json у Worker без прекорачења ограничења од 5 KB за vars и прегледајте сваку HTTP крајњу тачку Worker-а.
+sidebar_position: 3
+keywords:
+  - cookiegate
+  - architecture
+  - createWorker
+  - endpoints
+  - wrangler
+  - cloudflare workers
+tags:
+  - reference
+  - architecture
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Погледајте како CookieGate прави самосталне Worker пакете из `config.json` и излаже своје јавне руте за банер и аутентификовану администраторску HTTP руту.
+
+## Уграђена конфигурација Worker-а (`createWorker`) \{#bundled-worker-config-createworker}
+
+Cloudflare Workers примењују ограничење од 5 KB по `[vars]` текстуалном везивању у `wrangler.toml`, што конфигурације са више банера и уграђеним Markdown политикама брзо премашују.
+
+Уместо серијализације JSON-а у `[vars]`, `npx cookiegate generate` и `npx cookiegate deploy` уписују две генерисане датотеке унутар `.wrangler/cookiegate/` поред ваше `config.json` датотеке:
+
+- **`.wrangler/cookiegate/config.json`** — Проверена копија конфигурације вашег Worker-а.
+- **`.wrangler/cookiegate/worker.js`** — Генерисани улазни модул који увози `createWorker` из пакета `cookiegate` и извози `createWorker(config)`.
+
+```mermaid
+flowchart LR
+    Config[config.json] -->|npx cookiegate generate / deploy| Bundle[.wrangler/cookiegate/worker.js + config.json]
+    Config -->|npx cookiegate generate / deploy| Toml[wrangler.toml]
+    Bundle --> Wrangler[Уграђени Wrangler]
+    Toml --> Wrangler
+    Wrangler -->|Поставља пакет + custom_domain| Edge[Cloudflare Edge Worker]
+    Edge -->|Чита/Уписује| KV[(CONSENT_LOGS KV)]
+```
+
+Пошто Wrangler статички JSON увоз директно уграђује у Worker скрипту, ваша конфигурација се испоручује унутар Worker-а без оптерећења парсирања JSON-а у току рада и без ограничења од 5 KB за `[vars]`.
+
+## HTTP крајње тачке Worker-а \{#worker-http-endpoints}
+
+Сваки постављени CookieGate <Terminology title="Ваша CookieGate инстанца покренута на Cloudflare Workers-у" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> излаже јавне руте за банер и једну администраторску крајњу тачку заштићену Bearer токеном:
+
+| Метода | Путања                           | Намена                                                                                                                           |
+|--------|----------------------------------|----------------------------------------------------------------------------------------------------------------------------------|
+| `GET`  | `/`                              | Испоручује минималну статусну почетну страницу Worker-а (подржано је и `HEAD`).                                                  |
+| `GET`  | `/health`                        | Враћа `{ ok: true, service: "cookiegate", banner_count }` за провере доступности.                                                |
+| `GET`  | `/v1/banner.js`                  | Испоручује Shadow DOM скрипту банера без зависности (`Cache-Control: public, max-age=300`).                                      |
+| `GET`  | `/v1/banners/:id/config`         | Враћа јавну конфигурацију банера, груби Cloudflare код државе/региона, `requires_opt_in` и `requires_reject_all` уз строги CORS. |
+| `GET`  | `/v1/config?banner_id=:id`       | Алијас са параметром упита за `/v1/banners/:id/config`.                                                                          |
+| `GET`  | `/v1/banners/:id/privacy-policy` | Приказује безбедно ескејповану самосталну HTML страницу политике или враћа `302` преусмеравање на `privacy_policy_url`.          |
+| `POST` | `/v1/consent`                    | Проверава извор, верзију политике, GPC правила и садржај захтева, а затим уписује `ConsentRecord` у KV.                          |
+| `GET`  | `/v1/admin/consents`             | Враћа филтрирани JSON сажетак + записе или CSV када је захтев ауторизован помоћу `Authorization: Bearer <token>`.                |
+
+## Границе извора и приватности \{#origin-and-privacy-boundaries}
+
+- **Строге листе дозвољених извора** — `/v1/banners/:id/config` и `POST /v1/consent` проверавају заглавље `Origin` у односу на листу `allowed_origins` банера (`https://` или `http://localhost`).
+- **Без URL-ова страница у захтевима** — Постављање `referrerpolicy="no-referrer"` на `<script>` ознаци држи посећене URL-ове ван евиденција Worker-а, а `POST /v1/consent` одбија све неочекиване JSON кључеве.
+- **Shadow DOM изолација** — `/v1/banner.js` се приказује унутар изолованог <Terminology title="Граница изолације прегледача која спречава да CSS сајта утиче на банер" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology> корена са атрибутима `data-cg-theme` усклађеним са сајтом, наслеђеним `--cg-*` CSS прилагођеним својствима и експлицитним `::part(...)` тачкама. Опциони `stylesheets` URL-ови проверавају се по принципу безбедног одбијања (само `https:` или `http:` са истог извора/localhost-а), а `customCss` се умеће искључиво преко `textContent`.

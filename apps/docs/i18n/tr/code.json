@@ -1,0 +1,154 @@
+{
+  "homepage.showcase.banners.label": {
+    "message": "Banner'lar",
+    "description": "Tab label for the Banners showcase workflow."
+  },
+  "homepage.showcase.banners.heading": {
+    "message": "Banner ekleyin ve yerleştirme etiketini alın",
+    "description": "Heading for the Banners showcase workflow."
+  },
+  "homepage.showcase.banners.description": {
+    "message": "{configFile} dosyasında her banner için kaynakları (origin), tasarımları ve gizlilik politikalarını yapılandırın; ardından {snippetCmd} ile kopyalamaya hazır dinleyici kodunu ve ertelenmiş script etiketini yazdırın.",
+    "description": "Description of adding a banner and printing its embed snippet."
+  },
+  "homepage.showcase.banners.linkLabel": {
+    "message": "Site Bağla",
+    "description": "Link label for the Connecting Sites documentation page."
+  },
+  "homepage.showcase.banners.alt": {
+    "message": "CookieGate banner'ı ekleme ve yerleştirme kodunu yazdırma",
+    "description": "Accessible label for the Banners CLI terminal frame."
+  },
+  "homepage.showcase.cli.label": {
+    "message": "CLI",
+    "description": "Tab label for the CLI showcase workflow."
+  },
+  "homepage.showcase.cli.heading": {
+    "message": "Her Worker ve banner için tek menü",
+    "description": "Heading for the interactive CLI showcase workflow."
+  },
+  "homepage.showcase.cli.description": {
+    "message": "Bir Worker klasörü seçmek, banner'ları düzenlemek, 30 günlük onay özetlerini incelemek veya doğrudan Cloudflare'e dağıtmak için {cliCmd} komutunu argümansız çalıştırın.",
+    "description": "Description of the interactive CookieGate CLI menu."
+  },
+  "homepage.showcase.cli.linkLabel": {
+    "message": "CLI Referansını Oku",
+    "description": "Link label for the CLI Reference documentation page."
+  },
+  "homepage.showcase.cli.alt": {
+    "message": "CookieGate etkileşimli terminal menüsü",
+    "description": "Accessible label for the interactive CLI terminal frame."
+  },
+  "homepage.showcase.deploy.label": {
+    "message": "Dağıtım",
+    "description": "Tab label for the Deploy showcase workflow."
+  },
+  "homepage.showcase.deploy.heading": {
+    "message": "Kurulum ve dağıtım için tek komut",
+    "description": "Heading for the Deploy showcase workflow."
+  },
+  "homepage.showcase.deploy.description": {
+    "message": "Dağıtım komutu Cloudflare belirtecinizi ve alan adınızı doğrular, {kvNamespace} KV ad alanını oluşturur, yapılandırmanızı Worker içine paketler, özel alan adınızı bağlar ve {adminToken} değerini eşitler.",
+    "description": "Description of provisioning and deploying CookieGate to Cloudflare Workers."
+  },
+  "homepage.showcase.deploy.linkLabel": {
+    "message": "Cloudflare'e Dağıt",
+    "description": "Link label for the Deployment documentation page."
+  },
+  "homepage.showcase.deploy.alt": {
+    "message": "CLI üzerinden bir CookieGate Worker'ını Cloudflare'e dağıtma",
+    "description": "Accessible label for the Deploy CLI terminal frame."
+  },
+  "homepage.meta.description": {
+    "message": "CIPA betik denetimi, GPC desteği ve gizlilik dostu KV kayıtlarıyla her web sitesi için kendi barındırdığınız Cloudflare Workers çerez ve onay banner'ı",
+    "description": "Homepage meta description for search engines and social previews."
+  },
+  "homepage.meta.title": {
+    "message": "CookieGate - Her Onay Banner'ı İçin Tek Worker",
+    "description": "Homepage browser title."
+  },
+  "homepage.hero.eyebrow": {
+    "message": "Kendi Barındırdığınız Çerez Onayı",
+    "description": "Short eyebrow label above the homepage headline."
+  },
+  "homepage.hero.title": {
+    "message": "Her onay banner'ı için tek Worker.",
+    "description": "Primary homepage headline."
+  },
+  "homepage.hero.tagline": {
+    "message": "Tüm web siteleriniz için hafif onay banner'larını kendi Cloudflare hesabınızda barındırın. İsteğe bağlı betikler varsayılan olarak kapalı başlar, Global Privacy Control otomatik çalışır ve gizlilik dostu onay kayıtları üçüncü taraf SaaS betikleri olmadan kendi KV ad alanınızda tutulur.",
+    "description": "Homepage summary explaining self-hosted CookieGate banners and privacy defaults."
+  },
+  "homepage.hero.getStarted": {
+    "message": "Başlayın",
+    "description": "Primary call to action linking to the Quick Start guide."
+  },
+  "homepage.hero.learnMore": {
+    "message": "Daha Fazla Bilgi",
+    "description": "Secondary call to action linking to the Overview page."
+  },
+  "homepage.features.multiBanner.title": {
+    "message": "Çoklu Banner Barındırma",
+    "description": "Feature title for hosting multiple website banners from one Worker."
+  },
+  "homepage.features.multiBanner.description": {
+    "message": "Her biri kendi izin verilen kaynaklarına, metinlerine, tasarımına ve politika sürümüne sahip birden fazla web sitesi için ayrı çerez banner'larını tek bir Worker dağıtımından sunun.",
+    "description": "Feature description for multi-banner hosting."
+  },
+  "homepage.features.zeroTracking.title": {
+    "message": "Sıfır İzlemeli Başlangıç ve GPC",
+    "description": "Feature title for default-off tracking and Global Privacy Control."
+  },
+  "homepage.features.zeroTracking.description": {
+    "message": "İsteğe bağlı etiketler varsayılan olarak kapalı başlar. Uygun opt-out banner'ları Global Privacy Control sinyalini dikkate alarak bu etiketleri daha erken başlatabilir.",
+    "description": "Feature description for default-off tracking and GPC."
+  },
+  "homepage.features.isolatedDesigns.title": {
+    "message": "Dört İzole Tasarım",
+    "description": "Feature title for the four Shadow DOM banner designs."
+  },
+  "homepage.features.isolatedDesigns.description": {
+    "message": "Sitenizin CSS kurallarının onay penceresini bozmaması için Shadow DOM kapsayıcısı içinde minimal-bar, floating-card, frosted-glass veya docs-native tasarımlarından birini seçin.",
+    "description": "Feature description for the four Shadow DOM banner designs."
+  },
+  "homepage.features.embeddedPolicies.title": {
+    "message": "Gömülü Markdown Politikaları",
+    "description": "Feature title for embedded Markdown privacy policies."
+  },
+  "homepage.features.embeddedPolicies.description": {
+    "message": "Harici bir HTTPS politikasına bağlantı verin veya last_updated tarihli Markdown içeriğini gömerek Tercihler penceresinde ve /v1/banners/:id/privacy-policy adresinde görüntüleyin.",
+    "description": "Feature description for embedded Markdown privacy policies."
+  },
+  "homepage.features.multiWorker.title": {
+    "message": "Çoklu Worker XDG Klasörleri",
+    "description": "Feature title for multi-worker XDG configuration folders."
+  },
+  "homepage.features.multiWorker.description": {
+    "message": "Klasör bazlı özel .env yapılandırmaları ve paylaşılan yedek kimlik bilgileriyle ~/.config/cookiegate/<folder>/ altında ayrı staging, üretim veya müşteri Worker'larını yönetin.",
+    "description": "Feature description for multi-worker XDG configuration folders."
+  },
+  "homepage.features.oneCommandDeploy.title": {
+    "message": "Tek Komutla Dağıtım ve KV Kayıtları",
+    "description": "Feature title for one-command deployment and KV consent logs."
+  },
+  "homepage.features.oneCommandDeploy.description": {
+    "message": "wrangler.toml dosyasını elle düzenlemeden CONSENT_LOGS KV ad alanını oluşturmak, özel alan adınızı bağlamak ve ADMIN_TOKEN değerini eşitlemek için npx cookiegate deploy çalıştırın; ardından formül enjeksiyonuna karşı güvenli CSV kayıtlarını dışa aktarın.",
+    "description": "Feature description for one-command deployment and KV consent logs."
+  },
+  "homepage.showcase.heading": {
+    "message": "Yakından Bakın",
+    "description": "Heading for the interactive CLI workflow showcase section."
+  },
+  "homepage.showcase.tabsLabel": {
+    "message": "CookieGate iş akışları",
+    "description": "Accessible label for the showcase workflow tabs."
+  },
+  "homepage.blog.heading": {
+    "message": "Blogdan",
+    "description": "Heading for the recent blog posts section on the homepage."
+  },
+  "homepage.blog.description": {
+    "message": "Sürüm notları, dağıtım kılavuzları ve kendi barındırdığınız çerez onayı üzerine notlar.",
+    "description": "Subtitle for the recent blog posts section on the homepage."
+  }
+}

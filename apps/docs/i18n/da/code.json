@@ -1,0 +1,154 @@
+{
+  "homepage.showcase.banners.label": {
+    "message": "Bannere",
+    "description": "Tab label for the Banners showcase workflow."
+  },
+  "homepage.showcase.banners.heading": {
+    "message": "Tilføj et banner og udskriv dets indlejringskode",
+    "description": "Heading for the Banners showcase workflow."
+  },
+  "homepage.showcase.banners.description": {
+    "message": "Konfigurér tilladte oprindelser, designs og privatlivspolitikker pr. banner i {configFile}, og udskriv derefter en færdig host-lytter og et udskudt script-tag med {snippetCmd}.",
+    "description": "Description of adding a banner and printing its embed snippet."
+  },
+  "homepage.showcase.banners.linkLabel": {
+    "message": "Tilslut et website",
+    "description": "Link label for the Connecting Sites documentation page."
+  },
+  "homepage.showcase.banners.alt": {
+    "message": "Tilføjelse af et CookieGate-banner og udskrivning af dets indlejringskode",
+    "description": "Accessible label for the Banners CLI terminal frame."
+  },
+  "homepage.showcase.cli.label": {
+    "message": "CLI",
+    "description": "Tab label for the CLI showcase workflow."
+  },
+  "homepage.showcase.cli.heading": {
+    "message": "Én menu til hver Worker og hvert banner",
+    "description": "Heading for the interactive CLI showcase workflow."
+  },
+  "homepage.showcase.cli.description": {
+    "message": "Kør {cliCmd} uden argumenter for at vælge en Worker-mappe, redigere bannere, gennemgå 30-dages samtykkeoversigter eller udrulle direkte til Cloudflare.",
+    "description": "Description of the interactive CookieGate CLI menu."
+  },
+  "homepage.showcase.cli.linkLabel": {
+    "message": "Læs CLI-referencen",
+    "description": "Link label for the CLI Reference documentation page."
+  },
+  "homepage.showcase.cli.alt": {
+    "message": "CookieGates interaktive terminalmenu",
+    "description": "Accessible label for the interactive CLI terminal frame."
+  },
+  "homepage.showcase.deploy.label": {
+    "message": "Udrul",
+    "description": "Tab label for the Deploy showcase workflow."
+  },
+  "homepage.showcase.deploy.heading": {
+    "message": "Én kommando til at klargøre og udrulle",
+    "description": "Heading for the Deploy showcase workflow."
+  },
+  "homepage.showcase.deploy.description": {
+    "message": "Udrulningen verificerer dit Cloudflare-token og din zone, opretter KV-navnerummet {kvNamespace}, samler din konfiguration i din Worker, tilknytter dit brugerdefinerede domæne og synkroniserer {adminToken}.",
+    "description": "Description of provisioning and deploying CookieGate to Cloudflare Workers."
+  },
+  "homepage.showcase.deploy.linkLabel": {
+    "message": "Udrul til Cloudflare",
+    "description": "Link label for the Deployment documentation page."
+  },
+  "homepage.showcase.deploy.alt": {
+    "message": "Udrulning af en CookieGate Worker til Cloudflare fra CLI'en",
+    "description": "Accessible label for the Deploy CLI terminal frame."
+  },
+  "homepage.meta.description": {
+    "message": "Selvhostet cookie- og samtykkebanner på Cloudflare Workers til ethvert website med CIPA-scriptstyring, GPC-håndtering og privatlivssikre KV-logs",
+    "description": "Homepage meta description for search engines and social previews."
+  },
+  "homepage.meta.title": {
+    "message": "CookieGate - Én Worker til hvert samtykkebanner",
+    "description": "Homepage browser title."
+  },
+  "homepage.hero.eyebrow": {
+    "message": "Selvhostet cookiesamtykke",
+    "description": "Short eyebrow label above the homepage headline."
+  },
+  "homepage.hero.title": {
+    "message": "Én Worker til hvert samtykkebanner.",
+    "description": "Primary homepage headline."
+  },
+  "homepage.hero.tagline": {
+    "message": "Host letvægts-samtykkebannere til alle dine websites på din egen Cloudflare-konto. Valgfrie scripts er slået fra som standard, Global Privacy Control virker automatisk, og privatlivssikre samtykkelogs gemmes i dit eget KV-navnerum uden tredjeparts SaaS-scripts.",
+    "description": "Homepage summary explaining self-hosted CookieGate banners and privacy defaults."
+  },
+  "homepage.hero.getStarted": {
+    "message": "Kom i gang",
+    "description": "Primary call to action linking to the Quick Start guide."
+  },
+  "homepage.hero.learnMore": {
+    "message": "Læs mere",
+    "description": "Secondary call to action linking to the Overview page."
+  },
+  "homepage.features.multiBanner.title": {
+    "message": "Hosting af flere bannere",
+    "description": "Feature title for hosting multiple website banners from one Worker."
+  },
+  "homepage.features.multiBanner.description": {
+    "message": "Lever separate cookiebannere til flere websites fra én enkelt Worker-udrulning, hver med egne tilladte oprindelser, tekster, design og politikversion.",
+    "description": "Feature description for multi-banner hosting."
+  },
+  "homepage.features.zeroTracking.title": {
+    "message": "Start uden sporing og GPC",
+    "description": "Feature title for default-off tracking and Global Privacy Control."
+  },
+  "homepage.features.zeroTracking.description": {
+    "message": "Valgfrie tags er slået fra som standard. Kvalificerede opt-out-bannere kan indlæse dem tidligere, samtidig med at Global Privacy Control respekteres.",
+    "description": "Feature description for default-off tracking and GPC."
+  },
+  "homepage.features.isolatedDesigns.title": {
+    "message": "Fire isolerede designs",
+    "description": "Feature title for the four Shadow DOM banner designs."
+  },
+  "homepage.features.isolatedDesigns.description": {
+    "message": "Vælg minimal-bar, floating-card, frosted-glass eller docs-native i en Shadow DOM-container, så dit websites CSS aldrig ødelægger banneret.",
+    "description": "Feature description for the four Shadow DOM banner designs."
+  },
+  "homepage.features.embeddedPolicies.title": {
+    "message": "Indlejrede Markdown-politikker",
+    "description": "Feature title for embedded Markdown privacy policies."
+  },
+  "homepage.features.embeddedPolicies.description": {
+    "message": "Link til en ekstern HTTPS-politik eller indlejr Markdown med en last_updated-dato, som vises inde i vinduet Indstillinger og på /v1/banners/:id/privacy-policy.",
+    "description": "Feature description for embedded Markdown privacy policies."
+  },
+  "homepage.features.multiWorker.title": {
+    "message": "XDG-mapper til flere Workers",
+    "description": "Feature title for multi-worker XDG configuration folders."
+  },
+  "homepage.features.multiWorker.description": {
+    "message": "Administrér separate staging-, produktions- eller kunde-Workers under ~/.config/cookiegate/<folder>/ med mappespecifikke .env-tilsidesættelser og delte fallback-legitimationsoplysninger.",
+    "description": "Feature description for multi-worker XDG configuration folders."
+  },
+  "homepage.features.oneCommandDeploy.title": {
+    "message": "Udrulning med én kommando og KV-logs",
+    "description": "Feature title for one-command deployment and KV consent logs."
+  },
+  "homepage.features.oneCommandDeploy.description": {
+    "message": "Kør npx cookiegate deploy for at klargøre CONSENT_LOGS KV, tilknytte dit brugerdefinerede domæne og synkronisere ADMIN_TOKEN uden manuel redigering af wrangler.toml, og eksportér derefter formelsikre CSV-logs.",
+    "description": "Feature description for one-command deployment and KV consent logs."
+  },
+  "homepage.showcase.heading": {
+    "message": "Et nærmere kig",
+    "description": "Heading for the interactive CLI workflow showcase section."
+  },
+  "homepage.showcase.tabsLabel": {
+    "message": "CookieGate-arbejdsgange",
+    "description": "Accessible label for the showcase workflow tabs."
+  },
+  "homepage.blog.heading": {
+    "message": "Fra bloggen",
+    "description": "Heading for the recent blog posts section on the homepage."
+  },
+  "homepage.blog.description": {
+    "message": "Udgivelsesnoter, udrulningsguides og artikler om selvhostet cookiesamtykke.",
+    "description": "Subtitle for the recent blog posts section on the homepage."
+  }
+}

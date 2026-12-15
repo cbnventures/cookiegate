@@ -6,6 +6,34 @@
 export type Shared_DefaultMode = 'opt-in' | 'opt-out';
 
 /**
+ * Shared - Banner Preset.
+ *
+ * @since 1.1.0
+ */
+export type Shared_BannerPreset = 'balanced' | 'custom' | 'permissive' | 'strict';
+
+/**
+ * Shared - Reject All Mode.
+ *
+ * @since 1.1.0
+ */
+export type Shared_RejectAllMode = 'always' | 'as-required' | 'preferences-only';
+
+/**
+ * Shared - Banner Theme.
+ *
+ * @since 1.1.0
+ */
+export type Shared_BannerTheme = 'auto' | 'dark' | 'light';
+
+/**
+ * Shared - Unknown Region Mode.
+ *
+ * @since 1.1.0
+ */
+export type Shared_UnknownRegionMode = 'opt-in' | 'opt-out';
+
+/**
  * Shared - Banner Design.
  *
  * @since 1.0.0
@@ -121,7 +149,43 @@ export type Shared_BannerUiTranslation = {
   'blocked_notice'?: Shared_BannerUiTranslation_String | undefined;
   'required_label'?: Shared_BannerUiTranslation_String | undefined;
   'last_updated_prefix'?: Shared_BannerUiTranslation_String | undefined;
+  'privacy_modal_aria_label'?: Shared_BannerUiTranslation_String | undefined;
 };
+
+/**
+ * Shared - Builtin Locale Bundle.
+ *
+ * @since 1.1.0
+ */
+export type Shared_BuiltinLocaleUi_String = string;
+export type Shared_BuiltinLocaleUi = {
+  'privacy_policy_link': Shared_BuiltinLocaleUi_String;
+  'terms_link': Shared_BuiltinLocaleUi_String;
+  'dismiss_label': Shared_BuiltinLocaleUi_String;
+  'close_label': Shared_BuiltinLocaleUi_String;
+  'location_prefix': Shared_BuiltinLocaleUi_String;
+  'policy_version_prefix': Shared_BuiltinLocaleUi_String;
+  'gpc_notice': Shared_BuiltinLocaleUi_String;
+  'blocked_notice': Shared_BuiltinLocaleUi_String;
+  'required_label': Shared_BuiltinLocaleUi_String;
+  'last_updated_prefix': Shared_BuiltinLocaleUi_String;
+  'privacy_modal_aria_label': Shared_BuiltinLocaleUi_String;
+};
+export type Shared_BuiltinLocaleTag_String = string;
+export type Shared_BuiltinLocaleTag = {
+  'label': Shared_BuiltinLocaleTag_String;
+  'description': Shared_BuiltinLocaleTag_String;
+};
+export type Shared_BuiltinLocaleTags = {
+  'google_analytics': Shared_BuiltinLocaleTag;
+  'microsoft_clarity': Shared_BuiltinLocaleTag;
+};
+export type Shared_BuiltinLocaleBundle = {
+  'ui': Shared_BuiltinLocaleUi;
+  'banner': Shared_BannerCopyConfig;
+  'tags': Shared_BuiltinLocaleTags;
+};
+export type Shared_BuiltinLocaleMap = Record<string, Shared_BuiltinLocaleBundle>;
 
 /**
  * Shared - Banner Tag Translation.
@@ -171,13 +235,20 @@ export type Shared_BannerDefinition_PrivacyPolicyUrl = string;
 export type Shared_BannerDefinition_EmbeddedPrivacyPolicy = Shared_EmbeddedPrivacyPolicy;
 export type Shared_BannerDefinition_TermsUrl = string;
 export type Shared_BannerDefinition_PolicyVersion = string;
+export type Shared_BannerDefinition_ConsentMaxAgeDays = number;
 export type Shared_BannerDefinition_AllowedOrigin = string;
 export type Shared_BannerDefinition_AllowedOrigins = Shared_BannerDefinition_AllowedOrigin[];
+export type Shared_BannerDefinition_Preset = Shared_BannerPreset;
 export type Shared_BannerDefinition_DefaultMode = Shared_DefaultMode;
 export type Shared_BannerDefinition_OptInRegion = string;
 export type Shared_BannerDefinition_OptInRegions = Shared_BannerDefinition_OptInRegion[];
+export type Shared_BannerDefinition_UnknownRegionMode = Shared_UnknownRegionMode;
+export type Shared_BannerDefinition_RejectAll = Shared_RejectAllMode;
+export type Shared_BannerDefinition_RejectAllRegion = string;
+export type Shared_BannerDefinition_RejectAllRegions = Shared_BannerDefinition_RejectAllRegion[];
 export type Shared_BannerDefinition_OptOutDefaultOn = boolean;
 export type Shared_BannerDefinition_HonorGpc = boolean;
+export type Shared_BannerDefinition_Theme = Shared_BannerTheme;
 export type Shared_BannerDefinition_Design = Shared_BannerDesign;
 export type Shared_BannerDefinition_Position = Shared_BannerPosition;
 export type Shared_BannerDefinition_Tags = Shared_ConsentTag[];
@@ -191,14 +262,18 @@ export type Shared_BannerDefinition = {
   'terms_url'?: Shared_BannerDefinition_TermsUrl | undefined;
   'policy_version': Shared_BannerDefinition_PolicyVersion;
   'allowed_origins': Shared_BannerDefinition_AllowedOrigins;
+  'preset': Shared_BannerDefinition_Preset;
   'default_mode': Shared_BannerDefinition_DefaultMode;
   'opt_in_regions': Shared_BannerDefinition_OptInRegions;
-  'mask': boolean;
+  'unknown_region_mode': Shared_BannerDefinition_UnknownRegionMode;
   'dismissible': boolean;
   'show_location': boolean;
-  'reject_all': 'always' | 'as-required';
+  'consent_max_age_days': Shared_BannerDefinition_ConsentMaxAgeDays;
+  'reject_all': Shared_BannerDefinition_RejectAll;
+  'reject_all_regions'?: Shared_BannerDefinition_RejectAllRegions | undefined;
   'opt_out_default_on': Shared_BannerDefinition_OptOutDefaultOn;
   'honor_gpc': Shared_BannerDefinition_HonorGpc;
+  'theme': Shared_BannerDefinition_Theme;
   'design': Shared_BannerDefinition_Design;
   'position': Shared_BannerDefinition_Position;
   'tags': Shared_BannerDefinition_Tags;
@@ -247,6 +322,18 @@ export type Shared_CloudflareZoneInfo = {
   zoneId: Shared_CloudflareZoneInfo_ZoneId;
   accountId: Shared_CloudflareZoneInfo_AccountId;
   zoneName: Shared_CloudflareZoneInfo_ZoneName;
+};
+
+/**
+ * Shared - Cloudflare Account.
+ *
+ * @since 1.1.0
+ */
+export type Shared_CloudflareAccount_Id = string;
+export type Shared_CloudflareAccount_Name = string;
+export type Shared_CloudflareAccount = {
+  id: Shared_CloudflareAccount_Id;
+  name: Shared_CloudflareAccount_Name;
 };
 
 /**

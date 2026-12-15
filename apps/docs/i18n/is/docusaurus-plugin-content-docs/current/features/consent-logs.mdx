@@ -1,0 +1,96 @@
+---
+id: consent-logs
+title: Samþykkisannálar
+description: Skráðu nafnlausar samþykkisákvarðanir í Cloudflare KV án persónugreinanlegra gagna, skoðaðu 30 daga yfirlit, síaðu færslur og flyttu út formúluöruggar CSV-skrár.
+sidebar_position: 4
+keywords:
+  - cookiegate
+  - consent logs
+  - cloudflare kv
+  - csv export
+  - admin token
+  - audit trail
+tags:
+  - features
+  - logs
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Geymdu nafnlausar <Terminology title="Nafnlaus JSON-endurskoðunarfærsla skrifuð í CONSENT_LOGS KV" to="/docs/reference/terminology#banners-and-consent">samþykkisskrár</Terminology> í þínu eigin <Terminology title="Lykil-gildis geymsla hjá Cloudflare sem geymir nafnlausa samþykkisannála" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology>-nafnrými, skoðaðu 30 daga yfirlitshlutföll og flyttu út formúluöruggar CSV-skýrslur úr skipanalínunni eða gagnvirku valmyndinni.
+
+## Persónuverndarvænt KV-skema \{#privacy-safe-kv-schema}
+
+Þegar `CONSENT_LOGS` er tengt (sett upp sjálfkrafa af `npx cookiegate deploy` sem `<worker_name>-consent-logs`) geymir Worker-inn færslur fyrir hvern borða undir `consent_bucket:<banner_id>` með fyrningartíma (TTL) sem samsvarar `settings.log_retention_days` (sjálfgefið `365` dagar). Það samsvarar algengu 12 mánaða tímabili fyrir varðveislu samþykkisskráa. Hækkaðu töluna ef þú þarft sönnun fyrir samþykki lengur, til dæmis vegna 2 til 3 ára kröfufrests. Stillingar sem þegar hafa sitt eigið gildi halda því.
+
+Þegar gagnabálkur fer yfir `settings.max_records` (sjálfgefið `20000`) fjarlægir hreinsun fyrst útrunnar færslur og skerðir síðan úreltar raðir en heldur nýjustu ákvörðun hvers vafra.
+
+| Reitur           | Lýsing                                                                                                  |
+|------------------|---------------------------------------------------------------------------------------------------------|
+| `id`             | UUID búið til af netþjóni fyrir einstaka annálafærslu.                                                  |
+| `banner_id`      | Slóðarheiti borðans sem tók við ákvörðuninni.                                                           |
+| `consent_id`     | Nafnlaust UUID v4 búið til í vafra og geymt í `localStorage` undir lykli borðans.                       |
+| `recorded_at`    | ISO-8601 UTC-tímastimpill (tímastimpill biðlara innan 24 klst. frá tíma netþjóns, annars UTC netþjóns). |
+| `method`         | Eitt af `accept-all`, `reject-all`, `custom` eða `default`.                                             |
+| `reason`         | Tómur strengur eða eitt af `region`, `gpc`, `new-choice-added`, `asked-again`, `not-all-accepted`.      |
+| `policy_version` | Virkur `policy_version`-strengur þegar ákvörðunin var tekin.                                            |
+| `country`        | Grófur tveggja stafa landskóði Cloudflare (tómur ef ekki til staðar).                                   |
+| `region`         | Grófur svæðiskóði Cloudflare (tómur ef ekki til staðar).                                                |
+| `choices`        | Kort af skilgreindum merkjalyklum yfir í `true`, `false` eða `null`.                                    |
+
+:::info
+`POST /v1/consent` hafnar óþekktum lyklum í gagnapakkanum. IP-tölum, netföngum, vafrakennihausum (user-agent) og heimsóttum síðuslóðum er aldrei safnað né þau skrifuð í KV.
+:::
+
+## Auðkenning með `ADMIN_TOKEN` \{#authentication-with-admin_token}
+
+`GET /v1/admin/consents` krefst `Authorization: Bearer <token>` sem passar við `ADMIN_TOKEN`-leyndarmál Worker-sins.
+
+- `npx cookiegate deploy` samstillir `COOKIEGATE_ADMIN_TOKEN` úr virku `.env`-skránni þinni sjálfkrafa við `ADMIN_TOKEN`-leyndarmál Worker-sins.
+- `npx cookiegate logs` les `COOKIEGATE_ADMIN_TOKEN` úr `.env` virku Worker-möppunnar (eða sameiginlegu rótar-`.env`) og notar `https://<settings.base_domain>` sjálfgefið fyrir `--endpoint` (eða, án sérsniðins léns, workers.dev-slóðina sem síðasta dreifing vistaði), svo þú þarft sjaldan að senda `--token` eða `--endpoint` í skipanalínunni.
+
+:::warning
+Forðastu að senda `--token` beint í skeljarskipunum svo stjórnendalykillinn þinn fari ekki í skipanasögu skeljarinnar. Geymdu `COOKIEGATE_ADMIN_TOKEN` frekar í `.env` með `0600`-heimildum.
+:::
+
+## Skoða 30 daga yfirlit \{#viewing-30-day-summaries}
+
+Keyrðu `npx cookiegate logs summary` til að reikna út hlaupandi 30 daga fjölda og prósentur með einum aukastaf yfir síaðar færslur:
+
+```bash
+npx cookiegate logs summary --worker main --banner-id main-site
+```
+
+Yfirlitinu er skipt í þrjá hópa:
+
+- **Samþykkja allt** — Fjöldi og hlutfall fulls samþykkis.
+- **Slökkt á öllu** — Samanlagður fjöldi og hlutfall skipt niður í **Hafna öllu**, **Svæðis**-sjálfgildi og **GPC**-sjálfgildi.
+- **Eigið val** — Sérsniðið val á einstökum merkjum.
+
+## Sía og skoða færslur \{#filtering-and-listing-records}
+
+Allar þrjár `logs`-undirskipanirnar (`summary`, `list` og `export`) taka við sömu síunarflöggunum:
+
+```bash
+npx cookiegate logs list --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --country US-CA \
+  --tag google_analytics \
+  --state on
+```
+
+Til að skoða afrit án nettengingar í stað virks Worker skaltu senda `--file ./records.json`.
+
+## Formúluöruggur CSV-útflutningur \{#formula-safe-csv-export}
+
+Flyttu síaðar samþykkisskrár út á staðalúttak (`stdout`) eða í skrá:
+
+```bash
+npx cookiegate logs export --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --output consent-log.csv
+```
+
+Hver reitur sem byrjar á töflureikniformúlutáknum (`=`, `+`, `-`, `@`, inndráttartákni eða nýrri línu) fær einfalda úrfellingarkommu framan við sig fyrir RFC 4180 gæsalappasetningu svo útfluttar skrár opnist örugglega í Excel, Numbers og Google Sheets.

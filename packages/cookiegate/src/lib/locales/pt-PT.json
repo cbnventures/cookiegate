@@ -1,0 +1,33 @@
+{
+  "ui": {
+    "privacy_policy_link": "Política de Privacidade",
+    "terms_link": "Termos",
+    "dismiss_label": "Dispensar",
+    "close_label": "Fechar",
+    "location_prefix": "Localização",
+    "policy_version_prefix": "Versão da política",
+    "gpc_notice": "Rastreio desativado (Global Privacy Control)",
+    "blocked_notice": "Rastreio desativado nesta página",
+    "required_label": "Obrigatório",
+    "last_updated_prefix": "Última atualização",
+    "privacy_modal_aria_label": "Opções de privacidade"
+  },
+  "banner": {
+    "title": "As suas opções de privacidade",
+    "description": "Veja que cookies opcionais e tecnologias semelhantes estão ativos. Pode rejeitar todos ou alterar as definições individuais.",
+    "accept_all_label": "Aceitar todos",
+    "reject_all_label": "Rejeitar todos",
+    "preferences_label": "Preferências",
+    "save_label": "Guardar preferências"
+  },
+  "tags": {
+    "google_analytics": {
+      "label": "Google Analytics",
+      "description": "Mede as visualizações de página e as tendências de tráfego neste site."
+    },
+    "microsoft_clarity": {
+      "label": "Microsoft Clarity",
+      "description": "Regista cliques e deslocações na página de forma anonimizada para ajudar a melhorar a usabilidade do site."
+    }
+  }
+}

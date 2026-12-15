@@ -1,0 +1,10 @@
+{
+  "layout.heading": {
+    "message": "وبلاگ",
+    "description": "The blog list page heading"
+  },
+  "layout.description": {
+    "message": "یادداشت‌های انتشار و راهنماهای رضایت کوکی خودمیزبانی‌شده",
+    "description": "The blog list page description below the heading"
+  }
+}

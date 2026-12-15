@@ -1,0 +1,44 @@
+---
+title: Udrulning med én kommando og CLI til flere Workers
+description: Udrul CookieGate uden manuel redigering af wrangler.toml med samlede Worker-konfigurationer, automatisk KV-klargøring og XDG Worker-mapper.
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cli
+  - npx cookiegate deploy
+  - multi-worker
+  - xdg
+  - wrangler
+tags:
+  - release
+  - cli
+  - deployment
+---
+
+At udrulle en Cloudflare Worker i hånden betyder normalt at jonglere med `wrangler.toml`, kopiere KV-navnerums-ID'er, køre `wrangler secret put` og bekymre sig om Cloudflares `[vars]`-grænse på 5 KB, når konfigurationen vokser.
+
+CookieGates CLI (`npx cookiegate`, eller `cookiegate` / `cg` hvis installeret globalt) fjerner alt det gentagne opsætningsarbejde med udrulning i én kommando og isolerede XDG-mapper til flere Workers.
+
+{/* truncate */}
+
+## Samlet konfiguration uden 5 KB `[vars]`-grænsen \{#bundled-config-without-the-5-kb-vars-cap}
+
+Tidligere Cloudflare Worker-opsætninger proppede ofte JSON-konfigurationsstrenge ind i `[vars]`, hvilket går i stykker, så snart du hoster flere bannere eller indlejrer en fuld Markdown-privatlivspolitik.
+
+`npx cookiegate generate` og `npx cookiegate deploy` opretter i stedet `.wrangler/cookiegate/config.json` og `.wrangler/cookiegate/worker.js`, som kalder `createWorker(config)`. Wrangler samler det modul direkte i den uploadede Worker, holder `wrangler.toml` gitignored og fjerner variabelgrænsen på 5 KB helt.
+
+## Én kommando fra validering til live domæne \{#one-command-from-validation-to-live-domain}
+
+Når du kører `npx cookiegate deploy`, håndteres hele klargøringen automatisk:
+
+1. Validerer `config.json` og tjekker `settings.base_domain`.
+2. Verificerer din `CLOUDFLARE_API_TOKEN`, finder Cloudflare-zonen og tjekker tilladelser til Workers Scripts, KV Storage og Workers Routes.
+3. Genbruger eller opretter KV-navnerummet `<worker_name>-consent-logs` og tilknytter det som `CONSENT_LOGS`.
+4. Genererer `wrangler.toml`, udruller via den indbyggede Wrangler-binærfil, tilknytter dit brugerdefinerede domæne og synkroniserer `ADMIN_TOKEN`.
+
+## Adskilte Workers til staging, produktion og kunder \{#separate-staging-production-and-client-workers}
+
+Med `npx cookiegate worker create <name>` får hver udrulning sin egen mappe under `~/.config/cookiegate/<name>/` med sin egen `config.json` og valgfrie `.env`-tilsidesættelser, samtidig med at den falder tilbage på din delte `~/.config/cookiegate/.env`.
+
+Se [Udrulning](/docs/getting-started/deployment/) og [Mapper til flere Workers](/docs/getting-started/multi-worker/) for at sætte din første Worker-mappe op.

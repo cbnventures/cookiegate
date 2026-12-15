@@ -1,0 +1,43 @@
+---
+title: 무추적 시작, GPC, 그리고 개인정보 보호 KV 로그
+description: CookieGate가 신규 방문 시 선택적 추적을 끈 상태로 유지하고, Global Privacy Control을 자동으로 준수하며, PII 없이 동의를 기록하는 방식을 소개합니다.
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cipa
+  - gpc
+  - consent logs
+  - cloudflare kv
+  - privacy
+tags:
+  - privacy
+  - compliance
+  - architecture
+---
+
+추적 스크립트를 먼저 실행한 뒤 나중에 허락을 구하는 동의 배너는 본래 목적에 어긋납니다. CookieGate는 더 엄격한 원칙을 중심으로 설계되었습니다. 배너가 `opt-in` 모드이든 `opt-out` 모드이든 선택적 추적은 기본적으로 꺼진 상태로 시작합니다.
+
+{/* truncate */}
+
+## 신규 방문 시 기본 비활성으로 시작하는 이유 \{#why-fresh-visits-start-off-by-default}
+
+버전 1.0.0에서는 요건을 충족하는 옵트아웃(opt-out) 방문을 위한 배너별 예외 옵션 `opt_out_default_on: true`가 추가되었습니다. 아래 내용은 기본 구성을 기준으로 설명합니다.
+
+활성 `banner_id`와 `policy_version`에 일치하는 저장된 선택이 없는 첫 방문에서 `window.CookieGateOptions.onChange`는 모든 선택적 추적 태그를 비활성 상태로 전달합니다.
+
+Google Analytics, Microsoft Clarity 및 커스텀 추적 태그는 방문자가 명시적으로 선택하거나 일치하는 저장 결정을 가지고 재방문할 때만 켜집니다. `disabledUrls`로 `/checkout` 같은 민감한 페이지를 제외하면, CookieGate는 방문 URL을 Worker로 전송하지 않고 브라우저 로컬에서 해당 경로의 선택적 태그를 꺼 둡니다.
+
+## 자동 Global Privacy Control 처리 \{#automatic-global-privacy-control}
+
+`honor_gpc`가 활성화되어 있으면 CookieGate는 브라우저의 `navigator.globalPrivacyControl`과 요청 헤더의 `Sec-GPC: 1`을 모두 확인합니다.
+
+방문자 브라우저가 GPC 신호를 보내면 `localStorage`에 과거 허용 기록이 남아 있더라도 선택적 태그는 꺼진 상태를 유지합니다. 이때 저장되는 동의 기록은 `method: "default"`, `reason: "gpc"`로 남아 30일 요약에서 GPC로 보호된 방문 건수를 정확히 확인할 수 있습니다.
+
+## PII 수집 없는 감사 로그 \{#audit-trails-without-collecting-pii}
+
+컴플라이언스 팀은 동의율 증빙이 필요하지만, 그렇다고 로그 저장소가 또 다른 개인정보 유출 위험 요소가 되어서는 안 됩니다.
+
+Cloudflare KV에 `CONSENT_LOGS`가 바인딩되면 `POST /v1/consent`는 알 수 없는 페이로드 키를 엄격히 거부하고 익명 UUID(`consent_id`), 타임스탬프, `method`, `reason`, `policy_version`, Cloudflare의 대략적인 국가/지역 코드, 태그별 선택 값만 기록합니다. IP 주소, 이메일, User-Agent, 페이지 URL은 절대 저장하지 않습니다.
+
+전체 스키마와 CSV 내보내기 플래그는 [동의 및 컴플라이언스](/docs/features/consent-and-compliance/) 및 [동의 로그](/docs/features/consent-logs/) 문서에서 확인하세요.

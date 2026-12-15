@@ -1,0 +1,134 @@
+---
+id: configuration
+title: Configuratie
+description: Overzicht van elk veld in het config.json-schema van CookieGate, de standaardwaarden uit config.sample.json en .env-omgevingsvariabelen.
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - config.json
+  - configuratie
+  - instellingen
+  - banners
+  - omgevingsvariabelen
+tags:
+  - reference
+  - configuration
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Configureer globale Worker-instellingen, gedrag per banner, origins, ontwerpen en privacybeleid in een door Git genegeerd `config.json`-bestand.
+
+## Hoofdstructuur \{#top-level-structure}
+
+Elke `config.json` (zoals gedocumenteerd in `config.sample.json` in de repository) heeft twee hoofdsleutels:
+
+- **`settings`** — Naam van de Worker, eigen basisdomein, KV-bewaarduur in dagen en maximum aantal records per banner.
+- **`banners`** — Niet-lege array van <Terminology title="De toestemmingsbanner, origins en beleidsinstellingen van één site" to="/docs/reference/terminology#banners-and-consent">banner</Terminology>-definities, elk met een unieke `id` in kleine letters.
+
+```json title="config.json"
+{
+  "settings": {
+    "worker_name": "cookiegate",
+    "base_domain": "consent.example.com",
+    "log_retention_days": 365,
+    "max_records": 20000
+  },
+  "banners": [
+    {
+      "id": "main-site",
+      "name": "Main Website",
+      "entity_name": "Example Organization",
+      "privacy_policy_url": "https://example.com/privacy",
+      "terms_url": "https://example.com/terms",
+      "policy_version": "2026-12-12",
+      "consent_max_age_days": 365,
+      "allowed_origins": ["https://example.com"],
+      "preset": "strict",
+      "default_mode": "opt-in",
+      "unknown_region_mode": "opt-in",
+      "reject_all": "always",
+      "opt_out_default_on": false,
+      "honor_gpc": true,
+      "theme": "auto",
+      "design": "docs-native",
+      "position": "bottom-right"
+    }
+  ]
+}
+```
+
+## `settings`-velden \{#settings-fields}
+
+| Veld                          | Type     | Standaard               | Beschrijving                                                                                                                                                                                                                             |
+|-------------------------------|----------|-------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `settings.worker_name`        | `string` | `"cookiegate"`          | Naam van het Cloudflare Worker-script en voorvoegsel voor `<worker_name>-consent-logs` KV.                                                                                                                                               |
+| `settings.base_domain`        | `string` | `"consent.example.com"` | Eigen hostnaam die tijdens `npx cookiegate deploy` aan de Worker wordt gekoppeld. Laat dit weg om in plaats daarvan te deployen naar `https://<worker_name>.<your-subdomain>.workers.dev`.                                               |
+| `settings.log_retention_days` | `number` | `365`                   | Aantal dagen dat toestemmingsrecords in Cloudflare KV bewaard blijven voordat ze verlopen. Verhoog dit als je langer bewijs van toestemming nodig hebt, bijvoorbeeld voor een verjaringstermijn van 2 tot 3 jaar voor juridische claims. |
+| `settings.max_records`        | `number` | `20000`                 | Maximum aantal toestemmingsrecords per banner-bucket voordat opschoning plaatsvindt.                                                                                                                                                     |
+
+## `banners[]`-velden \{#banners-fields}
+
+| Veld                      | Type       | Standaard                                | Beschrijving                                                                                                                                                                                                                                                 |
+|---------------------------|------------|------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `id`                      | `string`   | `"main-site"`                            | Slug in kleine letters (`a-z`, `0-9`, `_`, `-`, max. 64 tekens) doorgegeven aan `data-banner-id`.                                                                                                                                                            |
+| `name`                    | `string`   | `"Main Website"`                         | Interne weergavenaam in de CLI en het interactieve menu.                                                                                                                                                                                                     |
+| `entity_name`             | `string`   | `"Example Organization"`                 | Organisatienaam weergegeven in de banner en op de gehoste privacybeleidspagina.                                                                                                                                                                              |
+| `allowed_origins`         | `string[]` | `["https://example.com"]`                | Exacte `https://`- of `http://localhost`-origins die toegestaan zijn voor CORS en `POST /v1/consent`.                                                                                                                                                        |
+| `policy_version`          | `string`   | `"2026-12-12"`                           | Versiewaarde opgeslagen bij beslissingen; wijzig deze om terugkerende bezoekers opnieuw te vragen.                                                                                                                                                           |
+| `consent_max_age_days`    | `number`   | `365`                                    | Aantal dagen dat een opgeslagen keuze geldig blijft. Daarna vraagt de banner de bezoeker opnieuw om een keuze. Keuzes die zonder datum zijn opgeslagen, worden eenmalig opnieuw gevraagd.                                                                    |
+| `preset`                  | `string`   | `"strict"`                               | Privacy-voorinstelling: `"strict"`, `"balanced"`, `"permissive"` of `"custom"`. Expliciete velden hieronder overschrijven altijd de standaardwaarden van de preset.                                                                                          |
+| `default_mode`            | `string`   | `"opt-in"` (via `strict`)                | `"opt-in"` of `"opt-out"`. Beide modi starten optionele tags uitgeschakeld tenzij `opt_out_default_on` op `true` staat.                                                                                                                                      |
+| `opt_out_default_on`      | `boolean`  | `false`                                  | Start tags alleen ingeschakeld bij in aanmerking komende eerste opt-out-bezoeken. Opgeslagen keuzes, uitsluitingen en gerespecteerde GPC hebben altijd voorrang.                                                                                             |
+| `opt_in_regions`          | `string[]` | 33 regio's (EU/EER, `GB`, `CH`, `CA-QC`) | ISO-land- of regiocodes waar altijd opt-in vereist is, zelfs in `opt-out`-modus.                                                                                                                                                                             |
+| `unknown_region_mode`     | `string`   | `"opt-in"`                               | Terugval wanneer locatie of Canadese provincie ontbreekt: `"opt-in"` (fail closed) of `"opt-out"`.                                                                                                                                                           |
+| `honor_gpc`               | `boolean`  | `true`                                   | Wanneer `true`, blokkeert een actief Global Privacy Control-signaal optionele tags.                                                                                                                                                                          |
+| `theme`                   | `string`   | `"auto"`                                 | Standaard kleurschema: `"auto"`, `"light"` of `"dark"`.                                                                                                                                                                                                      |
+| `design`                  | `string`   | `"docs-native"`                          | Visueel ontwerp: `minimal-bar`, `floating-card`, `frosted-glass` of `docs-native`.                                                                                                                                                                           |
+| `position`                | `string`   | `"bottom-right"`                         | Schermplaatsing: `bottom-bar`, `bottom-left` of `bottom-right`.                                                                                                                                                                                              |
+| `dismissible`             | `boolean`  | `true`                                   | Sluiten zonder keuze toestaan; `false` opent een blokkerend `<dialog>`-venster met gedimde achtergrond terwijl de link naar het privacybeleid klikbaar blijft.                                                                                               |
+| `reject_all`              | `string`   | `"always"` (via `strict`)                | `"always"` toont Alles weigeren overal; `"as-required"` toont het alleen op het eerste scherm wanneer `requires_opt_in` gelijk is aan `true` (en in Voorkeuren); `"preferences-only"` toont het alleen in Voorkeuren.                                        |
+| `reject_all_regions`      | `string[]` | —                                        | Optioneel. Beperkt Alles weigeren op het eerste scherm bij `"as-required"` tot deze codes (elke code moet ook in `opt_in_regions` staan). Bezoekers met een onbekende locatie zien de knop nog steeds. Andere bezoekers kunnen in Voorkeuren alles weigeren. |
+| `show_location`           | `boolean`  | `false`                                  | Toon globale Cloudflare-land- en regiocodes in de banner (alleen ter weergave).                                                                                                                                                                              |
+| `privacy_policy_url`      | `string`   | `"https://example.com/privacy"`          | Externe `https://`-URL naar het privacybeleid. Vereist tenzij `embedded_privacy_policy` is ingesteld.                                                                                                                                                        |
+| `embedded_privacy_policy` | `object`   | —                                        | Inline `{ title, body, last_updated }` (`YYYY-MM-DD`) gerenderd in het venster en op de Worker-route.                                                                                                                                                        |
+| `terms_url`               | `string`   | `"https://example.com/terms"`            | Optionele `https://`-link naar de gebruiksvoorwaarden.                                                                                                                                                                                                       |
+| `tags`                    | `array`    | `google_analytics`, `microsoft_clarity`  | Platte lijst van optionele trackingtags in Voorkeuren (`{ key, label, description }`, unieke sleutels).                                                                                                                                                      |
+| `banner`                  | `object`   | Standaard neutrale tekst                 | Aangepaste labels voor `title`, `description`, `accept_all_label`, `reject_all_label`, `preferences_label` en `save_label`.                                                                                                                                  |
+| `default_locale`          | `string`   | `"en"`                                   | Standaard BCP-47-taaltag gebruikt wanneer automatische detectie geen pagina- of browsertaal vindt.                                                                                                                                                           |
+| `translations`            | `object`   | —                                        | Optionele mapping op BCP-47-taaltag om `banner`, `tags`, juridische links, `embedded_privacy_policy` of `ui` te overschrijven.                                                                                                                               |
+
+## Privacy-voorinstellingen \{#privacy-presets}
+
+Kies een `preset` in `config.json` (of tijdens `npx cookiegate init`) om een samenhangende set privacystandaarden toe te passen zonder elk veld met de hand te configureren. Expliciete velden in `config.json` overschrijven altijd de preset. Een banner zonder `preset` gebruikt `strict`; kies `balanced`, `permissive` of `custom` expliciet.
+
+| Preset       | `default_mode` | `opt_out_default_on` | `reject_all`    | `honor_gpc` | `unknown_region_mode` | `dismissible` |
+|--------------|----------------|----------------------|-----------------|-------------|-----------------------|---------------|
+| `strict`     | `"opt-in"`     | `false`              | `"always"`      | `true`      | `"opt-in"`            | `true`        |
+| `balanced`   | `"opt-out"`    | `false`              | `"as-required"` | `true`      | `"opt-in"`            | `true`        |
+| `permissive` | `"opt-out"`    | `true`               | `"as-required"` | `true`      | `"opt-in"`            | `true`        |
+| `custom`     | `"opt-in"`     | `false`              | `"always"`      | `true`      | `"opt-in"`            | `true`        |
+
+:::warning
+De preset `permissive` start tracking al vóór een keuze buiten strikte regio's, wat risico's oplevert voor de Amerikaanse CIPA, session replay en symmetrische opt-out-regels. Gebruik `strict` als je site Microsoft Clarity of advertentiepixels draait.
+:::
+
+:::info
+Alle presets houden `honor_gpc: true` ingeschakeld. Schakel `honor_gpc` alleen handmatig uit als je juridische beoordeling dit toestaat, omdat het negeren van Global Privacy Control-signalen in strijd kan zijn met CCPA/CPRA en andere Amerikaanse staatswetgeving.
+:::
+
+## Beheerder- versus hostsite-instellingen \{#admin-vs-host-site-settings}
+
+CookieGate scheidt centraal compliancebeleid van presentatie per website:
+
+- **Alleen voor beheerders (`config.json`)** — `allowed_origins`, `policy_version`, `consent_max_age_days`, `preset`, `default_mode`, `opt_in_regions`, `opt_out_default_on`, `reject_all`, `reject_all_regions`, `honor_gpc`, `unknown_region_mode`, `tags` en `entity_name` worden uitsluitend door je Worker-configuratie bepaald en kunnen niet door hostpagina's worden overschreven.
+- **Presentatie vanaf de hostsite (`window.CookieGateOptions`)** — Sites kunnen `theme`, `design`, `position`, `dismissible` en `showLocation` overschrijven naast `locale`, `translations`, `policy`, `stylesheets`, `customCss`, `styleMode`, `disabledUrls`, `legacyScripts` en `onChange`.
+
+## Omgevingsvariabelen (`.env`) \{#environment-variables-env}
+
+Bewaar inloggegevens in de `.env` in dezelfde map als de actieve `config.json` (bijvoorbeeld `~/.config/cookiegate/<folder>/.env`); zie [`.env`-bestanden per map](/docs/getting-started/multi-worker/#per-folder-env-files). Tijdens `deploy` en `logs` heeft de `.env` naast de actieve `config.json` voorrang; een shellvariabele wordt alleen gebruikt als die `.env` de sleutel niet bevat. CookieGate schrijft `.env` en `config.json` met de rechten `0600` en maakt Worker-mappen aan met `0700`, zodat alleen jouw gebruiker ze kan lezen. Schrijf elke regel als `KEY=value`: regels met `export KEY=value` worden overgeslagen, een waarde tussen aanhalingstekens mag `#` bevatten en mag worden gevolgd door een `# commentaar`, en een waarde zonder aanhalingstekens wordt precies zo gebruikt als ze is geschreven. CookieGate negeert `NODE_OPTIONS` en andere `NODE_*`-sleutels in de `.env` van een Worker bij het laden, en meldt welke sleutel en welk bestand zijn overgeslagen.
+
+| Variabele                | Vereist       | Gevoelig | Doel                                                                                                         |
+|--------------------------|---------------|----------|--------------------------------------------------------------------------------------------------------------|
+| `CLOUDFLARE_API_TOKEN`   | Voor `deploy` | Ja       | Cloudflare API-token voor zone-opzoeking, KV-provisioning, Worker-upload en synchronisatie van secrets.      |
+| `COOKIEGATE_ADMIN_TOKEN` | Voor `logs`   | Ja       | Bearer-token geüpload als `ADMIN_TOKEN` op de Worker en uitgelezen door `npx cookiegate logs`-subopdrachten. |

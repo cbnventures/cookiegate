@@ -1,0 +1,178 @@
+---
+id: connecting-sites
+title: Webhelyek csatlakoztatása
+description: Ágyazz be egy CookieGate bannert bármilyen statikus webhelyre vagy Docusaurus alkalmazásba, iratkozz fel az élő hozzájárulási változásokra, és zárj ki érzékeny útvonalakat.
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - embed snippet
+  - window.CookieGate
+  - docusaurus
+  - route exclusions
+  - tracking
+tags:
+  - features
+  - integration
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Csatlakoztass bármilyen webhelyet vagy Docusaurus alkalmazást a CookieGate Workeredhez, hogy az opcionális scriptek mindaddig kikapcsolva maradjanak, amíg a CookieGate engedélyt nem jelez az adott követési taghez.
+
+## Beágyazó kód generálása \{#generate-an-embed-snippet}
+
+Győződj meg róla, hogy a webhelyed pontos eredete szerepel a cél <Terminology title="Egy webhely hozzájárulási ablaka, engedélyezett eredetei és szabályzatbeállításai" to="/docs/reference/terminology#banners-and-consent">banner</Terminology> `allowed_origins` listájában, majd kérd le a beágyazó kódját:
+
+```bash
+npx cookiegate snippet --banner-id main-site
+```
+
+Alapértelmezetten az `npx cookiegate snippet` az aktív `config.json` fájlodból vett `https://<settings.base_domain>` címet használja, vagy az utolsó `npx cookiegate deploy` során mentett workers.dev URL-t, ha a `settings.base_domain` üres. Az URL felülírásához add át az `--endpoint https://...` kapcsolót.
+
+```html
+<!-- Define setTagEnabled on your site. Keep optional tags off until granted. -->
+<script>
+  window.CookieGateOptions = {
+    // Optional presentation overrides: theme: 'auto', design: 'docs-native', position: 'bottom-right', dismissible: true, showLocation: false,
+    // Optional: locale: 'auto', // 'auto' or BCP-47 tag (for example, 'fr', 'de', 'ar')
+    // Optional: disabledUrls: ['/checkout', '/privacy'],
+    // Optional: policy: { markdown: '# Privacy Policy', lastUpdated: '2026-12-12' },
+    // Optional: styleMode: 'extend', stylesheets: ['/cookiegate.css'], customCss: ':host { --cg-accent: #2563eb; }',
+    onChange: function (state) {
+      window.setTagEnabled("google_analytics", state.choices["google_analytics"] === true);
+      window.setTagEnabled("microsoft_clarity", state.choices["microsoft_clarity"] === true);
+    }
+  };
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+<!-- For late listeners use window.CookieGate.subscribe(callback). -->
+```
+
+Hagyd meg a `referrerpolicy="no-referrer"` attribútumot a statikus és dinamikusan beszúrt script tageken is, hogy a kezdeti kérés soha ne küldje el a látogató oldalának URL-jét a Workernek.
+
+## Oldaloldali megjelenési felülírások \{#host-site-presentation-overrides}
+
+A `window.CookieGateOptions` elfogad megjelenési felülírásokat (`theme`, `design`, `position`, `dismissible` és `showLocation`), emellett a `locale`, `translations`, `policy`, `stylesheets`, `customCss`, `styleMode`, `disabledUrls`, `legacyScripts` és `onChange` opciókat. Az érvénytelen értékek visszalépnek a banner szerveroldali konfigurációjára.
+
+A megfelelőségi és biztonsági szabályok (`allowed_origins`, `policy_version`, `consent_max_age_days`, `preset`, `default_mode`, `opt_in_regions`, `opt_out_default_on`, `reject_all`, `reject_all_regions`, `honor_gpc`, `unknown_region_mode`, `tags` és `entity_name`) szigorúan csak adminisztrátori beállításként módosíthatók a `config.json` fájlban.
+
+## Hozzájárulási változások kezelése \{#handling-consent-changes}
+
+Minden `onChange` és `subscribe()` callback a `{ status, choices, decided, blocked, gpc }` objektumot kapja meg. A kezdeti állapot `pending` üres `choices` objektummal, amelyet `ready` vagy `error` követ; minden hiányzó vagy `false` taget kikapcsoltnak tekints.
+
+```js
+// Subscribe after the banner script loads. Late subscribers receive the current state immediately.
+const unsubscribe = window.CookieGate.subscribe(({ choices }) => {
+  window.setTagEnabled('google_analytics', choices['google_analytics'] === true);
+});
+
+// Call unsubscribe() when tearing down the listener.
+```
+
+Ha az `opt_out_default_on` engedélyezve van, a tényleges választások már döntés előtt is lehetnek `true` értékűek. Ezeket soha ne kezeld rögzített elfogadásként. Valósítsd meg a `setTagEnabled` mindkét ágát, és helyezz el egy látható „Adatvédelmi beállítások” gombot a későbbi módosításhoz.
+
+Indító és leállító API-val rendelkező integráció esetén adj vissza szinkron módon egy takarító (cleanup) függvényt. Az alábbi példa feltételezi, hogy az oldalad biztosítja az `analytics` objektumot.
+
+```js
+window.CookieGate.onConsent('google_analytics', () => {
+  analytics.start();
+  return () => analytics.stop();
+});
+```
+
+A takarító függvény akkor fut le, amikor az engedély megszűnik, beleértve az elutasítást, egy tag kikapcsolásának mentését vagy egy kizárt útvonalra való belépést. Az integráció újraindulhat, ha az engedély visszatér. Töröld a függőben lévő betöltéseket, időzítőket és sorban álló eseményeket, kapcsold ki a szolgáltatói adatgyűjtést, és szükség szerint ürítsd az opcionális tárhelyet. Egy script eltávolítása nem tudja leállítani a már futó kódot vagy visszavonni a már elküldött adatokat. A régi típusú scriptinjektálás mentett vagy kifejezett engedélyre vár, és nem nyújt leállítást. Aktív követéshez mindig visszafordítható kezelőt használj.
+
+### Futásidejű API-metódusok \{#runtime-api-methods}
+
+| Metódus                                | Cél                                                                                                                         |
+|----------------------------------------|-----------------------------------------------------------------------------------------------------------------------------|
+| `window.CookieGate.subscribe(fn)`      | Feliratkozás az élő hozzájárulási állapotfrissítésekre; egy `unsubscribe` függvényt ad vissza.                              |
+| `window.CookieGate.getState()`         | A teljes aktuális állapotobjektum lekérdezése (`{ status, choices, decided, blocked, gpc }`).                               |
+| `window.CookieGate.getConsent()`       | Az aktuális, tényleges tagenkénti választások objektumának lekérdezése.                                                     |
+| `window.CookieGate.hasConsent(key)`    | Csak akkor ad vissza `true` értéket, ha a megadott opcionális tag ténylegesen engedélyezett az aktív URL-en.                |
+| `window.CookieGate.onConsent(key, fn)` | Elindul, ha engedélyezett. Adj vissza takarító függvényt a visszavonáshoz és újraindításhoz, különben egyszer fut.          |
+| `window.CookieGate.openPreferences()`  | Igény szerint megnyitja a Beállítások ablakot (kösd rá egy látható láblécbeli „Adatvédelmi beállítások” gombra).            |
+| `window.CookieGate.resetConsent()`     | Törli a böngészőben mentett döntést, és újra megjeleníti a bannert a látogatónak.                                           |
+| `window.CookieGate.refresh()`          | Újraértékeli az URL-kizárásokat olyan egyéni routerekben történő navigáció után, amelyek megkerülik a History API hookokat. |
+| `window.CookieGate.setTheme(theme)`    | Futás közben váltja a banner témáját (`'auto'`, `'light'` vagy `'dark'`).                                                   |
+| `window.CookieGate.setLocale(locale)`  | Futás közben váltja a banner nyelvét (`'auto'` vagy egy BCP-47 kód, például `'fr'` vagy `'ar'`).                            |
+
+:::warning
+Tartsd kikapcsolva a tagkezelőket, a követési scripteket, az automatikus oldalmegtekintéseket és a munkamenet-visszajátszást az első callback előtt, még akkor is, ha a script betöltése sikertelen. Minden kezelő legyen idempotens (biztonságosan többször is meghívható), aszinkron betöltések után ellenőrizd újra az engedélyt, és állítsd le az adatgyűjtést, amikor egy tag `false` értékre vált.
+:::
+
+## Szabályzat Markdown megadása a webhelyről \{#supplying-policy-markdown-from-the-host-site}
+
+Állítsd be a `window.CookieGateOptions.policy` opciót a `/v1/banner.js` betöltése előtt, ha közvetlenül a webhelyed csomagjából szeretnél Markdown szöveget megjeleníteni:
+
+- A támogatott szintaxis tartalmazza a címsorokat, bekezdéseket, felsorolásokat, félkövér szöveget és abszolút `https://` linkeket.
+- A kezdő YAML front mattert a rendszer automatikusan eltávolítja, a nyers HTML- vagy MDX-tagek pedig escape-elt egyszerű szövegként jelennek meg.
+- Adj meg kifejezetten egy érvényes `YYYY-MM-DD` formátumú `lastUpdated` dátumot. Érvénytelen dátum, üres tartalom vagy lezáratlan front matter esetén az opcionális követés kikapcsolva marad.
+
+## Docusaurus-integrációs példa \{#docusaurus-integration-example}
+
+Olvasd be a nyilvános adatvédelmi tájékoztató fájlodat buildeléskor a `docusaurus.config.js` fájlban:
+
+```js title="docusaurus.config.js"
+import { readFileSync } from 'node:fs';
+
+const customFields = {
+  privacyMarkdown: readFileSync('docs/privacy.md', 'utf8'),
+  privacyUpdated: '2026-12-10',
+};
+```
+
+Töltsd be egyszer a bannert a `src/theme/Root.js` fájlban, lecserélve a domaint, a banner azonosítóját, a kizárt útvonalakat és a követési kezelőket:
+
+```jsx title="src/theme/Root.js"
+import React, { useEffect } from 'react';
+import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
+import { setGoogleAnalytics, setMicrosoftClarity } from '../tracking';
+
+export default function Root({ children }) {
+  const { siteConfig: { customFields } } = useDocusaurusContext();
+
+  useEffect(() => {
+    if (document.getElementById('cookiegate-loader')) return;
+
+    window.CookieGateOptions = {
+      disabledUrls: ['/checkout', '/docs/private', '/search?preview=1', '#sensitive'],
+      policy: {
+        markdown: customFields.privacyMarkdown,
+        lastUpdated: customFields.privacyUpdated,
+      },
+      onChange({ choices }) {
+        setGoogleAnalytics(choices['google_analytics'] === true);
+        setMicrosoftClarity(choices['microsoft_clarity'] === true);
+      },
+    };
+
+    const loader = document.createElement('script');
+    loader.id = 'cookiegate-loader';
+    loader.dataset.bannerId = 'main-site';
+    loader.referrerPolicy = 'no-referrer';
+    loader.src = 'https://consent.example.com/v1/banner.js';
+    document.head.appendChild(loader);
+  }, [customFields]);
+
+  return <>{children}</>;
+}
+```
+
+## Érzékeny oldalak kizárása \{#excluding-sensitive-pages}
+
+Adj meg gyökérhez viszonyított útvonalakat (az esetleges alapútvonallal együtt) vagy abszolút, azonos eredetű URL-eket a `CookieGateOptions.disabledUrls` tömbben.
+
+- Az egyezés figyelmen kívül hagyja a záró perjeleket, és pontosan hasonlítja össze a dekódolt útvonalakat, ezért az alútvonalakat külön sorold fel.
+- Egy útvonalszabály az adott útvonal minden lekérdezési paraméterére és hash-ére kiterjed; a lekérdezési paramétert vagy hash-t tartalmazó szabály pontosan arra a paraméterre vagy hash-re illeszkedik.
+- A CookieGate helyben, a böngészőben figyeli a közvetlen betöltéseket, a `history.pushState`, `history.replaceState`, `popstate` és `hashchange` eseményeket anélkül, hogy valaha is elküldené a meglátogatott URL-eket a Workernek.
+- Kizárt útvonalon az opcionális tagek helyben kikapcsolva maradnak akkor is, ha a látogató korábban elfogadta őket. Engedélyezett útvonalra visszatérve a mentett beállítása visszaáll.
+
+:::info
+A régi típusú `<script type="text/plain">` tagek automatikus aktiválásához a `legacyScripts: true` beállítás szükséges, `disabledUrls` és oldaloldali figyelők nélkül. Mivel a statikus script tagek futtatás után nem távolíthatók el a memóriából, érdemes az opcionális tageket oldaloldali indító/leállító függvényekre átállítani.
+:::

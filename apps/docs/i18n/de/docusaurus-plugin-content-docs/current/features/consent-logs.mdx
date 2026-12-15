@@ -1,0 +1,96 @@
+---
+id: consent-logs
+title: Einwilligungsprotokolle
+description: Protokolliere anonyme Einwilligungsentscheidungen ohne personenbezogene Daten in Cloudflare KV, prüfe 30-Tage-Übersichten, filtere Einträge und exportiere CSV-Dateien mit Formelschutz.
+sidebar_position: 4
+keywords:
+  - cookiegate
+  - einwilligungsprotokolle
+  - cloudflare kv
+  - csv-export
+  - admin token
+  - audit-protokoll
+tags:
+  - features
+  - logs
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Speichere anonyme <Terminology title="Anonymer JSON-Audit-Eintrag in CONSENT_LOGS KV" to="/docs/reference/terminology#banners-and-consent">Einwilligungsnachweise</Terminology> in deinem eigenen <Terminology title="Cloudflare-Key-Value-Speicher für anonyme Einwilligungsprotokolle" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology>-Namespace, prüfe 30-Tage-Übersichten in Prozent und exportiere CSV-Berichte mit Formelschutz über die CLI oder das interaktive Menü.
+
+## Datenschutzkonformes KV-Schema \{#privacy-safe-kv-schema}
+
+Wenn `CONSENT_LOGS` gebunden ist (wird von `npx cookiegate deploy` automatisch als `<worker_name>-consent-logs` bereitgestellt), speichert der Worker Einträge pro Banner unter `consent_bucket:<banner_id>` mit einer Ablaufzeit (TTL) entsprechend `settings.log_retention_days` (Standard: `365` Tage). Das entspricht der üblichen Aufbewahrungsdauer von 12 Monaten für Einwilligungsprotokolle. Erhöhe den Wert, wenn du Einwilligungsnachweise länger vorhalten musst, etwa für einen Zeitraum von 2 bis 3 Jahren zur Abwehr rechtlicher Ansprüche. Eine Konfiguration, die bereits einen eigenen Wert setzt, behält ihn.
+
+Überschreitet ein Bucket `settings.max_records` (Standard: `20000`), entfernt die Bereinigung zuerst abgelaufene Einträge und löscht anschließend ältere Einträge, während die jeweils aktuellste Entscheidung jedes Browsers erhalten bleibt.
+
+| Feld             | Beschreibung                                                                                                    |
+|------------------|-----------------------------------------------------------------------------------------------------------------|
+| `id`             | Servergenerierte UUID für den einzelnen Protokolleintrag.                                                       |
+| `banner_id`      | Banner-Slug, der die Entscheidung empfangen hat.                                                                |
+| `consent_id`     | Anonyme, im Browser erzeugte UUID v4, gespeichert im `localStorage` unter dem Banner-Schlüssel.                 |
+| `recorded_at`    | ISO-8601-UTC-Zeitstempel (Client-Zeitstempel innerhalb von 24 Stunden zur Serverzeit, sonst Server-UTC).        |
+| `method`         | Einer der Werte `accept-all`, `reject-all`, `custom` oder `default`.                                            |
+| `reason`         | Leere Zeichenkette oder einer der Werte `region`, `gpc`, `new-choice-added`, `asked-again`, `not-all-accepted`. |
+| `policy_version` | Aktive `policy_version`-Zeichenkette zum Zeitpunkt der Entscheidung.                                            |
+| `country`        | Grober zweistelliger Cloudflare-Ländercode (leer, wenn nicht verfügbar).                                        |
+| `region`         | Grober Cloudflare-Regionscode (leer, wenn nicht verfügbar).                                                     |
+| `choices`        | Zuordnung der konfigurierten Tag-Schlüssel zu `true`, `false` oder `null`.                                      |
+
+:::info
+`POST /v1/consent` lehnt unbekannte Payload-Schlüssel ab. IP-Adressen, E-Mail-Adressen, User-Agent-Header und besuchte Seiten-URLs werden niemals erfasst oder in KV geschrieben.
+:::
+
+## Authentifizierung mit `ADMIN_TOKEN` \{#authentication-with-admin_token}
+
+`GET /v1/admin/consents` erfordert `Authorization: Bearer <token>` passend zum `ADMIN_TOKEN`-Secret des Workers.
+
+- `npx cookiegate deploy` synchronisiert `COOKIEGATE_ADMIN_TOKEN` aus deiner aktiven `.env`-Datei automatisch mit dem `ADMIN_TOKEN`-Secret des Workers.
+- `npx cookiegate logs` liest `COOKIEGATE_ADMIN_TOKEN` aus der `.env`-Datei deines aktiven Worker-Ordners (oder der gemeinsamen Root-`.env`) und setzt `--endpoint` standardmäßig auf `https://<settings.base_domain>` (ohne eigene Domain auf die vom letzten Deployment gespeicherte workers.dev-URL), sodass du `--token` oder `--endpoint` kaum je manuell übergeben musst.
+
+:::warning
+Vermeide es, `--token` direkt in Shell-Befehlen zu übergeben, damit dein Admin-Secret nicht in der Shell-Historie landet. Speichere `COOKIEGATE_ADMIN_TOKEN` stattdessen in `.env` mit `0600`-Berechtigungen.
+:::
+
+## 30-Tage-Übersichten anzeigen \{#viewing-30-day-summaries}
+
+Führe `npx cookiegate logs summary` aus, um gleitende 30-Tage-Summen und Prozentwerte auf eine Nachkommastelle über gefilterte Einträge zu berechnen:
+
+```bash
+npx cookiegate logs summary --worker main --banner-id main-site
+```
+
+Die Übersicht gliedert Entscheidungen in drei Gruppen:
+
+- **Alle akzeptieren** — Anzahl und Anteil vollständiger Zustimmungen.
+- **Alles aus** — Gesamtzahl und Anteil, aufgeschlüsselt in **Alle ablehnen**, **Region**-Standard und **GPC**-Standard.
+- **Eigene Auswahl** — Individuelle Auswahlen pro Tag.
+
+## Einträge filtern und auflisten \{#filtering-and-listing-records}
+
+Alle drei `logs`-Unterbefehle (`summary`, `list` und `export`) akzeptieren dieselben Filter-Flags:
+
+```bash
+npx cookiegate logs list --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --country US-CA \
+  --tag google_analytics \
+  --state on
+```
+
+Um statt eines Live-Workers ein Offline-Backup zu prüfen, übergib `--file ./records.json`.
+
+## CSV-Export mit Formelschutz \{#formula-safe-csv-export}
+
+Exportiere gefilterte Einwilligungsnachweise auf stdout oder in eine Datei:
+
+```bash
+npx cookiegate logs export --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --output consent-log.csv
+```
+
+Jede Zelle, die mit einem Tabellenkalkulations-Formelzeichen (`=`, `+`, `-`, `@`, Tabulator oder Zeilenumbruch) beginnt, erhält vor dem RFC-4180-Quoting ein einfaches Anführungszeichen vorangestellt, sodass exportierte Dateien sicher in Excel, Numbers und Google Sheets geöffnet werden können.

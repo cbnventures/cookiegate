@@ -1,7 +1,11 @@
 import type {
   Shared_BannerDefinition,
+  Shared_BannerPreset,
   Shared_ConsentTag,
   Shared_CookieGateConfig,
+  Shared_DefaultMode,
+  Shared_RejectAllMode,
+  Shared_UnknownRegionMode,
 } from '../shared.d.ts';
 
 /**
@@ -10,9 +14,25 @@ import type {
  * @since 1.0.0
  */
 export type Lib_Schema_DefaultTags = Shared_ConsentTag[];
+export type Lib_Schema_DefaultConsentMaxAgeDays = number;
 export type Lib_Schema_DefaultOptInRegion = string;
 export type Lib_Schema_DefaultOptInRegions = readonly Lib_Schema_DefaultOptInRegion[];
 export type Lib_Schema_StringSet = Set<string>;
+export type Lib_Schema_PresetDefaults_DefaultMode = Shared_DefaultMode;
+export type Lib_Schema_PresetDefaults_OptOutDefaultOn = boolean;
+export type Lib_Schema_PresetDefaults_RejectAll = Shared_RejectAllMode;
+export type Lib_Schema_PresetDefaults_HonorGpc = boolean;
+export type Lib_Schema_PresetDefaults_UnknownRegionMode = Shared_UnknownRegionMode;
+export type Lib_Schema_PresetDefaults_Dismissible = boolean;
+export type Lib_Schema_PresetDefaults = {
+  'default_mode': Lib_Schema_PresetDefaults_DefaultMode;
+  'opt_out_default_on': Lib_Schema_PresetDefaults_OptOutDefaultOn;
+  'reject_all': Lib_Schema_PresetDefaults_RejectAll;
+  'honor_gpc': Lib_Schema_PresetDefaults_HonorGpc;
+  'unknown_region_mode': Lib_Schema_PresetDefaults_UnknownRegionMode;
+  'dismissible': Lib_Schema_PresetDefaults_Dismissible;
+};
+export type Lib_Schema_BannerPresets = Record<Shared_BannerPreset, Lib_Schema_PresetDefaults>;
 
 /**
  * Schema - Validators.
@@ -46,15 +66,43 @@ export type Lib_Schema_IsValidRegionCode_Country = string;
 export type Lib_Schema_IsValidRegionCode_Subregion = string;
 
 /**
+ * Schema - Find Regions Outside Opt In.
+ *
+ * @since 1.1.0
+ */
+export type Lib_Schema_FindRegionsOutsideOptIn_RejectAllRegions = string[];
+export type Lib_Schema_FindRegionsOutsideOptIn_OptInRegions = string[];
+export type Lib_Schema_FindRegionsOutsideOptIn_Returns = string[];
+export type Lib_Schema_FindRegionsOutsideOptIn_OptInSet = Set<string>;
+export type Lib_Schema_FindRegionsOutsideOptIn_Code = string;
+export type Lib_Schema_RejectAllRegionsIssueInput = {
+  'reject_all_regions'?: string[] | undefined;
+  'opt_in_regions': string[];
+};
+
+/**
  * Schema - Factories & Lookups.
  *
  * @since 1.0.0
  */
 export type Lib_Schema_CreateDefaultBanner_Overrides = Partial<Shared_BannerDefinition>;
+export type Lib_Schema_CreateDefaultBanner_Preset = Shared_BannerPreset;
+export type Lib_Schema_CreateDefaultBanner_PresetValues = Lib_Schema_PresetDefaults;
 export type Lib_Schema_CreateDefaultBanner_Returns = Shared_BannerDefinition;
+export type Lib_Schema_CollectBannerWarnings_Banner = Shared_BannerDefinition;
+export type Lib_Schema_CollectBannerWarnings_Warning = string;
+export type Lib_Schema_CollectBannerWarnings_Warnings = Lib_Schema_CollectBannerWarnings_Warning[];
+export type Lib_Schema_CollectBannerWarnings_Returns = Lib_Schema_CollectBannerWarnings_Warnings;
 export type Lib_Schema_CreateDefaultConfig_Returns = Shared_CookieGateConfig;
 export type Lib_Schema_ParseConfig_Input = unknown;
 export type Lib_Schema_ParseConfig_Returns = Shared_CookieGateConfig;
+export type Lib_Schema_StripLegacyBannerKeys_Input = unknown;
+export type Lib_Schema_StripLegacyBannerKeys_Banners = unknown;
+export type Lib_Schema_StripLegacyBannerKeys_RemovedMask = boolean;
+export type Lib_Schema_StripLegacyBannerKeys_Returns = {
+  config: unknown;
+  removedMask: boolean;
+};
 export type Lib_Schema_FindBannerById_Config = Shared_CookieGateConfig;
 export type Lib_Schema_FindBannerById_BannerId = string;
 export type Lib_Schema_FindBannerById_Returns = Shared_BannerDefinition | undefined;
@@ -72,3 +120,28 @@ export type Lib_Schema_RequiresOptIn_NormalizedCountry = string;
 export type Lib_Schema_RequiresOptIn_NormalizedRegion = string;
 export type Lib_Schema_RequiresOptIn_CombinedCode = string;
 export type Lib_Schema_RequiresOptIn_OptInSet = Set<string>;
+
+/**
+ * Schema - Requires Reject All.
+ *
+ * @since 1.1.0
+ */
+export type Lib_Schema_RequiresRejectAll_Country = string | undefined;
+export type Lib_Schema_RequiresRejectAll_Region = string | undefined;
+export type Lib_Schema_RequiresRejectAll_Banner = Shared_BannerDefinition;
+export type Lib_Schema_RequiresRejectAll_Returns = boolean;
+export type Lib_Schema_RequiresRejectAll_RejectAllRegions = string[] | undefined;
+export type Lib_Schema_RequiresRejectAll_NormalizedCountry = string;
+export type Lib_Schema_RequiresRejectAll_NormalizedRegion = string;
+export type Lib_Schema_RequiresRejectAll_CombinedCode = string;
+export type Lib_Schema_RequiresRejectAll_RegionSet = Set<string>;
+
+/**
+ * Schema - Collect Config Warnings.
+ *
+ * @since 1.1.0
+ */
+export type Lib_Schema_CollectConfigWarnings_Config = Shared_CookieGateConfig;
+export type Lib_Schema_CollectConfigWarnings_RetentionDays = number;
+export type Lib_Schema_CollectConfigWarnings_Warnings = string[];
+export type Lib_Schema_CollectConfigWarnings_Returns = Lib_Schema_CollectConfigWarnings_Warnings;

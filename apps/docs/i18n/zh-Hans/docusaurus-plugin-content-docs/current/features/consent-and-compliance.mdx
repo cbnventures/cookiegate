@@ -1,0 +1,82 @@
+---
+id: consent-and-compliance
+title: 同意管理与合规
+description: 实现面向 CIPA 的零追踪启动、面向 GDPR 的地区 opt-in 规则、全球隐私控制（GPC）自动响应以及政策版本重新提示机制。
+sidebar_position: 3
+keywords:
+  - cookiegate
+  - cipa
+  - gdpr
+  - gpc
+  - opt-in regions
+  - tracking tags
+tags:
+  - features
+  - compliance
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+在首次访问时默认关闭可选追踪，落实地区 opt-in 合规要求，并在所有横幅上自动遵循全球隐私控制（GPC）。
+
+## 初始隐私预设 \{#starter-privacy-presets}
+
+为每个横幅选择一个 `preset`，无需在上线前逐条背诵各地区隐私法规细节：
+
+- **`balanced`（默认）** — 采用 `opt-out` 模式，但在访客做出选择前保持可选标签关闭（`opt_out_default_on: false`）；在法定要求地区于首屏展示 **全部拒绝**（`reject_all: "as-required"`）；未知地区按故障关闭处理（`unknown_region_mode: "opt-in"`），并遵循 GPC。
+- **`strict`** — 全球所有地区均要求显式事前同意（`default_mode: "opt-in"`，`reject_all: "always"`）。如果您的站点使用了 Microsoft Clarity、会话回放或广告像素，强烈推荐使用此预设。
+- **`permissive`** — 对位于 `opt_in_regions` 之外的首次访问默认开启可选标签（`opt_out_default_on: true`，`reject_all: "as-required"`）。需注意美国 CIPA、会话回放及 opt-out 对称性风险。
+- **`custom`** — 从故障关闭的默认值起步，方便您逐项显式覆写每个字段。
+
+## 零追踪启动（CIPA § 631） \{#zero-tracking-start-cipa--631}
+
+默认情况下，当访客首次访问且本地没有匹配的已保存决策时，无论是 `opt-in` 还是 `opt-out` 模式，CookieGate 都会将所有可选追踪标签保持为 **关闭**。
+
+- 在该默认行为下，Google Analytics、Microsoft Clarity 以及任意自定义追踪标签均会被阻断，直到访客明确授权，或本地存在匹配当前 `banner_id` 与 <Terminology title="变更后会触发重新提示访客的版本字符串" to="/docs/reference/terminology#privacy-and-compliance">政策版本</Terminology> 的已保存决策。
+- 严格必要（Strictly necessary）的存储始终保持启用，不会出现在可选开关列表中。
+
+### 可选的 opt-out 默认开启 \{#optional-opt-out-start}
+
+在横幅上设置 `"preset": "permissive"`（或同时设置 `"default_mode": "opt-out"` 与 `"opt_out_default_on": true`），即可在访客做出选择前启用可选标签。请仅在法律评估允许事前采集的场景下使用此项；若使用 Microsoft Clarity 或广告像素，请选用 `strict`。
+
+- Worker 必须判定本次访问的 `requires_opt_in: false`。在默认 `unknown_region_mode: "opt-in"` 下，美国地区的首次访问符合条件，而德国、魁北克、缺失省份信息的加拿大访问、未知地区以及配置加载失败的情况仍会保持关闭。
+- 将 `unknown_region_mode` 设为 `"opt-out"` 后，当 `default_mode` 为 `"opt-out"` 时，缺失地区元数据的访问也符合默认开启条件。被排除的页面、已触发的 GPC、以及访客已保存的拒绝或自定义选择始终拥有更高优先级。
+- 当 `reject_all: "always"` 时，**全部拒绝** 会显示在首屏；当 `reject_all: "as-required"` 时，该按钮会出现在 **偏好设置** 内（在 opt-in 地区则同时出现在首屏；若设置了 `reject_all_regions`，则仅限其中列出的地区）。此时即使 `decided` 为 `false`，生效中的 `choices` 也可能为 `true`，但 CookieGate 绝不会把默认开启记录为“已接受”。
+- 访客点击拒绝会停止所有已接入标签，关闭单个标签会在当前页面立即生效。启用此项前，请先[接入清理回调处理函数](./connecting-sites.mdx)。
+
+## 地区 Opt-In 规则 \{#regional-opt-in-rules}
+
+每个横幅均声明了 `default_mode`（`"opt-in"` 或 `"opt-out"`）、包含 ISO 国家或国家-地区代码的 `opt_in_regions` 列表，以及 `unknown_region_mode`（`"opt-in"` 或 `"opt-out"`）。
+
+- 默认情况下，`opt_in_regions` 包含 33 个地区，覆盖欧盟/欧洲经济区（EU/EEA）、`GB`（英国）、`CH`（瑞士）以及 `CA-QC`（加拿大魁北克省）。
+- 当 `/v1/banners/:id/config` 在 Cloudflare 上运行时，Worker 会读取 Cloudflare 提供的粗粒度国家与地区元数据：只要 `default_mode` 为 `"opt-in"` 或访客所在地区命中 `opt_in_regions`，即返回 `requires_opt_in: true`。当位置信息或加拿大省份缺失时，在 `unknown_region_mode: "opt-in"`（默认）下返回 `true`，在 `unknown_region_mode: "opt-out"` 下返回 `false`。
+- `reject_all: "as-required"` 仅在 `requires_opt_in` 为 `true` 时于首屏显示 **全部拒绝**，并在 **偏好设置** 中始终保留该选项。
+- `reject_all_regions`（可选）可将 `"as-required"` 收窄到部分 opt-in 地区。列表中的每个代码都必须同时出现在 `opt_in_regions` 中，且 `US` 这类国家代码也涵盖 `US-CA`。当访客的国家或国家-地区代码命中该列表，或位置信息缺失、未知时，Worker 返回 `requires_reject_all: true`。只有 `requires_opt_in` 与 `requires_reject_all` 均为 `true` 时，首屏才会显示 **全部拒绝**。其他需要 opt-in 的访客会看到 **全部接受** 和 **偏好设置**，仍可在 **偏好设置** 中拒绝全部选项。在 `default_mode: "opt-in"` 下，这包括列表之外的所有访客。省略该字段时，凡是 `requires_opt_in` 为 `true`，首屏都会显示 **全部拒绝**。
+- `reject_all: "preferences-only"` 会在首屏隐藏 **全部拒绝**，仅在 **偏好设置** 内保留。除非经合规审查明确批准，否则请避免将 `"preferences-only"` 与 `opt_in_regions`、`dismissible: false` 或 `opt_out_default_on: true` 组合使用，因为监管机构通常要求首屏提供同等醒目的拒绝入口。
+
+## 全球隐私控制（GPC） \{#global-privacy-control-gpc}
+
+当 `honor_gpc` 为 `true`（默认值）时，CookieGate 会同时检查浏览器的 `navigator.globalPrivacyControl` 信号和 `Sec-GPC: 1` 请求头。
+
+- 一旦检测到有效的 <Terminology title="声明拒绝追踪或出售个人数据的浏览器隐私请求头" to="/docs/reference/terminology#privacy-and-compliance">全球隐私控制（GPC）</Terminology> 信号，所有可选标签均会保持关闭，即便浏览器中存有早先保存的“接受”决策。
+- 在 GPC 生效期间写入的同意日志会记录为 `method: "default"` 且 `reason: "gpc"`，方便审计时清晰区分 GPC 自动拦截与访客手动拒绝。
+
+## 可选追踪标签 \{#optional-tracking-tags}
+
+默认情况下，每个初始横幅都会创建两个独立的追踪标签：
+
+| 键名                  | 显示名称              | 默认说明                   |
+|---------------------|-------------------|------------------------|
+| `google_analytics`  | Google Analytics  | 用于统计本站的页面浏览量与流量趋势。     |
+| `microsoft_clarity` | Microsoft Clarity | 记录匿名点击与滚动行为，帮助改进网站可用性。 |
+
+标签键名必须以小写字母开头，仅可包含小写字母、数字、下划线或连字符，且在同一横幅内保持唯一。可通过 `config.json` 或 `npx cookiegate banner edit --id <id> --tags google_analytics,microsoft_clarity,linkedin_insight` 更新横幅的标签列表。
+
+## 政策版本与重新提示 \{#policy-versions-and-re-prompting}
+
+访客已保存的决策同时绑定 `banner_id` 与 `policy_version`。
+
+- 修改 `policy_version`（例如从 `"2026-12-12"` 改为 `"2027-01-15"`）会使此前保存的选择失效，并提示回访访客重新做出选择。
+- 已保存的选择在超过 `consent_max_age_days`（默认 `365`，即通常的 12 个月更新周期）后同样会失效，横幅会再次询问。该设置出现之前保存的选择没有日期，因此这些访客会被再询问一次。
+- 如果新增了一个未包含在已保存决策中的标签，该新标签会保持关闭；如需让访客重新选择，请更新 `policy_version`。
+- 修改 `embedded_privacy_policy.last_updated` 仅更新隐私政策弹窗中显示的日期，不会触发重新提示。

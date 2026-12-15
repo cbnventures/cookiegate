@@ -1,0 +1,101 @@
+---
+id: multi-worker
+title: مجلدات Workers المتعددة
+description: أدِر CookieGate Workers منفصلة لبيئات الإنتاج أو التجربة أو العملاء باستخدام مجلدات إعدادات XDG وملفات .env لكل مجلد.
+sidebar_position: 3
+keywords:
+  - cookiegate
+  - multi-worker
+  - xdg
+  - config folders
+  - env overrides
+  - staging
+tags:
+  - getting-started
+  - configuration
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+شغّل <Terminology title="نشر CookieGate الخاص بك على Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Workers</Terminology> منفصلة لبيئات التجربة أو الإنتاج أو العملاء المختلفين من أداة CLI واحدة باستخدام <Terminology title="مجلد إعدادات XDG معزول ضمن ~/.config/cookiegate/" to="/docs/reference/terminology#logs-and-cli">مجلدات Worker</Terminology> مسماة وفق معيار XDG.
+
+## لماذا تستخدم مجلدات Workers المتعددة؟ \{#why-use-multi-worker-folders}
+
+1. تفصل بين Workers التجربة والإنتاج لتختبر تغييرات الأشرطة بأمان قبل المساس بالمواقع الحية.
+2. تعزل حسابات Cloudflare الخاصة بالعملاء أو المؤسسات باستخدام بيانات اعتماد `.env` منفصلة لكل مجلد.
+3. تحفظ ملف `config.json` وملف `wrangler.toml` المولّد وحزمة `.wrangler/cookiegate/` لكل Worker في مجلد نظيف مستقل.
+
+## كيف يعمل اكتشاف الإعدادات \{#how-config-discovery-works}
+
+عند تشغيل أمر دون `--config` أو `--worker`، يبحث CookieGate عن `config.json` وفق ترتيب الأولوية هذا بالضبط:
+
+1. **مجلد العمل الحالي** (`./config.json`)
+2. **جذر المشروع** (أقرب مجلد أب يحتوي على `package.json` أو `.git`)
+3. **مجلد جذر إعدادات XDG** (`~/.config/cookiegate/config.json`، الموقع القديم للعمل بـ Worker واحد)
+4. **مجلدات Worker الفرعية المسماة في XDG** (`~/.config/cookiegate/<folder>/config.json`)
+
+إذا لم يوجد أي ملف `config.json` في أي مكان بعد، ينشئ CookieGate ملفاً مبدئياً في `~/.config/cookiegate/default/config.json` انطلاقاً من `config.sample.json` عند أول تشغيل.
+
+## إنشاء مجلدات Worker وترحيلها وإعادة تسميتها وحذفها \{#creating-migrating-renaming-and-deleting-worker-folders}
+
+يجب أن تكون أسماء مجلدات Worker معرّفات بأحرف صغيرة تطابق النمط `/^[a-z0-9][a-z0-9_-]{0,63}$/` (مثل `default` أو `staging` أو `client-acme`).
+
+```bash
+# Create a new worker folder with a starter config.json
+npx cookiegate worker create staging
+
+# List all named worker folders under ~/.config/cookiegate/
+npx cookiegate worker list
+
+# Migrate legacy root files (config.json, .env, wrangler.toml, .wrangler) into a named folder (default: "default")
+npx cookiegate worker migrate
+npx cookiegate worker migrate main
+
+# Rename an existing worker folder
+npx cookiegate worker rename default main
+
+# Delete a worker folder (prompts for confirmation unless -y/--yes is passed)
+npx cookiegate worker delete staging
+npx cookiegate worker delete staging --yes
+```
+
+يكتب الأمر `npx cookiegate worker create <name>` الملف `~/.config/cookiegate/<name>/config.json` مع ضبط `settings.worker_name` مسبقاً على `<name>`.
+
+ينقل الأمر `npx cookiegate worker migrate [target]` الملفات القديمة الموجودة في الجذر (`config.json` و`.env` و`wrangler.toml` و`.wrangler`) من `~/.config/cookiegate/` إلى `~/.config/cookiegate/<target>/` دون الكتابة فوق العناصر الموجودة. وإذا كان `<target>` يحتوي أصلاً على `config.json` أو `.env`، فلا يُنقل شيء وتبقى كل الملفات القديمة في الجذر، ليبقى `config.json` و`.env` الخاص به معاً دائماً.
+
+يحذف الأمر `npx cookiegate worker delete <name>` ملف `.env` الخاص بالمجلد أيضاً، بما فيه رمز Cloudflare API و`COOKIEGATE_ADMIN_TOKEN` وأي أسرار أخرى فيه. أما الـ Worker المنشور فيبقى على Cloudflare.
+
+## استهداف مجلد Worker محدد \{#targeting-a-worker-folder}
+
+مرّر `-w, --worker <name>` إلى أي أمر CLI، أو مرّر `-c, --config <path>` لمسار ملف مخصص:
+
+```bash
+npx cookiegate validate --worker staging
+npx cookiegate banner list --worker staging
+npx cookiegate deploy --worker staging
+npx cookiegate logs summary --worker staging
+```
+
+في القائمة التفاعلية (`npx cookiegate`)، يعرض CookieGate منتقي **Worker Folder** عند بدء التشغيل متى ما اكتُشف أكثر من ملف إعدادات، ويتيح لك التبديل بين المجلدات أو إنشاءها أو ترحيلها أو إعادة تسميتها أو حذفها من **Switch Worker Folder** و**Manage Worker Folders**.
+
+## ملفات `.env` لكل مجلد \{#per-folder-env-files}
+
+يبقى ملف `.env` دائماً بجوار ملف `config.json` الخاص به. يقرأ CookieGate الأسرار ويحفظها فقط في ملف `.env` الموجود في مجلد `config.json` النشط نفسه (مثل `~/.config/cookiegate/<folder>/.env`، أو `/path/to/.env` عند استخدام `--config /path/to/config.json`). ولا يستعير أبداً ملف `.env` من مجلد Worker آخر ولا من المجلد المشترك `~/.config/cookiegate/`.
+
+عندما يقرأ CookieGate المتغير `CLOUDFLARE_API_TOKEN` (للأمر `deploy`) أو `COOKIEGATE_ADMIN_TOKEN` (للأمرين `deploy` و`logs`): تكون الغلبة لملف `.env` المجاور لملف `config.json` النشط؛ ولا يُستخدم متغير الصدفة (shell) إلا إذا خلا ذلك الملف من المفتاح. ويغلب `--token` دائماً. وعند ترحيل مجلد Worker أو إعادة تسميته أو حذفه، يُنقل ملف `.env` الخاص به أو يُزال مع `config.json`. كما يؤدي التبديل بين مجلدات Worker في القائمة التفاعلية إلى مسح قيم `.env` الخاصة بالمجلد السابق، فلا يُعاد استخدام رمز أي Worker مع Worker آخر.
+
+```text title="~/.config/cookiegate/"
+~/.config/cookiegate/
+├── main/
+│   ├── config.json       # Production banners and settings
+│   ├── .env              # Production COOKIEGATE_ADMIN_TOKEN
+│   ├── wrangler.toml     # Generated (gitignored)
+│   └── .wrangler/        # Generated bundle
+└── client-acme/
+    ├── config.json       # Client banners and settings
+    └── .env              # Client-specific CLOUDFLARE_API_TOKEN + COOKIEGATE_ADMIN_TOKEN
+```
+
+:::tip
+ضع `CLOUDFLARE_API_TOKEN` و`COOKIEGATE_ADMIN_TOKEN` في ملف `.env` داخل مجلد كل Worker. ولمشاركة رمز Cloudflare واحد بين عدة Workers دون نسخه، صدّره بدلاً من ذلك في الصدفة (shell).
+:::

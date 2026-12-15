@@ -1,0 +1,168 @@
+---
+id: banners-and-designs
+title: Borðar og útlit
+description: Veldu úr fjórum Shadow DOM-útlitsafbrigðum borða, stilltu staðsetningu og hegðun glugga og tengdu ytri eða innfellda Markdown-persónuverndarstefnu.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - banners
+  - designs
+  - shadow dom
+  - privacy policy
+  - preferences
+tags:
+  - features
+  - designs
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+import minimalBarPreview from './_assets_/banners-and-designs-1.png';
+import floatingCardPreview from './_assets_/banners-and-designs-2.png';
+import frostedGlassPreview from './_assets_/banners-and-designs-3.png';
+import docsNativePreview from './_assets_/banners-and-designs-4.png';
+import preferencesPreview from './_assets_/banners-and-designs-5.png';
+import policyModalPreview from './_assets_/banners-and-designs-6.png';
+
+Veldu útlitsforstillingu, stýrðu því hvernig borðinn birtist á skjánum og tengdu ytri HTTPS-slóð eða innfellda Markdown-persónuverndarstefnu við hvern borða.
+
+## Hvers vegna að nota innbyggð Shadow DOM-útlit? \{#why-use-built-in-shadow-dom-designs}
+
+1. Einangrar stíl borðans inni í <Terminology title="Einangrunarmörk í vafra sem halda CSS vefsins frá borðanum" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology>-íláti svo CSS vefsvæðisins skemmi aldrei uppsetningu hnappa eða birtuskil.
+2. Aðlagast sjálfkrafa ljósu og dökku litakerfi án þriðja aðila CSS-ramma.
+3. Leyfir hverjum <Terminology title="Samþykkisgluggi, leyfileg upprunalén og stefnustillingar fyrir eitt vefsvæði" to="/docs/reference/terminology#banners-and-consent">borða</Terminology> í `config.json` að velja eigið útlit, staðsetningu, texta og gluggahegðun óháð öðrum.
+
+## Fjögur innbyggð útlit \{#four-built-in-designs}
+
+Stilltu `design` fyrir hvern borða í `config.json` eða með `npx cookiegate banner edit --id <id> --design <name>`.
+
+### Lágmarksstika (`minimal-bar`) \{#minimal-bar-minimal-bar}
+
+Neðstastikuborði í fullri breidd með þéttum láréttum aðgerðahnöppum.
+
+<img src={minimalBarPreview} alt="Forskoðun á minimal-bar vafrakökusamþykkisborða" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Fljótandi kort (`floating-card`) \{#floating-card-floating-card}
+
+Upphleypt hornkort með skýru bili og fíngerðri dýpt.
+
+<img src={floatingCardPreview} alt="Forskoðun á floating-card vafrakökusamþykkisborða" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Matt gler (`frosted-glass`) \{#frosted-glass-frosted-glass}
+
+Hálfgegnsær flötur með bakgrunnsþoku yfir síðunni fyrir aftan.
+
+<img src={frostedGlassPreview} alt="Forskoðun á frosted-glass vafrakökusamþykkisborða" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Skjölunarútlit (`docs-native`) \{#docs-native-docs-native}
+
+Sjálfgefna þétta kortið, hannað til að sitja snyrtilega við hlið tækniskjölunar.
+
+<img src={docsNativePreview} alt="Forskoðun á docs-native vafrakökusamþykkisborða" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Stillingaspjald \{#preferences-panel}
+
+Þegar smellt er á **Stillingar** opnast skýrir rofar fyrir hvert skilgreint rakningarmerki og höfnunarvalkostir eru alltaf sýnilegir óháð `reject_all`-stillingunni.
+
+<img src={preferencesPreview} alt="Forskoðun á CookieGate stillingaskúffu" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Innfelldur persónuverndarstefnugluggi \{#embedded-privacy-policy-modal}
+
+Þegar smellt er á **Persónuverndarstefna** opnast umbrotin Markdown-stefna í skrunanlegum glugga með `last_updated`-dagsetningu og föstum **Loka**-hnappi í hausnum.
+
+<img src={policyModalPreview} alt="Forskoðun á innfelldum Markdown-persónuverndarstefnuglugga í CookieGate" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+## Ljósur og dökkur hamur \{#light-and-dark-mode}
+
+CookieGate samstillist sjálfgefið við virkan litaham vefsins þíns (`theme: "auto"` í `config.json`) eða leyfir þér að læsa ákveðnu þema miðlægt eða á einstökum hýsilvef:
+
+- **Sjálfvirk ákvörðun (`theme: "auto"`)** — Athugar fyrst `<html data-theme>`, `<html data-color-mode>` og `<html class="dark">` / `<html class="light">`, og fellur síðan aftur á `prefers-color-scheme`.
+- **Bein samstilling við vef** — `MutationObserver` á `<html>` og `matchMedia`-hlustari uppfæra `data-cg-theme="light" | "dark"` inni í Shadow DOM um leið og gestur skiptir um þema á vefnum þínum.
+- **Sjálfgefin stjórnandastilling eða yfirskrift vefs** — Stilltu `theme` (`"auto"`, `"light"` eða `"dark"`) á borðanum í `config.json`, yfirskrifaðu hana á síðu með `window.CookieGateOptions.theme` eða kallaðu á `window.CookieGate.setTheme('light' | 'dark' | 'auto')` á keyrslutíma.
+
+## Stílinnspýting frá vef og sérsniðin þemu \{#site-style-injection-and-custom-themes}
+
+Allar fjórar innbyggðu útlitsforstillingarnar virka strax í ljósum og dökkum ham og þú getur bætt ofan á eða skipt út stílum frá vefnum þínum:
+
+- **Sérsniðnir CSS-eiginleikar** — Skilgreindu breytur á `:root` eða `#cookiegate-root` sem erfast yfir Shadow DOM-mörkin: `--cg-bg`, `--cg-surface`, `--cg-fg`, `--cg-muted`, `--cg-accent`, `--cg-accent-fg`, `--cg-border`, `--cg-radius`, `--cg-shadow`, `--cg-font`, `--cg-mask-bg`, `--cg-glass-bg`, `--cg-btn-bg`, `--cg-btn-hover`, `--cg-btn-hover-border`, `--cg-btn-border`, `--cg-toggle-off-bg`, `--cg-toggle-knob`, `--cg-toggle-border`, `--cg-focus`, `--cg-focus-width` og `--cg-focus-offset`. Breytur sem eru ekki skilgreindar halda innbyggða útlitinu. Notaðu lengdargildi eins og `2px` fyrir `--cg-focus-width` og `--cg-focus-offset`; ógilt gildi fjarlægir fókushringinn.
+- **Shadow Parts (`::part`)** — Beindu CSS beint að einingum frá hýsilvefnum með `#cookiegate-root::part(...)`: `root`, `mask`, `card`, `header`, `title`, `description`, `location`, `links`, `actions`, `button`, `button-accept`, `button-reject`, `button-preferences`, `button-save`, `preferences`, `tag`, `toggle`, `policy-version`, `link` (allir tenglar, auk `link-policy`, `link-privacy`, `link-terms` og `link-dismiss`), `modal`, `modal-header`, `modal-title`, `modal-body` og `modal-close`.
+- **Eigindi fyrir útlit og staðsetningu** — Hýsileiningin (`#cookiegate-root`) ber `data-cg-design` (`docs-native`, `minimal-bar`, `floating-card` eða `frosted-glass`) og `data-cg-position` (`bottom-right`, `bottom-left` eða `bottom-bar`), sem fá gildi úr valkosti hýsilvefsins, annars úr stjórnandastillingu og annars `docs-native` og `bottom-right`, og haldast rétt í hvert sinn sem borðinn er teiknaður upp á nýtt eða **Stillingar** eru opnaðar. Miðaðu á eitt útlit eða eina staðsetningu með veljara á borð við `[id="cookiegate-root"][data-cg-design="frosted-glass"]::part(card)`; hann vegur minna en reglur á `#cookiegate-root`, svo skrifaðu almennu reglurnar þínar líka sem `[id="cookiegate-root"]::part(…)`.
+- **Innspýtt CSS og stílsíður** — Sendu `customCss` (sett inn með `textContent`), `stylesheets` (fylki af slóðum stílsíðna) og `styleMode` í `window.CookieGateOptions`:
+  - `'extend'` (sjálfgefið) hleður innbyggðu þema CookieGate fyrst og leggur síðan `stylesheets` og `customCss` ofan á.
+  - `'replace'` sleppir innbyggðu útlitshúðinni (heldur aðeins `[hidden]` og `box-sizing: border-box`) svo vefurinn þinn geti útvegað algerlega sérsniðna hönnun frá grunni.
+  - Slóðir stílsíðna eru sannreyndar með lokuðu öryggismynstri (fail-closed): aðeins `https:` slóðir og same-origin eða `localhost` / `127.0.0.1` `http:` slóðir eru tengdar; `javascript:`, `data:`, `blob:` og ógildum slóðum er hafnað.
+- **Sveimun og fókus** — Sveimunar- og fókusstöður lesa `--cg-btn-hover`, `--cg-btn-hover-border`, `--cg-focus`, `--cg-focus-width` og `--cg-focus-offset`. Skilgreindu liti með þessum breytum svo sveimun og fókus virki áfram. Regla á `::part(button)` (til dæmis `background` eða `color`) gildir líka þegar bendillinn er yfir hnappnum eða hann er með fókus, því reglur síðunnar ganga framar `:hover`- og `:focus-visible`-stílum borðans. Paraðu hana við þínar eigin `::part(button):hover` og `::part(button):focus-visible` reglur.
+- **Hvaða regla gildir** — Reglur á síðunni þinni sem beinast beint að borðanum (`#cookiegate-root { … }` og `#cookiegate-root::part(…)`) ganga framar innbyggðu stílunum, `stylesheets` og `customCss`. Breytur sem eru aðeins skilgreindar á `:root` erfast bara inn í borðann, svo breyta sem `customCss` skilgreinir á `:host` eða inni í borðanum gengur framar þeim. Ef `customCss` á að ráða skaltu skilgreina breyturnar á `.cg-wrap, .cg-mask, .cg-modal-backdrop` innan `customCss` eða merkja `customCss`-yfirlýsinguna með `!important`.
+
+```js
+window.CookieGateOptions = {
+  theme: 'auto', // 'auto' | 'light' | 'dark'
+  styleMode: 'extend', // 'extend' | 'replace'
+  stylesheets: ['/assets/cookiegate-theme.css'],
+  customCss: '.cg-card { border-radius: 16px; }',
+  onChange: function (state) {
+    window.setTagEnabled('google_analytics', state.choices['google_analytics'] === true);
+  },
+};
+```
+
+## Fjöltyngi (i18n) og hægri-til-vinstri (RTL) \{#multi-language-i18n-and-rtl}
+
+CookieGate styður staðfærða borða, merki, lagatengla og innbyggt viðmót með sjálfvirkri speglun fyrir hægri-til-vinstri (RTL) tungumál:
+
+- **Sjálfvirk tungumálagreining (`locale: 'auto'`)** — Ákvarðast í forgangsröð: tilgreint `CookieGateOptions.locale` / `window.CookieGate.setLocale(tag)` -> `<html lang="...">` á hýsilvef (vaktað í rauntíma með `MutationObserver`) -> `navigator.languages` / `navigator.language` -> `default_locale` borðans (`"en"`).
+- **Nákvæm pörun yfir í grunntungumál** — Parar fyrst fullan staðlaðan BCP-47-kóða (til dæmis `fr-ca`), síðan aðaltungumálskóðann (`fr`) og fellur að lokum aftur á grunntexta borðans.
+- **Innbyggt viðmót** — Inniheldur sjálfgefin merki (Persónuverndarstefna, Skilmálar, Hafna, Loka, Staðsetning, Útgáfa stefnu, Nauðsynlegt, GPC-/lokunartilkynningar, Síðast uppfært) á 34 tungumálum í 36 tungumálaskrám (portúgalska og kínverska eru hvor um sig með tvær: `pt-BR`/`pt-PT` og `zh-Hans`/`zh-Hant`): `ar`, `bg`, `bn`, `cs`, `da`, `de`, `en`, `es`, `et`, `fa`, `fil`, `fr`, `he`, `hi`, `hu`, `id`, `is`, `it`, `ja`, `ko`, `nb`, `nl`, `pl`, `pt-BR`, `pt-PT`, `ru`, `sl`, `sr`, `sv`, `tk`, `tr`, `uk`, `ur`, `vi`, `zh-Hans`, `zh-Hant`. Önnur tungumál falla aftur á ensku.
+- **Yfirskrifir í stillingum og á hýsilvef** — Skilgreindu `default_locale` og `translations` fyrir hvern borða í `config.json`, eða sendu `CookieGateOptions.translations` frá vefnum þínum (til dæmis Docusaurus i18n) til að yfirskrifa `banner`, `tags`, `privacy_policy_url`, `terms_url`, `embedded_privacy_policy` eða `ui` merki fyrir hvert tungumál.
+- **RTL-útlitspeglun** — Stillir `lang` og `dir="rtl"` sjálfkrafa á Shadow DOM-umbúðunum fyrir `ar`, `he`, `fa` og `ur` svo textaflæði, listar og rofar speglist snyrtilega.
+- **Persónuverndarvæn annálaskráning** — `/v1/consent` gögn haldast óbreytt og senda aldrei tungumálastillingar eða tungumálahausa vafra til Cloudflare KV.
+
+```js
+window.CookieGateOptions = {
+  locale: 'auto', // 'auto' or BCP-47 tag (e.g. 'fr', 'fr-CA', 'ar')
+  translations: {
+    fr: {
+      banner: {
+        title: 'Vos choix de confidentialité',
+        accept_all_label: 'Tout accepter',
+        reject_all_label: 'Tout refuser',
+      },
+      tags: {
+        google_analytics: { label: 'Google Analytics', description: 'Mesure anonyme des visites.' },
+      },
+    },
+  },
+  onChange: function (state) {
+    window.setTagEnabled('google_analytics', state.choices['google_analytics'] === true);
+  },
+};
+```
+
+## Staðsetning og hegðun borða \{#prompt-placement-and-behavior}
+
+Stilltu staðsetningu og gagnvirknireglur fyrir hvern borða í `config.json` eða með `npx cookiegate banner edit`:
+
+```bash
+npx cookiegate banner edit --id main-site \
+  --design docs-native \
+  --position bottom-right \
+  --no-dismissible \
+  --show-location \
+  --reject-all as-required
+```
+
+- **Staðsetning (`position`)** — Settu borðann á `bottom-bar`, `bottom-left` eða `bottom-right` (sjálfgefið `bottom-right`).
+- **Lokun og bakgrunnsgríma (`dismissible`)** — Sjálfgefið `true` (engin bakgrunnsgríma). Stilltu á `false` (`--no-dismissible`) til að opna borðann í innbyggðum `<dialog>`-glugga með dimmdum lokandi bakgrunni svo gestir þurfi að velja áður en þeir nota síðuna; tengillinn á persónuverndarstefnu er áfram smellanlegur áður en samþykki er gefið.
+- **Höfnunarhnappur (`reject_all`)** — `"always"` (sjálfgefið, úr forstillingunni `strict`) sýnir **Hafna öllu** á fyrsta skjá alls staðar, en `"as-required"` (notað í `balanced`) sýnir hann á fyrsta skjá aðeins þegar `requires_opt_in` er `true` og inni í **Stillingum**. Stilltu `"preferences-only"` til að fela hann á fyrsta skjá en halda honum inni í **Stillingum**. Bættu við `reject_all_regions` til að takmarka hnappinn á fyrsta skjá undir `"as-required"` við sum af opt-in svæðunum þínum.
+- **Birting staðsetningar (`show_location`)** — Sjálfgefið `false`. Þegar `true` birtist grófur lands- og svæðiskóði Cloudflare sem greindist fyrir beiðnina (aðeins til birtingar).
+- **Yfirskrifir hýsilvefs** — Síður geta yfirskrifað `theme`, `design`, `position`, `dismissible` og `showLocation` í `window.CookieGateOptions` án þess að hafa áhrif á regluverksstillingar í `config.json`.
+
+## Hamir fyrir persónuverndarstefnu \{#privacy-policy-modes}
+
+Hver borði krefst að minnsta kosti annars hvors `privacy_policy_url` eða `embedded_privacy_policy`.
+
+- **Ytri slóð (`privacy_policy_url`)** — Verður að vera `https://` slóð. Heimsókn á `/v1/banners/:id/privacy-policy` skilar `302` áframsendingu á þá slóð þegar engin innfelld stefna er skilgreind.
+- **Innfelld Markdown-stefna (`embedded_privacy_policy`)** — Skilgreindu `{ title, body, last_updated }` með `YYYY-MM-DD`-dagsetningu. CookieGate birtir stefnuna inni í borðaglugganum og birtir örugga HTML-síðu sem aðlagast ljósum og dökkum ham á `/v1/banners/:id/privacy-policy`.
+
+:::tip
+Uppfærsla á `last_updated` endurnýjar dagsetninguna sem birtist í glugganum án þess að núllstilla vistuð val. Breyttu `policy_version` þegar gestir sem koma aftur þurfa að taka ákvörðun að nýju.
+:::

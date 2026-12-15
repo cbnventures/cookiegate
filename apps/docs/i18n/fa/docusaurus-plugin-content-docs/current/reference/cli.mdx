@@ -1,0 +1,133 @@
+---
+id: cli
+title: مرجع CLI
+description: مرجع کامل تمام زیردستورهای npx cookiegate، گردش‌کار منوی تعاملی، پرچم پوشه Worker، گزینه‌های فیلتر گزارش رضایت و نام‌های مستعار نصب سراسری اختیاری.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - cli
+  - cg
+  - commands
+  - interactive menu
+  - flags
+tags:
+  - reference
+  - cli
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+دستور `npx cookiegate` را بدون نصب هیچ بسته‌ای اجرا کنید تا پوشه‌های Worker را مدیریت کنید، بنرها را ویرایش کنید، بسته‌های استقرار بسازید، روی Cloudflare مستقر کنید و گزارش‌های رضایت را ممیزی کنید. اگر ترجیح می‌دهید آن را به‌صورت سراسری نصب کنید (`npm install -g cookiegate`)، می‌توانید مستقیماً `cookiegate` یا نام مستعار کوتاه `cg` را اجرا کنید.
+
+## منوی تعاملی \{#interactive-menu}
+
+دستور `npx cookiegate` را بدون هیچ آرگومانی اجرا کنید تا منوی راهنمای ترمینال باز شود:
+
+<Tabs groupId="install-state">
+  <TabItem value="npx" label="npx (بدون نصب)" default>
+
+    ```bash
+    npx cookiegate
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="نصب سراسری اختیاری (cookiegate / cg)">
+
+    ```bash
+    cg
+    ```
+
+  </TabItem>
+</Tabs>
+
+زمانی که چندین <Terminology title="پوشه پیکربندی ایزوله XDG در مسیر ~/.config/cookiegate/" to="/docs/reference/terminology#logs-and-cli">پوشه Worker</Terminology> یا فایل `config.json` محلی وجود داشته باشد، منو با یک انتخابگر پوشه Worker شروع می‌شود. از منوی اصلی می‌توانید بنرها را مدیریت کنید، گزارش‌های رضایت را مشاهده یا خروجی بگیرید، تنظیمات را ویرایش کنید، استقرار انجام دهید، بین پوشه‌های Worker جابه‌جا شوید یا پوشه‌های Worker را مدیریت کنید (انتقال فایل‌های پیکربندی قدیمی به یک پوشه Worker، تغییر نام یا حذف). استقرار پیش از آپلود هر چیزی، `config.json` را بررسی می‌کند و `wrangler.toml` را می‌سازد. برای اجرای فقط همین مراحل، از `npx cookiegate validate` یا `npx cookiegate generate` استفاده کنید.
+
+## دستورات سطح بالا \{#top-level-commands}
+
+هر دستور مستقیم، پرچم‌های `-c, --config <path>` یا `-w, --worker <name>` را می‌پذیرد (به‌جز زیردستورهای `worker` و دستور `init`).
+
+| دستور                                      | توضیح                                                                                                            |
+|--------------------------------------------|------------------------------------------------------------------------------------------------------------------|
+| `npx cookiegate worker list`               | نمایش فهرست پوشه‌های Worker نام‌گذاری‌شده XDG در `~/.config/cookiegate/`.                                        |
+| `npx cookiegate worker create <name>`      | ساخت `~/.config/cookiegate/<name>/config.json` همراه با یک بنر اولیه.                                            |
+| `npx cookiegate worker migrate [target]`   | انتقال فایل‌های پیکربندی قدیمی ریشه به `~/.config/cookiegate/<target>/` (پیش‌فرض: `default`).                    |
+| `npx cookiegate worker rename <old> <new>` | تغییر نام یک پوشه Worker نام‌گذاری‌شده XDG موجود.                                                                |
+| `npx cookiegate worker delete <name> [-y]` | حذف یک پوشه Worker نام‌گذاری‌شده XDG (بدون `-y, --yes` تأیید می‌گیرد).                                           |
+| `npx cookiegate init`                      | نوشتن یک `config.json` اولیه از طریق ویزارد الگوها (`-p, --preset`، `-y, --yes`، `-o, --output`، `-f, --force`). |
+| `npx cookiegate validate`                  | اعتبارسنجی `config.json` در برابر شمای سخت‌گیرانه Zod.                                                           |
+| `npx cookiegate generate`                  | تولید فایل‌های `wrangler.toml` و بسته `.wrangler/cookiegate/` (موجود در gitignore).                              |
+| `npx cookiegate deploy`                    | بررسی توکن و Zone (یا حساب)، آماده‌سازی KV، تولید بسته، استقرار، همگام‌سازی توکن و چاپ نشانی فعال.               |
+| `npx cookiegate banner list`               | نمایش بنرهای پیکربندی‌شده از فایل `config.json` فعال.                                                            |
+| `npx cookiegate banner add`                | افزودن یک بنر میزبانی‌شده (`--id`، `--name` و `--entity-name` الزامی‌اند).                                       |
+| `npx cookiegate banner edit`               | به‌روزرسانی یک بنر موجود بر اساس `--id`.                                                                         |
+| `npx cookiegate banner remove`             | حذف یک بنر بر اساس `--id`.                                                                                       |
+| `npx cookiegate settings show`             | نمایش `worker_name`، `base_domain`، `log_retention_days` و `max_records`.                                        |
+| `npx cookiegate settings edit`             | به‌روزرسانی فیلدهای سراسری `settings` در `config.json`.                                                          |
+| `npx cookiegate snippet`                   | نمایش کد درج برای `--banner-id` (با `--endpoint` اختیاری).                                                       |
+| `npx cookiegate logs summary`              | نمایش تعداد و درصدهای خلاصه رضایت ۳۰ روزه.                                                                       |
+| `npx cookiegate logs list`                 | نمایش رکوردهای رضایت فیلترشده در قالب جدول ترمینال.                                                              |
+| `npx cookiegate logs export`               | خروجی گرفتن از رکوردهای رضایت فیلترشده به‌صورت CSV ایمن در برابر تزریق فرمول (`-o, --output`).                   |
+
+دستور `worker migrate` فایل‌های قدیمی `config.json`، `.env`، `wrangler.toml` و `.wrangler` را با هم منتقل می‌کند. اگر پوشه مقصد از قبل `config.json` یا `.env` داشته باشد، چیزی را منتقل نمی‌کند و همه فایل‌های قدیمی سر جایشان می‌مانند، تا `config.json` هرگز جدا از `.env` خود نماند. نام فایل‌های باقی‌مانده و دلیلش را اعلام می‌کند، برای مثال `Left config.json, .env, wrangler.toml and .wrangler in "~/.config/cookiegate" because "~/.config/cookiegate/main" already has a config.json.`
+
+دستور `worker delete` فایل `.env` پوشه را هم همراه با توکن API Cloudflare، `COOKIEGATE_ADMIN_TOKEN` و هر راز دیگر داخل آن حذف می‌کند. پیام تأیید این را اعلام می‌کند و اگر دستورها به‌طور پیش‌فرض از آن پوشه استفاده کنند، آن را با «(currently in use)» علامت می‌زند. Worker مستقرشده روی Cloudflare باقی می‌ماند.
+
+## پرچم‌های بنر (`banner add` و `banner edit`) \{#banner-flags-banner-add-and-banner-edit}
+
+| پرچم                                               | توضیح                                                                                                                                    |
+|----------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------|
+| `--id <id>`                                        | اسلاگ یکتای حروف کوچک بنر (الزامی).                                                                                                      |
+| `--name <name>`                                    | نام نمایشی داخلی در CLI و منوی تعاملی.                                                                                                   |
+| `--entity-name <name>`                             | نام سازمان نمایش‌داده‌شده در بنر و صفحه میزبانی‌شده سیاست حریم خصوصی.                                                                    |
+| `--privacy-url <url>`                              | نشانی `https://` خارجی سیاست حریم خصوصی.                                                                                                 |
+| `--embedded-policy-title <title>`                  | عنوان سیاست حریم خصوصی Markdown تعبیه‌شده.                                                                                               |
+| `--embedded-policy-updated <date>`                 | تاریخ تقویمی (`YYYY-MM-DD`) برای سیاست حریم خصوصی Markdown تعبیه‌شده.                                                                    |
+| `--embedded-policy-body <body>`                    | متن Markdown برای سیاست حریم خصوصی تعبیه‌شده.                                                                                            |
+| `--terms-url <url>`                                | لینک `https://` اختیاری شرایط استفاده.                                                                                                   |
+| `--policy-version <version>`                       | رشته نسخه ذخیره‌شده همراه با تصمیم‌ها؛ برای پرسش مجدد از بازدیدکنندگان بازگشتی آن را تغییر دهید.                                         |
+| `--consent-max-age-days <days>`                    | تعداد روزهایی که انتخاب ذخیره‌شده معتبر می‌ماند تا بنر دوباره بپرسد (پیش‌فرض `365`).                                                     |
+| `--origin <origin>`                                | مبدأ مجاز برای `banner add` (قابل تکرار).                                                                                                |
+| `--add-origin <origin>`                            | افزودن مبدأ مجاز در `banner edit` (قابل تکرار).                                                                                          |
+| `--remove-origin <origin>`                         | حذف مبدأ مجاز در `banner edit` (قابل تکرار).                                                                                             |
+| `--preset <preset>`                                | الگوی اولیه حریم خصوصی: `strict`، `balanced`، `permissive` یا `custom`.                                                                  |
+| `--opt-out-default-on` / `--no-opt-out-default-on` | فعال یا غیرفعال کردن شروع خودکار در بازدیدهای opt-out واجد شرایط. به‌طور پیش‌فرض خاموش است.                                              |
+| `--default-mode <mode>`                            | حالت رضایت: `opt-in` یا `opt-out`.                                                                                                       |
+| `--unknown-region-mode <mode>`                     | رفتار جایگزین هنگام نامشخص بودن موقعیت: `opt-in` (fail closed) یا `opt-out`.                                                             |
+| `--theme <theme>`                                  | تم رنگی پیش‌فرض: `auto`، `light` یا `dark`.                                                                                              |
+| `--design <design>`                                | الگوی ظاهری: `minimal-bar`، `floating-card`، `frosted-glass` یا `docs-native`.                                                           |
+| `--position <position>`                            | جایگاه نمایش: `bottom-bar`، `bottom-left` یا `bottom-right`.                                                                             |
+| `--dismissible` / `--no-dismissible`               | اجازه بستن بدون تصمیم‌گیری، یا الزام به انتخاب در مودال مسدودکننده `<dialog>` با پس‌زمینه تیره.                                          |
+| `--show-location` / `--no-show-location`           | نمایش یا پنهان کردن کدهای کلی کشور و منطقه Cloudflare در بنر.                                                                            |
+| `--reject-all <mode>`                              | نمایش دکمه «رد همه» به‌صورت `always`، `as-required` یا `preferences-only`.                                                               |
+| `--reject-all-regions <codes>`                     | مناطق opt-in جداشده با کاما که تحت `as-required` دکمه «رد همه» را در صفحه اول نشان می‌دهند. در `banner edit` با `""` محدودیت را بردارید. |
+| `--honor-gpc` / `--no-honor-gpc`                   | احترام گذاشتن یا نادیده گرفتن سیگنال‌های Global Privacy Control (`Sec-GPC: 1`).                                                          |
+| `--tags <keys>`                                    | کلیدهای تگ ردیابی اختیاری جداشده با کاما (`banner add` و `banner edit`).                                                                 |
+
+## پرچم‌های تنظیمات (`settings edit`) \{#settings-flags-settings-edit}
+
+| پرچم                          | توضیح                                                                                                                        |
+|-------------------------------|------------------------------------------------------------------------------------------------------------------------------|
+| `--worker-name <name>`        | تنظیم `settings.worker_name`.                                                                                                |
+| `--base-domain <domain>`      | تنظیم `settings.base_domain` (برای مثال `consent.example.com`). با `""` آن را پاک کنید تا استقرار روی workers.dev انجام شود. |
+| `--log-retention-days <days>` | تنظیم `settings.log_retention_days` (تعداد روز به‌صورت عدد صحیح).                                                            |
+| `--max-records <count>`       | تنظیم `settings.max_records` (سقف عددی رکورد برای هر بنر).                                                                   |
+
+## پرچم‌های فیلتر گزارش (`logs summary`، `logs list`، `logs export`) \{#log-filter-flags-logs-summary-logs-list-logs-export}
+
+| پرچم                  | توضیح                                                                                                                                 |
+|-----------------------|---------------------------------------------------------------------------------------------------------------------------------------|
+| `--file <path>`       | خواندن رکوردهای رضایت از یک فایل JSON محلی به‌جای Worker زنده.                                                                        |
+| `--endpoint <url>`    | نشانی `https://` مربوط به Worker زنده (پیش‌فرض `https://<settings.base_domain>`، وگرنه نشانی workers.dev ذخیره‌شده در آخرین استقرار). |
+| `--token <token>`     | توکن Bearer ادمین (قرار دادن `COOKIEGATE_ADMIN_TOKEN` در `.env` نسبت به پرچم CLI بهتر است).                                           |
+| `--banner-id <id>`    | فیلتر رکوردها برای یک شناسه بنر مشخص.                                                                                                 |
+| `--from <date>`       | کران پایین زمانی UTC (`YYYY-MM-DD` یا ISO-8601).                                                                                      |
+| `--to <date>`         | کران بالای زمانی UTC (`YYYY-MM-DD` یا ISO-8601).                                                                                      |
+| `--method <method>`   | فیلتر بر اساس `accept-all`، `reject-all`، `custom` یا `default`.                                                                      |
+| `--reason <reason>`   | فیلتر بر اساس `region`، `gpc`، `new-choice-added`، `asked-again` یا `not-all-accepted`.                                               |
+| `--tag <key>`         | فیلتر بر اساس کلید تگ ردیابی اختیاری (همراه با `--state`).                                                                            |
+| `--state <state>`     | الزام به `on` یا `off` بودن کلید `--tag`.                                                                                             |
+| `--country <code>`    | فیلتر بر اساس کد کلی ISO کشور یا کشور-منطقه (`US`، `US-CA`، `DE`).                                                                    |
+| `--id <prefix>`       | تطبیق رکوردهایی که `consent_id` ناشناس آن‌ها با پیشوند داده‌شده شروع می‌شود.                                                          |
+| `-o, --output <path>` | نوشتن خروجی CSV در فایل (فقط در `logs export`).                                                                                       |

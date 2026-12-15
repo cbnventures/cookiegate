@@ -1,5 +1,8 @@
+import type { MockInstance } from 'vitest';
+
 import type {
   Shared_BannerDefinition,
+  Shared_BannerPreset,
   Shared_ConsentRecord,
   Shared_ConsentSummary,
   Shared_CookieGateConfig,
@@ -21,3 +24,7 @@ export type Cli_CommandsTest_OptionalString = string | undefined;
 export type Cli_CommandsTest_Records = Shared_ConsentRecord[];
 export type Cli_CommandsTest_OptionalRecords = Shared_ConsentRecord[] | undefined;
 export type Cli_CommandsTest_OptionalSummary = Shared_ConsentSummary | undefined;
+export type Cli_CommandsTest_WarnSpy = MockInstance;
+export type Cli_CommandsTest_FetchMock = MockInstance<typeof globalThis.fetch>;
+export type Cli_CommandsTest_Unknown = unknown;
+export type Cli_CommandsTest_Preset = Shared_BannerPreset;

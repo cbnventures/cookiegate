@@ -1,0 +1,133 @@
+---
+id: cli
+title: CLI-referentie
+description: Overzicht van elke npx cookiegate-subopdracht, de interactieve menuworkflow, Worker-mapvlaggen, filteropties voor toestemmingslogs en optionele globale aliassen.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - cli
+  - cg
+  - opdrachten
+  - interactief menu
+  - vlaggen
+tags:
+  - reference
+  - cli
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Voer `npx cookiegate` uit zonder iets te installeren om Worker-mappen te beheren, banners te bewerken, deploymentbundels te genereren, naar Cloudflare te deployen en toestemmingslogs te controleren. Als je het pakket liever globaal installeert (`npm install -g cookiegate`), kun je ook direct `cookiegate` of de korte alias `cg` gebruiken.
+
+## Interactief menu \{#interactive-menu}
+
+Voer `npx cookiegate` zonder argumenten uit om het interactieve terminalmenu te openen:
+
+<Tabs groupId="install-state">
+  <TabItem value="npx" label="npx (zonder installatie)" default>
+
+    ```bash
+    npx cookiegate
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="Optionele globale installatie (cookiegate / cg)">
+
+    ```bash
+    cg
+    ```
+
+  </TabItem>
+</Tabs>
+
+Wanneer er meerdere <Terminology title="Een geïsoleerde XDG-configuratiemap onder ~/.config/cookiegate/" to="/docs/reference/terminology#logs-and-cli">Worker-mappen</Terminology> of lokale `config.json`-bestanden bestaan, begint het menu met een Worker-mapkiezer. Vanuit het hoofdmenu kun je banners beheren, toestemmingslogs bekijken of exporteren, instellingen bewerken, deployen, wisselen van Worker-map of Worker-mappen beheren (oude configbestanden naar een Worker-map verplaatsen, hernoemen of verwijderen). Deploy controleert `config.json` en genereert `wrangler.toml` voordat er iets wordt geüpload. Wil je alleen die stappen uitvoeren, gebruik dan `npx cookiegate validate` of `npx cookiegate generate`.
+
+## Hoofdopdrachten \{#top-level-commands}
+
+Elke directe opdracht accepteert `-c, --config <path>` of `-w, --worker <name>` (behalve de `worker`-subopdrachten en `init`).
+
+| Opdracht                                   | Beschrijving                                                                                                          |
+|--------------------------------------------|-----------------------------------------------------------------------------------------------------------------------|
+| `npx cookiegate worker list`               | Toon alle XDG Worker-mappen onder `~/.config/cookiegate/`.                                                            |
+| `npx cookiegate worker create <name>`      | Maak `~/.config/cookiegate/<name>/config.json` aan met een basisbanner.                                               |
+| `npx cookiegate worker migrate [target]`   | Verplaats oude configuratiebestanden uit de hoofdmap naar `~/.config/cookiegate/<target>/` (standaard: `default`).    |
+| `npx cookiegate worker rename <old> <new>` | Hernoem een bestaande XDG Worker-map.                                                                                 |
+| `npx cookiegate worker delete <name> [-y]` | Verwijder een XDG Worker-map (vraagt om bevestiging, tenzij `-y, --yes` is opgegeven).                                |
+| `npx cookiegate init`                      | Schrijf een basis-`config.json` via de preset-wizard (`-p, --preset`, `-y, --yes`, `-o, --output`, `-f, --force`).    |
+| `npx cookiegate validate`                  | Valideer `config.json` tegen het strikte Zod-schema.                                                                  |
+| `npx cookiegate generate`                  | Genereer door Git genegeerde `wrangler.toml`- en `.wrangler/cookiegate/`-bundelbestanden.                             |
+| `npx cookiegate deploy`                    | Controleer token en zone (of account), maak KV aan, genereer bundel, deploy, synchroniseer token en toon de live-URL. |
+| `npx cookiegate banner list`               | Toon geconfigureerde banners uit de actieve `config.json`.                                                            |
+| `npx cookiegate banner add`                | Voeg een gehoste banner toe (`--id`, `--name`, `--entity-name` vereist).                                              |
+| `npx cookiegate banner edit`               | Werk een bestaande banner bij via `--id`.                                                                             |
+| `npx cookiegate banner remove`             | Verwijder een banner via `--id`.                                                                                      |
+| `npx cookiegate settings show`             | Toon `worker_name`, `base_domain`, `log_retention_days` en `max_records`.                                             |
+| `npx cookiegate settings edit`             | Werk globale `settings`-velden bij in `config.json`.                                                                  |
+| `npx cookiegate snippet`                   | Genereer het embed-fragment voor `--banner-id` (optioneel `--endpoint`).                                              |
+| `npx cookiegate logs summary`              | Toon 30-daagse toestemmingsaantallen en -percentages.                                                                 |
+| `npx cookiegate logs list`                 | Geef gefilterde toestemmingsrecords weer als terminaltabel.                                                           |
+| `npx cookiegate logs export`               | Exporteer gefilterde toestemmingsrecords als formuleveilige CSV (`-o, --output`).                                     |
+
+`worker migrate` verplaatst de oude `config.json`, `.env`, `wrangler.toml` en `.wrangler` samen. Heeft de doelmap al een `config.json` of `.env`, dan verplaatst het niets en blijven alle oude bestanden staan waar ze zijn, zodat een `config.json` nooit los van de bijbehorende `.env` komt te staan. Het meldt welke bestanden zijn blijven staan en waarom, bijvoorbeeld `Left config.json, .env, wrangler.toml and .wrangler in "~/.config/cookiegate" because "~/.config/cookiegate/main" already has a config.json.`
+
+`worker delete` verwijdert ook de `.env` van de map, inclusief het Cloudflare API-token, `COOKIEGATE_ADMIN_TOKEN` en andere geheimen die erin staan. De bevestiging meldt dit en markeert de map met "(currently in use)" wanneer opdrachten deze standaard gebruiken. De gedeployde Worker blijft op Cloudflare staan.
+
+## Bannervlaggen (`banner add` en `banner edit`) \{#banner-flags-banner-add-and-banner-edit}
+
+| Vlag                                               | Beschrijving                                                                                                                                                         |
+|----------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `--id <id>`                                        | Unieke banner-slug in kleine letters (vereist).                                                                                                                      |
+| `--name <name>`                                    | Interne weergavenaam in de CLI en het interactieve menu.                                                                                                             |
+| `--entity-name <name>`                             | Organisatienaam weergegeven in de banner en op de gehoste privacybeleidspagina.                                                                                      |
+| `--privacy-url <url>`                              | Externe `https://`-URL naar het privacybeleid.                                                                                                                       |
+| `--embedded-policy-title <title>`                  | Titel voor een ingebouwd Markdown-privacybeleid.                                                                                                                     |
+| `--embedded-policy-updated <date>`                 | Kalenderdatum (`YYYY-MM-DD`) voor een ingebouwd Markdown-privacybeleid.                                                                                              |
+| `--embedded-policy-body <body>`                    | Markdown-tekst voor een ingebouwd privacybeleid.                                                                                                                     |
+| `--terms-url <url>`                                | Optionele `https://`-link naar de gebruiksvoorwaarden.                                                                                                               |
+| `--policy-version <version>`                       | Versiewaarde die bij beslissingen wordt opgeslagen; verhoog om terugkerende bezoekers opnieuw te vragen.                                                             |
+| `--consent-max-age-days <days>`                    | Aantal dagen dat een opgeslagen keuze geldig blijft voordat de banner opnieuw vraagt (standaard `365`).                                                              |
+| `--origin <origin>`                                | Toegestane origin voor `banner add` (herhaalbaar).                                                                                                                   |
+| `--add-origin <origin>`                            | Voeg een toegestane origin toe in `banner edit` (herhaalbaar).                                                                                                       |
+| `--remove-origin <origin>`                         | Verwijder een toegestane origin in `banner edit` (herhaalbaar).                                                                                                      |
+| `--preset <preset>`                                | Privacy-voorinstelling: `strict`, `balanced`, `permissive` of `custom`.                                                                                              |
+| `--opt-out-default-on` / `--no-opt-out-default-on` | Schakel automatisch starten bij in aanmerking komende opt-out-bezoeken in of uit. Standaard uit.                                                                     |
+| `--default-mode <mode>`                            | Toestemmingsmodus: `opt-in` of `opt-out`.                                                                                                                            |
+| `--unknown-region-mode <mode>`                     | Terugval bij onbekende locatie: `opt-in` (fail closed) of `opt-out`.                                                                                                 |
+| `--theme <theme>`                                  | Standaard kleurschema: `auto`, `light` of `dark`.                                                                                                                    |
+| `--design <design>`                                | Visueel ontwerp: `minimal-bar`, `floating-card`, `frosted-glass` of `docs-native`.                                                                                   |
+| `--position <position>`                            | Plaatsing: `bottom-bar`, `bottom-left` of `bottom-right`.                                                                                                            |
+| `--dismissible` / `--no-dismissible`               | Sluiten zonder keuze toestaan, of een keuze afdwingen met een blokkerende `<dialog>`-achtergrond.                                                                    |
+| `--show-location` / `--no-show-location`           | Globale Cloudflare-land- en regiocodes wel of niet in de banner tonen.                                                                                               |
+| `--reject-all <mode>`                              | Toon Alles weigeren: `always`, `as-required` of `preferences-only`.                                                                                                  |
+| `--reject-all-regions <codes>`                     | Kommagescheiden opt-in-regio's waar Alles weigeren op het eerste scherm verschijnt bij `as-required`. Geef in `banner edit` `""` mee om de beperking te verwijderen. |
+| `--honor-gpc` / `--no-honor-gpc`                   | Global Privacy Control (`Sec-GPC: 1`)-signalen respecteren of negeren.                                                                                               |
+| `--tags <keys>`                                    | Kommagescheiden sleutels voor optionele trackingtags (`banner add` en `banner edit`).                                                                                |
+
+## Instellingenvlaggen (`settings edit`) \{#settings-flags-settings-edit}
+
+| Vlag                          | Beschrijving                                                                                                                               |
+|-------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------|
+| `--worker-name <name>`        | Stel `settings.worker_name` in.                                                                                                            |
+| `--base-domain <domain>`      | Stel `settings.base_domain` in (bijvoorbeeld `consent.example.com`). Geef `""` mee om de waarde te wissen en naar workers.dev te deployen. |
+| `--log-retention-days <days>` | Stel `settings.log_retention_days` in (aantal dagen als geheel getal).                                                                     |
+| `--max-records <count>`       | Stel `settings.max_records` in (maximum aantal records per banner).                                                                        |
+
+## Logfiltervlaggen (`logs summary`, `logs list`, `logs export`) \{#log-filter-flags-logs-summary-logs-list-logs-export}
+
+| Vlag                  | Beschrijving                                                                                                                                      |
+|-----------------------|---------------------------------------------------------------------------------------------------------------------------------------------------|
+| `--file <path>`       | Lees toestemmingsrecords uit een lokaal JSON-bestand in plaats van een live Worker.                                                               |
+| `--endpoint <url>`    | `https://`-URL van de live Worker (standaard `https://<settings.base_domain>`, anders de workers.dev-URL die de laatste deploy heeft opgeslagen). |
+| `--token <token>`     | Admin Bearer-token (gebruik liever `COOKIEGATE_ADMIN_TOKEN` in `.env` dan CLI-vlaggen).                                                           |
+| `--banner-id <id>`    | Filter records voor één banner-ID.                                                                                                                |
+| `--from <date>`       | UTC-ondergrens (`YYYY-MM-DD` of ISO-8601).                                                                                                        |
+| `--to <date>`         | UTC-bovengrens (`YYYY-MM-DD` of ISO-8601).                                                                                                        |
+| `--method <method>`   | Filter op `accept-all`, `reject-all`, `custom` of `default`.                                                                                      |
+| `--reason <reason>`   | Filter op `region`, `gpc`, `new-choice-added`, `asked-again` of `not-all-accepted`.                                                               |
+| `--tag <key>`         | Filter op optionele trackingtag-sleutel (in combinatie met `--state`).                                                                            |
+| `--state <state>`     | Vereis dat de `--tag`-sleutel `on` of `off` is.                                                                                                   |
+| `--country <code>`    | Filter op globale ISO-land- of regiocode (`US`, `US-CA`, `DE`).                                                                                   |
+| `--id <prefix>`       | Match records waarvan de anonieme `consent_id` met dit voorvoegsel begint.                                                                        |
+| `-o, --output <path>` | Schrijf CSV-uitvoer naar een bestand (alleen `logs export`).                                                                                      |

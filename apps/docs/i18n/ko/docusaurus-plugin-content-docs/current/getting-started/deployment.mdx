@@ -1,0 +1,111 @@
+---
+id: deployment
+title: 배포
+description: Cloudflare API 토큰 권한을 설정하고 KV, 커스텀 도메인 또는 무료 workers.dev 주소, Worker 시크릿을 프로비저닝하는 명령어 하나로 CookieGate를 배포하세요.
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - deployment
+  - cloudflare api token
+  - wrangler
+  - consent logs kv
+  - custom domain
+  - workers.dev
+tags:
+  - getting-started
+  - deployment
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Cloudflare KV 프로비저닝, 커스텀 도메인 라우팅 또는 무료 workers.dev 주소, 시크릿 동기화가 자동화된 CLI 명령어로 CookieGate를 바로 배포하세요.
+
+## `npx cookiegate deploy`를 사용하는 이유 \{#why-use-npx-cookiegate-deploy}
+
+1. 수동 `wrangler.toml` 파일을 없애고 각 Worker 폴더마다 격리된 배포 설정을 필요 시점에 자동 생성합니다.
+2. `createWorker(config)`를 통해 `config.json`을 Worker에 직접 번들링하므로 멀티 배너 설정이 커져도 Cloudflare의 5 KB `[vars]` 제한에 걸리지 않습니다.
+3. `CONSENT_LOGS` <Terminology title="익명 동의 로그를 보관하는 Cloudflare 키-값 저장소" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> 네임스페이스를 자동으로 생성하고 재사용합니다.
+4. 배포된 Worker에 `ADMIN_TOKEN`을 동기화하므로 배포 직후부터 `npx cookiegate logs`를 바로 사용할 수 있습니다.
+
+## API 토큰 권한 \{#api-token-permissions}
+
+[Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens)에서 다음 권한을 가진 커스텀 <Terminology title="npx cookiegate deploy에서 사용하는 범위 제한 Cloudflare 자격 증명" to="/docs/reference/terminology#cloudflare-and-deploy">API 토큰</Terminology>을 생성하세요.
+
+| 범위      | 리소스                | 권한   | 용도                                                                                 |
+|---------|--------------------|------|------------------------------------------------------------------------------------|
+| Account | Workers Scripts    | Edit | 번들된 Worker 스크립트 업로드 및 `ADMIN_TOKEN` 시크릿 동기화.                                       |
+| Account | Workers KV Storage | Edit | 기존 네임스페이스 조회 및 `<worker_name>-consent-logs` KV 생성.                                 |
+| Zone    | Workers Routes     | Edit | 커스텀 도메인 전용: `settings.base_domain`의 존(zone) 확인 및 도메인 바인딩. workers.dev에는 필요하지 않습니다. |
+
+계정 API 토큰도 사용할 수 있습니다. Cloudflare 대시보드에서 **Manage account > Account API tokens**로 이동하여 동일한 권한을 부여하세요.
+
+`npm run tail`도 같은 토큰을 사용합니다. 배포 토큰의 Workers Scripts: Edit 권한만으로 로그 스트리밍이 가능합니다. tail 전용 토큰에는 Account > Workers Tail > Read 권한만 있으면 됩니다. `npm run tail`은 프로젝트에 설치된 Wrangler 버전을 실행하며, `npx`로 내려받은 버전은 사용하지 않습니다.
+
+토큰은 `config.json`과 같은 폴더의 `.env`에 `CLOUDFLARE_API_TOKEN`으로 저장합니다(예: `~/.config/cookiegate/<folder>/.env`). `npx cookiegate`로 대화형 배포를 실행할 때 토큰이 없으면 CookieGate가 입력을 요청하고 `0600` 파일 권한으로 안전하게 저장합니다.
+
+## 커스텀 도메인 또는 workers.dev \{#custom-domain-or-workersdev}
+
+`settings.base_domain`에 따라 <Terminology title="Cloudflare Workers에서 실행되는 CookieGate 배포" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology>가 실행되는 위치가 결정됩니다.
+
+| `settings.base_domain`        | 라이브 URL                                              | 배포 시 동작                                                                                       |
+|-------------------------------|------------------------------------------------------|-----------------------------------------------------------------------------------------------|
+| 설정됨(예: `consent.example.com`) | `https://consent.example.com`                        | 존을 찾고 Workers Routes 권한을 확인한 뒤 `custom_domain = true` 라우트를 추가하고 `workers_dev = false`를 작성합니다. |
+| 비어 있거나 없음                     | `https://<worker_name>.<your-subdomain>.workers.dev` | 계정을 찾고 존 확인을 건너뛴 뒤 workers.dev 서브도메인을 확인하고 `workers_dev = true`를 작성합니다.                       |
+
+workers.dev 주소는 무료이며 본인 소유의 도메인이 필요하지 않습니다. 웹 주소에는 밑줄(_)을 쓸 수 없으므로 `settings.worker_name`에는 하이픈을 사용하세요(예: `my-consent`). 기존 Worker 폴더를 workers.dev로 전환하려면 커스텀 도메인을 비우세요.
+
+```bash
+npx cookiegate settings edit --worker main --base-domain ""
+```
+
+먼저 Cloudflare 계정에 workers.dev 서브도메인이 있어야 합니다. Cloudflare 대시보드에서 **Workers & Pages**를 처음 열면 서브도메인을 고르라는 안내가 나옵니다. 계정에 서브도메인이 아직 없으면 배포는 아무것도 생성하거나 업로드하기 전에 중단되고, 서브도메인을 등록할 수 있는 링크를 보여 줍니다. 서브도메인이 만들어진 뒤 배포를 다시 실행하세요.
+
+커스텀 도메인을 사용하지 않으면 배포 시 API 토큰으로 계정을 찾습니다. 계정을 직접 선택하려면 `config.json` 옆의 `.env`에 `CLOUDFLARE_ACCOUNT_ID=<account-id>`를 추가하세요(계정 ID는 대시보드 주소에서 `dash.cloudflare.com/` 뒤에 오는 32자리 값입니다). 배포 시 먼저 해당 Worker 폴더의 `.env`를 확인하고, 없으면 셸 변수를 사용합니다. 이 값이 설정되어 있으면 토큰이 계정 하나에만 접근할 수 있더라도 배포는 항상 해당 계정을 사용하며, 토큰이 그 계정에 접근할 수 없으면 중단됩니다. 설정하지 않으면 토큰이 접근할 수 있는 유일한 계정을 사용하거나, `npx cookiegate`로 실행하는 대화형 배포에서는 목록에서 계정을 선택할 수 있습니다. 커스텀 도메인을 사용하면 도메인의 존을 소유한 계정을 사용하며 `CLOUDFLARE_ACCOUNT_ID`는 무시합니다.
+
+커스텀 도메인을 사용하면 배포 시 `workers_dev = false`가 작성되므로, workers.dev 주소에서도 응답하던 Worker는 다음 배포부터 더 이상 그 주소에서 응답하지 않습니다. 커스텀 도메인에서 workers.dev로 전환해도 기존 도메인은 자동으로 분리되지 않습니다. 배포할 때 안내 메시지가 표시되며, 더 이상 필요하지 않다면 Cloudflare 대시보드의 **Workers & Pages** > 해당 Worker > **Settings** > **Domains & Routes**에서 제거할 수 있습니다.
+
+배포가 끝날 때마다 CookieGate는 라이브 URL을 출력하고 `.wrangler/cookiegate/deployment.json`에 저장합니다. `settings.base_domain`이 비어 있으면 `npx cookiegate snippet`과 `npx cookiegate logs`는 저장된 workers.dev URL을 사용합니다.
+
+## `npx cookiegate deploy` 동작 과정 \{#what-npx-cookiegate-deploy-does}
+
+```mermaid
+sequenceDiagram
+    participant CLI as cookiegate CLI
+    participant CF as Cloudflare API
+    participant W as Packaged Wrangler
+
+    CLI->>CLI: config.json 검증
+    CLI->>CF: CLOUDFLARE_API_TOKEN 확인
+    CLI->>CF: 존(커스텀 도메인) 또는 계정(workers.dev) 확인 및 권한 검증
+    CLI->>CF: workers.dev 서브도메인 조회(workers.dev만 해당)
+    CLI->>CF: <worker_name>-consent-logs KV 조회 또는 생성
+    CLI->>CLI: wrangler.toml 및 .wrangler/cookiegate/{worker.js, config.json} 생성
+    CLI->>W: Worker + custom_domain 라우트 또는 workers_dev 배포
+    W->>CF: 번들된 Worker 스크립트 업로드
+    CLI->>CF: ADMIN_TOKEN 시크릿 동기화
+    CLI->>CLI: 라이브 URL 출력 및 저장
+```
+
+각 단계는 순서대로 자동 실행됩니다.
+
+- **설정 검증** — 엄격한 Zod 스키마로 `config.json`을 파싱합니다.
+- **계정 및 권한 확인** — 커스텀 도메인을 사용하면 `settings.base_domain`의 도메인 접미사를 따라 일치하는 Cloudflare 존을 찾고 세 가지 토큰 권한을 모두 검증합니다. 사용하지 않으면 계정을 찾고(또는 `CLOUDFLARE_ACCOUNT_ID`를 사용하고) Workers Scripts와 Workers KV Storage 권한을 검증하며, 계정에 workers.dev 서브도메인이 없으면 중단합니다.
+- **KV 프로비저닝** — 계정의 KV 네임스페이스 목록을 조회해 `<worker_name>-consent-logs`가 있으면 재사용하고, 없으면 자동으로 생성합니다.
+- **번들 생성** — `config.json` 옆에 gitignore 대상 `wrangler.toml`을 작성하고, `createWorker(config)`를 불러오는 `.wrangler/cookiegate/worker.js`와 `.wrangler/cookiegate/config.json`을 생성합니다.
+- **Wrangler 배포** — 패키지에 포함된 `wrangler deploy --config` 바이너리를 실행해 Worker를 게시하고 `settings.base_domain`을 `custom_domain = true` 라우트로 연결하고 `workers_dev = false`를 작성하거나, 커스텀 도메인이 설정되지 않은 경우 `workers_dev = true`를 켭니다.
+- **관리자 토큰 동기화** — `COOKIEGATE_ADMIN_TOKEN`을 Worker의 `ADMIN_TOKEN` 시크릿으로 업로드합니다. 대화형 모드에서 로컬 `COOKIEGATE_ADMIN_TOKEN`과 원격 `ADMIN_TOKEN`이 모두 없으면 CookieGate가 32바이트 무작위 16진수 토큰을 생성해 `config.json` 옆의 `.env`에 저장합니다.
+- **라이브 URL** — `Worker URL:`과 함께 라이브 URL(`https://<settings.base_domain>` 또는 `https://<worker_name>.<your-subdomain>.workers.dev`)을 출력하고 `.wrangler/cookiegate/deployment.json`에 저장합니다.
+
+:::warning
+비대화형 CLI 실행(`npx cookiegate deploy`)에서는 `config.json` 옆의 `.env` 또는 셸 변수에 `CLOUDFLARE_API_TOKEN`이 미리 설정되어 있어야 합니다. 활성 `config.json` 옆의 `.env`가 우선하며, 셸 변수는 해당 `.env`에 그 키가 없을 때만 사용됩니다. `COOKIEGATE_ADMIN_TOKEN`이 설정되어 있지 않고 원격 `ADMIN_TOKEN`도 없는 경우, 비대화형 배포는 경고를 출력하고 `COOKIEGATE_ADMIN_TOKEN`을 설정하거나 대화형으로 배포할 때까지 시크릿 업로드를 건너뜁니다.
+:::
+
+## 배포 없이 파일만 생성하기 \{#generating-files-without-deploying}
+
+Cloudflare에 연결하지 않고 생성되는 `wrangler.toml`과 `.wrangler/cookiegate/` 번들을 로컬에서 미리 확인하려면 `npx cookiegate generate`를 실행하세요.
+
+```bash
+npx cookiegate generate --worker main
+```
+
+`wrangler.toml`과 `.wrangler/`는 모두 gitignore 대상이며 `npx cookiegate generate` 또는 `npx cookiegate deploy`를 실행할 때마다 새로 생성됩니다. 직접 편집하지 마세요.

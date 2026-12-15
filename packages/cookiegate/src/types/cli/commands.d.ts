@@ -1,7 +1,11 @@
+import type { PromptObject } from 'prompts';
+
 import type {
   Shared_BannerDefinition,
   Shared_BannerDesign,
   Shared_BannerPosition,
+  Shared_BannerPreset,
+  Shared_BannerTheme,
   Shared_ConsentChoiceValue,
   Shared_ConsentLogFilters,
   Shared_ConsentMethod,
@@ -11,6 +15,8 @@ import type {
   Shared_ConsentTag,
   Shared_CookieGateConfig,
   Shared_DefaultMode,
+  Shared_RejectAllMode,
+  Shared_UnknownRegionMode,
 } from '../shared.d.ts';
 
 /**
@@ -51,10 +57,36 @@ export type Cli_Commands_NumberList = number[];
 export type Cli_Commands_Number = number;
 export type Cli_Commands_StringSet = Set<string>;
 export type Cli_Commands_Response = Response;
+export type Cli_Commands_Preset = Shared_BannerPreset;
+export type Cli_Commands_Theme = Shared_BannerTheme;
+export type Cli_Commands_RejectAll = Shared_RejectAllMode;
+export type Cli_Commands_UnknownRegionMode = Shared_UnknownRegionMode;
+export type Cli_Commands_DefaultMode = Shared_DefaultMode;
+export type Cli_Commands_Design = Shared_BannerDesign;
+export type Cli_Commands_Position = Shared_BannerPosition;
+export type Cli_Commands_PromptQuestions = PromptObject | PromptObject[];
+export type Cli_Commands_PromptResult = Record<string, unknown>;
+export type Cli_Commands_OptionalPromptResult = Record<string, unknown> | undefined;
+export type Cli_Commands_OptionalPromptResultPromise = Promise<Record<string, unknown> | undefined>;
+export type Cli_Commands_CancelState = {
+  cancelled: boolean;
+};
+export type Cli_Commands_PresetDefaults = {
+  'default_mode': Shared_DefaultMode;
+  'opt_out_default_on': boolean;
+  'reject_all': Shared_RejectAllMode;
+  'honor_gpc': boolean;
+  'unknown_region_mode': Shared_UnknownRegionMode;
+  'dismissible': boolean;
+};
+export type Cli_Commands_BannerOverrides = Partial<Shared_BannerDefinition>;
 
 export type Cli_Commands_InitOptions = {
   output?: string | undefined;
   force?: boolean | undefined;
+  preset?: Shared_BannerPreset | undefined;
+  interactive?: boolean | undefined;
+  yes?: boolean | undefined;
 };
 
 export type Cli_Commands_ValidateOptions = {
@@ -72,10 +104,13 @@ export type Cli_Commands_BannerAddOptions = {
   entityName: string;
   privacyUrl?: string | undefined;
   embeddedPolicyTitle?: string | undefined;
-  mask?: boolean | undefined;
+  preset?: Shared_BannerPreset | undefined;
   dismissible?: boolean | undefined;
   showLocation?: boolean | undefined;
-  rejectAll?: Shared_BannerDefinition['reject_all'] | undefined;
+  consentMaxAgeDays?: number | undefined;
+  rejectAll?: Shared_RejectAllMode | undefined;
+  rejectAllRegions?: string | undefined;
+  unknownRegionMode?: Shared_UnknownRegionMode | undefined;
   embeddedPolicyUpdated?: string | undefined;
   embeddedPolicyBody?: string | undefined;
   termsUrl?: string | undefined;
@@ -84,6 +119,7 @@ export type Cli_Commands_BannerAddOptions = {
   defaultMode?: Shared_DefaultMode | undefined;
   optOutDefaultOn?: boolean | undefined;
   honorGpc?: boolean | undefined;
+  theme?: Shared_BannerTheme | undefined;
   design?: Shared_BannerDesign | undefined;
   position?: Shared_BannerPosition | undefined;
   tags?: string | undefined;
@@ -96,10 +132,13 @@ export type Cli_Commands_BannerEditOptions = {
   entityName?: string | undefined;
   privacyUrl?: string | undefined;
   embeddedPolicyTitle?: string | undefined;
-  mask?: boolean | undefined;
+  preset?: Shared_BannerPreset | undefined;
   dismissible?: boolean | undefined;
   showLocation?: boolean | undefined;
-  rejectAll?: Shared_BannerDefinition['reject_all'] | undefined;
+  consentMaxAgeDays?: number | undefined;
+  rejectAll?: Shared_RejectAllMode | undefined;
+  rejectAllRegions?: string | undefined;
+  unknownRegionMode?: Shared_UnknownRegionMode | undefined;
   embeddedPolicyUpdated?: string | undefined;
   embeddedPolicyBody?: string | undefined;
   termsUrl?: string | undefined;
@@ -107,6 +146,7 @@ export type Cli_Commands_BannerEditOptions = {
   defaultMode?: Shared_DefaultMode | undefined;
   optOutDefaultOn?: boolean | undefined;
   honorGpc?: boolean | undefined;
+  theme?: Shared_BannerTheme | undefined;
   design?: Shared_BannerDesign | undefined;
   position?: Shared_BannerPosition | undefined;
   tags?: string | undefined;

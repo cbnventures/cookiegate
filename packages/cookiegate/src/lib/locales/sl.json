@@ -1,0 +1,33 @@
+{
+  "ui": {
+    "privacy_policy_link": "Politika zasebnosti",
+    "terms_link": "Pogoji",
+    "dismiss_label": "Opusti",
+    "close_label": "Zapri",
+    "location_prefix": "Lokacija",
+    "policy_version_prefix": "Različica politike",
+    "gpc_notice": "Sledenje izklopljeno (Global Privacy Control)",
+    "blocked_notice": "Sledenje je na tej strani izklopljeno",
+    "required_label": "Nujno",
+    "last_updated_prefix": "Nazadnje posodobljeno",
+    "privacy_modal_aria_label": "Nastavitve zasebnosti"
+  },
+  "banner": {
+    "title": "Vaše nastavitve zasebnosti",
+    "description": "Preglejte, kateri izbirni piškotki in podobne tehnologije so aktivni. Lahko zavrnete vse ali prilagodite posamezne nastavitve.",
+    "accept_all_label": "Sprejmi vse",
+    "reject_all_label": "Zavrni vse",
+    "preferences_label": "Nastavitve",
+    "save_label": "Shrani nastavitve"
+  },
+  "tags": {
+    "google_analytics": {
+      "label": "Google Analytics",
+      "description": "Meri oglede strani in trende obiska na tem spletnem mestu."
+    },
+    "microsoft_clarity": {
+      "label": "Microsoft Clarity",
+      "description": "Beleži anonimizirane klike in pomikanje za izboljšanje uporabnosti spletnega mesta."
+    }
+  }
+}

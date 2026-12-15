@@ -1,0 +1,168 @@
+---
+id: banners-and-designs
+title: バナーとデザイン
+description: 4種類のShadow DOMバナーデザインから選び、表示位置やモーダル動作、外部URLまたは埋め込みMarkdownプライバシーポリシーを設定します。
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - banners
+  - designs
+  - shadow dom
+  - privacy policy
+  - preferences
+tags:
+  - features
+  - designs
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+import minimalBarPreview from './_assets_/banners-and-designs-1.png';
+import floatingCardPreview from './_assets_/banners-and-designs-2.png';
+import frostedGlassPreview from './_assets_/banners-and-designs-3.png';
+import docsNativePreview from './_assets_/banners-and-designs-4.png';
+import preferencesPreview from './_assets_/banners-and-designs-5.png';
+import policyModalPreview from './_assets_/banners-and-designs-6.png';
+
+バナーごとにデザインプリセットを選び、画面上での表示位置や動作、外部HTTPSリンクまたは埋め込みMarkdown形式のプライバシーポリシーを設定できます。
+
+## 組み込みShadow DOMデザインを使う理由 \{#why-use-built-in-shadow-dom-designs}
+
+1. バナーのスタイルを <Terminology title="サイト側のCSSがバナーに影響しないようにするブラウザの隔離境界" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology> コンテナ内に隔離するため、ホストサイトのCSSでボタン配置やコントラストが崩れません。
+2. サードパーティのCSSフレームワークを一切使わず、ライトモードとダークモードに自動適応します。
+3. `config.json` 内の各 <Terminology title="1つのサイトの同意プロンプト、オリジン、ポリシー設定" to="/docs/reference/terminology#banners-and-consent">バナー</Terminology> ごとに、デザイン・配置・文言・モーダル動作を個別に設定できます。
+
+## 4種類の組み込みデザイン \{#four-built-in-designs}
+
+`config.json` でバナーごとに `design` を指定するか、`npx cookiegate banner edit --id <id> --design <name>` で設定します。
+
+### Minimal Bar（`minimal-bar`） \{#minimal-bar-minimal-bar}
+
+コンパクトな横並びアクションボタンを備えた全幅ボトムバーです。
+
+<img src={minimalBarPreview} alt="Minimal Bar Cookie同意バナーのプレビュー" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Floating Card（`floating-card`） \{#floating-card-floating-card}
+
+ゆったりとした余白と控えめな立体感を備えたコーナー配置のカードです。
+
+<img src={floatingCardPreview} alt="Floating Card Cookie同意バナーのプレビュー" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Frosted Glass（`frosted-glass`） \{#frosted-glass-frosted-glass}
+
+背面のページをぼかして透かす半透明のすりガラス調デザインです。
+
+<img src={frostedGlassPreview} alt="Frosted Glass Cookie同意バナーのプレビュー" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Docs Native（`docs-native`） \{#docs-native-docs-native}
+
+技術ドキュメントの横にすっきりと収まる、デフォルトのコンパクトカードです。
+
+<img src={docsNativePreview} alt="Docs Native Cookie同意バナーのプレビュー" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### 詳細設定パネル \{#preferences-panel}
+
+**詳細設定** をクリックすると、設定済みの各トラッキングタグに対するフラットなトグルが展開され、`reject_all` の設定にかかわらず拒否コントロールが常に表示されます。
+
+<img src={preferencesPreview} alt="CookieGate 詳細設定ドロワーのプレビュー" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### 埋め込みプライバシーポリシーモーダル \{#embedded-privacy-policy-modal}
+
+**プライバシーポリシー** をクリックすると、`last_updated` 日付と固定ヘッダーの **閉じる** ボタンを備えたスクロール可能なモーダル内に、レンダリング済みのMarkdownポリシーが表示されます。
+
+<img src={policyModalPreview} alt="CookieGate 埋め込みMarkdownプライバシーポリシーモーダルのプレビュー" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+## ライトモードとダークモード \{#light-and-dark-mode}
+
+CookieGateはデフォルト（`config.json` の `theme: "auto"`）でサイトの現在のカラーモードに同期します。Worker側の設定またはホストサイト単位で特定のテーマに固定することも可能です。
+
+- **自動判定（`theme: "auto"`）** — まず `<html data-theme>`、`<html data-color-mode>`、`<html class="dark">` / `<html class="light">` を確認し、見つからない場合は `prefers-color-scheme` にフォールバックします。
+- **ホストとのリアルタイム同期** — `<html>` 上の `MutationObserver` と `matchMedia` リスナーにより、訪問者がサイトのテーマを切り替えると即座にShadow DOM内の `data-cg-theme="light" | "dark"` が更新されます。
+- **管理者デフォルトとホスト側の上書き** — `config.json` のバナー設定で `theme`（`"auto"`、`"light"`、`"dark"`）を指定できるほか、ホストページ側で `window.CookieGateOptions.theme` による上書きや、実行時の `window.CookieGate.setTheme('light' | 'dark' | 'auto')` 呼び出しにも対応します。
+
+## サイトスタイルの注入とカスタムテーマ \{#site-style-injection-and-custom-themes}
+
+4種類の組み込みデザインはすべてライト・ダーク両モードでそのまま動作しますが、ホストサイトからスタイルを重ねたり完全に置き換えたりすることもできます。
+
+- **CSSカスタムプロパティ** — `:root` または `#cookiegate-root` に変数を定義するとShadow DOMの境界を越えて継承されます。`--cg-bg`、`--cg-surface`、`--cg-fg`、`--cg-muted`、`--cg-accent`、`--cg-accent-fg`、`--cg-border`、`--cg-radius`、`--cg-shadow`、`--cg-font`、`--cg-mask-bg`、`--cg-glass-bg`、`--cg-btn-bg`、`--cg-btn-hover`、`--cg-btn-hover-border`、`--cg-btn-border`、`--cg-toggle-off-bg`、`--cg-toggle-knob`、`--cg-toggle-border`、`--cg-focus`、`--cg-focus-width`、`--cg-focus-offset` が利用可能です。未設定の変数は組み込みの見た目のままです。`--cg-focus-width` と `--cg-focus-offset` には `2px` のような長さを指定してください。無効な値を指定するとフォーカスリングが表示されなくなります。
+- **Shadow Parts（`::part`）** — ホストCSSから `#cookiegate-root::part(...)` で各要素を直接指定できます。`root`、`mask`、`card`、`header`、`title`、`description`、`location`、`links`、`actions`、`button`、`button-accept`、`button-reject`、`button-preferences`、`button-save`、`preferences`、`tag`、`toggle`、`policy-version`、`link`（すべてのリンク。加えて `link-policy`、`link-privacy`、`link-terms`、`link-dismiss`）、`modal`、`modal-header`、`modal-title`、`modal-body`、`modal-close` に対応します。
+- **デザインと表示位置の属性** — ホスト要素（`#cookiegate-root`）には `data-cg-design`（`docs-native`、`minimal-bar`、`floating-card`、`frosted-glass`）と `data-cg-position`（`bottom-right`、`bottom-left`、`bottom-bar`）が付与され、値はホスト側のオプション、なければ管理者設定、それもなければ `docs-native` と `bottom-right` になり、バナーの再描画時や**詳細設定**を開いたときも常に最新の状態に保たれます。特定のデザインや表示位置だけを対象にするには `[id="cookiegate-root"][data-cg-design="frosted-glass"]::part(card)` のようなセレクターを使用しますが、このセレクターは `#cookiegate-root` のルールより詳細度が低いため、全体向けのルールも `[id="cookiegate-root"]::part(…)` の形式で記述してください。
+- **CSSおよびスタイルシートの注入** — `window.CookieGateOptions` で `customCss`（`textContent` 経由で挿入）、`stylesheets`（スタイルシートURLの配列）、`styleMode` を渡せます。
+  - `'extend'`（デフォルト）はCookieGateの組み込みテーマを先に読み込み、その上から `stylesheets` と `customCss` を重ねます。
+  - `'replace'` は組み込みの見た目（`[hidden]` と `box-sizing: border-box` を除く）を省くため、サイト側でゼロから独自デザインを構築できます。
+  - スタイルシートURLはフェイルクローズで検証されます。`https:` URL、および同一オリジンまたは `localhost` / `127.0.0.1` の `http:` URLのみが許可され、`javascript:`、`data:`、`blob:` や不正なURLは拒否されます。
+- **ホバーとフォーカス** — ホバー時とフォーカス時のスタイルは `--cg-btn-hover`、`--cg-btn-hover-border`、`--cg-focus`、`--cg-focus-width`、`--cg-focus-offset` を参照します。ホバーとフォーカスの表示を保つため、色はこれらの変数で設定してください。`::part(button)` のルール（`background` や `color` など）は、ボタンのホバー中やフォーカス中にも適用されます。ページ側のルールがバナーの `:hover` と `:focus-visible` のスタイルより優先されるためです。独自の `::part(button):hover` と `::part(button):focus-visible` のルールも併せて指定してください。
+- **ルールの優先順位** — バナーを直接対象とするページ側のルール（`#cookiegate-root { … }` と `#cookiegate-root::part(…)`）は、組み込みスタイル、`stylesheets`、`customCss` より優先されます。`:root` だけに設定した変数はバナー内に引き継がれるだけなので、`customCss` が `:host` またはバナー内で設定した変数のほうが優先されます。`customCss` 側を優先させたい場合は、`customCss` 内で `.cg-wrap, .cg-mask, .cg-modal-backdrop` に変数を設定するか、`customCss` の宣言に `!important` を付けてください。
+
+```js
+window.CookieGateOptions = {
+  theme: 'auto', // 'auto' | 'light' | 'dark'
+  styleMode: 'extend', // 'extend' | 'replace'
+  stylesheets: ['/assets/cookiegate-theme.css'],
+  customCss: '.cg-card { border-radius: 16px; }',
+  onChange: function (state) {
+    window.setTagEnabled('google_analytics', state.choices['google_analytics'] === true);
+  },
+};
+```
+
+## 多言語対応（i18n）とRTL \{#multi-language-i18n-and-rtl}
+
+CookieGateはバナー文言、タグ説明、法務リンク、組み込みUIラベルのローカライズと、右から左（RTL）レイアウトの自動反転に対応しています。
+
+- **自動ロケール検出（`locale: 'auto'`）** — 次の優先順位で解決します。明示指定の `CookieGateOptions.locale` / `window.CookieGate.setLocale(tag)` -> ホストの `<html lang="...">`（`MutationObserver` でリアルタイム監視） -> `navigator.languages` / `navigator.language` -> バナーの `default_locale`（`"en"`）。
+- **完全一致から主言語へのフォールバック** — 正規化されたBCP-47タグ全体（例: `fr-ca`）を先に照合し、なければ主言語サブタグ（`fr`）、さらに見つからなければ基本バナー文言にフォールバックします。
+- **組み込みUIラベル** — プライバシーポリシー、利用規約、閉じる、地域、ポリシーバージョン、必須、GPC/ブロック通知、最終更新日などの標準ラベルを34言語・36ロケールファイルで同梱しています（ポルトガル語と中国語はそれぞれ `pt-BR`/`pt-PT`、`zh-Hans`/`zh-Hant` の2種類）。対応コードは `ar`、`bg`、`bn`、`cs`、`da`、`de`、`en`、`es`、`et`、`fa`、`fil`、`fr`、`he`、`hi`、`hu`、`id`、`is`、`it`、`ja`、`ko`、`nb`、`nl`、`pl`、`pt-BR`、`pt-PT`、`ru`、`sl`、`sr`、`sv`、`tk`、`tr`、`uk`、`ur`、`vi`、`zh-Hans`、`zh-Hant` です。それ以外の言語は英語にフォールバックします。
+- **設定およびホスト側での上書き** — `config.json` でバナーごとに `default_locale` と `translations` を定義するか、サイト側（Docusaurus i18nなど）から `CookieGateOptions.translations` を渡してロケールごとの `banner`、`tags`、`privacy_policy_url`、`terms_url`、`embedded_privacy_policy`、`ui` ラベルを上書きできます。
+- **RTLレイアウト反転** — `ar`、`he`、`fa`、`ur` の場合、Shadow DOMラッパーに `lang` と `dir="rtl"` が自動設定され、テキストの流れ・リスト・トグルスイッチが適切に反転されます。
+- **プライバシーに配慮したログ** — `/v1/consent` のペイロードは変わらず、ブラウザのロケールや言語ヘッダーがCloudflare KVへ送信されることはありません。
+
+```js
+window.CookieGateOptions = {
+  locale: 'auto', // 'auto' または BCP-47 タグ（例: 'fr', 'fr-CA', 'ar'）
+  translations: {
+    fr: {
+      banner: {
+        title: 'Vos choix de confidentialité',
+        accept_all_label: 'Tout accepter',
+        reject_all_label: 'Tout refuser',
+      },
+      tags: {
+        google_analytics: { label: 'Google Analytics', description: 'Mesure anonyme des visites.' },
+      },
+    },
+  },
+  onChange: function (state) {
+    window.setTagEnabled('google_analytics', state.choices['google_analytics'] === true);
+  },
+};
+```
+
+## バナーの配置と動作 \{#prompt-placement-and-behavior}
+
+バナーごとの配置や操作ルールは `config.json` または `npx cookiegate banner edit` で設定します。
+
+```bash
+npx cookiegate banner edit --id main-site \
+  --design docs-native \
+  --position bottom-right \
+  --no-dismissible \
+  --show-location \
+  --reject-all as-required
+```
+
+- **配置（`position`）** — `bottom-bar`、`bottom-left`、`bottom-right`（デフォルト `bottom-right`）から選択します。
+- **閉じる操作と背景マスク（`dismissible`）** — デフォルトは `true`（背景マスクなし）です。`false`（`--no-dismissible`）にすると、ページ利用前に選択を求める背景を暗くしたブロッキング表示のネイティブ `<dialog>` モーダルとして表示されます。同意前でもプライバシーポリシーのリンクはクリックできます。
+- **拒否ボタン（`reject_all`）** — `"always"`（`strict` プリセットのデフォルト）はすべての地域で最初の画面に **すべて拒否** を表示します。`"as-required"`（`balanced` で使用）は `requires_opt_in` が `true` のときのみ最初の画面に表示し、**詳細設定** 内には常に表示します。`"preferences-only"` は最初の画面では非表示にし、**詳細設定** 内にのみ表示します。`reject_all_regions` を追加すると、`"as-required"` で最初の画面にボタンを表示する対象を一部のオプトイン地域に限定できます。
+- **地域表示（`show_location`）** — デフォルトは `false` です。`true` にすると、リクエストから検出されたCloudflareの大まかな国・地域コードを表示します（表示専用）。
+- **ホストサイト側の上書き** — ページ側から `window.CookieGateOptions` で `theme`、`design`、`position`、`dismissible`、`showLocation` を上書きできます。`config.json` のコンプライアンス設定には影響しません。
+
+## プライバシーポリシーのモード \{#privacy-policy-modes}
+
+すべてのバナーには `privacy_policy_url` または `embedded_privacy_policy` のどちらか一方が必須です。
+
+- **外部URL（`privacy_policy_url`）** — `https://` URLである必要があります。埋め込みポリシーが未設定の場合、`/v1/banners/:id/privacy-policy` へのアクセスはそのURLへ `302` リダイレクトされます。
+- **埋め込みMarkdown（`embedded_privacy_policy`）** — `{ title, body, last_updated }`（日付は `YYYY-MM-DD` 形式）を指定します。CookieGateはバナーモーダル内にポリシーを表示し、`/v1/banners/:id/privacy-policy` でもエスケープ済みかつライト・ダーク対応のHTMLページを配信します。
+
+:::tip
+`last_updated` を更新すると、保存済みの同意選択をリセットせずにモーダル内の表示日付だけを更新できます。再訪問者に再度選択を求める場合は `policy_version` を変更してください。
+:::

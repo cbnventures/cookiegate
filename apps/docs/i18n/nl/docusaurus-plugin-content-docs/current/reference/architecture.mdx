@@ -1,0 +1,62 @@
+---
+id: architecture
+title: Architectuur
+description: Begrijp hoe CookieGate config.json in de Worker bundelt zonder de 5 KB vars-limiet te raken en bekijk elk HTTP-endpoint van de Worker.
+sidebar_position: 3
+keywords:
+  - cookiegate
+  - architectuur
+  - createWorker
+  - endpoints
+  - wrangler
+  - cloudflare workers
+tags:
+  - reference
+  - architecture
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Bekijk hoe CookieGate zelfstandige Worker-bundels opbouwt vanuit `config.json` en zijn openbare bannerroutes en geauthenticeerde admin-HTTP-routes aanbiedt.
+
+## Gebundelde Worker-configuratie (`createWorker`) \{#bundled-worker-config-createworker}
+
+Cloudflare Workers hanteren een limiet van 5 KB per `[vars]`-tekstbinding in `wrangler.toml`, waar configuraties met meerdere banners en ingebouwde Markdown-beleidsteksten al snel overheen gaan.
+
+In plaats van JSON te serialiseren in `[vars]`, schrijven `npx cookiegate generate` en `npx cookiegate deploy` twee gegenereerde bestanden in `.wrangler/cookiegate/` naast je `config.json`:
+
+- **`.wrangler/cookiegate/config.json`** — De gevalideerde kopie van je Worker-configuratie.
+- **`.wrangler/cookiegate/worker.js`** — Een gegenereerde entrypoint-module die `createWorker` uit het `cookiegate`-pakket importeert en `createWorker(config)` exporteert.
+
+```mermaid
+flowchart LR
+    Config[config.json] -->|npx cookiegate generate / deploy| Bundle[.wrangler/cookiegate/worker.js + config.json]
+    Config -->|npx cookiegate generate / deploy| Toml[wrangler.toml]
+    Bundle --> Wrangler[Meegeleverde Wrangler]
+    Toml --> Wrangler
+    Wrangler -->|Deployt bundel + custom_domain| Edge[Cloudflare Edge Worker]
+    Edge -->|Leest/Schrijft| KV[(CONSENT_LOGS KV)]
+```
+
+Omdat Wrangler de statische JSON-import rechtstreeks in het Worker-script bundelt, draait je configuratie mee in de Worker zonder JSON-parsing tijdens runtime en zonder 5 KB `[vars]`-limiet.
+
+## HTTP-endpoints van de Worker \{#worker-http-endpoints}
+
+Elke gedeployde CookieGate <Terminology title="Je CookieGate-deployment op Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> biedt openbare bannerroutes en één met Bearer-token beveiligd admin-endpoint:
+
+| Methode | Pad                              | Doel                                                                                                                              |
+|---------|----------------------------------|-----------------------------------------------------------------------------------------------------------------------------------|
+| `GET`   | `/`                              | Levert de minimale statuspagina van de Worker (`HEAD` wordt ook ondersteund).                                                     |
+| `GET`   | `/health`                        | Geeft `{ ok: true, service: "cookiegate", banner_count }` terug voor uptime-controles.                                            |
+| `GET`   | `/v1/banner.js`                  | Levert het Shadow DOM-bannerscript zonder afhankelijkheden (`Cache-Control: public, max-age=300`).                                |
+| `GET`   | `/v1/banners/:id/config`         | Geeft de openbare bannerconfig, globale Cloudflare-land/regio, `requires_opt_in` en `requires_reject_all` terug met strikte CORS. |
+| `GET`   | `/v1/config?banner_id=:id`       | Queryparameter-alias voor `/v1/banners/:id/config`.                                                                               |
+| `GET`   | `/v1/banners/:id/privacy-policy` | Rendert een ge-escapete zelfstandige HTML-beleidspagina of stuurt een `302`-redirect naar `privacy_policy_url`.                   |
+| `POST`  | `/v1/consent`                    | Valideert origin, beleidsversie, GPC-regels en payload en schrijft vervolgens een `ConsentRecord` weg in KV.                      |
+| `GET`   | `/v1/admin/consents`             | Geeft gefilterd JSON-overzicht + records of CSV terug na autorisatie met `Authorization: Bearer <token>`.                         |
+
+## Origin- en privacygrenzen \{#origin-and-privacy-boundaries}
+
+- **Strikte origin-allowlists** — `/v1/banners/:id/config` en `POST /v1/consent` controleren de `Origin`-header tegen de `allowed_origins`-lijst van de banner (`https://` of `http://localhost`).
+- **Geen pagina-URL's in verzoeken** — Met `referrerpolicy="no-referrer"` op de `<script>`-tag blijven bezochte URL's buiten Worker-logs, en `POST /v1/consent` weigert onverwachte JSON-sleutels.
+- **Shadow DOM-isolatie** — `/v1/banner.js` rendert binnen een geïsoleerde <Terminology title="Isolatiegrens in de browser die voorkomt dat site-CSS de banner beïnvloedt" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology>-root met host-gesynchroniseerde `data-cg-theme`-attributen, overgeërfde `--cg-*` CSS custom properties en expliciete `::part(...)`-hooks. Optionele `stylesheets`-URL's worden fail-closed gevalideerd (alleen `https:` of same-origin/localhost `http:`), en `customCss` wordt strikt via `textContent` ingevoegd.

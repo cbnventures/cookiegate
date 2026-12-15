@@ -1,0 +1,111 @@
+---
+id: deployment
+title: Driftsättning
+description: Konfigurera behörigheter för Cloudflare API-token och driftsätt CookieGate med ett enda kommando som skapar KV, en anpassad domän eller gratisadressen workers.dev samt Worker-hemligheter.
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - driftsättning
+  - cloudflare api token
+  - wrangler
+  - consent logs kv
+  - anpassad domän
+  - workers.dev
+tags:
+  - getting-started
+  - deployment
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Driftsätt CookieGate direkt från CLI med automatisk provisionering av Cloudflare KV, anpassad domänrutt eller en gratisadress på workers.dev samt synkning av hemligheter.
+
+## Varför använda `npx cookiegate deploy`? \{#why-use-npx-cookiegate-deploy}
+
+1. Eliminerar manuella `wrangler.toml`-filer så att varje Worker-mapp genererar sin egen isolerade driftsättningskonfiguration vid behov.
+2. Paketerar `config.json` direkt i din Worker via `createWorker(config)` så att konfigurationer med många bannrar aldrig når Cloudflares `[vars]`-gräns på 5 KB.
+3. Skapar och återanvänder <Terminology title="Cloudflares nyckel-värde-lagring för anonyma samtyckesloggar" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology>-namnrymden `CONSENT_LOGS` automatiskt.
+4. Synkar `ADMIN_TOKEN` till den driftsatta Workern så att `npx cookiegate logs` fungerar direkt efter driftsättning.
+
+## Behörigheter för API-token \{#api-token-permissions}
+
+Skapa en anpassad <Terminology title="Begränsad Cloudflare-inloggningsuppgift som används av npx cookiegate deploy" to="/docs/reference/terminology#cloudflare-and-deploy">API-token</Terminology> på [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) med dessa behörigheter:
+
+| Omfång  | Resurs             | Åtkomst | Syfte                                                                                                               |
+|---------|--------------------|---------|---------------------------------------------------------------------------------------------------------------------|
+| Account | Workers Scripts    | Edit    | Ladda upp det paketerade Worker-skriptet och synka hemligheten `ADMIN_TOKEN`.                                       |
+| Account | Workers KV Storage | Edit    | Lista befintliga namnrymder och skapa `<worker_name>-consent-logs` KV.                                              |
+| Zone    | Workers Routes     | Edit    | Endast för anpassad domän: slå upp zonen för `settings.base_domain` och binda domänen. Behövs inte för workers.dev. |
+
+En API-token på kontonivå fungerar också. Gå till **Manage account > Account API tokens** i Cloudflare-instrumentpanelen och ge den samma behörigheter.
+
+`npm run tail` använder samma token; driftsättningstokenens behörighet Workers Scripts: Edit täcker redan loggströmning. En token enbart för tail behöver bara Account > Workers Tail > Read. `npm run tail` kör den Wrangler-version som är installerad i projektet, aldrig en som har laddats ned av `npx`.
+
+Spara token som `CLOUDFLARE_API_TOKEN` i den `.env` som ligger i samma mapp som din `config.json` (till exempel `~/.config/cookiegate/<folder>/.env`). Vid interaktiv driftsättning via `npx cookiegate` frågar CookieGate efter token om den saknas och sparar den med filrättigheterna `0600`.
+
+## Anpassad domän eller workers.dev \{#custom-domain-or-workersdev}
+
+`settings.base_domain` avgör var din <Terminology title="Din CookieGate-driftsättning som körs på Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> körs:
+
+| `settings.base_domain`                    | Live-URL                                             | Vad driftsättningen gör                                                                                                  |
+|-------------------------------------------|------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------|
+| Satt (till exempel `consent.example.com`) | `https://consent.example.com`                        | Hittar zonen, kontrollerar Workers Routes, lägger till en `custom_domain = true`-rutt och skriver `workers_dev = false`. |
+| Tom eller saknas                          | `https://<worker_name>.<your-subdomain>.workers.dev` | Hittar ditt konto, hoppar över zonkontroller, kontrollerar underdomänen på workers.dev och skriver `workers_dev = true`. |
+
+Adressen på workers.dev är gratis och kräver ingen egen domän. Webbadresser kan inte innehålla understreck, så använd bindestreck i `settings.worker_name` (till exempel `my-consent`). Om du vill byta en befintlig Worker-mapp till workers.dev tar du bort den anpassade domänen:
+
+```bash
+npx cookiegate settings edit --worker main --base-domain ""
+```
+
+Ditt Cloudflare-konto behöver först en workers.dev-underdomän. Cloudflare ber dig välja en första gången du öppnar **Workers & Pages** i instrumentpanelen. Om ditt konto inte har någon ännu stoppar driftsättningen innan något skapas eller laddas upp och visar länken där du kan registrera en. Kör driftsättningen igen när underdomänen finns.
+
+Utan anpassad domän hittar driftsättningen ditt konto via API-token. Om du vill välja konto själv lägger du till `CLOUDFLARE_ACCOUNT_ID=<account-id>` i `.env` bredvid `config.json` (konto-ID:t är den 32 tecken långa delen efter `dash.cloudflare.com/` i adressen till din instrumentpanel). Driftsättningen läser det först från Workerns egen `.env` och därefter från en skalvariabel. När det är satt använder driftsättningen alltid det kontot, även om token bara når ett, och stoppar om token inte når det. Utan det använder driftsättningen det enda konto som token når, eller låter dig välja i en lista vid interaktiv driftsättning via `npx cookiegate`. Med en anpassad domän använder driftsättningen kontot som äger domänens zon och ignorerar `CLOUDFLARE_ACCOUNT_ID`.
+
+Med en anpassad domän skriver driftsättningen `workers_dev = false`, så en Worker som även svarade på sin workers.dev-adress slutar göra det efter nästa driftsättning. Att byta från en anpassad domän till workers.dev kopplar inte bort den gamla domänen. Driftsättningen påminner dig om det, och du kan ta bort den i Cloudflares instrumentpanel under **Workers & Pages** > din Worker > **Settings** > **Domains & Routes** om du inte vill ha kvar den.
+
+Efter varje driftsättning skriver CookieGate ut live-URL:en och sparar den i `.wrangler/cookiegate/deployment.json`. När `settings.base_domain` är tom använder `npx cookiegate snippet` och `npx cookiegate logs` den sparade workers.dev-URL:en.
+
+## Vad `npx cookiegate deploy` gör \{#what-npx-cookiegate-deploy-does}
+
+```mermaid
+sequenceDiagram
+    participant CLI as cookiegate CLI
+    participant CF as Cloudflare API
+    participant W as Paketerad Wrangler
+
+    CLI->>CLI: Validera config.json
+    CLI->>CF: Verifiera CLOUDFLARE_API_TOKEN
+    CLI->>CF: Slå upp zon (anpassad domän) eller konto (workers.dev) & kontrollera behörigheter
+    CLI->>CF: Slå upp underdomänen på workers.dev (endast workers.dev)
+    CLI->>CF: Hitta eller skapa <worker_name>-consent-logs KV
+    CLI->>CLI: Skriv wrangler.toml & .wrangler/cookiegate/{worker.js, config.json}
+    CLI->>W: Driftsätt Worker + custom_domain-rutt eller workers_dev
+    W->>CF: Ladda upp paketerat Worker-skript
+    CLI->>CF: Synka ADMIN_TOKEN-hemlighet
+    CLI->>CLI: Skriv ut & spara live-URL:en
+```
+
+Varje steg körs automatiskt i ordning:
+
+- **Konfigurationsvalidering** – Tolkar `config.json` mot det strikta Zod-schemat.
+- **Konto- och behörighetskontroll** – Med anpassad domän går den igenom domänsuffixen för `settings.base_domain` för att hitta matchande Cloudflare-zon och verifierar alla tre tokenbehörigheter. Utan anpassad domän hittar den ditt konto (eller använder `CLOUDFLARE_ACCOUNT_ID`), verifierar behörigheterna Workers Scripts och Workers KV Storage och stoppar om kontot saknar workers.dev-underdomän.
+- **KV-provisionering** – Listar kontots KV-namnrymder och återanvänder `<worker_name>-consent-logs` om den finns, eller skapar den automatiskt.
+- **Paketgenerering** – Skriver git-ignorerad `wrangler.toml` bredvid `config.json` och genererar `.wrangler/cookiegate/worker.js` och `.wrangler/cookiegate/config.json` som importerar `createWorker(config)`.
+- **Wrangler-driftsättning** – Kör den paketerade binären `wrangler deploy --config` för att publicera Workern och koppla `settings.base_domain` som en `custom_domain = true`-rutt med `workers_dev = false`, eller slå på `workers_dev = true` när ingen anpassad domän är angiven.
+- **Synkning av admin-token** – Laddar upp `COOKIEGATE_ADMIN_TOKEN` som Workerns `ADMIN_TOKEN`-hemlighet. I interaktivt läge genererar CookieGate en 32-byte slumpmässig hex-token och sparar den i `.env` bredvid `config.json` om varken `COOKIEGATE_ADMIN_TOKEN` eller en fjärrlagrad `ADMIN_TOKEN` finns.
+- **Live-URL** – Skriver ut `Worker URL:` med live-URL:en (`https://<settings.base_domain>` eller `https://<worker_name>.<your-subdomain>.workers.dev`) och sparar den i `.wrangler/cookiegate/deployment.json`.
+
+:::warning
+Vid icke-interaktiva CLI-körningar (`npx cookiegate deploy`) måste `CLOUDFLARE_API_TOKEN` redan vara satt i `.env` bredvid `config.json` eller som en skalvariabel. `.env` bredvid den aktiva `config.json` har företräde; en skalvariabel används bara om den `.env` saknar nyckeln. Om `COOKIEGATE_ADMIN_TOKEN` inte är satt och ingen fjärrlagrad `ADMIN_TOKEN` finns ännu, varnar icke-interaktiv driftsättning och hoppar över uppladdning av hemligheten tills du sätter `COOKIEGATE_ADMIN_TOKEN` eller driftsätter interaktivt.
+:::
+
+## Generera filer utan att driftsätta \{#generating-files-without-deploying}
+
+Kör `npx cookiegate generate` för att granska den genererade `wrangler.toml` och `.wrangler/cookiegate/`-paketet lokalt utan att kontakta Cloudflare:
+
+```bash
+npx cookiegate generate --worker main
+```
+
+Både `wrangler.toml` och `.wrangler/` är git-ignorerade och återskapas vid varje körning av `npx cookiegate generate` eller `npx cookiegate deploy`. Redigera dem inte manuellt.

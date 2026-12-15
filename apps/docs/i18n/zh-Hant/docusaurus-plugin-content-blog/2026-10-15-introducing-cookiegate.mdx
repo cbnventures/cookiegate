@@ -1,0 +1,38 @@
+---
+title: 認識 CookieGate
+description: 透過單一自架 Cloudflare Worker 為您的所有網站託管多橫幅 Cookie 與同意提示，完全不載入第三方 SaaS 指令碼。
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cookie consent
+  - cloudflare workers
+  - self-hosted
+  - privacy
+tags:
+  - release
+  - privacy
+  - cloudflare workers
+---
+
+每次上線新的文件網站或網頁應用程式時，我們都會遇到同樣的困擾：想加上一個 Cookie 同意橫幅，不是得為每個網域付費載入笨重的第三方指令碼，就是得把脆弱的對話視窗程式碼逐一複製貼上到各個儲存庫裡。
+
+我們打造了 **CookieGate**，用一個完全由您自主掌控的 Cloudflare Worker 取代這種做法。
+
+{/* truncate */}
+
+## 用單一 Worker 管理所有網站橫幅 \{#one-worker-for-every-site-banner}
+
+CookieGate 不再需要管理多個 SaaS 後台或依網域分別訂閱，而是直接讀取單一 `config.json` 檔案，並依據 `data-banner-id` 為不同網站提供獨立橫幅。
+
+每個橫幅皆擁有專屬的 `allowed_origins` 白名單、視覺版型、文案、選用追蹤標籤、地區規則與隱私權政策來源。新增網站只需加入一筆橫幅設定、執行 `npx cookiegate deploy`，再貼上一小段延遲載入的 `<script>` 標籤即可。
+
+## 建構於 Shadow DOM 之中 \{#built-inside-shadow-dom}
+
+同意提示介面常因主網站樣式表覆蓋按鈕間距、連結對比或 `z-index` 規則而跑版。
+
+CookieGate 提供的 `/v1/banner.js` 完全零第三方執行時期相依套件，並將全部四款內建版型（`minimal-bar`、`floating-card`、`frosted-glass` 與 `docs-native`）轉譯於隔離的 Shadow DOM 容器內，同時自動適應淺色與深色配色模式。
+
+## 一道指令立即開始 \{#start-with-one-command}
+
+直接使用 `npx cookiegate` 執行 CLI（或依個人習慣全域安裝），建立一個 Worker 資料夾，並跟著[快速開始](/docs/getting-started/quick-start/)指南，幾分鐘內即可部署您的第一個橫幅。

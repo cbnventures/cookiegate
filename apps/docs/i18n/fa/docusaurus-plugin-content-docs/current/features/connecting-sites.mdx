@@ -1,0 +1,178 @@
+---
+id: connecting-sites
+title: اتصال وب‌سایت‌ها
+description: درج بنر CookieGate در هر وب‌سایت ایستا یا برنامه Docusaurus، اشتراک در تغییرات زنده رضایت و مستثنی کردن مسیرهای حساس.
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - embed snippet
+  - window.CookieGate
+  - docusaurus
+  - route exclusions
+  - tracking
+tags:
+  - features
+  - integration
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+هر وب‌سایت یا برنامه Docusaurus را به CookieGate Worker خود متصل کنید تا اسکریپت‌های اختیاری تا زمانی که CookieGate مجوز هر تگ ردیابی را اعلام نکرده است، خاموش بمانند.
+
+## تولید کد درج \{#generate-an-embed-snippet}
+
+مطمئن شوید مبدأ (origin) دقیق سایت شما در فهرست `allowed_origins` مربوط به <Terminology title="پیام رضایت، دامنه‌های مجاز و تنظیمات سیاست یک وب‌سایت" to="/docs/reference/terminology#banners-and-consent">بنر</Terminology> هدف ثبت شده است، سپس کد درج آن را دریافت کنید:
+
+```bash
+npx cookiegate snippet --banner-id main-site
+```
+
+به‌طور پیش‌فرض، دستور `npx cookiegate snippet` از `https://<settings.base_domain>` در فایل `config.json` فعال شما استفاده می‌کند، یا وقتی `settings.base_domain` خالی است از نشانی workers.dev ذخیره‌شده در آخرین `npx cookiegate deploy`. برای تغییر نشانی از `--endpoint https://...` استفاده کنید.
+
+```html
+<!-- Define setTagEnabled on your site. Keep optional tags off until granted. -->
+<script>
+  window.CookieGateOptions = {
+    // Optional presentation overrides: theme: 'auto', design: 'docs-native', position: 'bottom-right', dismissible: true, showLocation: false,
+    // Optional: locale: 'auto', // 'auto' or BCP-47 tag (for example, 'fr', 'de', 'ar')
+    // Optional: disabledUrls: ['/checkout', '/privacy'],
+    // Optional: policy: { markdown: '# Privacy Policy', lastUpdated: '2026-12-12' },
+    // Optional: styleMode: 'extend', stylesheets: ['/cookiegate.css'], customCss: ':host { --cg-accent: #2563eb; }',
+    onChange: function (state) {
+      window.setTagEnabled("google_analytics", state.choices["google_analytics"] === true);
+      window.setTagEnabled("microsoft_clarity", state.choices["microsoft_clarity"] === true);
+    }
+  };
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+<!-- For late listeners use window.CookieGate.subscribe(callback). -->
+```
+
+ویژگی `referrerpolicy="no-referrer"` را هم روی تگ‌های اسکریپت ایستا و هم روی تگ‌هایی که پویا درج می‌شوند نگه دارید تا درخواست اولیه هرگز نشانی صفحه بازدیدکننده را به Worker ارسال نکند.
+
+## بازنویسی‌های ظاهری در سایت میزبان \{#host-site-presentation-overrides}
+
+شیء `window.CookieGateOptions` بازنویسی‌های ظاهری (`theme`، `design`، `position`، `dismissible` و `showLocation`) را در کنار `locale`، `translations`، `policy`، `stylesheets`، `customCss`، `styleMode`، `disabledUrls`، `legacyScripts` و `onChange` می‌پذیرد. مقادیر نامعتبر به پیکربندی سمت سرور بنر شما برمی‌گردند.
+
+قوانین انطباق و امنیت (`allowed_origins`، `policy_version`، `consent_max_age_days`، `preset`، `default_mode`، `opt_in_regions`، `opt_out_default_on`، `reject_all`، `reject_all_regions`، `honor_gpc`، `unknown_region_mode`، `tags` و `entity_name`) کاملاً در اختیار ادمین و درون `config.json` باقی می‌مانند.
+
+## مدیریت تغییرات رضایت \{#handling-consent-changes}
+
+هر کالبک `onChange` و `subscribe()` شیء `{ status, choices, decided, blocked, gpc }` را دریافت می‌کند. وضعیت اولیه `pending` با انتخاب‌های خالی است و پس از آن به `ready` یا `error` تغییر می‌کند؛ هر تگ غایب یا دارای مقدار `false` را خاموش در نظر بگیرید.
+
+```js
+// Subscribe after the banner script loads. Late subscribers receive the current state immediately.
+const unsubscribe = window.CookieGate.subscribe(({ choices }) => {
+  window.setTagEnabled('google_analytics', choices['google_analytics'] === true);
+});
+
+// Call unsubscribe() when tearing down the listener.
+```
+
+وقتی `opt_out_default_on` فعال است، انتخاب‌های مؤثر می‌توانند پیش از ثبت تصمیم کاربر `true` باشند. هرگز این وضعیت را به‌عنوان پذیرش ثبت‌شده تلقی نکنید. هر دو شاخه `setTagEnabled` را پیاده‌سازی کنید و یک دکمه قابل مشاهده «تنظیمات حریم خصوصی» (Privacy Choices) برای تغییرات بعدی در دسترس کاربر بگذارید.
+
+برای یکپارچه‌سازی‌هایی که API شروع و توقف دارند، یک تابع پاک‌سازی (cleanup) را به‌صورت هم‌زمان برگردانید. این مثال فرض می‌کند سایت شما شیء `analytics` را فراهم کرده است.
+
+```js
+window.CookieGate.onConsent('google_analytics', () => {
+  analytics.start();
+  return () => analytics.stop();
+});
+```
+
+تابع پاک‌سازی زمانی اجرا می‌شود که مجوز پایان یابد؛ از جمله هنگام رد کردن، ذخیره کردن یک تگ غیرفعال یا ورود به یک مسیر مستثنی‌شده. با بازگشت مجوز، یکپارچه‌سازی می‌تواند دوباره شروع شود. بارگذاری‌های معلق، تایمرها و رویدادهای صف را لغو کنید، جمع‌آوری داده در ارائه‌دهنده را غیرفعال کنید و در صورت لزوم ذخیره‌سازی‌های اختیاری را پاک کنید. حذف یک تگ اسکریپت نمی‌تواند کد در حال اجرا را از حافظه خارج کند یا داده‌های ارسال‌شده را برگرداند. تزریق اسکریپت‌های قدیمی (`legacyScripts`) منتظر مجوز ذخیره‌شده یا صریح می‌ماند و هیچ مکانیسم توقفی ندارد. برای ردیابی فعال از یک هندلر برگشت‌پذیر استفاده کنید.
+
+### متدهای API زمان اجرا \{#runtime-api-methods}
+
+| متد                                    | کاربرد                                                                                                                    |
+|----------------------------------------|---------------------------------------------------------------------------------------------------------------------------|
+| `window.CookieGate.subscribe(fn)`      | اشتراک در به‌روزرسانی‌های زنده وضعیت رضایت؛ یک تابع `unsubscribe` برمی‌گرداند.                                            |
+| `window.CookieGate.getState()`         | خواندن شیء کامل وضعیت فعلی (`{ status, choices, decided, blocked, gpc }`).                                                |
+| `window.CookieGate.getConsent()`       | خواندن نقشه انتخاب‌های مؤثر فعلی برای هر تگ.                                                                              |
+| `window.CookieGate.hasConsent(key)`    | تنها زمانی `true` برمی‌گرداند که تگ اختیاری نام‌برده در نشانی فعال مجوز مؤثر داشته باشد.                                  |
+| `window.CookieGate.onConsent(key, fn)` | هنگام فعال شدن اجرا می‌شود. برای لغو مجوز و شروع مجدد یک تابع پاک‌سازی برگردانید؛ در غیر این صورت فقط یک بار اجرا می‌شود. |
+| `window.CookieGate.openPreferences()`  | پنجره تنظیمات را به درخواست باز می‌کند (به دکمه قابل مشاهده «تنظیمات حریم خصوصی» در فوتر متصل کنید).                      |
+| `window.CookieGate.resetConsent()`     | تصمیم ذخیره‌شده در مرورگر را پاک می‌کند و دوباره از بازدیدکننده سؤال می‌پرسد.                                             |
+| `window.CookieGate.refresh()`          | مستثنی‌سازی‌های URL را پس از ناوبری در مسیریاب‌های سفارشی که هوک‌های History API را دور می‌زنند دوباره ارزیابی می‌کند.    |
+| `window.CookieGate.setTheme(theme)`    | تغییر تم بنر در زمان اجرا (`'auto'`، `'light'` یا `'dark'`).                                                              |
+| `window.CookieGate.setLocale(locale)`  | تغییر زبان بنر در زمان اجرا (`'auto'` یا یک برچسب BCP-47 مانند `'fr'` یا `'ar'`).                                         |
+
+:::warning
+پیش از اولین کالبک، تگ‌منیجرها، اسکریپت‌های ردیابی، ثبت خودکار بازدید صفحه و ضبط نشست (session replay) را خاموش نگه دارید؛ حتی اگر اسکریپت بارگذاری نشود. هر هندلر را طوری بنویسید که فراخوانی مکرر آن ایمن باشد، پس از بارگذاری‌های ناهم‌زمان دوباره مجوز را بررسی کنید و با `false` شدن یک تگ، جمع‌آوری داده را متوقف کنید.
+:::
+
+## تأمین متن Markdown سیاست حریم خصوصی از سایت میزبان \{#supplying-policy-markdown-from-the-host-site}
+
+پیش از بارگذاری `/v1/banner.js`، مقدار `window.CookieGateOptions.policy` را تنظیم کنید تا Markdown مستقیماً از بسته سایت شما رندر شود:
+
+- نحو پشتیبانی‌شده شامل تیترها، پاراگراف‌ها، فهرست‌های نقطه‌ای، متن پررنگ و لینک‌های مطلق `https://` است.
+- بخش YAML front matter ابتدای فایل به‌طور خودکار حذف می‌شود و تگ‌های خام HTML یا MDX به‌صورت متن ساده ایمن‌سازی‌شده نمایش داده می‌شوند.
+- تاریخ معتبر `YYYY-MM-DD` را به‌صراحت در `lastUpdated` ارسال کنید. تاریخ نامعتبر، محتوای خالی یا front matter بسته‌نشده باعث خاموش ماندن ردیابی اختیاری می‌شود.
+
+## مثال یکپارچه‌سازی با Docusaurus \{#docusaurus-integration-example}
+
+فایل عمومی سیاست حریم خصوصی خود را در زمان ساخت (build time) در `docusaurus.config.js` بخوانید:
+
+```js title="docusaurus.config.js"
+import { readFileSync } from 'node:fs';
+
+const customFields = {
+  privacyMarkdown: readFileSync('docs/privacy.md', 'utf8'),
+  privacyUpdated: '2026-12-10',
+};
+```
+
+بنر را یک بار در `src/theme/Root.js` بارگذاری کنید و دامنه، شناسه بنر، مسیرهای مستثنی‌شده و هندلرهای ردیابی خود را جایگزین کنید:
+
+```jsx title="src/theme/Root.js"
+import React, { useEffect } from 'react';
+import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
+import { setGoogleAnalytics, setMicrosoftClarity } from '../tracking';
+
+export default function Root({ children }) {
+  const { siteConfig: { customFields } } = useDocusaurusContext();
+
+  useEffect(() => {
+    if (document.getElementById('cookiegate-loader')) return;
+
+    window.CookieGateOptions = {
+      disabledUrls: ['/checkout', '/docs/private', '/search?preview=1', '#sensitive'],
+      policy: {
+        markdown: customFields.privacyMarkdown,
+        lastUpdated: customFields.privacyUpdated,
+      },
+      onChange({ choices }) {
+        setGoogleAnalytics(choices['google_analytics'] === true);
+        setMicrosoftClarity(choices['microsoft_clarity'] === true);
+      },
+    };
+
+    const loader = document.createElement('script');
+    loader.id = 'cookiegate-loader';
+    loader.dataset.bannerId = 'main-site';
+    loader.referrerPolicy = 'no-referrer';
+    loader.src = 'https://consent.example.com/v1/banner.js';
+    document.head.appendChild(loader);
+  }, [customFields]);
+
+  return <>{children}</>;
+}
+```
+
+## مستثنی کردن صفحات حساس \{#excluding-sensitive-pages}
+
+مسیرهای نسبی از ریشه (شامل هرگونه base path) یا نشانی‌های مطلق هم‌دامنه را در `CookieGateOptions.disabledUrls` وارد کنید.
+
+- تطبیق، اسلش پایانی را نادیده می‌گیرد و مسیرهای کدگشایی‌شده را به‌طور دقیق مقایسه می‌کند؛ بنابراین مسیرهای فرزند را به‌صراحت فهرست کنید.
+- یک قانون مسیر شامل تمام کوئری‌ها و هش‌های آن مسیر می‌شود؛ قانونی که شامل کوئری یا هش باشد دقیقاً همان کوئری یا هش را تطبیق می‌دهد.
+- CookieGate بارگذاری مستقیم، `history.pushState`، `history.replaceState`، `popstate` و `hashchange` را به‌صورت محلی در مرورگر رهگیری می‌کند، بدون اینکه هرگز نشانی‌های بازدیدشده را به Worker بفرستد.
+- در یک مسیر مستثنی‌شده، تگ‌های اختیاری به‌صورت محلی خاموش می‌مانند حتی اگر بازدیدکننده قبلاً پذیرش کرده باشد. بازگشت به یک مسیر مجاز، انتخاب ذخیره‌شده او را بازیابی می‌کند.
+
+:::info
+فعال‌سازی خودکار تگ‌های قدیمی `<script type="text/plain">` نیازمند تنظیم `legacyScripts: true` بدون `disabledUrls` و بدون شنونده‌های میزبان است. ازآنجاکه تگ‌های اسکریپت ایستا پس از اجرا از حافظه خارج نمی‌شوند، تگ‌های اختیاری را به توابع شروع/توقف در سایت میزبان منتقل کنید.
+:::

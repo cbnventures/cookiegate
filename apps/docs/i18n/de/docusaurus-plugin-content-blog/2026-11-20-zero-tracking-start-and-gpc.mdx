@@ -1,0 +1,43 @@
+---
+title: Zero-Tracking-Start, GPC und datenschutzkonforme KV-Logs
+description: Wie CookieGate optionales Tracking bei Erstbesuchen ausgeschaltet hält, Global Privacy Control automatisch respektiert und Einwilligungen ohne personenbezogene Daten protokolliert.
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cipa
+  - gpc
+  - einwilligungsprotokolle
+  - cloudflare kv
+  - datenschutz
+tags:
+  - privacy
+  - compliance
+  - architecture
+---
+
+Ein Einwilligungsbanner, das zuerst Tracking-Skripte lädt und danach um Erlaubnis fragt, verfehlt seinen Zweck. CookieGate folgt einem strengeren Grundsatz: Optionales Tracking ist standardmäßig deaktiviert – unabhängig davon, ob das Banner im `opt-in`- oder `opt-out`-Modus läuft.
+
+{/* truncate */}
+
+## Warum Erstbesuche standardmäßig ohne Tracking starten \{#why-fresh-visits-start-off-by-default}
+
+Version 1.0.0 ergänzt eine Ausnahme pro Banner für berechtigte Opt-out-Besuche über `opt_out_default_on: true`. Im Folgenden wird die Standardkonfiguration beschrieben.
+
+Bei einem Erstbesuch ohne passende gespeicherte Auswahl für die aktive `banner_id` und `policy_version` meldet `window.CookieGateOptions.onChange` jedes optionale Tracking-Tag als ausgeschaltet.
+
+Google Analytics, Microsoft Clarity und eigene Tracking-Tags schalten sich erst ein, wenn der Besucher eine ausdrückliche Auswahl trifft oder mit einer passenden gespeicherten Entscheidung zurückkehrt. Wenn du sensible Seiten wie `/checkout` über `disabledUrls` ausschließt, hält CookieGate optionale Tags auf diesen Routen lokal aus, ohne jemals besuchte URLs an den Worker zu senden.
+
+## Automatische Global-Privacy-Control-Erkennung \{#automatic-global-privacy-control}
+
+Wenn `honor_gpc` aktiviert ist, prüft CookieGate sowohl `navigator.globalPrivacyControl` im Browser als auch `Sec-GPC: 1` in der Anfrage.
+
+Sendet der Browser eines Besuchers GPC, bleiben optionale Tags selbst dann aus, wenn im `localStorage` eine ältere gespeicherte Zustimmung liegt. Der zugehörige Einwilligungsnachweis protokolliert `method: "default"` und `reason: "gpc"`, sodass 30-Tage-Übersichten genau zeigen, wie viele Besuche durch GPC geschützt wurden.
+
+## Audit-Protokolle ohne personenbezogene Daten \{#audit-trails-without-collecting-pii}
+
+Compliance-Teams brauchen oft Nachweise über Einwilligungsquoten, ohne dass der Protokollspeicher selbst zu einem neuen Risiko für personenbezogene Daten wird.
+
+Ist `CONSENT_LOGS` in Cloudflare KV gebunden, lehnt `POST /v1/consent` unbekannte Payload-Schlüssel strikt ab und speichert ausschließlich eine anonyme UUID (`consent_id`), Zeitstempel, Methode, Grund, `policy_version`, groben Cloudflare-Länder-/Regionscode und die Auswahl pro Tag. IP-Adressen, E-Mail-Adressen, User-Agents und Seiten-URLs werden niemals gespeichert.
+
+Lies [Einwilligung und Compliance](/docs/features/consent-and-compliance/) sowie [Einwilligungsprotokolle](/docs/features/consent-logs/) für das vollständige Schema und die CSV-Export-Flags.

@@ -1,0 +1,154 @@
+{
+  "homepage.showcase.banners.label": {
+    "message": "ব্যানার",
+    "description": "Tab label for the Banners showcase workflow."
+  },
+  "homepage.showcase.banners.heading": {
+    "message": "ব্যানার যোগ করুন ও এম্বেড ট্যাগ প্রিন্ট করুন",
+    "description": "Heading for the Banners showcase workflow."
+  },
+  "homepage.showcase.banners.description": {
+    "message": "{configFile}-এ প্রতিটি ব্যানারের অরিজিন, ডিজাইন ও গোপনীয়তা নীতি সেট করুন, তারপর {snippetCmd} চালিয়ে সরাসরি ব্যবহারযোগ্য হোস্ট লিসেনার ও ডিফার্ড স্ক্রিপ্ট ট্যাগ প্রিন্ট করুন।",
+    "description": "Description of adding a banner and printing its embed snippet."
+  },
+  "homepage.showcase.banners.linkLabel": {
+    "message": "সাইট যুক্ত করুন",
+    "description": "Link label for the Connecting Sites documentation page."
+  },
+  "homepage.showcase.banners.alt": {
+    "message": "CookieGate ব্যানার যোগ করা এবং এর এম্বেড স্নিপেট প্রিন্ট করা",
+    "description": "Accessible label for the Banners CLI terminal frame."
+  },
+  "homepage.showcase.cli.label": {
+    "message": "CLI",
+    "description": "Tab label for the CLI showcase workflow."
+  },
+  "homepage.showcase.cli.heading": {
+    "message": "সব Worker ও ব্যানারের জন্য এক মেনু",
+    "description": "Heading for the interactive CLI showcase workflow."
+  },
+  "homepage.showcase.cli.description": {
+    "message": "কোনো আর্গুমেন্ট ছাড়াই {cliCmd} চালিয়ে Worker ফোল্ডার বেছে নিন, ব্যানার সম্পাদনা করুন, ৩০ দিনের সম্মতির সারাংশ দেখুন অথবা সরাসরি Cloudflare-এ ডিপ্লয় করুন।",
+    "description": "Description of the interactive CookieGate CLI menu."
+  },
+  "homepage.showcase.cli.linkLabel": {
+    "message": "CLI রেফারেন্স পড়ুন",
+    "description": "Link label for the CLI Reference documentation page."
+  },
+  "homepage.showcase.cli.alt": {
+    "message": "CookieGate ইন্টারঅ্যাক্টিভ টার্মিনাল মেনু",
+    "description": "Accessible label for the interactive CLI terminal frame."
+  },
+  "homepage.showcase.deploy.label": {
+    "message": "ডিপ্লয়",
+    "description": "Tab label for the Deploy showcase workflow."
+  },
+  "homepage.showcase.deploy.heading": {
+    "message": "এক কমান্ডেই প্রোভিশন ও ডিপ্লয়",
+    "description": "Heading for the Deploy showcase workflow."
+  },
+  "homepage.showcase.deploy.description": {
+    "message": "ডিপ্লয় কমান্ড আপনার Cloudflare টোকেন ও জোন যাচাই করে, {kvNamespace} KV নেমস্পেস তৈরি করে, Worker-এ আপনার কনফিগ বান্ডেল করে, কাস্টম ডোমেইন যুক্ত করে এবং {adminToken} সিঙ্ক করে।",
+    "description": "Description of provisioning and deploying CookieGate to Cloudflare Workers."
+  },
+  "homepage.showcase.deploy.linkLabel": {
+    "message": "Cloudflare-এ ডিপ্লয় করুন",
+    "description": "Link label for the Deployment documentation page."
+  },
+  "homepage.showcase.deploy.alt": {
+    "message": "CLI থেকে Cloudflare-এ CookieGate Worker ডিপ্লয় করা",
+    "description": "Accessible label for the Deploy CLI terminal frame."
+  },
+  "homepage.meta.description": {
+    "message": "যেকোনো ওয়েবসাইটের জন্য সেল্ফ-হোস্টেড Cloudflare Workers কুকি ও সম্মতি ব্যানার—CIPA স্ক্রিপ্ট গেটিং, GPC সমর্থন এবং গোপনীয়তা-বান্ধব KV লগসহ",
+    "description": "Homepage meta description for search engines and social previews."
+  },
+  "homepage.meta.title": {
+    "message": "CookieGate - প্রতিটি সম্মতি ব্যানারের জন্য একটি Worker",
+    "description": "Homepage browser title."
+  },
+  "homepage.hero.eyebrow": {
+    "message": "সেল্ফ-হোস্টেড কুকি সম্মতি",
+    "description": "Short eyebrow label above the homepage headline."
+  },
+  "homepage.hero.title": {
+    "message": "প্রতিটি সম্মতি ব্যানারের জন্য একটি Worker।",
+    "description": "Primary homepage headline."
+  },
+  "homepage.hero.tagline": {
+    "message": "নিজের Cloudflare অ্যাকাউন্টেই আপনার সব ওয়েবসাইটের জন্য হালকা সম্মতি ব্যানার হোস্ট করুন। ঐচ্ছিক স্ক্রিপ্টগুলো ডিফল্টভাবে বন্ধ থাকে, Global Privacy Control স্বয়ংক্রিয়ভাবে কাজ করে এবং কোনো থার্ড-পার্টি SaaS স্ক্রিপ্ট ছাড়াই গোপনীয়তা-বান্ধব সম্মতি লগ আপনার নিজের KV নেমস্পেসে জমা থাকে।",
+    "description": "Homepage summary explaining self-hosted CookieGate banners and privacy defaults."
+  },
+  "homepage.hero.getStarted": {
+    "message": "শুরু করুন",
+    "description": "Primary call to action linking to the Quick Start guide."
+  },
+  "homepage.hero.learnMore": {
+    "message": "আরও জানুন",
+    "description": "Secondary call to action linking to the Overview page."
+  },
+  "homepage.features.multiBanner.title": {
+    "message": "মাল্টি-ব্যানার হোস্টিং",
+    "description": "Feature title for hosting multiple website banners from one Worker."
+  },
+  "homepage.features.multiBanner.description": {
+    "message": "একটি Worker ডিপ্লয়মেন্ট থেকেই একাধিক ওয়েবসাইটের আলাদা কুকি ব্যানার সার্ভ করুন—প্রতিটির নিজস্ব অনুমোদিত অরিজিন, লেখা, ডিজাইন ও নীতির সংস্করণসহ।",
+    "description": "Feature description for multi-banner hosting."
+  },
+  "homepage.features.zeroTracking.title": {
+    "message": "শুরু থেকেই জিরো-ট্র্যাকিং ও GPC",
+    "description": "Feature title for default-off tracking and Global Privacy Control."
+  },
+  "homepage.features.zeroTracking.description": {
+    "message": "ঐচ্ছিক ট্যাগগুলো ডিফল্টভাবে বন্ধ থাকে। উপযুক্ত opt-out ব্যানারগুলো Global Privacy Control মেনে চলে আগে থেকেই সেগুলো চালু রাখতে পারে।",
+    "description": "Feature description for default-off tracking and GPC."
+  },
+  "homepage.features.isolatedDesigns.title": {
+    "message": "চারটি আইসোলেটেড ডিজাইন",
+    "description": "Feature title for the four Shadow DOM banner designs."
+  },
+  "homepage.features.isolatedDesigns.description": {
+    "message": "Shadow DOM কন্টেইনারের ভেতরে minimal-bar, floating-card, frosted-glass অথবা docs-native বেছে নিন, যাতে আপনার সাইটের CSS কখনোই ব্যানারের স্টাইল নষ্ট না করে।",
+    "description": "Feature description for the four Shadow DOM banner designs."
+  },
+  "homepage.features.embeddedPolicies.title": {
+    "message": "এম্বেডেড Markdown নীতি",
+    "description": "Feature title for embedded Markdown privacy policies."
+  },
+  "homepage.features.embeddedPolicies.description": {
+    "message": "বাইরের HTTPS নীতির লিংক দিন অথবা last_updated তারিখসহ Markdown এম্বেড করুন, যা পছন্দসমূহ মোডালে ও /v1/banners/:id/privacy-policy ঠিকানায় দেখায়।",
+    "description": "Feature description for embedded Markdown privacy policies."
+  },
+  "homepage.features.multiWorker.title": {
+    "message": "মাল্টি-Worker XDG ফোল্ডার",
+    "description": "Feature title for multi-worker XDG configuration folders."
+  },
+  "homepage.features.multiWorker.description": {
+    "message": "প্রতি ফোল্ডারের .env ওভাররাইড এবং শেয়ার্ড ফলব্যাক ক্রেডেনশিয়ালসহ ~/.config/cookiegate/<folder>/-এর অধীনে আলাদা স্টেজিং, প্রোডাকশন বা ক্লায়েন্ট Worker পরিচালনা করুন।",
+    "description": "Feature description for multi-worker XDG configuration folders."
+  },
+  "homepage.features.oneCommandDeploy.title": {
+    "message": "এক-কমান্ডে ডিপ্লয় ও KV লগ",
+    "description": "Feature title for one-command deployment and KV consent logs."
+  },
+  "homepage.features.oneCommandDeploy.description": {
+    "message": "wrangler.toml হাতে সম্পাদনা না করেই CONSENT_LOGS KV প্রোভিশন করতে, কাস্টম ডোমেইন যুক্ত করতে এবং ADMIN_TOKEN সিঙ্ক করতে npx cookiegate deploy চালান, তারপর ফর্মুলা-নিরাপদ CSV লগ এক্সপোর্ট করুন।",
+    "description": "Feature description for one-command deployment and KV consent logs."
+  },
+  "homepage.showcase.heading": {
+    "message": "কাছ থেকে দেখুন",
+    "description": "Heading for the interactive CLI workflow showcase section."
+  },
+  "homepage.showcase.tabsLabel": {
+    "message": "CookieGate ওয়ার্কফ্লো",
+    "description": "Accessible label for the showcase workflow tabs."
+  },
+  "homepage.blog.heading": {
+    "message": "ব্লগ থেকে",
+    "description": "Heading for the recent blog posts section on the homepage."
+  },
+  "homepage.blog.description": {
+    "message": "রিলিজ নোট, ডিপ্লয়মেন্ট গাইড এবং সেল্ফ-হোস্টেড কুকি সম্মতি নিয়ে লেখা।",
+    "description": "Subtitle for the recent blog posts section on the homepage."
+  }
+}

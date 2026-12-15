@@ -32,7 +32,7 @@ Optional tracking starts off by default, <Terminology title="Browser privacy hea
 2. Keeps optional tracking tags (such as Google Analytics and Microsoft Clarity) off by default and applies saved choices per tag.
 3. Honors <Terminology title="Browser privacy header signaling no tracking or sale" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> (`Sec-GPC: 1`) automatically without extra browser scripts.
 4. Stores anonymous consent records in your own <Terminology title="Cloudflare key-value store holding anonymous consent logs" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> namespace without collecting IP addresses, emails, user agents, or page URLs.
-5. Deploys with a single `npx cookiegate deploy` command that provisions KV storage, attaches your custom domain, and syncs `ADMIN_TOKEN` with zero manual `wrangler.toml` editing.
+5. Deploys with a single `npx cookiegate deploy` command that provisions KV storage, attaches your custom domain (or a free workers.dev address), and syncs `ADMIN_TOKEN` with zero manual `wrangler.toml` editing.
 
 ## Key Capabilities
 
@@ -40,7 +40,7 @@ Optional tracking starts off by default, <Terminology title="Browser privacy hea
 - **Zero-tracking start** — By default, optional tags start off in both modes. Set [`opt_out_default_on`](./features/consent-and-compliance.mdx) to `true` per opt-out banner for eligible fresh visits only. A default is never recorded as acceptance.
 - **Four isolated designs** — Pick `minimal-bar`, `floating-card`, `frosted-glass`, or `docs-native` inside a <Terminology title="Browser isolation boundary keeping site CSS off the banner" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology> container with zero runtime dependencies.
 - **Embedded Markdown policies** — Link an external HTTPS privacy policy or embed Markdown rendered inside the Preferences modal and at `/v1/banners/:id/privacy-policy`.
-- **Multi-worker XDG folders** — Keep separate production, staging, or client Workers under `~/.config/cookiegate/<folder>/` with per-folder `.env` overrides.
+- **Multi-worker XDG folders** — Keep separate production, staging, or client Workers under `~/.config/cookiegate/<folder>/` with per-folder `.env` files.
 - **Privacy-safe logs and CLI** — Filter 30-day consent summaries and export formula-safe CSV files from the interactive menu or direct CLI commands.
 
 ## How It Works
@@ -68,8 +68,8 @@ CookieGate hosts your consent banners, policy route, and consent log API. Your w
 
 - **Node.js** — v22, v24, or v26.
 - **Cloudflare account** — The free plan covers Workers and Workers KV for most sites.
-- **A domain on Cloudflare** — A subdomain such as `consent.example.com` on a zone in your Cloudflare account for `settings.base_domain`.
-- **Cloudflare API token** — Scoped to Workers Scripts, Workers KV Storage, and Workers Routes (created during [Deployment](/docs/getting-started/deployment/)).
+- **A domain on Cloudflare (optional)** — A subdomain such as `consent.example.com` on a zone in your Cloudflare account for `settings.base_domain`. Without one, CookieGate runs on a free `workers.dev` address.
+- **Cloudflare API token** — Scoped to Workers Scripts, Workers KV Storage, and (with a custom domain) Workers Routes (created during [Deployment](/docs/getting-started/deployment/)).
 
 ## Next Steps
 

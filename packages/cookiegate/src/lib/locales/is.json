@@ -1,0 +1,33 @@
+{
+  "ui": {
+    "privacy_policy_link": "Persónuverndarstefna",
+    "terms_link": "Skilmálar",
+    "dismiss_label": "Loka",
+    "close_label": "Loka",
+    "location_prefix": "Staðsetning",
+    "policy_version_prefix": "Útgáfa stefnu",
+    "gpc_notice": "Slökkt á rakningu (Global Privacy Control)",
+    "blocked_notice": "Slökkt á rakningu á þessari síðu",
+    "required_label": "Nauðsynlegt",
+    "last_updated_prefix": "Síðast uppfært",
+    "privacy_modal_aria_label": "Persónuverndarstillingar"
+  },
+  "banner": {
+    "title": "Persónuverndarstillingar þínar",
+    "description": "Skoðaðu hvaða valfrjálsar vafrakökur og sambærileg tækni eru virkar. Þú getur hafnað öllu eða breytt einstökum stillingum.",
+    "accept_all_label": "Samþykkja allt",
+    "reject_all_label": "Hafna öllu",
+    "preferences_label": "Stillingar",
+    "save_label": "Vista stillingar"
+  },
+  "tags": {
+    "google_analytics": {
+      "label": "Google Analytics",
+      "description": "Mælir síðuflettingar og þróun umferðar á þessum vef."
+    },
+    "microsoft_clarity": {
+      "label": "Microsoft Clarity",
+      "description": "Skráir nafnlausa smelli og skrun til að bæta notagildi vefsins."
+    }
+  }
+}

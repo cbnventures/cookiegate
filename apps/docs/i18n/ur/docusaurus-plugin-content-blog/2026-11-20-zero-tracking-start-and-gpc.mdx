@@ -1,0 +1,43 @@
+---
+title: زیرو ٹریکنگ آغاز، GPC، اور رازداری کے لحاظ سے محفوظ KV لاگز
+description: CookieGate کس طرح نئے وزٹس پر اختیاری ٹریکنگ کو بند رکھتا ہے، Global Privacy Control کا خودکار احترام کرتا ہے، اور PII کے بغیر رضامندی ریکارڈ کرتا ہے۔
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cipa
+  - gpc
+  - consent logs
+  - cloudflare kv
+  - privacy
+tags:
+  - privacy
+  - compliance
+  - architecture
+---
+
+ایسا رضامندی بینر جو پہلے ٹریکنگ اسکرپٹس لوڈ کرے اور بعد میں اجازت مانگے، اپنے ہی مقصد کی نفی کرتا ہے۔ CookieGate کو ایک سخت اصول کے گرد ڈیزائن کیا گیا ہے: اختیاری ٹریکنگ ڈیفالٹ طور پر بند رہتی ہے، چاہے بینر `opt-in` موڈ میں ہو یا `opt-out` موڈ میں۔
+
+{/* truncate */}
+
+## نئے وزٹس ڈیفالٹ طور پر بند کیوں شروع ہوتے ہیں \{#why-fresh-visits-start-off-by-default}
+
+ورژن 1.0.0 اہل opt-out وزٹس کے لیے `opt_out_default_on: true` کے ساتھ فی بینر استثنا شامل کرتا ہے۔ ذیل میں ڈیفالٹ کنفیگریشن بیان کی گئی ہے۔
+
+پہلے وزٹ پر، جب فعال `banner_id` اور `policy_version` کے لیے کوئی مطابقت رکھنے والا محفوظ انتخاب موجود نہ ہو، تو `window.CookieGateOptions.onChange` ہر اختیاری ٹریکنگ ٹیگ کو بند رپورٹ کرتا ہے۔
+
+Google Analytics، Microsoft Clarity، اور کوئی بھی کسٹم ٹریکنگ ٹیگز صرف اسی وقت آن ہوتے ہیں جب صارف واضح انتخاب کرے یا مطابقت رکھنے والے محفوظ فیصلے کے ساتھ واپس آئے۔ اگر آپ `disabledUrls` کے ذریعے `/checkout` جیسے حساس صفحات کو مستثنیٰ قرار دیں، تو CookieGate ان راستوں پر مقامی طور پر اختیاری ٹیگز بند رکھتا ہے اور کبھی بھی وزٹ کیے گئے URLs Worker کو نہیں بھیجتا۔
+
+## خودکار Global Privacy Control \{#automatic-global-privacy-control}
+
+جب `honor_gpc` فعال ہو، تو CookieGate براؤزر میں `navigator.globalPrivacyControl` اور درخواست پر `Sec-GPC: 1` دونوں چیک کرتا ہے۔
+
+اگر صارف کا براؤزر GPC بھیجے، تو `localStorage` میں پرانی محفوظ قبولیت موجود ہونے کے باوجود اختیاری ٹیگز بند رہتے ہیں۔ نتیجے میں بننے والا رضامندی ریکارڈ `method: "default"` اور `reason: "gpc"` لاگ کرتا ہے تاکہ 30 دن کے خلاصوں میں واضح طور پر نظر آئے کہ کتنے وزٹس کو GPC نے محفوظ رکھا۔
+
+## ذاتی شناختی معلومات (PII) جمع کیے بغیر آڈٹ ٹریلز \{#audit-trails-without-collecting-pii}
+
+تعمیل (compliance) ٹیموں کو اکثر رضامندی کی شرح کا ثبوت درکار ہوتا ہے، لیکن بغیر اس کے کہ لاگ اسٹور خود ذاتی ڈیٹا کی ایک نئی قانونی ذمہ داری بن جائے۔
+
+جب Cloudflare KV میں `CONSENT_LOGS` بائنڈ ہو، تو `POST /v1/consent` غیر مانوس پے لوڈ کلیدوں کو سختی سے مسترد کرتا ہے اور صرف ایک گمنام UUID (`consent_id`)، ٹائم اسٹیمپ، طریقہ کار، وجہ، `policy_version`، عمومی Cloudflare ملک/خطہ کوڈ، اور فی ٹیگ اختیارات لکھتا ہے۔ IP پتے، ای میلز، user agents، اور صفحے کے URLs کبھی محفوظ نہیں کیے جاتے۔
+
+مکمل اسکیما اور CSV ایکسپورٹ فلیگز کے لیے [رضامندی اور تعمیل](/docs/features/consent-and-compliance/) اور [رضامندی کے لاگز](/docs/features/consent-logs/) پڑھیں۔

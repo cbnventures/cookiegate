@@ -1,0 +1,154 @@
+{
+  "homepage.showcase.banners.label": {
+    "message": "Banners",
+    "description": "Tab label for the Banners showcase workflow."
+  },
+  "homepage.showcase.banners.heading": {
+    "message": "Voeg een banner toe en genereer de embed-tag",
+    "description": "Heading for the Banners showcase workflow."
+  },
+  "homepage.showcase.banners.description": {
+    "message": "Configureer origins, ontwerpen en privacybeleid per banner in {configFile}, en genereer daarna een kant-en-klare host-listener en deferred script-tag met {snippetCmd}.",
+    "description": "Description of adding a banner and printing its embed snippet."
+  },
+  "homepage.showcase.banners.linkLabel": {
+    "message": "Een site koppelen",
+    "description": "Link label for the Connecting Sites documentation page."
+  },
+  "homepage.showcase.banners.alt": {
+    "message": "Een CookieGate-banner toevoegen en het embed-fragment tonen",
+    "description": "Accessible label for the Banners CLI terminal frame."
+  },
+  "homepage.showcase.cli.label": {
+    "message": "CLI",
+    "description": "Tab label for the CLI showcase workflow."
+  },
+  "homepage.showcase.cli.heading": {
+    "message": "Eén menu voor elke Worker en banner",
+    "description": "Heading for the interactive CLI showcase workflow."
+  },
+  "homepage.showcase.cli.description": {
+    "message": "Voer {cliCmd} zonder argumenten uit om een Worker-map te kiezen, banners te bewerken, 30-daagse toestemmingsoverzichten te bekijken of direct naar Cloudflare te deployen.",
+    "description": "Description of the interactive CookieGate CLI menu."
+  },
+  "homepage.showcase.cli.linkLabel": {
+    "message": "Lees de CLI-referentie",
+    "description": "Link label for the CLI Reference documentation page."
+  },
+  "homepage.showcase.cli.alt": {
+    "message": "Interactief terminalmenu van CookieGate",
+    "description": "Accessible label for the interactive CLI terminal frame."
+  },
+  "homepage.showcase.deploy.label": {
+    "message": "Deployen",
+    "description": "Tab label for the Deploy showcase workflow."
+  },
+  "homepage.showcase.deploy.heading": {
+    "message": "Eén opdracht voor provisioning en deploy",
+    "description": "Heading for the Deploy showcase workflow."
+  },
+  "homepage.showcase.deploy.description": {
+    "message": "Deploy controleert je Cloudflare-token en zone, maakt de KV-namespace {kvNamespace} aan, bundelt je configuratie in de Worker, koppelt je eigen domein en synchroniseert {adminToken}.",
+    "description": "Description of provisioning and deploying CookieGate to Cloudflare Workers."
+  },
+  "homepage.showcase.deploy.linkLabel": {
+    "message": "Deployen naar Cloudflare",
+    "description": "Link label for the Deployment documentation page."
+  },
+  "homepage.showcase.deploy.alt": {
+    "message": "Een CookieGate Worker deployen naar Cloudflare vanuit de CLI",
+    "description": "Accessible label for the Deploy CLI terminal frame."
+  },
+  "homepage.meta.description": {
+    "message": "Zelfgehoste cookie- en toestemmingsbanner op Cloudflare Workers voor elke website met CIPA-scriptbeveiliging, GPC-ondersteuning en privacyvriendelijke KV-logs",
+    "description": "Homepage meta description for search engines and social previews."
+  },
+  "homepage.meta.title": {
+    "message": "CookieGate - Eén Worker voor elke toestemmingsbanner",
+    "description": "Homepage browser title."
+  },
+  "homepage.hero.eyebrow": {
+    "message": "Zelfgehoste cookietoestemming",
+    "description": "Short eyebrow label above the homepage headline."
+  },
+  "homepage.hero.title": {
+    "message": "Eén Worker voor elke toestemmingsbanner.",
+    "description": "Primary homepage headline."
+  },
+  "homepage.hero.tagline": {
+    "message": "Host lichtgewicht toestemmingsbanners voor al je websites op je eigen Cloudflare-account. Optionele scripts staan standaard uit, Global Privacy Control werkt automatisch en privacyvriendelijke toestemmingslogs staan in je eigen KV-namespace zonder externe SaaS-scripts.",
+    "description": "Homepage summary explaining self-hosted CookieGate banners and privacy defaults."
+  },
+  "homepage.hero.getStarted": {
+    "message": "Aan de slag",
+    "description": "Primary call to action linking to the Quick Start guide."
+  },
+  "homepage.hero.learnMore": {
+    "message": "Meer informatie",
+    "description": "Secondary call to action linking to the Overview page."
+  },
+  "homepage.features.multiBanner.title": {
+    "message": "Multi-banner hosting",
+    "description": "Feature title for hosting multiple website banners from one Worker."
+  },
+  "homepage.features.multiBanner.description": {
+    "message": "Lever afzonderlijke cookiebanners voor meerdere websites vanuit één Worker-deployment, elk met eigen toegestane origins, teksten, ontwerp en beleidsversie.",
+    "description": "Feature description for multi-banner hosting."
+  },
+  "homepage.features.zeroTracking.title": {
+    "message": "Starten zonder tracking & GPC",
+    "description": "Feature title for default-off tracking and Global Privacy Control."
+  },
+  "homepage.features.zeroTracking.description": {
+    "message": "Optionele tags staan standaard uit. Geschikte opt-out-banners kunnen ze eerder laden terwijl Global Privacy Control wordt gerespecteerd.",
+    "description": "Feature description for default-off tracking and GPC."
+  },
+  "homepage.features.isolatedDesigns.title": {
+    "message": "Vier geïsoleerde ontwerpen",
+    "description": "Feature title for the four Shadow DOM banner designs."
+  },
+  "homepage.features.isolatedDesigns.description": {
+    "message": "Kies uit minimal-bar, floating-card, frosted-glass of docs-native in een Shadow DOM-container, zodat de CSS van je site de banner nooit verstoort.",
+    "description": "Feature description for the four Shadow DOM banner designs."
+  },
+  "homepage.features.embeddedPolicies.title": {
+    "message": "Ingebouwde Markdown-beleidsteksten",
+    "description": "Feature title for embedded Markdown privacy policies."
+  },
+  "homepage.features.embeddedPolicies.description": {
+    "message": "Verwijs naar een extern HTTPS-beleid of neem een Markdown-beleid op met een last_updated-datum, weergegeven in het venster Voorkeuren en op /v1/banners/:id/privacy-policy.",
+    "description": "Feature description for embedded Markdown privacy policies."
+  },
+  "homepage.features.multiWorker.title": {
+    "message": "Multi-Worker XDG-mappen",
+    "description": "Feature title for multi-worker XDG configuration folders."
+  },
+  "homepage.features.multiWorker.description": {
+    "message": "Beheer aparte staging-, productie- of klant-Workers onder ~/.config/cookiegate/<folder>/ met eigen .env-instellingen per map en gedeelde standaardgegevens.",
+    "description": "Feature description for multi-worker XDG configuration folders."
+  },
+  "homepage.features.oneCommandDeploy.title": {
+    "message": "Deploy met één opdracht & KV-logs",
+    "description": "Feature title for one-command deployment and KV consent logs."
+  },
+  "homepage.features.oneCommandDeploy.description": {
+    "message": "Voer npx cookiegate deploy uit om CONSENT_LOGS KV aan te maken, je eigen domein te koppelen en ADMIN_TOKEN te synchroniseren zonder wrangler.toml handmatig aan te passen, en exporteer vervolgens formuleveilige CSV-logs.",
+    "description": "Feature description for one-command deployment and KV consent logs."
+  },
+  "homepage.showcase.heading": {
+    "message": "Van dichtbij bekeken",
+    "description": "Heading for the interactive CLI workflow showcase section."
+  },
+  "homepage.showcase.tabsLabel": {
+    "message": "CookieGate-workflows",
+    "description": "Accessible label for the showcase workflow tabs."
+  },
+  "homepage.blog.heading": {
+    "message": "Uit de blog",
+    "description": "Heading for the recent blog posts section on the homepage."
+  },
+  "homepage.blog.description": {
+    "message": "Releasenotes, handleidingen voor deployment en artikelen over zelfgehoste cookietoestemming.",
+    "description": "Subtitle for the recent blog posts section on the homepage."
+  }
+}

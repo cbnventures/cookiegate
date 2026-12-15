@@ -1,0 +1,133 @@
+---
+id: cli
+title: CLI-handbók
+description: Yfirlit yfir allar npx cookiegate undirskipanir, gagnvirka valmynd, Worker-möppuflögg, síunarvalkosti samþykkisannála og valfrjáls víðvær samheiti.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - cli
+  - cg
+  - commands
+  - interactive menu
+  - flags
+tags:
+  - reference
+  - cli
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Keyrðu `npx cookiegate` án þess að setja neitt upp til að stýra Worker-möppum, breyta borðum, búa til dreifingarpakka, dreifa á Cloudflare og endurskoða samþykkisannála. Ef þú vilt frekar setja pakkann upp víðvært (`npm install -g cookiegate`) geturðu keyrt `cookiegate` eða styttinguna `cg` beint.
+
+## Gagnvirk valmynd \{#interactive-menu}
+
+Keyrðu `npx cookiegate` án viðfanga til að opna leiðbeinandi skeljarvalmynd:
+
+<Tabs groupId="install-state">
+  <TabItem value="npx" label="npx (án uppsetningar)" default>
+
+    ```bash
+    npx cookiegate
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="Valfrjáls víðvær uppsetning (cookiegate / cg)">
+
+    ```bash
+    cg
+    ```
+
+  </TabItem>
+</Tabs>
+
+Þegar margar <Terminology title="Einangruð XDG-stillingamappa undir ~/.config/cookiegate/" to="/docs/reference/terminology#logs-and-cli">Worker-möppur</Terminology> eða staðbundnar `config.json`-skrár eru til byrjar valmyndin á vali á Worker-möppu. Úr aðalvalmyndinni geturðu stýrt borðum, skoðað eða flutt út samþykkisannála, breytt stillingum, dreift, skipt um Worker-möppu eða stýrt Worker-möppum (fært gamlar stillingaskrár í Worker-möppu, endurnefnt eða eytt). Dreifing athugar `config.json` og býr til `wrangler.toml` áður en nokkru er hlaðið upp. Til að keyra aðeins þessi skref skaltu nota `npx cookiegate validate` eða `npx cookiegate generate`.
+
+## Aðalskipanir \{#top-level-commands}
+
+Hver bein skipun tekur við `-c, --config <path>` eða `-w, --worker <name>` (nema undirskipanir `worker` og `init`).
+
+| Skipun                                     | Lýsing                                                                                                                       |
+|--------------------------------------------|------------------------------------------------------------------------------------------------------------------------------|
+| `npx cookiegate worker list`               | Sýna nafngreindar XDG Worker-möppur undir `~/.config/cookiegate/`.                                                           |
+| `npx cookiegate worker create <name>`      | Búa til `~/.config/cookiegate/<name>/config.json` með upphafsborða.                                                          |
+| `npx cookiegate worker migrate [target]`   | Færa eldri stillingaskrár úr rót í `~/.config/cookiegate/<target>/` (sjálfgefið: `default`).                                 |
+| `npx cookiegate worker rename <old> <new>` | Endurnefna núverandi nafngreinda XDG Worker-möppu.                                                                           |
+| `npx cookiegate worker delete <name> [-y]` | Eyða nafngreindri XDG Worker-möppu (biður um staðfestingu nema `-y, --yes` sé gefið).                                        |
+| `npx cookiegate init`                      | Skrifa upphafs-`config.json` með forstillingarleiðbeinanda (`-p, --preset`, `-y, --yes`, `-o, --output`, `-f, --force`).     |
+| `npx cookiegate validate`                  | Sannreyna `config.json` á móti ströngu Zod-skema.                                                                            |
+| `npx cookiegate generate`                  | Búa til `wrangler.toml` (í `.gitignore`) og `.wrangler/cookiegate/`-pakkaskrár.                                              |
+| `npx cookiegate deploy`                    | Sannreyna lykil og lénsvæði (eða reikning), setja upp KV, búa til pakka, dreifa, samstilla lykil og birta slóðina í loftinu. |
+| `npx cookiegate banner list`               | Prenta skilgreinda borða úr virkri `config.json`.                                                                            |
+| `npx cookiegate banner add`                | Bæta við hýstum borða (`--id`, `--name`, `--entity-name` nauðsynleg).                                                        |
+| `npx cookiegate banner edit`               | Uppfæra núverandi borða eftir `--id`.                                                                                        |
+| `npx cookiegate banner remove`             | Fjarlægja borða eftir `--id`.                                                                                                |
+| `npx cookiegate settings show`             | Prenta `worker_name`, `base_domain`, `log_retention_days`, `max_records`.                                                    |
+| `npx cookiegate settings edit`             | Uppfæra almenna `settings`-reiti í `config.json`.                                                                            |
+| `npx cookiegate snippet`                   | Prenta innfellingarkóða fyrir `--banner-id` (valfrjálst `--endpoint`).                                                       |
+| `npx cookiegate logs summary`              | Prenta 30 daga samþykkisyfirlit með fjölda og prósentum.                                                                     |
+| `npx cookiegate logs list`                 | Birta síaðar samþykkisskrár sem töflu í skel.                                                                                |
+| `npx cookiegate logs export`               | Flytja síaðar samþykkisskrár út sem formúluöruggt CSV (`-o, --output`).                                                      |
+
+`worker migrate` færir gömlu skrárnar `config.json`, `.env`, `wrangler.toml` og `.wrangler` saman. Ef marksmappan er þegar með `config.json` eða `.env` færir það ekkert og skilur allar gömlu skrárnar eftir þar sem þær eru, svo `config.json` endar aldrei aðskilin frá `.env`. Það nefnir skrárnar sem urðu eftir og ástæðuna, til dæmis `Left config.json, .env, wrangler.toml and .wrangler in "~/.config/cookiegate" because "~/.config/cookiegate/main" already has a config.json.`
+
+`worker delete` eyðir líka `.env` úr möppunni, með Cloudflare API-lyklinum, `COOKIEGATE_ADMIN_TOKEN` og öllum öðrum leyndarmálum sem þar eru. Staðfestingin tekur það fram og merkir möppuna „(currently in use)“ þegar skipanir nota hana sjálfgefið. Dreifði Worker-inn verður áfram á Cloudflare.
+
+## Borðaflögg (`banner add` og `banner edit`) \{#banner-flags-banner-add-and-banner-edit}
+
+| Flagg                                              | Lýsing                                                                                                                                                |
+|----------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `--id <id>`                                        | Einkvæmt lágstafaslóðarheiti borða (nauðsynlegt).                                                                                                     |
+| `--name <name>`                                    | Innra birtingarheiti sem sýnt er í CLI og gagnvirku valmyndinni.                                                                                      |
+| `--entity-name <name>`                             | Heiti skipulagsheildar sem birtist í borðanum og á hýstri persónuverndarstefnusíðu.                                                                   |
+| `--privacy-url <url>`                              | Ytri `https://`-slóð á persónuverndarstefnu.                                                                                                          |
+| `--embedded-policy-title <title>`                  | Titill fyrir innfellda Markdown-persónuverndarstefnu.                                                                                                 |
+| `--embedded-policy-updated <date>`                 | Dagsetning (`YYYY-MM-DD`) fyrir innfellda Markdown-persónuverndarstefnu.                                                                              |
+| `--embedded-policy-body <body>`                    | Markdown-meginmál fyrir innfellda persónuverndarstefnu.                                                                                               |
+| `--terms-url <url>`                                | Valfrjáls `https://`-tengill á notkunarskilmála.                                                                                                      |
+| `--policy-version <version>`                       | Útgáfustrengur vistaður með ákvörðunum; hækkaðu hann til að spyrja gesti aftur.                                                                       |
+| `--consent-max-age-days <days>`                    | Fjöldi daga sem vistað val gildir áður en borðinn spyr aftur (sjálfgefið `365`).                                                                      |
+| `--origin <origin>`                                | Leyfilegt upprunalén fyrir `banner add` (má endurtaka).                                                                                               |
+| `--add-origin <origin>`                            | Bæta við leyfilegu upprunaléni í `banner edit` (má endurtaka).                                                                                        |
+| `--remove-origin <origin>`                         | Fjarlægja leyfilegt upprunalén í `banner edit` (má endurtaka).                                                                                        |
+| `--preset <preset>`                                | Upphafsforstilling persónuverndar: `strict`, `balanced`, `permissive` eða `custom`.                                                                   |
+| `--opt-out-default-on` / `--no-opt-out-default-on` | Virkja eða slökkva á sjálfvirkri ræsingu í `opt-out`-heimsóknum þar sem slíkt er heimilt. Sjálfgefið slökkt.                                          |
+| `--default-mode <mode>`                            | Samþykkishamur: `opt-in` eða `opt-out`.                                                                                                               |
+| `--unknown-region-mode <mode>`                     | Varahamur þegar staðsetning er óþekkt: `opt-in` (lokað) eða `opt-out`.                                                                                |
+| `--theme <theme>`                                  | Sjálfgefið litakerfi: `auto`, `light` eða `dark`.                                                                                                     |
+| `--design <design>`                                | Útlitsforstilling: `minimal-bar`, `floating-card`, `frosted-glass` eða `docs-native`.                                                                 |
+| `--position <position>`                            | Staðsetning: `bottom-bar`, `bottom-left` eða `bottom-right`.                                                                                          |
+| `--dismissible` / `--no-dismissible`               | Leyfa lokun án ákvörðunar, eða krefjast vals í lokandi `<dialog>`-glugga með bakgrunnsgrímu.                                                          |
+| `--show-location` / `--no-show-location`           | Sýna eða fela grófa lands- og svæðiskóða Cloudflare í borðanum.                                                                                       |
+| `--reject-all <mode>`                              | Sýna Hafna öllu: `always`, `as-required` eða `preferences-only`.                                                                                      |
+| `--reject-all-regions <codes>`                     | Kommuaðskilin opt-in svæði þar sem Hafna öllu birtist á fyrsta skjá undir `as-required`. Í `banner edit` sendirðu `""` til að fjarlægja takmörkunina. |
+| `--honor-gpc` / `--no-honor-gpc`                   | Virða eða hunsa Global Privacy Control (`Sec-GPC: 1`) merki.                                                                                          |
+| `--tags <keys>`                                    | Kommuaðskildir lyklar valfrjálsra rakningarmerkja (`banner add` og `banner edit`).                                                                    |
+
+## Stillingaflögg (`settings edit`) \{#settings-flags-settings-edit}
+
+| Flagg                         | Lýsing                                                                                                                  |
+|-------------------------------|-------------------------------------------------------------------------------------------------------------------------|
+| `--worker-name <name>`        | Stilla `settings.worker_name`.                                                                                          |
+| `--base-domain <domain>`      | Stilla `settings.base_domain` (til dæmis `consent.example.com`). Sendu `""` til að hreinsa það og dreifa á workers.dev. |
+| `--log-retention-days <days>` | Stilla `settings.log_retention_days` (heiltala daga).                                                                   |
+| `--max-records <count>`       | Stilla `settings.max_records` (heiltala hámarksfærslna á borða).                                                        |
+
+## Síunarflögg annála (`logs summary`, `logs list`, `logs export`) \{#log-filter-flags-logs-summary-logs-list-logs-export}
+
+| Flagg                 | Lýsing                                                                                                                              |
+|-----------------------|-------------------------------------------------------------------------------------------------------------------------------------|
+| `--file <path>`       | Lesa samþykkisskrár úr staðbundinni JSON-skrá í stað virks Worker.                                                                  |
+| `--endpoint <url>`    | `https://`-slóð virks Worker (sjálfgefið `https://<settings.base_domain>`, annars workers.dev-slóðin sem síðasta dreifing vistaði). |
+| `--token <token>`     | Stjórnenda-Bearer-lykill (notaðu frekar `COOKIEGATE_ADMIN_TOKEN` í `.env` en CLI-flögg).                                            |
+| `--banner-id <id>`    | Sía færslur fyrir eitt borðaauðkenni.                                                                                               |
+| `--from <date>`       | Neðri UTC-mörk (`YYYY-MM-DD` eða ISO-8601).                                                                                         |
+| `--to <date>`         | Efri UTC-mörk (`YYYY-MM-DD` eða ISO-8601).                                                                                          |
+| `--method <method>`   | Sía eftir `accept-all`, `reject-all`, `custom` eða `default`.                                                                       |
+| `--reason <reason>`   | Sía eftir `region`, `gpc`, `new-choice-added`, `asked-again` eða `not-all-accepted`.                                                |
+| `--tag <key>`         | Sía eftir lykli valfrjáls rakningarmerkis (paraðu við `--state`).                                                                   |
+| `--state <state>`     | Krefjast þess að `--tag`-lykillinn sé `on` eða `off`.                                                                               |
+| `--country <code>`    | Sía eftir grófum ISO lands- eða lands-svæðiskóða (`US`, `US-CA`, `DE`).                                                             |
+| `--id <prefix>`       | Para við færslur þar sem nafnlaust `consent_id` byrjar á gefna forskeytinu.                                                         |
+| `-o, --output <path>` | Skrifa CSV-úttak í skrá (aðeins fyrir `logs export`).                                                                               |

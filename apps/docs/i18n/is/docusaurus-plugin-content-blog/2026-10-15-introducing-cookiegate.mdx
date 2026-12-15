@@ -1,0 +1,38 @@
+---
+title: Kynnum CookieGate
+description: Hýstu marga vafraköku- og samþykkisborða fyrir öll vefsvæðin þín á einum sjálfhýstum Cloudflare Worker án skrifta frá þriðja aðila.
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cookie consent
+  - cloudflare workers
+  - self-hosted
+  - privacy
+tags:
+  - release
+  - privacy
+  - cloudflare workers
+---
+
+Í hvert sinn sem við gáfum út nýja skjölunarsíðu eða vefforrit lentum við í sömu hindrun: að bæta við vafrakökusamþykkisborða þýddi annaðhvort að borga fyrir hvert lén fyrir þunga skriftu frá þriðja aðila eða afrita og líma viðkvæman glugga inn í hvert einasta kóðasafn.
+
+Við smíðuðum **CookieGate** til að leysa það mynstur af hólmi með einum Cloudflare Worker sem þú átt sjálf(ur).
+
+{/* truncate */}
+
+## Einn Worker fyrir alla vefborða \{#one-worker-for-every-site-banner}
+
+Í stað þess að halda utan um aðskilin SaaS-stjórnborð eða áskriftir á hvert lén les CookieGate eina `config.json`-skrá og birtir aðskilda borða eftir `data-banner-id`.
+
+Hver borði á sinn eigin `allowed_origins`-leyfislista, útlitsforstillingu, texta, valfrjáls rakningarmerki, svæðisbundnar reglur og uppruna persónuverndarstefnu. Að bæta við nýju vefsvæði þýðir að bæta við einni borðafærslu, keyra `npx cookiegate deploy` og líma inn stutt seinkað `<script>`-merki.
+
+## Smíðað inni í Shadow DOM \{#built-inside-shadow-dom}
+
+Samþykkisgluggar brotna oft þegar stílsíður hýsilvefsins yfirskrifa bil á hnöppum, birtuskil tengla eða `z-index`-reglur.
+
+CookieGate afhendir `/v1/banner.js` án nokkurra keyrslutímaháðra pakka frá þriðja aðila og birtir öll fjögur innbyggðu útlitin (`minimal-bar`, `floating-card`, `frosted-glass` og `docs-native`) inni í einangruðu Shadow DOM-íláti sem aðlagast ljósu og dökku litakerfi sjálfkrafa.
+
+## Byrjaðu með einni skipun \{#start-with-one-command}
+
+Keyrðu skipanalínuna beint með `npx cookiegate` (eða settu hana upp víðvært ef þú vilt frekar), búðu til Worker-möppu og fylgdu [Flýtileiðbeiningunum](/docs/getting-started/quick-start/) til að dreifa fyrsta borðanum þínum á nokkrum mínútum.

@@ -1,0 +1,9 @@
+{
+  "label": "參考手冊",
+  "position": 4,
+  "collapsible": true,
+  "collapsed": true,
+  "link": {
+    "type": "generated-index"
+  }
+}

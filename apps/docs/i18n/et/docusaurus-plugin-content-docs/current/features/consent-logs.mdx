@@ -1,0 +1,96 @@
+---
+id: consent-logs
+title: Nõusolekulogid
+description: Salvesta anonüümsed nõusolekuotsused Cloudflare KV-sse ilma isikuandmeteta, vaata 30 päeva kokkuvõtteid, filtreeri kirjeid ja ekspordi valemikindlaid CSV-faile.
+sidebar_position: 4
+keywords:
+  - cookiegate
+  - consent logs
+  - cloudflare kv
+  - csv export
+  - admin token
+  - audit trail
+tags:
+  - features
+  - logs
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Talleta anonüümsed <Terminology title="Anonüümne JSON-auditikirje, mis kirjutatakse CONSENT_LOGS KV hoidlasse" to="/docs/reference/terminology#banners-and-consent">nõusolekukirjed</Terminology> oma <Terminology title="Cloudflare'i võti-väärtus hoidla anonüümsete nõusolekulogide talletamiseks" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> nimeruumis, vaata 30 päeva kokkuvõtteprotsente ja ekspordi valemikindlaid CSV-aruandeid käsurealt või interaktiivsest menüüst.
+
+## Privaatsust hoidev KV-skeem \{#privacy-safe-kv-schema}
+
+Kui `CONSENT_LOGS` on seotud (luuakse käsuga `npx cookiegate deploy` automaatselt nimega `<worker_name>-consent-logs`), talletab Worker kirjed bänneripõhiselt võtme `consent_bucket:<banner_id>` all aegumisajaga (TTL), mis vastab väljale `settings.log_retention_days` (vaikimisi `365` päeva). See vastab levinud 12 kuu pikkusele nõusolekukirjete säilitusajale. Suurenda väärtust, kui vajad nõusoleku tõendamiseks pikemat säilitusaega, näiteks 2 kuni 3 aastat kestva õiguslike nõuete esitamise tähtaja jooksul. Seadistus, mis määrab juba oma väärtuse, jätab selle alles.
+
+Kui hoidla ületab piiri `settings.max_records` (vaikimisi `20000`), eemaldab puhastamine esmalt aegunud kirjed ja seejärel vanemad asendatud kirjed, jättes alles iga brauseri kõige uuema otsuse.
+
+| Väli             | Kirjeldus                                                                                                |
+|------------------|----------------------------------------------------------------------------------------------------------|
+| `id`             | Serveri genereeritud UUID üksiku logikirje jaoks.                                                        |
+| `banner_id`      | Bänneri tunnus, mis otsuse vastu võttis.                                                                 |
+| `consent_id`     | Anonüümne brauseri genereeritud UUID v4, mis on salvestatud `localStorage` hoidlasse bänneri võtme alla. |
+| `recorded_at`    | ISO-8601 UTC ajatempel (kliendi ajatempel 24 tunni piires serveri ajast, muidu serveri UTC).             |
+| `method`         | Üks järgmistest: `accept-all`, `reject-all`, `custom` või `default`.                                     |
+| `reason`         | Tühi string või üks järgmistest: `region`, `gpc`, `new-choice-added`, `asked-again`, `not-all-accepted`. |
+| `policy_version` | Otsuse hetkel kehtinud `policy_version` string.                                                          |
+| `country`        | Ligikaudne kahetäheline Cloudflare'i riigikood (tühi, kui pole saadaval).                                |
+| `region`         | Ligikaudne Cloudflare'i piirkonnakood (tühi, kui pole saadaval).                                         |
+| `choices`        | Seadistatud märgendivõtmete kaart väärtustega `true`, `false` või `null`.                                |
+
+:::info
+`POST /v1/consent` lükkab tundmatud päringuväljad tagasi. IP-aadresse, e-posti aadresse, user-agent päiseid ja külastatud lehtede URL-e ei koguta ega kirjutata kunagi KV-sse.
+:::
+
+## Autentimine `ADMIN_TOKEN` abil \{#authentication-with-admin_token}
+
+`GET /v1/admin/consents` nõuab päist `Authorization: Bearer <token>`, mis vastab Workeri saladusele `ADMIN_TOKEN`.
+
+- `npx cookiegate deploy` sünkroonib sinu aktiivse `.env` faili `COOKIEGATE_ADMIN_TOKEN` väärtuse automaatselt Workeri saladusse `ADMIN_TOKEN`.
+- `npx cookiegate logs` loeb `COOKIEGATE_ADMIN_TOKEN` väärtuse aktiivse workeri kausta `.env` failist (või jagatud juurkausta `.env` failist) ja määrab `--endpoint` vaikeväärtuseks `https://<settings.base_domain>` (või ilma kohandatud domeenita viimasel juurutamisel salvestatud workers.dev URL-ile), nii et `--token` ega `--endpoint` lippu pole käsureal peaaegu kunagi vaja lisada.
+
+:::warning
+Väldi `--token` lipu edastamist otse käsureakäskudes, et administraatori saladus ei satuks käsurea ajalukku. Hoia `COOKIEGATE_ADMIN_TOKEN` pigem `.env` failis õigustega `0600`.
+:::
+
+## 30 päeva kokkuvõtete vaatamine \{#viewing-30-day-summaries}
+
+Käivita `npx cookiegate logs summary`, et arvutada filtreeritud kirjete põhjal libiseva 30 päeva arvud ja ühe komakohaga protsendid:
+
+```bash
+npx cookiegate logs summary --worker main --banner-id main-site
+```
+
+Kokkuvõte jagab otsused kolme rühma:
+
+- **Nõustu kõigiga** — Täielike nõustumiste arv ja osakaal.
+- **Kõik välja lülitatud** — Koguarv ja osakaal, jaotatuna rühmadeks **Keeldu kõigist**, **Piirkonna** vaikeseade ja **GPC** vaikeseade.
+- **Oma valikud** — Kohandatud märgendipõhised valikud.
+
+## Kirjete filtreerimine ja loetlemine \{#filtering-and-listing-records}
+
+Kõik kolm `logs` alamkäsku (`summary`, `list` ja `export`) võtavad vastu samad filtrilipud:
+
+```bash
+npx cookiegate logs list --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --country US-CA \
+  --tag google_analytics \
+  --state on
+```
+
+Võrguühenduseta varukoopia uurimiseks töötava Workeri asemel lisa `--file ./records.json`.
+
+## Valemikindel CSV-eksport \{#formula-safe-csv-export}
+
+Ekspordi filtreeritud nõusolekukirjed standardväljundisse või faili:
+
+```bash
+npx cookiegate logs export --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --output consent-log.csv
+```
+
+Iga lahter, mis algab arvutustabeli valemimärkidega (`=`, `+`, `-`, `@`, tabeldusmärk või reavahetus), saab enne RFC 4180 jutumärgistamist ette ülakoma, et eksporditud failid avaneksid turvaliselt Excelis, Numbersis ja Google Sheetsis.

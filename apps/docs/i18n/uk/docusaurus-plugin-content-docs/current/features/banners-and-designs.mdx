@@ -1,0 +1,168 @@
+---
+id: banners-and-designs
+title: Банери та дизайни
+description: Обирайте один із чотирьох дизайнів банерів у Shadow DOM, налаштовуйте розташування та поведінку модального вікна, а також підключайте зовнішні або вбудовані політики конфіденційності у Markdown.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - banners
+  - designs
+  - shadow dom
+  - privacy policy
+  - preferences
+tags:
+  - features
+  - designs
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+import minimalBarPreview from './_assets_/banners-and-designs-1.png';
+import floatingCardPreview from './_assets_/banners-and-designs-2.png';
+import frostedGlassPreview from './_assets_/banners-and-designs-3.png';
+import docsNativePreview from './_assets_/banners-and-designs-4.png';
+import preferencesPreview from './_assets_/banners-and-designs-5.png';
+import policyModalPreview from './_assets_/banners-and-designs-6.png';
+
+Оберіть візуальний пресет, налаштуйте відображення банера на екрані та підключіть зовнішнє HTTPS-посилання або вбудовану політику конфіденційності у Markdown для кожного банера.
+
+## Навіщо використовувати вбудовані дизайни в Shadow DOM? \{#why-use-built-in-shadow-dom-designs}
+
+1. Ізолюють стилі банера в контейнері <Terminology title="Ізоляційна межа браузера, що не дає CSS сайту впливати на банер" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology>, щоб стилі CSS сайту ніколи не ламали верстку кнопок чи контрастність.
+2. Автоматично адаптуються до світлої та темної колірних тем без жодних сторонніх CSS-фреймворків.
+3. Дозволяють кожному <Terminology title="Запит згоди, дозволені джерела та налаштування політики для одного сайту" to="/docs/reference/terminology#banners-and-consent">банеру</Terminology> в `config.json` незалежно задавати власний дизайн, розташування, тексти та поведінку модального вікна.
+
+## Чотири вбудовані дизайни \{#four-built-in-designs}
+
+Задайте параметр `design` для кожного банера в `config.json` або за допомогою `npx cookiegate banner edit --id <id> --design <name>`.
+
+### Minimal Bar (`minimal-bar`) \{#minimal-bar-minimal-bar}
+
+Нижня панель на всю ширину екрана з компактними горизонтальними кнопками дій.
+
+<img src={minimalBarPreview} alt="Попередній перегляд банера згоди на cookie у стилі Minimal Bar" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Floating Card (`floating-card`) \{#floating-card-floating-card}
+
+Піднята картка в кутку екрана з чіткими відступами та легкою тінню.
+
+<img src={floatingCardPreview} alt="Попередній перегляд банера згоди на cookie у стилі Floating Card" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Frosted Glass (`frosted-glass`) \{#frosted-glass-frosted-glass}
+
+Напівпрозора поверхня з розмиттям фону сторінки за нею.
+
+<img src={frostedGlassPreview} alt="Попередній перегляд банера згоди на cookie у стилі Frosted Glass" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Docs Native (`docs-native`) \{#docs-native-docs-native}
+
+Типова компактна картка, оформлена так, щоб органічно виглядати поруч із технічною документацією.
+
+<img src={docsNativePreview} alt="Попередній перегляд банера згоди на cookie у стилі Docs Native" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Панель налаштувань \{#preferences-panel}
+
+Натискання **Налаштування** розгортає окремі перемикачі для кожного налаштованого тегу відстеження та завжди містить елементи відмови незалежно від значення параметра `reject_all`.
+
+<img src={preferencesPreview} alt="Попередній перегляд панелі налаштувань CookieGate" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Вбудоване вікно політики конфіденційності \{#embedded-privacy-policy-modal}
+
+Натискання **Політика конфіденційності** відкриває відрендерену політику в Markdown у прокручуваному модальному вікні з датою `last_updated` і зафіксованою в заголовку кнопкою **Закрити**.
+
+<img src={policyModalPreview} alt="Попередній перегляд вбудованого модального вікна політики конфіденційності CookieGate у Markdown" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+## Світла й темна теми \{#light-and-dark-mode}
+
+CookieGate типово синхронізується з активною темою вашого сайту (`theme: "auto"` у `config.json`) або дозволяє зафіксувати конкретну схему централізовано чи на окремому сайті:
+
+- **Автоматичне визначення (`theme: "auto"`)** — Спочатку перевіряє `<html data-theme>`, `<html data-color-mode>` і `<html class="dark">` / `<html class="light">`, а потім переходить до `prefers-color-scheme`.
+- **Миттєва синхронізація із сайтом** — `MutationObserver` на елементі `<html>` і слухач `matchMedia` оновлюють `data-cg-theme="light" | "dark"` усередині Shadow DOM, щойно відвідувач перемикає тему на вашому сайті.
+- **Стандартне значення адміністратора або перевизначення на сайті** — Задайте `theme` (`"auto"`, `"light"` або `"dark"`) для банера в `config.json`, перевизначте його на сторінці сайту через `window.CookieGateOptions.theme` або викличте `window.CookieGate.setTheme('light' | 'dark' | 'auto')` під час виконання.
+
+## Впровадження стилів сайту та власні теми \{#site-style-injection-and-custom-themes}
+
+Усі чотири вбудовані дизайни працюють «із коробки» у світлій і темній темах, а за потреби ви можете доповнити або замінити стилі зі свого сайту:
+
+- **CSS-змінні (Custom Properties)** — Задавайте змінні на `:root` або `#cookiegate-root`, щоб вони успадковувалися крізь межу Shadow DOM: `--cg-bg`, `--cg-surface`, `--cg-fg`, `--cg-muted`, `--cg-accent`, `--cg-accent-fg`, `--cg-border`, `--cg-radius`, `--cg-shadow`, `--cg-font`, `--cg-mask-bg`, `--cg-glass-bg`, `--cg-btn-bg`, `--cg-btn-hover`, `--cg-btn-hover-border`, `--cg-btn-border`, `--cg-toggle-off-bg`, `--cg-toggle-knob`, `--cg-toggle-border`, `--cg-focus`, `--cg-focus-width` і `--cg-focus-offset`. Незадані змінні зберігають вбудований вигляд. Для `--cg-focus-width` і `--cg-focus-offset` використовуйте довжини, як-от `2px`; некоректне значення прибирає рамку фокусу.
+- **Shadow Parts (`::part`)** — Стилізуйте елементи напряму з CSS сайту через `#cookiegate-root::part(...)`: `root`, `mask`, `card`, `header`, `title`, `description`, `location`, `links`, `actions`, `button`, `button-accept`, `button-reject`, `button-preferences`, `button-save`, `preferences`, `tag`, `toggle`, `policy-version`, `link` (усі посилання, а також `link-policy`, `link-privacy`, `link-terms` і `link-dismiss`), `modal`, `modal-header`, `modal-title`, `modal-body` і `modal-close`.
+- **Атрибути дизайну та розташування** — Хост-елемент (`#cookiegate-root`) має атрибути `data-cg-design` (`docs-native`, `minimal-bar`, `floating-card` або `frosted-glass`) і `data-cg-position` (`bottom-right`, `bottom-left` або `bottom-bar`), які беруть значення з параметра сайту, інакше з налаштування адміністратора, інакше `docs-native` і `bottom-right`, і завжди залишаються актуальними, коли банер перемальовується або відкриваються **Налаштування**. Щоб стилізувати окремий дизайн чи розташування, використовуйте селектор на кшталт `[id="cookiegate-root"][data-cg-design="frosted-glass"]::part(card)`; його специфічність нижча, ніж у правил `#cookiegate-root`, тому загальні правила теж записуйте як `[id="cookiegate-root"]::part(…)`.
+- **Впроваджений CSS і таблиці стилів** — Передавайте `customCss` (вставляється через `textContent`), `stylesheets` (масив URL таблиць стилів) і `styleMode` у `window.CookieGateOptions`:
+  - `'extend'` (типово) спочатку завантажує вбудовану тему CookieGate, а потім накладає зверху `stylesheets` і `customCss`.
+  - `'replace'` вимикає вбудоване візуальне оформлення (залишаючи лише `[hidden]` і `box-sizing: border-box`), щоб сайт міг повністю задати власний дизайн із нуля.
+  - URL таблиць стилів перевіряються за принципом fail-closed: підключаються лише `https:` URL та `http:` URL того самого джерела або `localhost` / `127.0.0.1`; `javascript:`, `data:`, `blob:` і некоректні URL відхиляються.
+- **Наведення та фокус** — Стани наведення та фокусу беруть значення з `--cg-btn-hover`, `--cg-btn-hover-border`, `--cg-focus`, `--cg-focus-width` і `--cg-focus-offset`. Задавайте кольори через ці змінні, щоб наведення та фокус і далі працювали. Правило `::part(button)` (наприклад, `background` або `color`) діє також тоді, коли на кнопку наведено курсор або вона у фокусі, бо правила сторінки переважають стилі банера `:hover` і `:focus-visible`. Доповнюйте його власними правилами `::part(button):hover` і `::part(button):focus-visible`.
+- **Яке правило перемагає** — Правила на вашій сторінці, що напряму звертаються до банера (`#cookiegate-root { … }` і `#cookiegate-root::part(…)`), переважають вбудовані стилі, `stylesheets` і `customCss`. Змінні, задані лише на `:root`, просто успадковуються банером, тому змінна, яку `customCss` задає на `:host` або всередині банера, переважає їх. Щоб вирішував `customCss`, задавайте змінні на `.cg-wrap, .cg-mask, .cg-modal-backdrop` всередині `customCss` або позначайте оголошення в `customCss` як `!important`.
+
+```js
+window.CookieGateOptions = {
+  theme: 'auto', // 'auto' | 'light' | 'dark'
+  styleMode: 'extend', // 'extend' | 'replace'
+  stylesheets: ['/assets/cookiegate-theme.css'],
+  customCss: '.cg-card { border-radius: 16px; }',
+  onChange: function (state) {
+    window.setTagEnabled('google_analytics', state.choices['google_analytics'] === true);
+  },
+};
+```
+
+## Багатомовність (i18n) і RTL \{#multi-language-i18n-and-rtl}
+
+CookieGate підтримує локалізовані банери, теги, юридичні посилання та вбудовані підписи інтерфейсу з автоматичним дзеркальним відображенням справа наліво (RTL):
+
+- **Автоматичне визначення мови (`locale: 'auto'`)** — Визначається в порядку пріоритету: явне значення `CookieGateOptions.locale` / `window.CookieGate.setLocale(tag)` -> атрибут `<html lang="...">` сайту (відстежується наживо через `MutationObserver`) -> `navigator.languages` / `navigator.language` -> `default_locale` банера (`"en"`).
+- **Резервний перехід від точного до базового тегу** — Спочатку шукає нормалізований повний тег BCP-47 (наприклад, `fr-ca`), потім основний підтег мови (`fr`), а далі повертається до базових текстів банера.
+- **Вбудовані підписи інтерфейсу** — Містить стандартні підписи (Політика конфіденційності, Умови, Приховати, Закрити, Розташування, Версія політики, Обов'язково, повідомлення про GPC/блокування, Останнє оновлення) для 34 мов у 36 файлах локалей (для португальської та китайської є по два: `pt-BR`/`pt-PT` і `zh-Hans`/`zh-Hant`): `ar`, `bg`, `bn`, `cs`, `da`, `de`, `en`, `es`, `et`, `fa`, `fil`, `fr`, `he`, `hi`, `hu`, `id`, `is`, `it`, `ja`, `ko`, `nb`, `nl`, `pl`, `pt-BR`, `pt-PT`, `ru`, `sl`, `sr`, `sv`, `tk`, `tr`, `uk`, `ur`, `vi`, `zh-Hans`, `zh-Hant`. Для будь-якої іншої мови використовується англійська.
+- **Перевизначення в конфігурації та на сайті** — Задайте `default_locale` і `translations` для банера в `config.json` або передайте `CookieGateOptions.translations` зі свого сайту (наприклад, із Docusaurus i18n), щоб перевизначити `banner`, `tags`, `privacy_policy_url`, `terms_url`, `embedded_privacy_policy` або підписи `ui` для кожної мови.
+- **Дзеркальна верстка RTL** — Автоматично встановлює `lang` і `dir="rtl"` на обгортці Shadow DOM для `ar`, `he`, `fa` та `ur`, щоб напрямок тексту, списки та перемикачі відображалися коректно.
+- **Журналювання із захистом приватності** — Корисне навантаження `/v1/consent` не змінюється й ніколи не надсилає мову браузера чи заголовки локалі в Cloudflare KV.
+
+```js
+window.CookieGateOptions = {
+  locale: 'auto', // 'auto' або тег BCP-47 (наприклад, 'uk', 'fr', 'ar')
+  translations: {
+    fr: {
+      banner: {
+        title: 'Vos choix de confidentialité',
+        accept_all_label: 'Tout accepter',
+        reject_all_label: 'Tout refuser',
+      },
+      tags: {
+        google_analytics: { label: 'Google Analytics', description: 'Mesure anonyme des visites.' },
+      },
+    },
+  },
+  onChange: function (state) {
+    window.setTagEnabled('google_analytics', state.choices['google_analytics'] === true);
+  },
+};
+```
+
+## Розташування та поведінка банера \{#prompt-placement-and-behavior}
+
+Налаштуйте розташування та правила взаємодії для кожного банера через `config.json` або `npx cookiegate banner edit`:
+
+```bash
+npx cookiegate banner edit --id main-site \
+  --design docs-native \
+  --position bottom-right \
+  --no-dismissible \
+  --show-location \
+  --reject-all as-required
+```
+
+- **Розташування (`position`)** — Розміщуйте банер у позиції `bottom-bar`, `bottom-left` або `bottom-right` (типово `bottom-right`).
+- **Закриття та затемнення фону (`dismissible`)** — Типово `true` (без затемнення фону). Встановіть `false` (`--no-dismissible`), щоб відкривати банер у нативному модальному вікні `<dialog>` із затемненим блокувальним фоном, змушуючи відвідувача зробити вибір перед роботою зі сторінкою; посилання на Політику конфіденційності залишається клікабельним до надання згоди.
+- **Кнопка відмови (`reject_all`)** — `"always"` (типово, із пресету `strict`) показує **Відхилити всі** на першому екрані всюди, тоді як `"as-required"` (використовується в `balanced`) показує її на першому екрані лише коли `requires_opt_in` дорівнює `true`, а також усередині **Налаштувань**. Встановіть `"preferences-only"`, щоб приховати її на першому екрані, залишивши в **Налаштуваннях**. Додайте `reject_all_regions`, щоб у режимі `"as-required"` показувати цю кнопку на першому екрані лише в частині ваших регіонів `opt-in`.
+- **Відображення розташування (`show_location`)** — Типово `false`. Якщо `true`, показує приблизний код країни та регіону Cloudflare, визначений для запиту (лише для відображення).
+- **Перевизначення на боці сайту** — Сторінки можуть перевизначати `theme`, `design`, `position`, `dismissible` і `showLocation` у `window.CookieGateOptions` без впливу на параметри відповідності вимогам у `config.json`.
+
+## Режими політики конфіденційності \{#privacy-policy-modes}
+
+Кожен банер потребує принаймні одного з полів: `privacy_policy_url` або `embedded_privacy_policy`.
+
+- **Зовнішній URL (`privacy_policy_url`)** — Має бути URL із протоколом `https://`. Запит до `/v1/banners/:id/privacy-policy` повертає перенаправлення `302` на цей URL, якщо вбудована політика не задана.
+- **Вбудований Markdown (`embedded_privacy_policy`)** — Передайте об'єкт `{ title, body, last_updated }` із календарною датою у форматі `YYYY-MM-DD`. CookieGate відображає політику в модальному вікні банера та віддає екрановану HTML-сторінку з підтримкою світлої/темної теми на маршруті `/v1/banners/:id/privacy-policy`.
+
+:::tip
+Оновлення `last_updated` змінює дату, показану в модальному вікні, без скидання збережених виборів. Змінюйте `policy_version`, коли потрібно, щоб постійні відвідувачі зробили вибір повторно.
+:::

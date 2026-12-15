@@ -1,0 +1,154 @@
+{
+  "homepage.showcase.banners.label": {
+    "message": "Баннеры",
+    "description": "Tab label for the Banners showcase workflow."
+  },
+  "homepage.showcase.banners.heading": {
+    "message": "Добавьте баннер и получите код для вставки",
+    "description": "Heading for the Banners showcase workflow."
+  },
+  "homepage.showcase.banners.description": {
+    "message": "Настройте разрешённые источники, оформление и политику конфиденциальности для каждого баннера в {configFile}, а затем выведите готовый обработчик и отложенный тег скрипта командой {snippetCmd}.",
+    "description": "Description of adding a banner and printing its embed snippet."
+  },
+  "homepage.showcase.banners.linkLabel": {
+    "message": "Подключение сайта",
+    "description": "Link label for the Connecting Sites documentation page."
+  },
+  "homepage.showcase.banners.alt": {
+    "message": "Добавление баннера CookieGate и вывод кода для вставки",
+    "description": "Accessible label for the Banners CLI terminal frame."
+  },
+  "homepage.showcase.cli.label": {
+    "message": "CLI",
+    "description": "Tab label for the CLI showcase workflow."
+  },
+  "homepage.showcase.cli.heading": {
+    "message": "Единое меню для всех Worker и баннеров",
+    "description": "Heading for the interactive CLI showcase workflow."
+  },
+  "homepage.showcase.cli.description": {
+    "message": "Запустите {cliCmd} без аргументов, чтобы выбрать папку Worker, отредактировать баннеры, посмотреть сводки согласий за 30 дней или сразу развернуть проект в Cloudflare.",
+    "description": "Description of the interactive CookieGate CLI menu."
+  },
+  "homepage.showcase.cli.linkLabel": {
+    "message": "Открыть справочник CLI",
+    "description": "Link label for the CLI Reference documentation page."
+  },
+  "homepage.showcase.cli.alt": {
+    "message": "Интерактивное меню CookieGate в терминале",
+    "description": "Accessible label for the interactive CLI terminal frame."
+  },
+  "homepage.showcase.deploy.label": {
+    "message": "Развёртывание",
+    "description": "Tab label for the Deploy showcase workflow."
+  },
+  "homepage.showcase.deploy.heading": {
+    "message": "Одна команда для настройки ресурсов и развёртывания",
+    "description": "Heading for the Deploy showcase workflow."
+  },
+  "homepage.showcase.deploy.description": {
+    "message": "Команда deploy проверяет токен и зону Cloudflare, создаёт пространство имён KV {kvNamespace}, встраивает конфигурацию в Worker, подключает ваш домен и синхронизирует {adminToken}.",
+    "description": "Description of provisioning and deploying CookieGate to Cloudflare Workers."
+  },
+  "homepage.showcase.deploy.linkLabel": {
+    "message": "Развёртывание в Cloudflare",
+    "description": "Link label for the Deployment documentation page."
+  },
+  "homepage.showcase.deploy.alt": {
+    "message": "Развёртывание CookieGate Worker в Cloudflare через CLI",
+    "description": "Accessible label for the Deploy CLI terminal frame."
+  },
+  "homepage.meta.description": {
+    "message": "Автономный баннер согласия на файлы cookie на Cloudflare Workers для любого сайта с блокировкой скриптов по CIPA, поддержкой GPC и анонимными журналами в KV",
+    "description": "Homepage meta description for search engines and social previews."
+  },
+  "homepage.meta.title": {
+    "message": "CookieGate — один Worker для всех баннеров согласия",
+    "description": "Homepage browser title."
+  },
+  "homepage.hero.eyebrow": {
+    "message": "Автономное согласие на cookie",
+    "description": "Short eyebrow label above the homepage headline."
+  },
+  "homepage.hero.title": {
+    "message": "Один Worker для всех баннеров согласия.",
+    "description": "Primary homepage headline."
+  },
+  "homepage.hero.tagline": {
+    "message": "Размещайте лёгкие баннеры согласия для всех своих сайтов в собственном аккаунте Cloudflare. Необязательные скрипты отключены по умолчанию, Global Privacy Control работает автоматически, а анонимные журналы согласий хранятся в вашем пространстве имён KV без сторонних SaaS-скриптов.",
+    "description": "Homepage summary explaining self-hosted CookieGate banners and privacy defaults."
+  },
+  "homepage.hero.getStarted": {
+    "message": "Быстрый старт",
+    "description": "Primary call to action linking to the Quick Start guide."
+  },
+  "homepage.hero.learnMore": {
+    "message": "Подробнее",
+    "description": "Secondary call to action linking to the Overview page."
+  },
+  "homepage.features.multiBanner.title": {
+    "message": "Несколько баннеров на одном Worker",
+    "description": "Feature title for hosting multiple website banners from one Worker."
+  },
+  "homepage.features.multiBanner.description": {
+    "message": "Обслуживайте отдельные баннеры согласия для нескольких сайтов из одного развёртывания Worker — у каждого свои разрешённые источники, тексты, дизайн и версия политики.",
+    "description": "Feature description for multi-banner hosting."
+  },
+  "homepage.features.zeroTracking.title": {
+    "message": "Старт без отслеживания и GPC",
+    "description": "Feature title for default-off tracking and Global Privacy Control."
+  },
+  "homepage.features.zeroTracking.description": {
+    "message": "Необязательные теги отключены по умолчанию. Баннеры в режиме opt-out могут включать их раньше, при этом автоматически учитывая сигнал Global Privacy Control.",
+    "description": "Feature description for default-off tracking and GPC."
+  },
+  "homepage.features.isolatedDesigns.title": {
+    "message": "Четыре изолированных дизайна",
+    "description": "Feature title for the four Shadow DOM banner designs."
+  },
+  "homepage.features.isolatedDesigns.description": {
+    "message": "Выберите minimal-bar, floating-card, frosted-glass или docs-native внутри контейнера Shadow DOM, чтобы стили сайта не ломали отображение баннера.",
+    "description": "Feature description for the four Shadow DOM banner designs."
+  },
+  "homepage.features.embeddedPolicies.title": {
+    "message": "Встроенные политики в Markdown",
+    "description": "Feature title for embedded Markdown privacy policies."
+  },
+  "homepage.features.embeddedPolicies.description": {
+    "message": "Укажите внешнюю HTTPS-ссылку или встройте политику в формате Markdown с датой last_updated — она отобразится в окне настроек и по адресу /v1/banners/:id/privacy-policy.",
+    "description": "Feature description for embedded Markdown privacy policies."
+  },
+  "homepage.features.multiWorker.title": {
+    "message": "Несколько Worker в папках XDG",
+    "description": "Feature title for multi-worker XDG configuration folders."
+  },
+  "homepage.features.multiWorker.description": {
+    "message": "Управляйте отдельными Worker для staging, production или клиентов в ~/.config/cookiegate/<folder>/ с индивидуальными .env и общими резервными учётными данными.",
+    "description": "Feature description for multi-worker XDG configuration folders."
+  },
+  "homepage.features.oneCommandDeploy.title": {
+    "message": "Развёртывание одной командой и журналы KV",
+    "description": "Feature title for one-command deployment and KV consent logs."
+  },
+  "homepage.features.oneCommandDeploy.description": {
+    "message": "Запустите npx cookiegate deploy, чтобы создать KV CONSENT_LOGS, подключить свой домен и синхронизировать ADMIN_TOKEN без ручного редактирования wrangler.toml, а затем экспортируйте безопасные для таблиц CSV-журналы.",
+    "description": "Feature description for one-command deployment and KV consent logs."
+  },
+  "homepage.showcase.heading": {
+    "message": "Как это работает",
+    "description": "Heading for the interactive CLI workflow showcase section."
+  },
+  "homepage.showcase.tabsLabel": {
+    "message": "Сценарии работы CookieGate",
+    "description": "Accessible label for the showcase workflow tabs."
+  },
+  "homepage.blog.heading": {
+    "message": "Из блога",
+    "description": "Heading for the recent blog posts section on the homepage."
+  },
+  "homepage.blog.description": {
+    "message": "Заметки о релизах, руководства по развёртыванию и статьи об автономных баннерах согласия.",
+    "description": "Subtitle for the recent blog posts section on the homepage."
+  }
+}

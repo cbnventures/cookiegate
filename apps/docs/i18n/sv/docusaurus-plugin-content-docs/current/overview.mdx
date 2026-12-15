@@ -1,0 +1,79 @@
+---
+id: overview
+title: Översikt
+description: Driv lättviktiga cookie- och samtyckesbannrar för flera webbplatser från en enda egenhostad Cloudflare Worker utan tredjeparts-SaaS-skript.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - översikt
+  - cookiebanner
+  - samtyckeshantering
+  - cloudflare workers
+  - gpc
+  - egenhostad
+tags:
+  - overview
+  - getting-started
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Driv lättviktiga cookie- och samtyckesbannrar för alla webbplatser du driver på ditt eget Cloudflare-konto, utan att ladda ett tredjepartsskript för samtycke.
+
+## Vad är detta? \{#what-is-this}
+
+**CookieGate** körs som en egenhostad Cloudflare <Terminology title="Din CookieGate-driftsättning som körs på Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> som levererar en eller flera cookiebannrar från en enda <Terminology title="Den git-ignorerade JSON-filen som innehåller dina inställningar och bannrar" to="/docs/reference/terminology#cloudflare-and-deploy">konfiguration</Terminology>.
+
+Valfri spårning är avstängd som standard, <Terminology title="Integritetshuvud i webbläsaren som signalerar ingen spårning eller försäljning" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> fungerar automatiskt och anonyma samtyckesposter lagras i din egen <Terminology title="Cloudflares nyckel-värde-lagring för anonyma samtyckesloggar" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology>-namnrymd. Du hanterar bannrar, granskar 30-dagars sammanfattningar och driftsätter med `npx cookiegate` utan att installera något.
+
+## Varför använda CookieGate? \{#why-use-cookiegate}
+
+1. Driver flera webbplatsbannrar från en enda Worker-driftsättning så att du hanterar ursprung, texter och policyversioner på ett ställe.
+2. Håller valfria spårningstaggar (som Google Analytics och Microsoft Clarity) avstängda som standard och tillämpar sparade val per tagg.
+3. Respekterar <Terminology title="Integritetshuvud i webbläsaren som signalerar ingen spårning eller försäljning" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> (`Sec-GPC: 1`) automatiskt utan extra webbläsarskript.
+4. Lagrar anonyma samtyckesposter i din egen <Terminology title="Cloudflares nyckel-värde-lagring för anonyma samtyckesloggar" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology>-namnrymd utan att samla in IP-adresser, e-postadresser, användaragenter eller sid-URL:er.
+5. Driftsätts med ett enda `npx cookiegate deploy`-kommando som skapar KV-lagring, kopplar din anpassade domän (eller en gratisadress på workers.dev) och synkar `ADMIN_TOKEN` helt utan manuell redigering av `wrangler.toml`.
+
+## Viktiga funktioner \{#key-capabilities}
+
+- **Stöd för flera bannrar** – Definiera flera <Terminology title="En webbplats samtyckesprompt, ursprung och policyinställningar" to="/docs/reference/terminology#banners-and-consent">bannrar</Terminology> i en enda `config.json`, var och en med egna `allowed_origins`, design, spårningstaggar och `policy_version`.
+- **Spårningsfri start** – Som standard är valfria taggar avstängda i båda lägena. Sätt [`opt_out_default_on`](./features/consent-and-compliance.mdx) till `true` per opt-out-banner endast för nya besök som uppfyller kraven. Ett standardläge registreras aldrig som godkännande.
+- **Fyra isolerade designer** – Välj `minimal-bar`, `floating-card`, `frosted-glass` eller `docs-native` i en <Terminology title="Isoleringsgräns i webbläsaren som hindrar webbplatsens CSS från att påverka bannern" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology>-behållare utan körtidsberoenden.
+- **Inbäddade Markdown-policyer** – Länka en extern HTTPS-integritetspolicy eller bädda in Markdown som visas i inställningsdialogen och på `/v1/banners/:id/privacy-policy`.
+- **XDG-mappar för flera Workers** – Håll separata produktions-, staging- eller kund-Workers under `~/.config/cookiegate/<folder>/` med `.env`-åsidosättningar per mapp.
+- **Integritetsvänliga loggar och CLI** – Filtrera 30-dagars samtyckessammanfattningar och exportera formelskyddade CSV-filer från den interaktiva menyn eller med direkta CLI-kommandon.
+
+## Så fungerar det \{#how-it-works}
+
+```mermaid
+flowchart LR
+    Visitor[Besökare] --> Site[Din webbplats]
+    Site -->|Laddar /v1/banner.js| Worker[CookieGate Worker]
+    Worker -->|Returnerar bannerkonfig + region| Site
+    Visitor -->|Accepterar, avvisar eller anpassar| Site
+    Site -->|Startar eller stoppar valfria taggar| Tags[Spårningstaggar]
+    Site -->|POST /v1/consent| Worker
+    Worker -->|Lagrar anonym post| KV[(CONSENT_LOGS KV)]
+```
+
+När en besökare laddar din sida hämtar det fördröjda `/v1/banner.js`-skriptet bannerns publika inställningar och grova Cloudflare-region från din <Terminology title="Din CookieGate-driftsättning som körs på Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology>.
+
+Valfria taggar förblir avstängda tills CookieGate rapporterar tillstånd via `window.CookieGateOptions.onChange` eller `window.CookieGate.subscribe()`. När besökaren sparar ett val skickar webbläsaren ett anonymt beslut till `POST /v1/consent`, som skriver en integritetsvänlig post till <Terminology title="Cloudflares nyckel-värde-lagring för anonyma samtyckesloggar" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology>.
+
+:::info
+CookieGate driftar dina samtyckesbannrar, policyrutt och samtyckeslogg-API. Din webbplats fortsätter att driva sina egna sidor och startar eller stoppar valfria skript som svar på CookieGates samtyckes-callbacks.
+:::
+
+## Vad du behöver \{#what-you-will-need}
+
+- **Node.js** – v22, v24 eller v26.
+- **Cloudflare-konto** – Gratisplanen täcker Workers och Workers KV för de flesta webbplatser.
+- **En domän på Cloudflare (valfritt)** – En subdomän som `consent.example.com` på en zon i ditt Cloudflare-konto för `settings.base_domain`. Utan någon körs CookieGate på en gratisadress på `workers.dev`.
+- **Cloudflare API-token** – Begränsad till Workers Scripts, Workers KV Storage och (med anpassad domän) Workers Routes (skapas under [Driftsättning](/docs/getting-started/deployment/)).
+
+## Nästa steg \{#next-steps}
+
+- **[Snabbstart](/docs/getting-started/quick-start/)** – Kör CLI med `npx`, skapa din första banner, driftsätt din Worker och bädda in den på din webbplats.
+- **[Driftsättning](/docs/getting-started/deployment/)** – Gå igenom nödvändiga behörigheter för Cloudflare API-token och vad `npx cookiegate deploy` skapar.
+- **[Mappar för flera Workers](/docs/getting-started/multi-worker/)** – Hantera separata Workers och inloggningsuppgifter under `~/.config/cookiegate/`.
+- **[Bannrar och designer](/docs/features/banners-and-designs/)** – Förhandsgranska alla fyra designer och konfigurera integritetspolicyer.

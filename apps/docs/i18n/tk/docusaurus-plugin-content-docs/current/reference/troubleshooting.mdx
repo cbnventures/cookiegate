@@ -1,0 +1,70 @@
+---
+id: troubleshooting
+title: Näsazlyklary düzetmek
+description: Ýygy duş gelýän CookieGate ýerleşdiriş, Cloudflare API token, CORS çeşmesi, ADMIN_TOKEN, GPC üýtgetmesi we SPA ugur aýyrma meselelerini çözüň.
+sidebar_position: 5
+keywords:
+  - cookiegate
+  - troubleshooting
+  - errors
+  - cors
+  - api token
+  - admin token
+tags:
+  - reference
+  - troubleshooting
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Ýygy duş gelýän sazlama, ýerleşdiriş, çeşme rugsat sanawy we razylyk žurnaly näsazlyklaryny anyklaň we düzediň.
+
+## `This Cloudflare account has no workers.dev subdomain yet` \{#this-cloudflare-account-has-no-workersdev-subdomain-yet}
+
+`settings.base_domain` boş bolanda, `npx cookiegate deploy` Worker-i `https://<worker_name>.<your-subdomain>.workers.dev` salgysynda neşir edýär, bu bolsa Cloudflare hasabyňyzda workers.dev subdomenini talap edýär. Ýerleşdiriş hasabyňyzda hiç zat döretmezden ýa-da ýüklemezden ozal muny barlaýar, şol sebäpli şu ýerde duranda hasabyňyzda hiç zat üýtgemeýär.
+
+- Habardaky salgyny (`https://dash.cloudflare.com/<account-id>/workers/onboarding`) açyň, subdomeni hasaba alyň we `npx cookiegate deploy` buýrugyny gaýtadan işlediň.
+- Ýa-da öz domeniňize ýerleşdiriň: `npx cookiegate settings edit --base-domain consent.example.com` arkaly (ýa-da `config.json` içinde) host adyny belläň we esasy domeniň (`example.com`) Cloudflare hasabyňyzda eýýäm zona hökmünde bardygyna göz ýetiriň.
+
+## `Your Cloudflare API token can access several accounts` \{#your-cloudflare-api-token-can-access-several-accounts}
+
+Ýörite domen bolmasa, ýerleşdiriş hasabyňyzy API token arkaly tapýar. Token birden köp hasaba ýetip bilýän bolsa, interaktiw däl ýerleşdiriş haýsy hasaby ulanmalydygyny çaklap bilmeýär.
+
+- `config.json` ýanyndaky `.env` faýlyna `CLOUDFLARE_ACCOUNT_ID=<account-id>` goşuň. Ýalňyşlyk habary tokeniň ýetip bilýän ähli hasap ID-lerini görkezýär.
+- Ýa-da `npx cookiegate` buýrugyny işledip, hasaby sanawdan saýlamak üçin menýudan ýerleşdiriň.
+- Eger ýerleşdiriş `CLOUDFLARE_ACCOUNT_ID` bahasynyň dogry hasap ID-si däldigini aýtsa, onuň dashboard salgyňyzdaky 32 belgilik ID (diňe 0-9 we a-f) bilen gabat gelýändigini barlaň.
+- Eger ýerleşdiriş `CLOUDFLARE_ACCOUNT_ID` bahasynyň bu API tokeniň ýetip bilýän hasaby däldigini aýtsa, ID-ni düzediň (habarda onuň soňky 4 belgisi görkezilýär) ýa-da şol hasap üçin token ulanyň.
+- Eger ýerleşdiriş bu API tokeniň hiç bir Cloudflare hasabyna ýetip bilmeýändigini aýtsa, `CLOUDFLARE_ACCOUNT_ID` kömek etmeýär. [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) sahypasynda tokeni üýtgedip, oňa CookieGate-i işletjek hasaba girmäge rugsat beriň.
+
+## Ýetmeýän Cloudflare API token ygtyýarlyklary \{#missing-cloudflare-api-token-permissions}
+
+Eger `npx cookiegate deploy` `Cloudflare API token needs these permissions:` diýse, [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) sahypasyny açyň we <Terminology title="npx cookiegate deploy tarapyndan ulanylýan çäklendirilen Cloudflare ygtyýarlygy" to="/docs/reference/terminology#cloudflare-and-deploy">API tokeniňiziň</Terminology> şu çäkleri berýändigini tassyklaň:
+
+- `Account > Workers Scripts > Edit`
+- `Account > Workers KV Storage > Edit`
+- `Zone > Workers Routes > Edit` (diňe ýörite domen üçin, `settings.base_domain` saklaýan zona degişli)
+
+## Banner görünmeýär ýa-da CORS şowsuz bolýar \{#banner-does-not-appear-or-cors-fails}
+
+`/v1/banners/:id/config` we `POST /v1/consent` diňe şol banneriň `allowed_origins` massiwinde görkezilen çeşmelere rugsat berýär.
+
+- Shemanyň, host adynyň we portuň saýtyňyzyň `window.location.origin` bahasyna takyk gabat gelýändigini barlaň (mysal üçin `https://docs.example.com` ýa-da `http://localhost:3000`, yzky kesik çyzyksyz).
+- `<script>` tegiňizdäki `data-banner-id` bahasynyň `config.json` faýlyndaky `id` bilen gabat gelýändigini tassyklaň, soňra `npx cookiegate deploy` buýrugyny gaýtadan işlediň.
+
+## `npx cookiegate logs` `401 Unauthorized` gaýtarýar \{#npx-cookiegate-logs-returns-401-unauthorized}
+
+`GET /v1/admin/consents` `Authorization: Bearer <token>` sözbaşysyny Worker-iň `ADMIN_TOKEN` gizlin açaryna görä barlaýar.
+
+- `COOKIEGATE_ADMIN_TOKEN` bahasynyň işjeň `config.json` ýanyndaky `.env` faýlynda ýa-da shell üýtgeýjisi hökmünde bellenendigini barlaň.
+- Worker-iň `ADMIN_TOKEN` gizlin açary ýerli `COOKIEGATE_ADMIN_TOKEN` bilen gabat geler ýaly `npx cookiegate deploy` buýrugyny gaýtadan işlediň.
+
+## "Hemmesini kabul et" düwmesine basylandan soň hökmany däl tegler öçürilen galýar \{#optional-tags-stay-off-after-clicking-accept-all}
+
+Iki sany içerki gizlinlik goragy ýatda saklanan razylykdan bilkastlaýyn üstün çykýar:
+
+- **Global Privacy Control** — Eger brauzer `navigator.globalPrivacyControl === true` ýa-da `Sec-GPC: 1` iberýän bolsa we `honor_gpc` `true` bolsa, CookieGate hökmany däl tegleri öçürilen saklaýar.
+- **Aýrylan URL-ler** — Eger häzirki ugur `window.CookieGateOptions.disabledUrls` sanawyndaky ýazga gabat gelýän bolsa, myhman rugsat berlen ugra geçýänçä hökmany däl tegler ýerli derejede öçürilen galýar.
+
+## Ýörite SPA ugur kesgitleýjisi `disabledUrls` sanawyny täzeden barlamaýar \{#custom-spa-router-does-not-re-check-disabledurls}
+
+CookieGate `history.pushState`, `history.replaceState`, `popstate` we `hashchange` wakalaryny awtomatik tutýar. Eger ýörite ugur kesgitleýji History API ulanmazdan sahypalary çalyşýan bolsa, her ugur geçişinden soň `window.CookieGate.refresh()` çagyryň.

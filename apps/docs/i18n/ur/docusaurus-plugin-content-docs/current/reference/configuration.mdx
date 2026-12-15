@@ -1,0 +1,134 @@
+---
+id: configuration
+title: کنفیگریشن
+description: CookieGate کے config.json اسکیما کی ہر فیلڈ، ابتدائی config.sample.json ڈیفالٹس، اور .env انوائرنمنٹ ویری ایبلز کا مکمل حوالہ۔
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - config.json
+  - configuration
+  - settings
+  - banners
+  - env variables
+tags:
+  - reference
+  - configuration
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+ایک gitignored `config.json` فائل میں گلوبل Worker سیٹنگز، فی بینر طرزِ عمل، origins، ڈیزائنز اور رازداری کی پالیسیاں کنفیگر کریں۔
+
+## اعلیٰ سطحی ساخت \{#top-level-structure}
+
+ہر `config.json` (جو ریپوزٹری کی `config.sample.json` میں بیان کی گئی ہے) میں دو اعلیٰ سطحی کلیدیں ہوتی ہیں:
+
+- **`settings`** — Worker کا نام، کسٹم بیس ڈومین، KV برقرار رکھنے کے دن، اور فی بینر ریکارڈز کی حد۔
+- **`banners`** — <Terminology title="کسی ایک سائٹ کا رضامندی پرامپٹ، origins اور پالیسی سیٹنگز" to="/docs/reference/terminology#banners-and-consent">بینر</Terminology> اندراجات کی غیر خالی array، جن میں سے ہر ایک کی ایک منفرد چھوٹے حروف والی `id` ہوتی ہے۔
+
+```json title="config.json"
+{
+  "settings": {
+    "worker_name": "cookiegate",
+    "base_domain": "consent.example.com",
+    "log_retention_days": 365,
+    "max_records": 20000
+  },
+  "banners": [
+    {
+      "id": "main-site",
+      "name": "Main Website",
+      "entity_name": "Example Organization",
+      "privacy_policy_url": "https://example.com/privacy",
+      "terms_url": "https://example.com/terms",
+      "policy_version": "2026-12-12",
+      "consent_max_age_days": 365,
+      "allowed_origins": ["https://example.com"],
+      "preset": "strict",
+      "default_mode": "opt-in",
+      "unknown_region_mode": "opt-in",
+      "reject_all": "always",
+      "opt_out_default_on": false,
+      "honor_gpc": true,
+      "theme": "auto",
+      "design": "docs-native",
+      "position": "bottom-right"
+    }
+  ]
+}
+```
+
+## `settings` فیلڈز \{#settings-fields}
+
+| فیلڈ                          | قسم      | ڈیفالٹ                  | تفصیل                                                                                                                                                                                          |
+|-------------------------------|----------|-------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `settings.worker_name`        | `string` | `"cookiegate"`          | Cloudflare Worker اسکرپٹ کا نام اور `<worker_name>-consent-logs` KV نام کا سابقہ۔                                                                                                              |
+| `settings.base_domain`        | `string` | `"consent.example.com"` | کسٹم ہوسٹ نیم جو `npx cookiegate deploy` کے دوران Worker سے منسلک ہوتا ہے۔ اسے خالی چھوڑ دیں تو Worker `https://<worker_name>.<your-subdomain>.workers.dev` پر ڈیپلائے ہوگا۔                   |
+| `settings.log_retention_days` | `number` | `365`                   | میعاد ختم ہونے سے پہلے Cloudflare KV میں رضامندی ریکارڈز محفوظ رکھنے کے دن۔ اگر آپ کو رضامندی کا ثبوت زیادہ عرصے تک درکار ہو، مثلاً قانونی دعووں کی 2 سے 3 سال کی مدت کے لیے، تو اسے بڑھا دیں۔ |
+| `settings.max_records`        | `number` | `20000`                 | صفائی (pruning) سے پہلے فی بینر بکٹ میں محفوظ رکھے جانے والے زیادہ سے زیادہ ریکارڈز۔                                                                                                           |
+
+## `banners[]` فیلڈز \{#banners-fields}
+
+| فیلڈ                      | قسم        | ڈیفالٹ                                  | تفصیل                                                                                                                                                                                                                                        |
+|---------------------------|------------|-----------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `id`                      | `string`   | `"main-site"`                           | چھوٹے حروف والا سلگ (`a-z`, `0-9`, `_`, `-`، زیادہ سے زیادہ 64 حروف) جو `data-banner-id` کو دیا جاتا ہے۔                                                                                                                                     |
+| `name`                    | `string`   | `"Main Website"`                        | اندرونی ڈسپلے نام جو CLI اور انٹرایکٹو مینو میں نظر آتا ہے۔                                                                                                                                                                                  |
+| `entity_name`             | `string`   | `"Example Organization"`                | ادارے کا نام جو بینر اور ہوسٹڈ رازداری کی پالیسی صفحے پر دکھایا جاتا ہے۔                                                                                                                                                                     |
+| `allowed_origins`         | `string[]` | `["https://example.com"]`               | CORS اور `POST /v1/consent` کے لیے مجاز عین `https://` یا `http://localhost` origins۔                                                                                                                                                        |
+| `policy_version`          | `string`   | `"2026-12-12"`                          | فیصلوں کے ساتھ محفوظ ہونے والی ورژن اسٹرنگ؛ واپس آنے والے صارفین سے دوبارہ پوچھنے کے لیے اسے تبدیل کریں۔                                                                                                                                     |
+| `consent_max_age_days`    | `number`   | `365`                                   | محفوظ کردہ انتخاب کتنے دن تک درست رہتا ہے۔ اس کے بعد بینر وزیٹر سے دوبارہ پوچھتا ہے۔ جو انتخاب بغیر تاریخ کے محفوظ ہوئے تھے، ان کے بارے میں ایک بار دوبارہ پوچھا جاتا ہے۔                                                                    |
+| `preset`                  | `string`   | `"strict"`                              | ابتدائی رازداری پری سیٹ: `"strict"`، `"balanced"`، `"permissive"`، یا `"custom"`۔ ذیل کی واضح فیلڈز ہمیشہ پری سیٹ ڈیفالٹس پر غالب رہتی ہیں۔                                                                                                  |
+| `default_mode`            | `string`   | `"opt-in"` (`strict` کے ذریعے)          | `"opt-in"` یا `"opt-out"`۔ دونوں موڈز میں اختیاری ٹیگز بند رہتے ہیں جب تک `opt_out_default_on` کی قدر `true` نہ ہو۔                                                                                                                          |
+| `opt_out_default_on`      | `boolean`  | `false`                                 | صرف نئے، اہل opt-out وزٹس پر ٹیگز کو فعال حالت میں شروع کرتا ہے۔ محفوظ کردہ اختیارات، استثنائات، اور GPC کا احترام ہمیشہ ترجیح رکھتے ہیں۔                                                                                                    |
+| `opt_in_regions`          | `string[]` | 33 خطے (EU/EEA، `GB`، `CH`، `CA-QC`)    | ISO ملک یا ملک-خطہ کوڈز جن میں `opt-out` موڈ میں بھی ہمیشہ opt-in درکار ہوتا ہے۔                                                                                                                                                             |
+| `unknown_region_mode`     | `string`   | `"opt-in"`                              | مقام یا کینیڈین صوبہ دستیاب نہ ہونے پر فال بیک: `"opt-in"` (fail closed) یا `"opt-out"`۔                                                                                                                                                     |
+| `honor_gpc`               | `boolean`  | `true`                                  | جب `true` ہو، تو فعال Global Privacy Control سگنل اختیاری ٹیگز کو بلاک کر دیتا ہے۔                                                                                                                                                           |
+| `theme`                   | `string`   | `"auto"`                                | ڈیفالٹ کلر اسکیم: `"auto"`، `"light"`، یا `"dark"`۔                                                                                                                                                                                          |
+| `design`                  | `string`   | `"docs-native"`                         | بصری پری سیٹ: `minimal-bar`، `floating-card`، `frosted-glass`، یا `docs-native`۔                                                                                                                                                             |
+| `position`                | `string`   | `"bottom-right"`                        | اسکرین پر مقام: `bottom-bar`، `bottom-left`، یا `bottom-right`۔                                                                                                                                                                              |
+| `dismissible`             | `boolean`  | `true`                                  | بغیر فیصلے کے بند کرنے کی اجازت دیتا ہے؛ `false` مدھم بیک ڈراپ کے ساتھ بلاکنگ `<dialog>` موڈل کھولتا ہے جبکہ رازداری کی پالیسی کا لنک کلک کے قابل رہتا ہے۔                                                                                   |
+| `reject_all`              | `string`   | `"always"` (`strict` کے ذریعے)          | `"always"` ہر جگہ سب مسترد کریں دکھاتا ہے؛ `"as-required"` اسے پہلی اسکرین پر صرف تب دکھاتا ہے جب `requires_opt_in` کی قدر `true` ہو (اور ترجیحات میں)؛ `"preferences-only"` اسے صرف ترجیحات کے اندر دکھاتا ہے۔                              |
+| `reject_all_regions`      | `string[]` | —                                       | اختیاری۔ `"as-required"` کے تحت پہلی اسکرین پر سب مسترد کریں کو صرف ان کوڈز تک محدود کرتا ہے (ہر کوڈ کا `opt_in_regions` میں ہونا بھی ضروری ہے)۔ نامعلوم مقامات پر یہ پھر بھی نظر آتا ہے۔ دوسرے وزیٹرز ترجیحات میں سب کچھ مسترد کر سکتے ہیں۔ |
+| `show_location`           | `boolean`  | `false`                                 | پرامپٹ میں عمومی Cloudflare ملک اور خطے کے کوڈز دکھاتا ہے (صرف نمائش کے لیے)۔                                                                                                                                                                |
+| `privacy_policy_url`      | `string`   | `"https://example.com/privacy"`         | بیرونی `https://` رازداری کی پالیسی URL۔ جب تک `embedded_privacy_policy` سیٹ نہ ہو، لازمی ہے۔                                                                                                                                                |
+| `embedded_privacy_policy` | `object`   | —                                       | ان لائن `{ title, body, last_updated }` (`YYYY-MM-DD`) جو موڈل اور Worker روٹ پر رینڈر ہوتا ہے۔                                                                                                                                              |
+| `terms_url`               | `string`   | `"https://example.com/terms"`           | اختیاری `https://` استعمال کی شرائط کا لنک۔                                                                                                                                                                                                  |
+| `tags`                    | `array`    | `google_analytics`, `microsoft_clarity` | ترجیحات میں دکھائے جانے والے اختیاری ٹریکنگ ٹیگز کی فہرست (`{ key, label, description }`، منفرد کلیدیں)۔                                                                                                                                     |
+| `banner`                  | `object`   | معیاری غیر جانبدار متن                  | `title`، `description`، `accept_all_label`، `reject_all_label`، `preferences_label`، اور `save_label` کے لیے کسٹم لیبلز۔                                                                                                                     |
+| `default_locale`          | `string`   | `"en"`                                  | ڈیفالٹ BCP-47 زبان ٹیگ جو اس وقت استعمال ہوتا ہے جب خودکار شناخت کو صفحے یا براؤزر کی زبان نہ ملے۔                                                                                                                                           |
+| `translations`            | `object`   | —                                       | BCP-47 زبان ٹیگ پر مبنی اختیاری نقشہ جو `banner`، `tags`، قانونی لنکس، `embedded_privacy_policy`، یا `ui` کو اوور رائیڈ کرتا ہے۔                                                                                                             |
+
+## رازداری پری سیٹس \{#privacy-presets}
+
+ہر فیلڈ کو دستی طور پر کنفیگر کیے بغیر مربوط رازداری ڈیفالٹس لاگو کرنے کے لیے `config.json` میں (یا `npx cookiegate init` کے دوران) ایک `preset` منتخب کریں۔ `config.json` کی واضح فیلڈز ہمیشہ پری سیٹ پر غالب رہتی ہیں۔ جس بینر میں `preset` نہ ہو وہ `strict` استعمال کرتا ہے؛ `balanced`، `permissive` یا `custom` کو واضح طور پر منتخب کریں۔
+
+| پری سیٹ      | `default_mode` | `opt_out_default_on` | `reject_all`    | `honor_gpc` | `unknown_region_mode` | `dismissible` |
+|--------------|----------------|----------------------|-----------------|-------------|-----------------------|---------------|
+| `strict`     | `"opt-in"`     | `false`              | `"always"`      | `true`      | `"opt-in"`            | `true`        |
+| `balanced`   | `"opt-out"`    | `false`              | `"as-required"` | `true`      | `"opt-in"`            | `true`        |
+| `permissive` | `"opt-out"`    | `true`               | `"as-required"` | `true`      | `"opt-in"`            | `true`        |
+| `custom`     | `"opt-in"`     | `false`              | `"always"`      | `true`      | `"opt-in"`            | `true`        |
+
+:::warning
+`permissive` پری سیٹ سخت خطوں سے باہر انتخاب سے پہلے ٹریکنگ شروع کر دیتا ہے، جس میں US CIPA، سیشن ری پلے، اور opt-out توازن کے خطرات شامل ہیں۔ اگر آپ کی سائٹ Microsoft Clarity یا اشتہاری پکسلز چلاتی ہے تو `strict` استعمال کریں۔
+:::
+
+:::info
+تمام پری سیٹس `honor_gpc: true` برقرار رکھتے ہیں۔ `honor_gpc` کو دستی طور پر صرف اس صورت میں بند کریں جب آپ کا قانونی جائزہ اس کی اجازت دے، کیونکہ Global Privacy Control سگنلز کو نظر انداز کرنا CCPA/CPRA اور دیگر امریکی ریاستی رازداری قوانین کی خلاف ورزی ہو سکتا ہے۔
+:::
+
+## ایڈمن بمقابلہ ہوسٹ سائٹ سیٹنگز \{#admin-vs-host-site-settings}
+
+CookieGate مرکزی تعمیل (compliance) پالیسی کو فی سائٹ پریزنٹیشن سے الگ رکھتا ہے:
+
+- **صرف ایڈمن (`config.json`)** — `allowed_origins`، `policy_version`، `consent_max_age_days`، `preset`، `default_mode`، `opt_in_regions`، `opt_out_default_on`، `reject_all`، `reject_all_regions`، `honor_gpc`، `unknown_region_mode`، `tags`، اور `entity_name` صرف آپ کی Worker کنفیگ کے ذریعے کنٹرول ہوتے ہیں اور ہوسٹ صفحات انہیں اوور رائیڈ نہیں کر سکتے۔
+- **ہوسٹ سائٹ پریزنٹیشن (`window.CookieGateOptions`)** — سائٹس `theme`، `design`، `position`، `dismissible`، اور `showLocation` کے ساتھ `locale`، `translations`، `policy`، `stylesheets`، `customCss`، `styleMode`، `disabledUrls`، `legacyScripts`، اور `onChange` اوور رائیڈ کر سکتی ہیں۔
+
+## انوائرنمنٹ ویری ایبلز (`.env`) \{#environment-variables-env}
+
+اسناد کو فعال `config.json` والے فولڈر ہی کی `.env` میں محفوظ کریں (مثال کے طور پر `~/.config/cookiegate/<folder>/.env`)؛ دیکھیں [فی فولڈر `.env` فائلیں](/docs/getting-started/multi-worker/#per-folder-env-files)۔ `deploy` اور `logs` کے دوران: فعال `config.json` کے ساتھ والی `.env` کو ترجیح ملتی ہے؛ شیل ویریبل صرف اسی صورت استعمال ہوتا ہے جب اس `.env` میں وہ کلید موجود نہ ہو۔ CookieGate `.env` اور `config.json` کو `0600` اجازتوں کے ساتھ لکھتا ہے اور ورکر فولڈرز کو `0700` کے ساتھ بناتا ہے، تاکہ انہیں صرف آپ کا صارف پڑھ سکے۔ ہر لائن `KEY=value` کی شکل میں لکھیں: `export KEY=value` والی لائنیں چھوڑ دی جاتی ہیں، کوٹس میں بند قدر میں `#` شامل ہو سکتا ہے اور اس کے بعد `# comment` آ سکتا ہے، اور بغیر کوٹس کی قدر بالکل ویسی ہی استعمال ہوتی ہے جیسی لکھی گئی ہو۔ ورکر `.env` کو لوڈ کرتے وقت CookieGate `NODE_OPTIONS` اور دیگر `NODE_*` کلیدوں کو نظر انداز کر دیتا ہے، اور جس کلید اور فائل کو چھوڑا گیا ہو اس کا نام بتا دیتا ہے۔
+
+| ویری ایبل                | لازمی           | حساس | مقصد                                                                                                           |
+|--------------------------|-----------------|------|----------------------------------------------------------------------------------------------------------------|
+| `CLOUDFLARE_API_TOKEN`   | `deploy` کے لیے | ہاں  | زون تلاش کرنے، KV پروویژننگ، Worker اپ لوڈ، اور سیکرٹ سنک کے لیے Cloudflare API ٹوکن۔                          |
+| `COOKIEGATE_ADMIN_TOKEN` | `logs` کے لیے   | ہاں  | Bearer ٹوکن جو Worker پر `ADMIN_TOKEN` کے طور پر اپ لوڈ ہوتا ہے اور `npx cookiegate logs` سب کمانڈز پڑھتی ہیں۔ |

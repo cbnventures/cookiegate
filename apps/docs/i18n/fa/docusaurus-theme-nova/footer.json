@@ -1,0 +1,86 @@
+{
+  "layout.docs.title": {
+    "message": "مستندات",
+    "description": "Title of footer column \"docs\""
+  },
+  "layout.resources.title": {
+    "message": "منابع",
+    "description": "Title of footer column \"resources\""
+  },
+  "layout.company.title": {
+    "message": "شرکت",
+    "description": "Title of footer column \"company\""
+  },
+  "layout.legal.title": {
+    "message": "حقوقی",
+    "description": "Title of footer column \"legal\""
+  },
+  "sections.docs.0.label": {
+    "message": "مرور کلی",
+    "description": "Label of link 1 in footer section \"docs\""
+  },
+  "sections.docs.1.label": {
+    "message": "ویژگی‌ها",
+    "description": "Label of link 2 in footer section \"docs\""
+  },
+  "sections.docs.2.label": {
+    "message": "مرجع",
+    "description": "Label of link 3 in footer section \"docs\""
+  },
+  "sections.resources.0.label": {
+    "message": "وبلاگ",
+    "description": "Label of link 1 in footer section \"resources\""
+  },
+  "sections.resources.1.label": {
+    "message": "عیب‌یابی",
+    "description": "Label of link 2 in footer section \"resources\""
+  },
+  "sections.resources.2.label": {
+    "message": "تغییرات نسخه‌ها",
+    "description": "Label of link 3 in footer section \"resources\""
+  },
+  "sections.resources.3.label": {
+    "message": "گزارش مشکل",
+    "description": "Label of link 4 in footer section \"resources\""
+  },
+  "sections.resources.4.label": {
+    "message": "کد منبع",
+    "description": "Label of link 5 in footer section \"resources\""
+  },
+  "sections.company.0.label": {
+    "message": "درباره ما",
+    "description": "Label of link 1 in footer section \"company\""
+  },
+  "sections.company.1.label": {
+    "message": "سایر برنامه‌ها",
+    "description": "Label of link 2 in footer section \"company\""
+  },
+  "sections.company.2.label": {
+    "message": "متن‌باز",
+    "description": "Label of link 3 in footer section \"company\""
+  },
+  "sections.company.3.label": {
+    "message": "حمایت مالی",
+    "description": "Label of link 4 in footer section \"company\""
+  },
+  "sections.company.4.label": {
+    "message": "تماس با ما",
+    "description": "Label of link 5 in footer section \"company\""
+  },
+  "sections.legal.0.label": {
+    "message": "شرایط استفاده",
+    "description": "Label of link 1 in footer section \"legal\""
+  },
+  "sections.legal.1.label": {
+    "message": "سیاست حفظ حریم خصوصی",
+    "description": "Label of link 2 in footer section \"legal\""
+  },
+  "cta.label": {
+    "message": "آماده‌اید مالک بنر رضایت خودتان باشید؟",
+    "description": "The footer call-to-action link label"
+  },
+  "copyright": {
+    "message": "حق نشر © ۲۰۲۶ CBN Ventures LLC. منتشرشده تحت مجوز MIT.",
+    "description": "The footer copyright text"
+  }
+}

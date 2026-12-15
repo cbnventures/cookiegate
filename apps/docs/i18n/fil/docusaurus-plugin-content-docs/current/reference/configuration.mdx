@@ -1,0 +1,134 @@
+---
+id: configuration
+title: Configuration
+description: Sanggunian para sa bawat field sa config.json schema ng CookieGate, mga panimulang default ng config.sample.json, at mga .env environment variable.
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - config.json
+  - configuration
+  - settings
+  - banners
+  - env variables
+tags:
+  - reference
+  - configuration
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+I-configure ang mga global Worker setting, galaw ng bawat banner, mga origin, disenyo, at patakaran sa privacy sa isang naka-gitignore na `config.json` file.
+
+## Top-Level na Istruktura \{#top-level-structure}
+
+Ang bawat `config.json` (na nakadokumento sa `config.sample.json` ng repository) ay may dalawang top-level key:
+
+- **`settings`** — Pangalan ng Worker, custom base domain, mga araw ng pagpapanatili sa KV, at limitasyon ng tala bawat banner.
+- **`banners`** — Array na may kahit isang entry ng mga depinisyon ng <Terminology title="Prompt ng pahintulot, mga origin, at setting ng patakaran ng isang site" to="/docs/reference/terminology#banners-and-consent">banner</Terminology>, bawat isa ay may natatanging lowercase na `id`.
+
+```json title="config.json"
+{
+  "settings": {
+    "worker_name": "cookiegate",
+    "base_domain": "consent.example.com",
+    "log_retention_days": 365,
+    "max_records": 20000
+  },
+  "banners": [
+    {
+      "id": "main-site",
+      "name": "Main Website",
+      "entity_name": "Example Organization",
+      "privacy_policy_url": "https://example.com/privacy",
+      "terms_url": "https://example.com/terms",
+      "policy_version": "2026-12-12",
+      "consent_max_age_days": 365,
+      "allowed_origins": ["https://example.com"],
+      "preset": "strict",
+      "default_mode": "opt-in",
+      "unknown_region_mode": "opt-in",
+      "reject_all": "always",
+      "opt_out_default_on": false,
+      "honor_gpc": true,
+      "theme": "auto",
+      "design": "docs-native",
+      "position": "bottom-right"
+    }
+  ]
+}
+```
+
+## Mga Field ng `settings` \{#settings-fields}
+
+| Field                         | Uri      | Default                 | Paglalarawan                                                                                                                                                                                                                                            |
+|-------------------------------|----------|-------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `settings.worker_name`        | `string` | `"cookiegate"`          | Pangalan ng Cloudflare Worker script at prefix para sa `<worker_name>-consent-logs` KV.                                                                                                                                                                 |
+| `settings.base_domain`        | `string` | `"consent.example.com"` | Custom hostname na ikinokonekta sa Worker sa `npx cookiegate deploy`. Huwag itong itakda para mag-deploy na lang sa `https://<worker_name>.<your-subdomain>.workers.dev`.                                                                               |
+| `settings.log_retention_days` | `number` | `365`                   | Bilang ng araw na pananatilihin ang mga tala ng pahintulot sa Cloudflare KV bago mag-expire. Dagdagan ito kung kailangan mo ng patunay ng pahintulot nang mas matagal, gaya ng kung maaari pang magsampa ng legal na kaso sa loob ng 2 hanggang 3 taon. |
+| `settings.max_records`        | `number` | `20000`                 | Pinakamaraming tala ng pahintulot na pinananatili sa bawat banner bucket bago mag-prune.                                                                                                                                                                |
+
+## Mga Field ng `banners[]` \{#banners-fields}
+
+| Field                     | Uri        | Default                                  | Paglalarawan                                                                                                                                                                                                                                                                               |
+|---------------------------|------------|------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `id`                      | `string`   | `"main-site"`                            | Lowercase slug (`a-z`, `0-9`, `_`, `-`, hanggang 64 na character) na ipinapasa sa `data-banner-id`.                                                                                                                                                                                        |
+| `name`                    | `string`   | `"Main Website"`                         | Panloob na display name na ipinapakita sa CLI at interactive menu.                                                                                                                                                                                                                         |
+| `entity_name`             | `string`   | `"Example Organization"`                 | Pangalan ng organisasyon na ipinapakita sa banner at sa naka-host na pahina ng patakaran sa privacy.                                                                                                                                                                                       |
+| `allowed_origins`         | `string[]` | `["https://example.com"]`                | Eksaktong `https://` o `http://localhost` origin na pinapayagan para sa CORS at `POST /v1/consent`.                                                                                                                                                                                        |
+| `policy_version`          | `string`   | `"2026-12-12"`                           | Version string na naka-store kasama ng mga desisyon; baguhin ito para tanungin muli ang mga bumabalik na bisita.                                                                                                                                                                           |
+| `consent_max_age_days`    | `number`   | `365`                                    | Bilang ng araw na nananatiling may bisa ang naka-save na pagpili. Pagkatapos nito, muling magtatanong ang banner sa bisita. Ang mga pagpiling na-save nang walang petsa ay itatanong muli nang isang beses.                                                                                |
+| `preset`                  | `string`   | `"strict"`                               | Panimulang privacy preset: `"strict"`, `"balanced"`, `"permissive"`, o `"custom"`. Palaging ino-override ng mga tahasang field sa ibaba ang mga default ng preset.                                                                                                                         |
+| `default_mode`            | `string`   | `"opt-in"` (mula sa `strict`)            | `"opt-in"` o `"opt-out"`. Parehong nagsisimulang naka-off ang mga opsyonal na tag maliban kung `true` ang `opt_out_default_on`.                                                                                                                                                            |
+| `opt_out_default_on`      | `boolean`  | `false`                                  | Simulang naka-on ang mga tag para lamang sa mga bago at kwalipikadong opt-out na pagbisita. Mas mataas ang priyoridad ng mga naka-save na pinili, pagbubukod, at iginagalang na GPC.                                                                                                       |
+| `opt_in_regions`          | `string[]` | 33 rehiyon (EU/EEA, `GB`, `CH`, `CA-QC`) | Mga ISO country o country-region code na palaging nangangailangan ng opt-in kahit sa `opt-out` mode.                                                                                                                                                                                       |
+| `unknown_region_mode`     | `string`   | `"opt-in"`                               | Fallback kapag hindi available ang lokasyon o probinsya sa Canada: `"opt-in"` (fail closed) o `"opt-out"`.                                                                                                                                                                                 |
+| `honor_gpc`               | `boolean`  | `true`                                   | Kapag `true`, bina-block ng aktibong signal ng Global Privacy Control ang mga opsyonal na tag.                                                                                                                                                                                             |
+| `theme`                   | `string`   | `"auto"`                                 | Default na color scheme: `"auto"`, `"light"`, o `"dark"`.                                                                                                                                                                                                                                  |
+| `design`                  | `string`   | `"docs-native"`                          | Visual preset: `minimal-bar`, `floating-card`, `frosted-glass`, o `docs-native`.                                                                                                                                                                                                           |
+| `position`                | `string`   | `"bottom-right"`                         | Puwesto sa screen: `bottom-bar`, `bottom-left`, o `bottom-right`.                                                                                                                                                                                                                          |
+| `dismissible`             | `boolean`  | `true`                                   | Payagan ang pagsasara nang hindi nagdedesisyon; binubuksan ng `false` ang blocking `<dialog>` modal na may madilim na backdrop habang nananatiling naki-click ang link ng Patakaran sa Privacy.                                                                                            |
+| `reject_all`              | `string`   | `"always"` (mula sa `strict`)            | Ipinapakita ng `"always"` ang Tanggihan lahat kahit saan; ipinapakita ng `"as-required"` sa unang screen kapag `true` lang ang `requires_opt_in` (at sa Mga kagustuhan); sa Mga kagustuhan lang ang `"preferences-only"`.                                                                  |
+| `reject_all_regions`      | `string[]` | —                                        | Opsyonal. Nililimitahan ang Tanggihan lahat sa unang screen sa ilalim ng `"as-required"` sa mga code na ito (dapat ding nasa `opt_in_regions` ang bawat isa). Nakikita pa rin ito ng mga bisitang hindi alam ang lokasyon. Maaaring tanggihan ng ibang bisita ang lahat sa Mga kagustuhan. |
+| `show_location`           | `boolean`  | `false`                                  | Ipakita ang pangkalahatang code ng bansa at rehiyon mula sa Cloudflare sa prompt (para sa pagpapakita lamang).                                                                                                                                                                             |
+| `privacy_policy_url`      | `string`   | `"https://example.com/privacy"`          | External na `https://` URL ng patakaran sa privacy. Kinakailangan maliban kung nakatakda ang `embedded_privacy_policy`.                                                                                                                                                                    |
+| `embedded_privacy_policy` | `object`   | —                                        | Inline na `{ title, body, last_updated }` (`YYYY-MM-DD`) na nire-render sa modal at Worker route.                                                                                                                                                                                          |
+| `terms_url`               | `string`   | `"https://example.com/terms"`            | Opsyonal na `https://` link ng Mga Tuntunin ng Paggamit.                                                                                                                                                                                                                                   |
+| `tags`                    | `array`    | `google_analytics`, `microsoft_clarity`  | Listahan ng mga opsyonal na tracking tag na ipinapakita sa Mga kagustuhan (`{ key, label, description }`, natatanging key).                                                                                                                                                                |
+| `banner`                  | `object`   | Karaniwang neutral na teksto             | Mga custom label para sa `title`, `description`, `accept_all_label`, `reject_all_label`, `preferences_label`, at `save_label`.                                                                                                                                                             |
+| `default_locale`          | `string`   | `"en"`                                   | Default na BCP-47 locale tag na ginagamit kapag walang natagpuang wika ng pahina o browser ang auto-detection.                                                                                                                                                                             |
+| `translations`            | `object`   | —                                        | Opsyonal na map na naka-key sa BCP-47 locale tag na nag-o-override sa `banner`, `tags`, mga legal link, `embedded_privacy_policy`, o `ui`.                                                                                                                                                 |
+
+## Mga Privacy Preset \{#privacy-presets}
+
+Pumili ng `preset` sa `config.json` (o habang nagpapatakbo ng `npx cookiegate init`) para maglapat ng magkakatugmang privacy default nang hindi mano-manong kino-configure ang bawat field. Palaging ino-override ng mga tahasang field sa `config.json` ang preset. Ang banner na walang `preset` ay gumagamit ng `strict`; piliin nang tahasan ang `balanced`, `permissive`, o `custom`.
+
+| Preset       | `default_mode` | `opt_out_default_on` | `reject_all`    | `honor_gpc` | `unknown_region_mode` | `dismissible` |
+|--------------|----------------|----------------------|-----------------|-------------|-----------------------|---------------|
+| `strict`     | `"opt-in"`     | `false`              | `"always"`      | `true`      | `"opt-in"`            | `true`        |
+| `balanced`   | `"opt-out"`    | `false`              | `"as-required"` | `true`      | `"opt-in"`            | `true`        |
+| `permissive` | `"opt-out"`    | `true`               | `"as-required"` | `true`      | `"opt-in"`            | `true`        |
+| `custom`     | `"opt-in"`     | `false`              | `"always"`      | `true`      | `"opt-in"`            | `true`        |
+
+:::warning
+Sinisimulan ng `permissive` preset ang pagsubaybay bago pumili sa labas ng mga mahigpit na rehiyon, na may dalang panganib sa US CIPA, session-replay, at opt-out symmetry. Gamitin ang `strict` kung nagpapatakbo ang site mo ng Microsoft Clarity o mga ad pixel.
+:::
+
+:::info
+Pinananatili ng lahat ng preset ang `honor_gpc: true`. Mano-mano lang i-disable ang `honor_gpc` kung pinapayagan ito ng iyong legal na pagsusuri, dahil ang pagbabalewala sa mga signal ng Global Privacy Control ay maaaring lumabag sa CCPA/CPRA at iba pang batas sa privacy ng estado sa US.
+:::
+
+## Mga Setting ng Admin laban sa Host Site \{#admin-vs-host-site-settings}
+
+Pinaghihiwalay ng CookieGate ang sentral na patakaran sa pagsunod at ang presentasyon ng bawat site:
+
+- **Para lamang sa admin (`config.json`)** — Ang `allowed_origins`, `policy_version`, `consent_max_age_days`, `preset`, `default_mode`, `opt_in_regions`, `opt_out_default_on`, `reject_all`, `reject_all_regions`, `honor_gpc`, `unknown_region_mode`, `tags`, at `entity_name` ay kontrolado lamang ng iyong Worker config at hindi maaaring i-override ng mga host page.
+- **Presentasyon ng host site (`window.CookieGateOptions`)** — Maaaring i-override ng mga site ang `theme`, `design`, `position`, `dismissible`, at `showLocation` kasama ang `locale`, `translations`, `policy`, `stylesheets`, `customCss`, `styleMode`, `disabledUrls`, `legacyScripts`, at `onChange`.
+
+## Mga Environment Variable (`.env`) \{#environment-variables-env}
+
+I-store ang mga kredensyal sa `.env` na nasa parehong folder ng aktibong `config.json` (halimbawa, `~/.config/cookiegate/<folder>/.env`); tingnan ang [Mga Per-Folder `.env` File](/docs/getting-started/multi-worker/#per-folder-env-files). Sa `deploy` at `logs`: nananaig ang `.env` sa tabi ng aktibong `config.json`; gagamit lang ng shell variable kapag walang ganoong key ang `.env` na iyon. Isinusulat ng CookieGate ang `.env` at `config.json` na may `0600` na permiso at ginagawa ang mga worker folder na may `0700`, kaya ikaw lang ang makakabasa ng mga ito. Isulat ang bawat linya bilang `KEY=value`: nilalaktawan ang mga linyang `export KEY=value`, ang value na nasa loob ng quotes ay maaaring maglaman ng `#` at masundan ng `# comment`, at ang value na walang quotes ay ginagamit nang eksakto ayon sa pagkakasulat. Binabalewala ng CookieGate ang `NODE_OPTIONS` at iba pang `NODE_*` key sa `.env` ng worker kapag nilo-load ito, at binabanggit nito ang key at file na nilaktawan.
+
+| Variable                 | Kinakailangan    | Sensitibo | Layunin                                                                                                            |
+|--------------------------|------------------|-----------|--------------------------------------------------------------------------------------------------------------------|
+| `CLOUDFLARE_API_TOKEN`   | Para sa `deploy` | Oo        | Cloudflare API token para sa paghahanap ng zone, pag-provision ng KV, pag-upload ng Worker, at pag-sync ng secret. |
+| `COOKIEGATE_ADMIN_TOKEN` | Para sa `logs`   | Oo        | Bearer token na ina-upload bilang `ADMIN_TOKEN` sa Worker at binabasa ng mga subcommand ng `npx cookiegate logs`.  |

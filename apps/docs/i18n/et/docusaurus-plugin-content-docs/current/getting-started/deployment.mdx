@@ -1,0 +1,111 @@
+---
+id: deployment
+title: Juurutamine
+description: Seadista Cloudflare'i API-tõendi õigused ja juuruta CookieGate ühe käsuga, mis loob KV-hoidla, seob kohandatud domeeni või tasuta workers.dev aadressi ja sünkroonib Workeri saladused.
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - deployment
+  - cloudflare api token
+  - wrangler
+  - consent logs kv
+  - custom domain
+  - workers.dev
+tags:
+  - getting-started
+  - deployment
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Juuruta CookieGate otse käsurealt koos automaatse Cloudflare KV seadistamise, kohandatud domeeni marsruutimise või tasuta workers.dev aadressi ja saladuste sünkroonimisega.
+
+## Miks kasutada `npx cookiegate deploy` käsku? \{#why-use-npx-cookiegate-deploy}
+
+1. Kaotab vajaduse käsitsi `wrangler.toml` failide järele, sest iga workeri kaust genereerib vajadusel oma isoleeritud juurutusseadistuse.
+2. Pakib `config.json` faili otse Workerisse `createWorker(config)` kaudu, nii et mitme bänneriga seadistused ei ületa kunagi Cloudflare'i 5 KB `[vars]` piirangut.
+3. Loob ja taaskasutab `CONSENT_LOGS` <Terminology title="Cloudflare'i võti-väärtus hoidla anonüümsete nõusolekulogide talletamiseks" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> nimeruumi automaatselt.
+4. Sünkroonib `ADMIN_TOKEN` väärtuse juurutatud Workerisse, nii et `npx cookiegate logs` töötab kohe pärast juurutamist.
+
+## API-tõendi õigused \{#api-token-permissions}
+
+Loo kohandatud <Terminology title="Piiratud õigustega Cloudflare'i volitus, mida kasutab npx cookiegate deploy" to="/docs/reference/terminology#cloudflare-and-deploy">API-tõend</Terminology> lehel [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) järgmiste õigustega:
+
+| Ulatus  | Ressurss           | Juurdepääs | Eesmärk                                                                                                                          |
+|---------|--------------------|------------|----------------------------------------------------------------------------------------------------------------------------------|
+| Account | Workers Scripts    | Edit       | Pakitud Workeri skripti üleslaadimine ja `ADMIN_TOKEN` saladuse sünkroonimine.                                                   |
+| Account | Workers KV Storage | Edit       | Olemasolevate nimeruumide loetlemine ja `<worker_name>-consent-logs` KV loomine.                                                 |
+| Zone    | Workers Routes     | Edit       | Ainult kohandatud domeeni korral: tsooni leidmine `settings.base_domain` jaoks ja domeeni sidumine. Workers.dev jaoks pole vaja. |
+
+Sobib ka konto API-tõend. Ava Cloudflare'i armatuurlaual **Manage account > Account API tokens** ja anna sellele samad õigused.
+
+Käsk `npm run tail` kasutab sama tõendit; juurutustõendi õigus Workers Scripts: Edit katab juba logivoo jälgimise. Ainult jälgimiseks mõeldud tõend vajab vaid õigust Account > Workers Tail > Read. Käsk `npm run tail` käivitab projekti paigaldatud Wrangleri versiooni, mitte kunagi `npx` abil alla laaditut.
+
+Salvesta tõend muutujana `CLOUDFLARE_API_TOKEN` samas kaustas asuvasse `.env` faili, kus on sinu `config.json` (näiteks `~/.config/cookiegate/<folder>/.env`). Interaktiivsel juurutamisel käsuga `npx cookiegate` küsib CookieGate puuduva tõendi ise ja salvestab selle failiõigustega `0600`.
+
+## Kohandatud domeen või workers.dev \{#custom-domain-or-workersdev}
+
+`settings.base_domain` määrab, kus sinu <Terminology title="Sinu CookieGate'i juurutus Cloudflare Workersis" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> töötab:
+
+| `settings.base_domain`                   | Avalik URL                                           | Mida juurutamine teeb                                                                                                     |
+|------------------------------------------|------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------|
+| Määratud (näiteks `consent.example.com`) | `https://consent.example.com`                        | Leiab tsooni, kontrollib Workers Routes õigust, lisab marsruudi `custom_domain = true` ja kirjutab `workers_dev = false`. |
+| Tühi või puudub                          | `https://<worker_name>.<your-subdomain>.workers.dev` | Leiab sinu konto, jätab tsooni kontrollid vahele, kontrollib workers.dev alamdomeeni ja kirjutab `workers_dev = true`.    |
+
+Workers.dev aadress on tasuta ja oma domeeni ei vaja. Veebiaadressid ei tohi sisaldada alakriipse, seega kasuta `settings.worker_name` väärtuses sidekriipse (näiteks `my-consent`). Olemasoleva workeri kausta workers.dev peale üleviimiseks tühjenda kohandatud domeen:
+
+```bash
+npx cookiegate settings edit --worker main --base-domain ""
+```
+
+Sinu Cloudflare'i kontol peab enne olema workers.dev alamdomeen. Cloudflare palub sul see valida esimesel korral, kui avad armatuurlaual **Workers & Pages**. Kui kontol seda veel pole, peatub juurutamine enne midagi loomist või üleslaadimist ja kuvab lingi, kus saad alamdomeeni registreerida. Käivita juurutamine uuesti, kui alamdomeen on olemas.
+
+Ilma kohandatud domeenita leiab juurutamine sinu konto API-tõendi kaudu. Konto enda valimiseks lisa `config.json` kõrval asuvasse `.env` faili `CLOUDFLARE_ACCOUNT_ID=<account-id>` (konto ID on armatuurlaua aadressis 32-märgiline osa pärast `dash.cloudflare.com/`). Juurutamine loeb seda esmalt workeri enda `.env` failist ja alles seejärel shelli muutujast. Kui see on määratud, kasutab juurutamine alati seda kontot, isegi kui tõend pääseb ligi vaid ühele, ning peatub, kui tõend sellele ligi ei pääse. Ilma selleta kasutab juurutamine ainsat kontot, millele tõend ligi pääseb, või laseb sul valida loendist interaktiivsel juurutamisel käsuga `npx cookiegate`. Kohandatud domeeniga kasutab juurutamine kontot, mis omab domeeni tsooni, ja ignoreerib `CLOUDFLARE_ACCOUNT_ID` väärtust.
+
+Kohandatud domeeniga kirjutab juurutamine `workers_dev = false`, nii et Worker, mis vastas ka oma workers.dev aadressil, lõpetab selle järgmise juurutamise järel. Kohandatud domeenilt workers.dev peale üleminek ei eralda vana domeeni. Juurutamine tuletab seda meelde ning kui sa seda enam ei soovi, saad selle eemaldada Cloudflare'i armatuurlaual: **Workers & Pages** > sinu Worker > **Settings** > **Domains & Routes**.
+
+Pärast iga juurutamist kuvab CookieGate avaliku URL-i ja salvestab selle faili `.wrangler/cookiegate/deployment.json`. Kui `settings.base_domain` on tühi, kasutavad `npx cookiegate snippet` ja `npx cookiegate logs` seda salvestatud workers.dev URL-i.
+
+## Mida `npx cookiegate deploy` teeb \{#what-npx-cookiegate-deploy-does}
+
+```mermaid
+sequenceDiagram
+    participant CLI as cookiegate CLI
+    participant CF as Cloudflare API
+    participant W as Packaged Wrangler
+
+    CLI->>CLI: Kontrollib config.json
+    CLI->>CF: Kontrollib CLOUDFLARE_API_TOKEN tõendit
+    CLI->>CF: Leiab tsooni (kohandatud domeen) või konto (workers.dev) ja kontrollib õigusi
+    CLI->>CF: Otsib workers.dev alamdomeeni (ainult workers.dev)
+    CLI->>CF: Leiab või loob <worker_name>-consent-logs KV
+    CLI->>CLI: Kirjutab wrangler.toml ja .wrangler/cookiegate/{worker.js, config.json}
+    CLI->>W: Juurutab Workeri + custom_domain marsruudi või workers_dev
+    W->>CF: Laadib üles pakitud Workeri skripti
+    CLI->>CF: Sünkroonib ADMIN_TOKEN saladuse
+    CLI->>CLI: Kuvab ja salvestab avaliku URL-i
+```
+
+Iga samm käivitub automaatselt järjekorras:
+
+- **Seadistuse valideerimine** — Kontrollib `config.json` faili range Zod-skeemi vastu.
+- **Konto ja õiguste kontroll** — Kohandatud domeeni korral käib läbi `settings.base_domain` domeenilõpud, et leida vastav Cloudflare'i tsoon, ning kontrollib kõiki kolme tõendi õigust. Ilma selleta leiab sinu konto (või kasutab `CLOUDFLARE_ACCOUNT_ID` väärtust), kontrollib õigusi Workers Scripts ja Workers KV Storage ning peatub, kui kontol pole workers.dev alamdomeeni.
+- **KV loomine** — Loeb konto KV-nimeruumid ja taaskasutab olemasolevat `<worker_name>-consent-logs` nimeruumi või loob selle automaatselt.
+- **Paki genereerimine** — Kirjutab `config.json` kõrvale gitist välja jäetud `wrangler.toml` faili ning loob failid `.wrangler/cookiegate/worker.js` ja `.wrangler/cookiegate/config.json`, mis impordivad `createWorker(config)`.
+- **Wrangleri juurutamine** — Käivitab kaasasoleva `wrangler deploy --config` binaari, et avaldada Worker ja siduda `settings.base_domain` marsruudina `custom_domain = true` koos `workers_dev = false`-ga või lülitada sisse `workers_dev = true`, kui kohandatud domeeni pole määratud.
+- **Administraatori tõendi sünkroonimine** — Laadib `COOKIEGATE_ADMIN_TOKEN` väärtuse Workeri `ADMIN_TOKEN` saladuseks. Interaktiivses režiimis, kui pole olemas ei `COOKIEGATE_ADMIN_TOKEN` ega kaug-`ADMIN_TOKEN` väärtust, genereerib CookieGate 32-baidise juhusliku kuueteistkümnendkujul tõendi ja salvestab selle `config.json` kõrval asuvasse `.env` faili.
+- **Avalik URL** — Kuvab `Worker URL:` koos avaliku URL-iga (`https://<settings.base_domain>` või `https://<worker_name>.<your-subdomain>.workers.dev`) ja salvestab selle faili `.wrangler/cookiegate/deployment.json`.
+
+:::warning
+Mitteinteraktiivsel käsureakäivitamisel (`npx cookiegate deploy`) peab `CLOUDFLARE_API_TOKEN` olema juba määratud `config.json` kõrval asuvas `.env` failis või shelli muutujana. Aktiivse `config.json` kõrval olev `.env` on ülimuslik; shelli muutujat kasutatakse ainult siis, kui selles `.env` failis seda võtit pole. Kui `COOKIEGATE_ADMIN_TOKEN` on määramata ja kaug-`ADMIN_TOKEN` veel puudub, annab mitteinteraktiivne juurutamine hoiatuse ja jätab saladuse üleslaadimise vahele, kuni määrad `COOKIEGATE_ADMIN_TOKEN` väärtuse või juurutad interaktiivselt.
+:::
+
+## Failide genereerimine ilma juurutamata \{#generating-files-without-deploying}
+
+Käivita `npx cookiegate generate`, et vaadata genereeritud `wrangler.toml` faili ja `.wrangler/cookiegate/` pakki lokaalselt ilma Cloudflare'iga ühendumata:
+
+```bash
+npx cookiegate generate --worker main
+```
+
+Nii `wrangler.toml` kui ka `.wrangler/` on gitist välja jäetud ning genereeritakse uuesti igal `npx cookiegate generate` või `npx cookiegate deploy` käivitusel. Ära muuda neid käsitsi.

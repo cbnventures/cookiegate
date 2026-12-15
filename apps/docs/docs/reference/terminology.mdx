@@ -35,12 +35,13 @@ Throughout the docs, you will see <Terminology title="A quick reminder, right wh
 
 ## Privacy and Compliance
 
-| Term                       | Also known as  | Definition                                                                                                                                                                                            |
-|----------------------------|----------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| **Global Privacy Control** | GPC            | A browser preference (`navigator.globalPrivacyControl` and `Sec-GPC: 1`) signaling that optional tracking must stay off. Honored automatically when `honor_gpc` is `true`.                            |
-| **policy version**         | version stamp  | The `policy_version` string saved alongside each visitor decision. Changing it invalidates older saved choices so returning visitors are prompted again.                                              |
-| **opt-in region**          | regulated area | An ISO country or country-region code in `opt_in_regions` (32 EU/EEA, `GB`, and `CA-QC` defaults) where `requires_opt_in` is always `true` even in `opt-out` mode.                                    |
-| **zero-tracking start**    | default-off    | The default behavior (unless eligible for `opt_out_default_on`) in which fresh visits begin with every optional tracking tag turned off in both `opt-in` and `opt-out` modes until a visitor decides. |
+| Term                       | Also known as   | Definition                                                                                                                                                                                            |
+|----------------------------|-----------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Global Privacy Control** | GPC             | A browser preference (`navigator.globalPrivacyControl` and `Sec-GPC: 1`) signaling that optional tracking must stay off. Honored automatically when `honor_gpc` is `true`.                            |
+| **policy version**         | version stamp   | The `policy_version` string saved alongside each visitor decision. Changing it invalidates older saved choices so returning visitors are prompted again.                                              |
+| **opt-in region**          | regulated area  | An ISO country or country-region code in `opt_in_regions` (33 defaults: EU/EEA, `GB`, `CH`, and `CA-QC`) where `requires_opt_in` is always `true` even in `opt-out` mode.                             |
+| **privacy preset**         | starter profile | One of four starter privacy profiles (`strict`, `balanced`, `permissive`, or `custom`) that sets default consent rules in `config.json`; explicit fields always override the preset.                  |
+| **zero-tracking start**    | default-off     | The default behavior (unless eligible for `opt_out_default_on`) in which fresh visits begin with every optional tracking tag turned off in both `opt-in` and `opt-out` modes until a visitor decides. |
 
 ## Cloudflare and Deploy
 

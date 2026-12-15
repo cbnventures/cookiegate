@@ -1,0 +1,154 @@
+{
+  "homepage.showcase.banners.label": {
+    "message": "الأشرطة",
+    "description": "Tab label for the Banners showcase workflow."
+  },
+  "homepage.showcase.banners.heading": {
+    "message": "أضف شريط موافقة واطبع مقتطف التضمين",
+    "description": "Heading for the Banners showcase workflow."
+  },
+  "homepage.showcase.banners.description": {
+    "message": "اضبط النطاقات المسموح بها والتصاميم وسياسات الخصوصية لكل شريط في {configFile}، ثم اطبع مستمع الصفحة المستضيفة ووسم السكربت المؤجّل الجاهز للصق عبر {snippetCmd}.",
+    "description": "Description of adding a banner and printing its embed snippet."
+  },
+  "homepage.showcase.banners.linkLabel": {
+    "message": "ربط موقع",
+    "description": "Link label for the Connecting Sites documentation page."
+  },
+  "homepage.showcase.banners.alt": {
+    "message": "إضافة شريط CookieGate وطباعة مقتطف التضمين الخاص به",
+    "description": "Accessible label for the Banners CLI terminal frame."
+  },
+  "homepage.showcase.cli.label": {
+    "message": "CLI",
+    "description": "Tab label for the CLI showcase workflow."
+  },
+  "homepage.showcase.cli.heading": {
+    "message": "قائمة واحدة لكل Worker وشريط",
+    "description": "Heading for the interactive CLI showcase workflow."
+  },
+  "homepage.showcase.cli.description": {
+    "message": "شغّل {cliCmd} دون معاملات لاختيار مجلد Worker، أو تعديل الأشرطة، أو فحص ملخصات الموافقة لآخر 30 يوماً، أو النشر مباشرة إلى Cloudflare.",
+    "description": "Description of the interactive CookieGate CLI menu."
+  },
+  "homepage.showcase.cli.linkLabel": {
+    "message": "قراءة مرجع CLI",
+    "description": "Link label for the CLI Reference documentation page."
+  },
+  "homepage.showcase.cli.alt": {
+    "message": "القائمة التفاعلية لسطر أوامر CookieGate",
+    "description": "Accessible label for the interactive CLI terminal frame."
+  },
+  "homepage.showcase.deploy.label": {
+    "message": "النشر",
+    "description": "Tab label for the Deploy showcase workflow."
+  },
+  "homepage.showcase.deploy.heading": {
+    "message": "أمر واحد للتهيئة والنشر",
+    "description": "Heading for the Deploy showcase workflow."
+  },
+  "homepage.showcase.deploy.description": {
+    "message": "يتحقق أمر النشر من رمز Cloudflare والمنطقة، وينشئ مساحة تخزين KV باسم {kvNamespace}، ويحزم إعداداتك داخل Worker، ويربط نطاقك المخصص، ويزامن {adminToken}.",
+    "description": "Description of provisioning and deploying CookieGate to Cloudflare Workers."
+  },
+  "homepage.showcase.deploy.linkLabel": {
+    "message": "النشر على Cloudflare",
+    "description": "Link label for the Deployment documentation page."
+  },
+  "homepage.showcase.deploy.alt": {
+    "message": "نشر CookieGate Worker على Cloudflare من سطر الأوامر",
+    "description": "Accessible label for the Deploy CLI terminal frame."
+  },
+  "homepage.meta.description": {
+    "message": "شريط موافقة على ملفات تعريف الارتباط مستضاف ذاتياً على Cloudflare Workers لأي موقع، مع تقييد السكربتات المتوافق مع CIPA ودعم GPC وسجلات KV مراعية للخصوصية",
+    "description": "Homepage meta description for search engines and social previews."
+  },
+  "homepage.meta.title": {
+    "message": "CookieGate - Worker واحد لكل أشرطة الموافقة",
+    "description": "Homepage browser title."
+  },
+  "homepage.hero.eyebrow": {
+    "message": "موافقة ملفات تعريف الارتباط باستضافة ذاتية",
+    "description": "Short eyebrow label above the homepage headline."
+  },
+  "homepage.hero.title": {
+    "message": "Worker واحد لكل أشرطة الموافقة.",
+    "description": "Primary homepage headline."
+  },
+  "homepage.hero.tagline": {
+    "message": "استضف أشرطة موافقة خفيفة لجميع مواقعك على حسابك في Cloudflare. تبدأ السكربتات الاختيارية متوقفة افتراضياً، ويعمل Global Privacy Control تلقائياً، وتُحفظ سجلات الموافقة المراعية للخصوصية في مساحة KV الخاصة بك دون أي سكربتات SaaS خارجية.",
+    "description": "Homepage summary explaining self-hosted CookieGate banners and privacy defaults."
+  },
+  "homepage.hero.getStarted": {
+    "message": "ابدأ الآن",
+    "description": "Primary call to action linking to the Quick Start guide."
+  },
+  "homepage.hero.learnMore": {
+    "message": "تعرّف على المزيد",
+    "description": "Secondary call to action linking to the Overview page."
+  },
+  "homepage.features.multiBanner.title": {
+    "message": "استضافة عدة أشرطة",
+    "description": "Feature title for hosting multiple website banners from one Worker."
+  },
+  "homepage.features.multiBanner.description": {
+    "message": "قدّم أشرطة موافقة مستقلة لعدة مواقع من Worker واحد، بحيث يملك كل موقع نطاقاته المسموح بها ونصوصه وتصميمه وإصدار سياسته.",
+    "description": "Feature description for multi-banner hosting."
+  },
+  "homepage.features.zeroTracking.title": {
+    "message": "بدء بلا تتبع ودعم GPC",
+    "description": "Feature title for default-off tracking and Global Privacy Control."
+  },
+  "homepage.features.zeroTracking.description": {
+    "message": "تبدأ الوسوم الاختيارية متوقفة افتراضياً، مع إمكانية تشغيلها مبكراً في أشرطة opt-out المؤهلة مع احترام Global Privacy Control.",
+    "description": "Feature description for default-off tracking and GPC."
+  },
+  "homepage.features.isolatedDesigns.title": {
+    "message": "أربعة تصاميم معزولة",
+    "description": "Feature title for the four Shadow DOM banner designs."
+  },
+  "homepage.features.isolatedDesigns.description": {
+    "message": "اختر minimal-bar أو floating-card أو frosted-glass أو docs-native داخل حاوية Shadow DOM حتى لا تؤثر أنماط CSS في موقعك على شكل الشريط أبداً.",
+    "description": "Feature description for the four Shadow DOM banner designs."
+  },
+  "homepage.features.embeddedPolicies.title": {
+    "message": "سياسات Markdown مدمجة",
+    "description": "Feature title for embedded Markdown privacy policies."
+  },
+  "homepage.features.embeddedPolicies.description": {
+    "message": "اربط سياسة خصوصية خارجية عبر HTTPS أو ضمّن نص Markdown مع تاريخ last_updated ليُعرض داخل نافذة التفضيلات وعلى المسار /v1/banners/:id/privacy-policy.",
+    "description": "Feature description for embedded Markdown privacy policies."
+  },
+  "homepage.features.multiWorker.title": {
+    "message": "مجلدات XDG لعدة Workers",
+    "description": "Feature title for multi-worker XDG configuration folders."
+  },
+  "homepage.features.multiWorker.description": {
+    "message": "أدِر بيئات التجربة والإنتاج أو العملاء المنفصلين ضمن ~/.config/cookiegate/<folder>/ مع ملفات .env مستقلة لكل مجلد وبيانات اعتماد احتياطية مشتركة.",
+    "description": "Feature description for multi-worker XDG configuration folders."
+  },
+  "homepage.features.oneCommandDeploy.title": {
+    "message": "نشر بأمر واحد وسجلات KV",
+    "description": "Feature title for one-command deployment and KV consent logs."
+  },
+  "homepage.features.oneCommandDeploy.description": {
+    "message": "شغّل npx cookiegate deploy لتهيئة CONSENT_LOGS KV وربط نطاقك المخصص ومزامنة ADMIN_TOKEN دون تعديل wrangler.toml يدوياً، ثم صدّر سجلات CSV محمية من حقن الصيغ.",
+    "description": "Feature description for one-command deployment and KV consent logs."
+  },
+  "homepage.showcase.heading": {
+    "message": "نظرة عن قرب",
+    "description": "Heading for the interactive CLI workflow showcase section."
+  },
+  "homepage.showcase.tabsLabel": {
+    "message": "مسارات عمل CookieGate",
+    "description": "Accessible label for the showcase workflow tabs."
+  },
+  "homepage.blog.heading": {
+    "message": "من المدونة",
+    "description": "Heading for the recent blog posts section on the homepage."
+  },
+  "homepage.blog.description": {
+    "message": "ملاحظات الإصدارات وأدلة النشر ومقالات حول موافقة ملفات تعريف الارتباط المستضافة ذاتياً.",
+    "description": "Subtitle for the recent blog posts section on the homepage."
+  }
+}

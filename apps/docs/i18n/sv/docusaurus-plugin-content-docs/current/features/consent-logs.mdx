@@ -1,0 +1,96 @@
+---
+id: consent-logs
+title: Samtyckesloggar
+description: Registrera anonyma samtyckesbeslut i Cloudflare KV utan personuppgifter, granska 30-dagars sammanfattningar, filtrera poster och exportera formelskyddade CSV-filer.
+sidebar_position: 4
+keywords:
+  - cookiegate
+  - samtyckesloggar
+  - cloudflare kv
+  - csv-export
+  - admin-token
+  - revisionsspår
+tags:
+  - features
+  - logs
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Lagra anonyma <Terminology title="Anonym JSON-granskningspost som skrivs till CONSENT_LOGS KV" to="/docs/reference/terminology#banners-and-consent">samtyckesposter</Terminology> i din egen <Terminology title="Cloudflares nyckel-värde-lagring för anonyma samtyckesloggar" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology>-namnrymd, granska 30-dagars procentsammanfattningar och exportera formelskyddade CSV-rapporter från CLI eller den interaktiva menyn.
+
+## Integritetsvänligt KV-schema \{#privacy-safe-kv-schema}
+
+När `CONSENT_LOGS` är bundet (skapas automatiskt av `npx cookiegate deploy` som `<worker_name>-consent-logs`) lagrar Workern poster per banner under `consent_bucket:<banner_id>` med en utgångstid (TTL) som motsvarar `settings.log_retention_days` (standard `365` dagar). Det motsvarar den vanliga perioden på 12 månader för att spara samtyckesloggar. Höj värdet om du behöver kunna styrka samtycke under längre tid, till exempel för en preskriptionstid på 2 till 3 år. En konfiguration som redan anger ett eget värde behåller det.
+
+När en bucket överskrider `settings.max_records` (standard `20000`) rensar gallringen först utgångna poster och trimmar sedan ersatta rader samtidigt som varje webbläsares senaste beslut behålls.
+
+| Fält             | Beskrivning                                                                                      |
+|------------------|--------------------------------------------------------------------------------------------------|
+| `id`             | Servergenererat UUID för den enskilda loggposten.                                                |
+| `banner_id`      | Bannerslugg som tog emot beslutet.                                                               |
+| `consent_id`     | Anonymt webbläsargenererat UUID v4 lagrat i `localStorage` under bannernyckeln.                  |
+| `recorded_at`    | ISO-8601 UTC-tidsstämpel (klienttidsstämpel inom 24 timmar från servertid, annars serverns UTC). |
+| `method`         | Ett av `accept-all`, `reject-all`, `custom` eller `default`.                                     |
+| `reason`         | Tom sträng eller ett av `region`, `gpc`, `new-choice-added`, `asked-again`, `not-all-accepted`.  |
+| `policy_version` | Aktiv `policy_version`-sträng vid tidpunkten för beslutet.                                       |
+| `country`        | Grov tvåbokstavs Cloudflare-landskod (tom när den inte är tillgänglig).                          |
+| `region`         | Grov Cloudflare-regionkod (tom när den inte är tillgänglig).                                     |
+| `choices`        | Mappning av konfigurerade taggnycklar till `true`, `false` eller `null`.                         |
+
+:::info
+`POST /v1/consent` avvisar okända fält i anropet. IP-adresser, e-postadresser, User-Agent-huvuden och besökta sid-URL:er samlas aldrig in och skrivs aldrig till KV.
+:::
+
+## Autentisering med `ADMIN_TOKEN` \{#authentication-with-admin_token}
+
+`GET /v1/admin/consents` kräver `Authorization: Bearer <token>` som matchar Workerns `ADMIN_TOKEN`-hemlighet.
+
+- `npx cookiegate deploy` synkar `COOKIEGATE_ADMIN_TOKEN` från din aktiva `.env`-fil till Workerns `ADMIN_TOKEN`-hemlighet automatiskt.
+- `npx cookiegate logs` läser `COOKIEGATE_ADMIN_TOKEN` från din aktiva Worker-mapps `.env` (eller den delade rotfilen `.env`) och använder `https://<settings.base_domain>` som standard för `--endpoint` (eller, utan anpassad domän, workers.dev-URL:en som sparades vid den senaste driftsättningen), så du behöver sällan skicka `--token` eller `--endpoint` på kommandoraden.
+
+:::warning
+Undvik att skicka `--token` direkt i terminalkommandon så att din administratörshemlighet inte hamnar i terminalhistoriken. Spara `COOKIEGATE_ADMIN_TOKEN` i `.env` med filrättigheterna `0600` i stället.
+:::
+
+## Visa 30-dagars sammanfattningar \{#viewing-30-day-summaries}
+
+Kör `npx cookiegate logs summary` för att beräkna rullande 30-dagarsantal och procentsatser med en decimal över filtrerade poster:
+
+```bash
+npx cookiegate logs summary --worker main --banner-id main-site
+```
+
+Sammanfattningen delar upp besluten i tre grupper:
+
+- **Acceptera alla** – Antal och andel fullständiga godkännanden.
+- **Allt av** – Sammanlagt antal och andel uppdelat på **Avvisa alla**, **Region**-standard och **GPC**-standard.
+- **Egna val** – Anpassade val per tagg.
+
+## Filtrera och lista poster \{#filtering-and-listing-records}
+
+Alla tre `logs`-underkommandon (`summary`, `list` och `export`) tar emot identiska filterflaggor:
+
+```bash
+npx cookiegate logs list --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --country US-CA \
+  --tag google_analytics \
+  --state on
+```
+
+För att granska en offline-säkerhetskopia i stället för en driftsatt Worker, skicka `--file ./records.json`.
+
+## Formelskyddad CSV-export \{#formula-safe-csv-export}
+
+Exportera filtrerade samtyckesposter till stdout eller till en fil:
+
+```bash
+npx cookiegate logs export --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --output consent-log.csv
+```
+
+Varje cell som börjar med formeltecken för kalkylblad (`=`, `+`, `-`, `@`, tabb eller radbrytning) får ett inledande enkelt citattecken före RFC 4180-citering så att exporterade filer öppnas säkert i Excel, Numbers och Google Kalkylark.

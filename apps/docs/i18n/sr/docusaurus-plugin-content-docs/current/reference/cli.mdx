@@ -1,0 +1,133 @@
+---
+id: cli
+title: CLI референца
+description: Референца за сваку подкоманду npx cookiegate, ток рада интерактивног менија, заставицу фасцикле Worker-а, опције филтрирања евиденција сагласности и опционе глобалне алијасе.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - cli
+  - cg
+  - commands
+  - interactive menu
+  - flags
+tags:
+  - reference
+  - cli
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Покрените `npx cookiegate` без икакве инсталације да управљате фасциклама Worker-а, уређујете банере, генеришете пакете за постављање, постављате на Cloudflare и прегледате евиденције сагласности. Ако више волите глобалну инсталацију (`npm install -g cookiegate`), можете директно користити `cookiegate` или кратки алијас `cg`.
+
+## Интерактивни мени \{#interactive-menu}
+
+Покрените `npx cookiegate` без аргумената да отворите вођени терминалски мени:
+
+<Tabs groupId="install-state">
+  <TabItem value="npx" label="npx (без инсталације)" default>
+
+    ```bash
+    npx cookiegate
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="Опциона глобална инсталација (cookiegate / cg)">
+
+    ```bash
+    cg
+    ```
+
+  </TabItem>
+</Tabs>
+
+Када постоји више <Terminology title="Изолована XDG конфигурациона фасцикла у ~/.config/cookiegate/" to="/docs/reference/terminology#logs-and-cli">фасцикли Worker-а</Terminology> или локалних `config.json` датотека, мени почиње бирачем фасцикле Worker-а. Из главног менија можете управљати банерима, прегледати или извозити евиденције сагласности, уређивати подешавања, постављати на Cloudflare, мењати фасциклу Worker-а или управљати фасциклама Worker-а (преместити старе конфигурационе датотеке у фасциклу Worker-а, преименовати или обрисати). Постављање проверава `config.json` и генерише `wrangler.toml` пре него што било шта отпреми. Да бисте покренули само те кораке, користите `npx cookiegate validate` или `npx cookiegate generate`.
+
+## Главне команде \{#top-level-commands}
+
+Свака директна команда прихвата `-c, --config <path>` или `-w, --worker <name>` (осим подкоманди команде `worker` и команде `init`).
+
+| Команда                                    | Опис                                                                                                                    |
+|--------------------------------------------|-------------------------------------------------------------------------------------------------------------------------|
+| `npx cookiegate worker list`               | Приказује именоване XDG фасцикле Worker-а у `~/.config/cookiegate/`.                                                    |
+| `npx cookiegate worker create <name>`      | Креира `~/.config/cookiegate/<name>/config.json` са почетним банером.                                                   |
+| `npx cookiegate worker migrate [target]`   | Премешта старе конфигурационе датотеке из корена у `~/.config/cookiegate/<target>/` (подразумевано: `default`).         |
+| `npx cookiegate worker rename <old> <new>` | Преименује постојећу именовану XDG фасциклу Worker-а.                                                                   |
+| `npx cookiegate worker delete <name> [-y]` | Брише именовану XDG фасциклу Worker-а (тражи потврду осим ако се проследи `-y, --yes`).                                 |
+| `npx cookiegate init`                      | Уписује почетни `config.json` преко чаробњака за шаблоне (`-p, --preset`, `-y, --yes`, `-o, --output`, `-f, --force`).  |
+| `npx cookiegate validate`                  | Проверава `config.json` према строгој Zod шеми.                                                                         |
+| `npx cookiegate generate`                  | Генерише `wrangler.toml` изузет из git-а и `.wrangler/cookiegate/` датотеке пакета.                                     |
+| `npx cookiegate deploy`                    | Проверава токен и зону (или налог), припрема KV, генерише пакет, поставља, синхронизује токен и приказује адресу уживо. |
+| `npx cookiegate banner list`               | Исписује конфигурисане банере из активне `config.json` датотеке.                                                        |
+| `npx cookiegate banner add`                | Додаје хостовани банер (обавезни су `--id`, `--name`, `--entity-name`).                                                 |
+| `npx cookiegate banner edit`               | Ажурира постојећи банер према `--id`.                                                                                   |
+| `npx cookiegate banner remove`             | Уклања банер према `--id`.                                                                                              |
+| `npx cookiegate settings show`             | Исписује `worker_name`, `base_domain`, `log_retention_days`, `max_records`.                                             |
+| `npx cookiegate settings edit`             | Ажурира глобална `settings` поља у `config.json`.                                                                       |
+| `npx cookiegate snippet`                   | Исписује исечак за уградњу за `--banner-id` (опционо `--endpoint`).                                                     |
+| `npx cookiegate logs summary`              | Исписује 30-дневни сажетак бројева и процената сагласности.                                                             |
+| `npx cookiegate logs list`                 | Приказује филтриране записе сагласности као терминалску табелу.                                                         |
+| `npx cookiegate logs export`               | Извози филтриране записе сагласности као CSV заштићен од убризгавања формула (`-o, --output`).                          |
+
+`worker migrate` премешта старе `config.json`, `.env`, `wrangler.toml` и `.wrangler` заједно. Ако циљна фасцикла већ има `config.json` или `.env`, не премешта ништа и оставља сваку стару датотеку где јесте, па `config.json` никада не заврши одвојен од свог `.env`. Наводи датотеке које је оставио и разлог, на пример `Left config.json, .env, wrangler.toml and .wrangler in "~/.config/cookiegate" because "~/.config/cookiegate/main" already has a config.json.`
+
+`worker delete` брише и `.env` фасцикле, заједно са Cloudflare API токеном, `COOKIEGATE_ADMIN_TOKEN` и свим осталим тајнама у њему. Потврда то наводи и означава фасциклу са „(currently in use)" када је команде користе подразумевано. Постављени Worker остаје на Cloudflare-у.
+
+## Заставице банера (`banner add` и `banner edit`) \{#banner-flags-banner-add-and-banner-edit}
+
+| Заставица                                          | Опис                                                                                                                                                       |
+|----------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `--id <id>`                                        | Јединствени идентификатор банера малим словима (обавезно).                                                                                                 |
+| `--name <name>`                                    | Интерни назив приказан у CLI-ју и интерактивном менију.                                                                                                    |
+| `--entity-name <name>`                             | Назив организације приказан на банеру и хостованој страници политике приватности.                                                                          |
+| `--privacy-url <url>`                              | Спољни `https://` URL политике приватности.                                                                                                                |
+| `--embedded-policy-title <title>`                  | Наслов уграђене Markdown политике приватности.                                                                                                             |
+| `--embedded-policy-updated <date>`                 | Календарски датум (`YYYY-MM-DD`) за уграђену Markdown политику приватности.                                                                                |
+| `--embedded-policy-body <body>`                    | Markdown текст уграђене политике приватности.                                                                                                              |
+| `--terms-url <url>`                                | Опциона `https://` веза ка Условима коришћења.                                                                                                             |
+| `--policy-version <version>`                       | Ниска верзије која се чува уз одлуке; промените је да поново упитате повратне посетиоце.                                                                   |
+| `--consent-max-age-days <days>`                    | Број дана током којих сачуван избор важи пре него што банер поново пита (подразумевано `365`).                                                             |
+| `--origin <origin>`                                | Дозвољени извор за `banner add` (може се поновити).                                                                                                        |
+| `--add-origin <origin>`                            | Додаје дозвољени извор у `banner edit` (може се поновити).                                                                                                 |
+| `--remove-origin <origin>`                         | Уклања дозвољени извор у `banner edit` (може се поновити).                                                                                                 |
+| `--preset <preset>`                                | Почетни шаблон приватности: `strict`, `balanced`, `permissive` или `custom`.                                                                               |
+| `--opt-out-default-on` / `--no-opt-out-default-on` | Укључује или искључује аутоматски почетак за одговарајуће opt-out посете. Подразумевано искључено.                                                         |
+| `--default-mode <mode>`                            | Режим сагласности: `opt-in` или `opt-out`.                                                                                                                 |
+| `--unknown-region-mode <mode>`                     | Резервно понашање када локација није позната: `opt-in` (безбедно подразумевано стање) или `opt-out`.                                                       |
+| `--theme <theme>`                                  | Подразумевана шема боја: `auto`, `light` или `dark`.                                                                                                       |
+| `--design <design>`                                | Визуелни шаблон: `minimal-bar`, `floating-card`, `frosted-glass` или `docs-native`.                                                                        |
+| `--position <position>`                            | Положај: `bottom-bar`, `bottom-left` или `bottom-right`.                                                                                                   |
+| `--dismissible` / `--no-dismissible`               | Дозвољава затварање без одлуке или захтева избор у блокирајућем `<dialog>` модалном прозору.                                                               |
+| `--show-location` / `--no-show-location`           | Приказује или скрива грубе Cloudflare кодове државе и региона у упиту.                                                                                     |
+| `--reject-all <mode>`                              | Приказује Одбиј све: `always`, `as-required` или `preferences-only`.                                                                                       |
+| `--reject-all-regions <codes>`                     | Opt-in региони одвојени зарезима у којима се Одбиј све приказује на првом екрану уз `as-required`. У `banner edit` проследите `""` да уклоните ограничење. |
+| `--honor-gpc` / `--no-honor-gpc`                   | Поштује или занемарује Global Privacy Control (`Sec-GPC: 1`) сигнале.                                                                                      |
+| `--tags <keys>`                                    | Кључеви опционих ознака праћења одвојени зарезом (`banner add` и `banner edit`).                                                                           |
+
+## Заставице подешавања (`settings edit`) \{#settings-flags-settings-edit}
+
+| Заставица                     | Опис                                                                                                                          |
+|-------------------------------|-------------------------------------------------------------------------------------------------------------------------------|
+| `--worker-name <name>`        | Подешава `settings.worker_name`.                                                                                              |
+| `--base-domain <domain>`      | Подешава `settings.base_domain` (на пример `consent.example.com`). Проследите `""` да га обришете и поставите на workers.dev. |
+| `--log-retention-days <days>` | Подешава `settings.log_retention_days` (цео број дана).                                                                       |
+| `--max-records <count>`       | Подешава `settings.max_records` (цео број, горња граница по банеру).                                                          |
+
+## Заставице филтрирања евиденција (`logs summary`, `logs list`, `logs export`) \{#log-filter-flags-logs-summary-logs-list-logs-export}
+
+| Заставица             | Опис                                                                                                                                    |
+|-----------------------|-----------------------------------------------------------------------------------------------------------------------------------------|
+| `--file <path>`       | Чита записе сагласности из локалне JSON датотеке уместо са живог Worker-а.                                                              |
+| `--endpoint <url>`    | `https://` URL живог Worker-а (подразумевано `https://<settings.base_domain>`, иначе workers.dev URL сачуван при последњем постављању). |
+| `--token <token>`     | Администраторски Bearer токен (боље користите `COOKIEGATE_ADMIN_TOKEN` у `.env` него CLI заставицу).                                    |
+| `--banner-id <id>`    | Филтрира записе за један ID банера.                                                                                                     |
+| `--from <date>`       | Доња UTC граница (`YYYY-MM-DD` или ISO-8601).                                                                                           |
+| `--to <date>`         | Горња UTC граница (`YYYY-MM-DD` или ISO-8601).                                                                                          |
+| `--method <method>`   | Филтрира према `accept-all`, `reject-all`, `custom` или `default`.                                                                      |
+| `--reason <reason>`   | Филтрира према `region`, `gpc`, `new-choice-added`, `asked-again` или `not-all-accepted`.                                               |
+| `--tag <key>`         | Филтрира према кључу опционе ознаке праћења (користи се уз `--state`).                                                                  |
+| `--state <state>`     | Захтева да кључ `--tag` буде `on` или `off`.                                                                                            |
+| `--country <code>`    | Филтрира према грубом ISO коду државе или државе-региона (`US`, `US-CA`, `DE`).                                                         |
+| `--id <prefix>`       | Поклапа записе чији анонимни `consent_id` почиње задатим префиксом.                                                                     |
+| `-o, --output <path>` | Уписује CSV излаз у датотеку (само за `logs export`).                                                                                   |

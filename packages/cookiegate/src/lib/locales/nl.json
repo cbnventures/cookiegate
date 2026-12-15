@@ -1,0 +1,33 @@
+{
+  "ui": {
+    "privacy_policy_link": "Privacybeleid",
+    "terms_link": "Voorwaarden",
+    "dismiss_label": "Verbergen",
+    "close_label": "Sluiten",
+    "location_prefix": "Locatie",
+    "policy_version_prefix": "Beleidsversie",
+    "gpc_notice": "Tracking uit (Global Privacy Control)",
+    "blocked_notice": "Tracking uit op deze pagina",
+    "required_label": "Noodzakelijk",
+    "last_updated_prefix": "Laatst bijgewerkt",
+    "privacy_modal_aria_label": "Privacyvoorkeuren"
+  },
+  "banner": {
+    "title": "Uw privacyvoorkeuren",
+    "description": "Bekijk welke optionele cookies en vergelijkbare technieken actief zijn. U kunt alles weigeren of uw instellingen per onderdeel aanpassen.",
+    "accept_all_label": "Alles accepteren",
+    "reject_all_label": "Alles weigeren",
+    "preferences_label": "Voorkeuren",
+    "save_label": "Voorkeuren opslaan"
+  },
+  "tags": {
+    "google_analytics": {
+      "label": "Google Analytics",
+      "description": "Meet paginaweergaven en bezoekersstromen op deze site."
+    },
+    "microsoft_clarity": {
+      "label": "Microsoft Clarity",
+      "description": "Registreert geanonimiseerde klikken en scrollgedrag om de gebruiksvriendelijkheid van de site te verbeteren."
+    }
+  }
+}

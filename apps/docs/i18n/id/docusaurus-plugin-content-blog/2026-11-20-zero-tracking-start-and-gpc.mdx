@@ -1,0 +1,43 @@
+---
+title: Mulai Tanpa Pelacakan, GPC, dan Log KV Ramah Privasi
+description: Cara CookieGate menjaga pelacakan opsional tetap nonaktif pada kunjungan baru, mematuhi Global Privacy Control secara otomatis, dan mencatat persetujuan tanpa PII.
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cipa
+  - gpc
+  - consent logs
+  - cloudflare kv
+  - privacy
+tags:
+  - privacy
+  - compliance
+  - architecture
+---
+
+Banner persetujuan yang memuat skrip pelacakan lebih dulu lalu baru meminta izin belakangan justru menggugurkan tujuannya sendiri. CookieGate dirancang dengan aturan yang lebih ketat: pelacakan opsional dimulai dalam keadaan nonaktif secara default, baik saat banner berada dalam mode `opt-in` maupun `opt-out`.
+
+{/* truncate */}
+
+## Mengapa Kunjungan Baru Dimulai dalam Keadaan Nonaktif \{#why-fresh-visits-start-off-by-default}
+
+Versi 1.0.0 menambahkan pengecualian per banner untuk kunjungan `opt-out` yang memenuhi syarat melalui `opt_out_default_on: true`. Penjelasan berikut membahas konfigurasi default.
+
+Pada kunjungan pertama tanpa pilihan tersimpan yang cocok untuk `banner_id` dan `policy_version` yang aktif, `window.CookieGateOptions.onChange` melaporkan setiap tag pelacakan opsional dalam keadaan nonaktif.
+
+Google Analytics, Microsoft Clarity, dan tag pelacakan kustom lainnya hanya aktif setelah pengunjung membuat pilihan eksplisit atau kembali dengan keputusan tersimpan yang cocok. Jika Anda mengecualikan halaman sensitif seperti `/checkout` melalui `disabledUrls`, CookieGate menjaga tag opsional tetap nonaktif di rute tersebut secara lokal tanpa pernah mengirim URL yang dikunjungi ke Worker.
+
+## Global Privacy Control Otomatis \{#automatic-global-privacy-control}
+
+Saat `honor_gpc` diaktifkan, CookieGate memeriksa `navigator.globalPrivacyControl` di browser sekaligus header `Sec-GPC: 1` pada permintaan.
+
+Jika browser pengunjung mengirim sinyal GPC, tag opsional tetap nonaktif meskipun persetujuan lama masih tersimpan di `localStorage`. Catatan persetujuan yang dihasilkan mencatat `method: "default"` dan `reason: "gpc"` sehingga ringkasan 30 hari menampilkan secara persis berapa banyak kunjungan yang dilindungi oleh GPC.
+
+## Jejak Audit Tanpa Mengumpulkan PII \{#audit-trails-without-collecting-pii}
+
+Tim kepatuhan sering membutuhkan bukti tingkat persetujuan tanpa mengubah penyimpanan log menjadi beban data pribadi baru.
+
+Saat `CONSENT_LOGS` terhubung di Cloudflare KV, `POST /v1/consent` secara ketat menolak kunci payload yang tidak dikenal dan hanya menulis UUID anonim (`consent_id`), stempel waktu, metode, alasan, `policy_version`, kode negara/wilayah kasar Cloudflare, serta pilihan per tag. Alamat IP, email, user agent, dan URL halaman tidak pernah disimpan.
+
+Baca [Persetujuan dan Kepatuhan](/docs/features/consent-and-compliance/) dan [Log Persetujuan](/docs/features/consent-logs/) untuk skema lengkap dan flag ekspor CSV.

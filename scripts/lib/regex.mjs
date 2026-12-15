@@ -1,12 +1,12 @@
 /**
- * Lib - Regex - Pattern Cloudflare API Token.
+ * Lib - Regex - Pattern Env Line.
  *
- * Captures the CLOUDFLARE_API_TOKEN value from a .env file, tolerating optional
- * single or double quotes around the token so loadToken can read it back.
+ * The "KEY=value" .env line shape Nova's Bootstrap.loadEnv accepts. An "export "
+ * prefix, a lowercase key, or a prefixed look-alike key doesn't match the wanted key.
  *
- * @since 2.0.0
+ * @since 0.0.0
  */
-export const PATTERN_CLOUDFLARE_API_TOKEN = /CLOUDFLARE_API_TOKEN=["']?([^\s"']+)["']?/;
+export const PATTERN_ENV_LINE = /^([A-Z_][A-Z0-9_]*)=([\s\S]*)$/;
 
 /**
  * Lib - Regex - Pattern Line Break.
@@ -27,3 +27,13 @@ export const PATTERN_LINE_BREAK = /\r?\n/;
  * @since 0.0.0
  */
 export const PATTERN_PLAIN_COMMAND_ARGUMENT = /^[\w./:=@-]+$/;
+
+/**
+ * Lib - Regex - Pattern Temp File Random Part.
+ *
+ * The 12 lowercase hex characters writePrivateFile puts in its temp names,
+ * ".<basename>.<12 hex>.tmp", so the sweep matches only names it could have written.
+ *
+ * @since 0.0.0
+ */
+export const PATTERN_TEMP_FILE_RANDOM_PART = /^[0-9a-f]{12}$/;

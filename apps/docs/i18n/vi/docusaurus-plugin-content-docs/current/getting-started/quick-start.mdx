@@ -1,0 +1,144 @@
+---
+id: quick-start
+title: Bắt đầu nhanh
+description: Chạy CookieGate CLI bằng npx, tạo thư mục worker, tùy chỉnh banner đồng ý đầu tiên, triển khai lên Cloudflare và nhúng thẻ script.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - quick start
+  - npx
+  - deploy
+  - snippet
+  - cloudflare workers
+tags:
+  - getting-started
+  - quickstart
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Chạy CLI bằng `npx`, tạo cấu hình banner khởi đầu, triển khai Worker lên Cloudflare và dán mã nhúng vào trang web của bạn.
+
+## 1. Chạy CLI \{#1-run-the-cli}
+
+Chạy CookieGate trực tiếp bằng `npx` mà không cần cài đặt gì. Nếu muốn cài đặt toàn cục, `npm install -g cookiegate` cũng cung cấp trực tiếp lệnh `cookiegate` và lệnh rút gọn `cg`.
+
+<Tabs groupId="install-state">
+  <TabItem value="npx" label="npx (không cần cài đặt)" default>
+
+    ```bash
+    npx cookiegate --version
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="Cài đặt toàn cục tùy chọn (cookiegate / cg)">
+
+    ```bash
+    npm install -g cookiegate
+    ```
+
+  </TabItem>
+</Tabs>
+
+## 2. Tạo tệp cấu hình \{#2-create-a-config-file}
+
+Tạo một <Terminology title="Thư mục cấu hình XDG tách biệt nằm trong ~/.config/cookiegate/" to="/docs/reference/terminology#logs-and-cli">thư mục worker</Terminology> có đặt tên trong `~/.config/cookiegate/`, hoặc chạy `npx cookiegate init` để chọn một bộ thiết lập quyền riêng tư khởi đầu (`balanced`, `strict`, `permissive` hoặc `custom`) ngay tại thư mục hiện tại.
+
+<Tabs groupId="install-state">
+  <TabItem value="npx" label="npx (không cần cài đặt)" default>
+
+    ```bash
+    # Tạo thư mục worker XDG có tên (~/.config/cookiegate/main/config.json)
+    npx cookiegate worker create main
+
+    # Hoặc tạo config.json ngay trong thư mục hiện tại
+    npx cookiegate init
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="Cài đặt toàn cục tùy chọn (cookiegate / cg)">
+
+    ```bash
+    # Tạo thư mục worker XDG có tên (~/.config/cookiegate/main/config.json)
+    cg worker create main
+
+    # Hoặc tạo config.json ngay trong thư mục hiện tại
+    cg init
+    ```
+
+  </TabItem>
+</Tabs>
+
+## 3. Cấu hình tên miền và banner \{#3-configure-your-domain-and-banner}
+
+Đặt `settings.base_domain` thành tên miền nơi <Terminology title="Bản triển khai CookieGate của bạn chạy trên Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> của bạn sẽ chạy (ví dụ `consent.example.com`), hoặc xóa trường này bằng `--base-domain ""` để dùng địa chỉ workers.dev miễn phí, sau đó cập nhật banner mẫu `main-site` với tên tổ chức, origin được phép và URL chính sách quyền riêng tư của bạn.
+
+```bash
+npx cookiegate settings edit --worker main --base-domain consent.example.com
+
+npx cookiegate banner edit --worker main \
+  --id main-site \
+  --name "Main Website" \
+  --entity-name "Acme Inc." \
+  --privacy-url https://example.com/privacy \
+  --add-origin https://example.com
+```
+
+:::tip
+Chạy `npx cookiegate` không kèm tham số để mở menu tương tác và chỉnh sửa cài đặt, banner cũng như giao diện theo hướng dẫn từng bước. Nếu đã cài đặt toàn cục, bạn có thể chạy thẳng `cookiegate` hoặc `cg`.
+:::
+
+Kiểm tra tính hợp lệ của cấu hình trước khi triển khai:
+
+```bash
+npx cookiegate validate --worker main
+```
+
+## 4. Triển khai lên Cloudflare \{#4-deploy-to-cloudflare}
+
+Chạy `npx cookiegate deploy` ở chế độ tương tác (qua menu) hoặc sau khi thiết lập `CLOUDFLARE_API_TOKEN` trong tệp `.env`.
+
+```bash
+npx cookiegate deploy --worker main
+```
+
+`npx cookiegate deploy` sẽ xác minh token và zone Cloudflare của bạn (hoặc tài khoản nếu dùng workers.dev), tạo mới hoặc tái sử dụng namespace <Terminology title="Kho lưu trữ key-value của Cloudflare chứa nhật ký đồng ý ẩn danh" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> `<worker_name>-consent-logs`, tạo tệp `wrangler.toml` (đã gitignore) và gói cấu hình bên cạnh `config.json`, triển khai bằng Wrangler đi kèm, gắn `settings.base_domain` (hoặc bật workers.dev), đồng bộ `ADMIN_TOKEN` và in ra URL hoạt động.
+
+Xem [Triển khai](/docs/getting-started/deployment/) để biết chính xác các quyền cần có của Cloudflare API token.
+
+## 5. Nhúng banner vào trang web \{#5-embed-the-banner-on-your-site}
+
+In ra đoạn mã lắng nghe phía trang web và thẻ script tải trì hoãn cho banner của bạn:
+
+```bash
+npx cookiegate snippet --worker main --banner-id main-site
+```
+
+Dán đoạn mã vào thẻ `<head>` của trang web và gắn trình tải cho từng thẻ bên trong `onChange`:
+
+```html
+<script>
+  window.CookieGateOptions = {
+    onChange: function (state) {
+      window.setTagEnabled("google_analytics", state.choices["google_analytics"] === true);
+      window.setTagEnabled("microsoft_clarity", state.choices["microsoft_clarity"] === true);
+    },
+  };
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+```
+
+Hãy giữ `referrerpolicy="no-referrer"` trên thẻ script để yêu cầu ban đầu không bao giờ gửi URL trang của khách truy cập về Worker.
+
+## Bước tiếp theo \{#next-steps}
+
+- **[Triển khai](/docs/getting-started/deployment/)** — Cấu hình phạm vi quyền cho Cloudflare token và đồng bộ secret `ADMIN_TOKEN`.
+- **[Banner và Giao diện](/docs/features/banners-and-designs/)** — Chọn mẫu giao diện hiển thị và nhúng chính sách quyền riêng tư bằng Markdown.
+- **[Kết nối trang web](/docs/features/connecting-sites/)** — Loại trừ các URL nhạy cảm và tích hợp với Docusaurus hoặc bộ định tuyến SPA.

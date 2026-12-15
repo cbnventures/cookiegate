@@ -1,0 +1,96 @@
+---
+id: consent-logs
+title: সম্মতি লগ
+description: কোনো ব্যক্তিগত তথ্য (PII) ছাড়াই Cloudflare KV-তে পরিচয়বিহীন সম্মতি সিদ্ধান্ত সংরক্ষণ করুন, ৩০ দিনের সারাংশ দেখুন, রেকর্ড ফিল্টার করুন এবং ফর্মুলা-নিরাপদ CSV ফাইল এক্সপোর্ট করুন।
+sidebar_position: 4
+keywords:
+  - cookiegate
+  - consent logs
+  - cloudflare kv
+  - csv export
+  - admin token
+  - audit trail
+tags:
+  - features
+  - logs
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+আপনার নিজের <Terminology title="পরিচয়বিহীন সম্মতি লগ সংরক্ষণের জন্য Cloudflare কী-ভ্যালু স্টোর" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> নেমস্পেসে পরিচয়বিহীন <Terminology title="CONSENT_LOGS KV-তে লেখা পরিচয়বিহীন JSON অডিট এন্ট্রি" to="/docs/reference/terminology#banners-and-consent">সম্মতি রেকর্ড</Terminology> সংরক্ষণ করুন, ৩০ দিনের সারাংশ শতাংশ দেখুন এবং CLI বা ইন্টারঅ্যাক্টিভ মেনু থেকে ফর্মুলা-নিরাপদ CSV রিপোর্ট এক্সপোর্ট করুন।
+
+## গোপনীয়তা-বান্ধব KV স্কিমা \{#privacy-safe-kv-schema}
+
+`CONSENT_LOGS` যুক্ত থাকলে (`npx cookiegate deploy` স্বয়ংক্রিয়ভাবে `<worker_name>-consent-logs` নামে প্রোভিশন করে), Worker প্রতিটি ব্যানারের রেকর্ড `consent_bucket:<banner_id>` কী-এর অধীনে সংরক্ষণ করে, যার মেয়াদোত্তীর্ণ হওয়ার TTL `settings.log_retention_days` (ডিফল্ট `365` দিন) অনুযায়ী নির্ধারিত হয়। এটি সম্মতি লগ সংরক্ষণের প্রচলিত ১২ মাসের সময়কালের সঙ্গে মেলে। সম্মতির প্রমাণ আরও দীর্ঘ সময় ধরে রাখতে চাইলে এটি বাড়ান, যেমন আইনি দাবির ২ থেকে ৩ বছরের সময়সীমার জন্য। যে কনফিগে আগে থেকেই নিজস্ব মান দেওয়া আছে, সেটি সেই মানই রাখে।
+
+কোনো বাকেট `settings.max_records` (ডিফল্ট `20000`) অতিক্রম করলে ছাঁটাই প্রক্রিয়া প্রথমে মেয়াদোত্তীর্ণ এন্ট্রি বাদ দেয় এবং তারপর প্রতিটি ব্রাউজারের সর্বশেষ সিদ্ধান্ত রেখে পুরোনো ওভাররাইড হওয়া সারিগুলো ছাঁটাই করে।
+
+| ফিল্ড            | বিবরণ                                                                                                   |
+|------------------|---------------------------------------------------------------------------------------------------------|
+| `id`             | প্রতিটি লগ এন্ট্রির জন্য সার্ভার-তৈরি UUID।                                                             |
+| `banner_id`      | যে ব্যানার স্লাগে সিদ্ধান্তটি পাওয়া গেছে।                                                              |
+| `consent_id`     | ব্যানার কী-এর অধীনে `localStorage`-এ সংরক্ষিত পরিচয়বিহীন ব্রাউজার-তৈরি UUID v4।                        |
+| `recorded_at`    | ISO-8601 UTC টাইমস্ট্যাম্প (ক্লায়েন্ট সময় সার্ভার সময়ের ২৪ ঘণ্টার মধ্যে হলে সেটি, নইলে সার্ভার UTC)। |
+| `method`         | `accept-all`, `reject-all`, `custom` অথবা `default`-এর যেকোনো একটি।                                     |
+| `reason`         | খালি স্ট্রিং অথবা `region`, `gpc`, `new-choice-added`, `asked-again`, `not-all-accepted`-এর একটি।       |
+| `policy_version` | সিদ্ধান্তের সময় সক্রিয় থাকা `policy_version` স্ট্রিং।                                                 |
+| `country`        | Cloudflare-এর দুই-অক্ষরের সাধারণ দেশ কোড (না থাকলে খালি)।                                               |
+| `region`         | Cloudflare-এর সাধারণ অঞ্চল কোড (না থাকলে খালি)।                                                         |
+| `choices`        | কনফিগার করা ট্যাগ কী-গুলোর বিপরীতে `true`, `false` বা `null` মানের ম্যাপ।                               |
+
+:::info
+`POST /v1/consent` অচেনা পেলোড কী প্রত্যাখ্যান করে। আইপি ঠিকানা, ইমেইল ঠিকানা, ইউজার-এজেন্ট হেডার এবং ভিজিট করা পেজের URL কখনোই সংগ্রহ করা বা KV-তে লেখা হয় না।
+:::
+
+## `ADMIN_TOKEN` দিয়ে অথেনটিকেশন \{#authentication-with-admin_token}
+
+`GET /v1/admin/consents`-এর জন্য Worker-এর `ADMIN_TOKEN` সিক্রেটের সাথে মিল থাকা `Authorization: Bearer <token>` হেডার প্রয়োজন হয়।
+
+- `npx cookiegate deploy` আপনার সক্রিয় `.env` ফাইল থেকে `COOKIEGATE_ADMIN_TOKEN` স্বয়ংক্রিয়ভাবে Worker-এর `ADMIN_TOKEN` সিক্রেটে সিঙ্ক করে।
+- `npx cookiegate logs` আপনার সক্রিয় Worker ফোল্ডারের `.env` (বা শেয়ার্ড রুট `.env`) থেকে `COOKIEGATE_ADMIN_TOKEN` পড়ে এবং `--endpoint` ডিফল্ট হিসেবে `https://<settings.base_domain>` (কাস্টম ডোমেইন না থাকলে সর্বশেষ ডিপ্লয়ে সংরক্ষিত workers.dev URL) ব্যবহার করে, ফলে কমান্ড লাইনে `--token` বা `--endpoint` খুব কমই দিতে হয়।
+
+:::warning
+শেল কমান্ডে সরাসরি `--token` পাস করা এড়িয়ে চলুন যাতে আপনার অ্যাডমিন সিক্রেট শেল হিস্টোরিতে না থাকে। এর বদলে `0600` অনুমতিসহ `.env`-এ `COOKIEGATE_ADMIN_TOKEN` সংরক্ষণ করুন।
+:::
+
+## ৩০ দিনের সারাংশ দেখা \{#viewing-30-day-summaries}
+
+ফিল্টার করা রেকর্ডজুড়ে গত ৩০ দিনের সংখ্যা ও এক দশমিক ঘর পর্যন্ত শতাংশ হিসাব করতে `npx cookiegate logs summary` চালান:
+
+```bash
+npx cookiegate logs summary --worker main --banner-id main-site
+```
+
+সারাংশটি সিদ্ধান্তগুলোকে তিনটি ভাগে দেখায়:
+
+- **সব গ্রহণ করুন** — পূর্ণ সম্মতির সংখ্যা ও শতাংশ।
+- **সব বন্ধ** — সম্মিলিত সংখ্যা ও শতাংশ, যা **সব প্রত্যাখ্যান করুন**, **অঞ্চল** ডিফল্ট এবং **GPC** ডিফল্টে বিভক্ত।
+- **নিজস্ব পছন্দ** — প্রতিটি ট্যাগের জন্য কাস্টম নির্বাচন।
+
+## রেকর্ড ফিল্টার ও তালিকা দেখা \{#filtering-and-listing-records}
+
+`logs`-এর তিনটি সাবকমান্ডেই (`summary`, `list` এবং `export`) একই ফিল্টার ফ্ল্যাগ কাজ করে:
+
+```bash
+npx cookiegate logs list --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --country US-CA \
+  --tag google_analytics \
+  --state on
+```
+
+লাইভ Worker-এর বদলে অফলাইন ব্যাকআপ দেখতে `--file ./records.json` পাস করুন।
+
+## ফর্মুলা-নিরাপদ CSV এক্সপোর্ট \{#formula-safe-csv-export}
+
+ফিল্টার করা সম্মতি রেকর্ড stdout বা কোনো ফাইলে এক্সপোর্ট করুন:
+
+```bash
+npx cookiegate logs export --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --output consent-log.csv
+```
+
+স্প্রেডশিট ফর্মুলা অক্ষর (`=`, `+`, `-`, `@`, ট্যাব বা নিউলাইন) দিয়ে শুরু হওয়া যেকোনো সেলের আগে RFC 4180 কোটিংয়ের আগে একটি সিঙ্গেল কোট যোগ করা হয়, যাতে এক্সপোর্ট করা ফাইল Excel, Numbers ও Google Sheets-এ নিরাপদে খোলে।

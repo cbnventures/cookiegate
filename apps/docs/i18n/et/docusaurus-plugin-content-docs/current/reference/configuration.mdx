@@ -1,0 +1,134 @@
+---
+id: configuration
+title: Seadistamine
+description: Teatmik kõigi CookieGate'i config.json skeemi väljade, näidisfaili config.sample.json vaikeväärtuste ja .env keskkonnamuutujate kohta.
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - config.json
+  - configuration
+  - settings
+  - banners
+  - env variables
+tags:
+  - reference
+  - configuration
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Seadista globaalsed Workeri seaded, bänneripõhine käitumine, päritolud, kujundused ja privaatsuspoliitikad gitist välja jäetud `config.json` failis.
+
+## Ülataseme struktuur \{#top-level-structure}
+
+Igal `config.json` failil (mida dokumenteerib repositooriumi `config.sample.json`) on kaks ülataseme võtit:
+
+- **`settings`** — Workeri nimi, kohandatud baasdomeen, KV säilitusaeg päevades ja kirjete ülempiir bänneri kohta.
+- **`banners`** — Mittetühi massiiv <Terminology title="Ühe saidi nõusolekuaken, päritolud ja poliitikaseaded" to="/docs/reference/terminology#banners-and-consent">bänneri</Terminology> definitsioonidest, igal unikaalne väiketähtedes `id`.
+
+```json title="config.json"
+{
+  "settings": {
+    "worker_name": "cookiegate",
+    "base_domain": "consent.example.com",
+    "log_retention_days": 365,
+    "max_records": 20000
+  },
+  "banners": [
+    {
+      "id": "main-site",
+      "name": "Main Website",
+      "entity_name": "Example Organization",
+      "privacy_policy_url": "https://example.com/privacy",
+      "terms_url": "https://example.com/terms",
+      "policy_version": "2026-12-12",
+      "consent_max_age_days": 365,
+      "allowed_origins": ["https://example.com"],
+      "preset": "strict",
+      "default_mode": "opt-in",
+      "unknown_region_mode": "opt-in",
+      "reject_all": "always",
+      "opt_out_default_on": false,
+      "honor_gpc": true,
+      "theme": "auto",
+      "design": "docs-native",
+      "position": "bottom-right"
+    }
+  ]
+}
+```
+
+## Väljad `settings` all \{#settings-fields}
+
+| Väli                          | Tüüp     | Vaikeväärtus            | Kirjeldus                                                                                                                                                                                                                                    |
+|-------------------------------|----------|-------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `settings.worker_name`        | `string` | `"cookiegate"`          | Cloudflare Workeri skripti nimi ja eesliide `<worker_name>-consent-logs` KV jaoks.                                                                                                                                                           |
+| `settings.base_domain`        | `string` | `"consent.example.com"` | Kohandatud domeeninimi, mis seotakse Workeriga käsu `npx cookiegate deploy` ajal. Jäta välja, et juurutada hoopis aadressile `https://<worker_name>.<your-subdomain>.workers.dev`.                                                           |
+| `settings.log_retention_days` | `number` | `365`                   | Päevade arv, mille jooksul nõusolekukirjeid Cloudflare KV-s enne aegumist säilitatakse. Suurenda väärtust, kui vajad nõusoleku tõendamiseks pikemat säilitusaega, näiteks 2 kuni 3 aastat kestva õiguslike nõuete esitamise tähtaja jooksul. |
+| `settings.max_records`        | `number` | `20000`                 | Maksimaalne nõusolekukirjete arv bänneri hoidlas enne puhastamist.                                                                                                                                                                           |
+
+## Väljad `banners[]` all \{#banners-fields}
+
+| Väli                      | Tüüp       | Vaikeväärtus                               | Kirjeldus                                                                                                                                                                                                                                                    |
+|---------------------------|------------|--------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `id`                      | `string`   | `"main-site"`                              | Väiketähtedes tunnus (`a-z`, `0-9`, `_`, `-`, max 64 märki), mis edastatakse atribuudis `data-banner-id`.                                                                                                                                                    |
+| `name`                    | `string`   | `"Main Website"`                           | Sisemine kuvatav nimi CLI-s ja interaktiivses menüüs.                                                                                                                                                                                                        |
+| `entity_name`             | `string`   | `"Example Organization"`                   | Organisatsiooni nimi, mida kuvatakse bänneris ja majutatud privaatsuspoliitika lehel.                                                                                                                                                                        |
+| `allowed_origins`         | `string[]` | `["https://example.com"]`                  | Täpsed `https://` või `http://localhost` päritolud, mis on lubatud CORS-i ja `POST /v1/consent` jaoks.                                                                                                                                                       |
+| `policy_version`          | `string`   | `"2026-12-12"`                             | Otsustega koos talletatav versioonistring; muuda seda, et naasvatelt külastajatelt uuesti küsida.                                                                                                                                                            |
+| `consent_max_age_days`    | `number`   | `365`                                      | Päevade arv, mille jooksul salvestatud valik kehtib. Pärast seda küsib bänner külastajalt uuesti. Kuupäevata salvestatud valikute puhul küsitakse üks kord uuesti.                                                                                           |
+| `preset`                  | `string`   | `"strict"`                                 | Algne privaatsuseelseadistus: `"strict"`, `"balanced"`, `"permissive"` või `"custom"`. Allolevad selgesõnalised väljad kirjutavad eelseadistuse vaikeväärtused alati üle.                                                                                    |
+| `default_mode`            | `string`   | `"opt-in"` (`strict` kaudu)                | `"opt-in"` või `"opt-out"`. Mõlemas režiimis on valikulised märgendid alguses välja lülitatud, kui `opt_out_default_on` pole `true`.                                                                                                                         |
+| `opt_out_default_on`      | `boolean`  | `false`                                    | Käivitab märgendid ainult sobivatel esmakülastustel opt-out režiimis. Salvestatud valikud, välistused ja austatud GPC on alati ülimuslikud.                                                                                                                  |
+| `opt_in_regions`          | `string[]` | 33 piirkonda (EL/EMP, `GB`, `CH`, `CA-QC`) | ISO riigi- või riigi-piirkonna koodid, mis nõuavad alati opt-in režiimi isegi `opt-out` režiimis.                                                                                                                                                            |
+| `unknown_region_mode`     | `string`   | `"opt-in"`                                 | Varurežiim, kui asukoht või Kanada provints puudub: `"opt-in"` (fail-closed) või `"opt-out"`.                                                                                                                                                                |
+| `honor_gpc`               | `boolean`  | `true`                                     | Kui `true`, blokeerib aktiivne Global Privacy Control signaal valikulised märgendid.                                                                                                                                                                         |
+| `theme`                   | `string`   | `"auto"`                                   | Vaikimisi värviskeem: `"auto"`, `"light"` või `"dark"`.                                                                                                                                                                                                      |
+| `design`                  | `string`   | `"docs-native"`                            | Visuaalne kujundus: `minimal-bar`, `floating-card`, `frosted-glass` või `docs-native`.                                                                                                                                                                       |
+| `position`                | `string`   | `"bottom-right"`                           | Paigutus ekraanil: `bottom-bar`, `bottom-left` või `bottom-right`.                                                                                                                                                                                           |
+| `dismissible`             | `boolean`  | `true`                                     | Lubab sulgemise ilma otsustamata; `false` avab blokeeriva `<dialog>` modaalakna tumendatud taustaga, jättes privaatsuspoliitika lingi klõpsatavaks.                                                                                                          |
+| `reject_all`              | `string`   | `"always"` (`strict` kaudu)                | `"always"` kuvab Keeldu kõigist kõikjal; `"as-required"` kuvab seda esimesel ekraanil ainult siis, kui `requires_opt_in` on `true` (lisaks Eelistustes); `"preferences-only"` kuvab seda ainult Eelistustes.                                                 |
+| `reject_all_regions`      | `string[]` | —                                          | Valikuline. Piirab seadega `"as-required"` esimese ekraani nupu Keeldu kõigist nende koodidega (iga kood peab olema ka loendis `opt_in_regions`). Tundmatu asukohaga külastajad näevad seda endiselt. Teised külastajad saavad Eelistustes kõigest keelduda. |
+| `show_location`           | `boolean`  | `false`                                    | Kuvab aknas Cloudflare'i ligikaudseid riigi- ja piirkonnakoode (ainult kuvamiseks).                                                                                                                                                                          |
+| `privacy_policy_url`      | `string`   | `"https://example.com/privacy"`            | Väline `https://` privaatsuspoliitika URL. Kohustuslik, kui `embedded_privacy_policy` pole määratud.                                                                                                                                                         |
+| `embedded_privacy_policy` | `object`   | —                                          | Manustatud `{ title, body, last_updated }` (`YYYY-MM-DD`), mida kuvatakse modaalaknas ja Workeri marsruudil.                                                                                                                                                 |
+| `terms_url`               | `string`   | `"https://example.com/terms"`              | Valikuline `https://` kasutustingimuste link.                                                                                                                                                                                                                |
+| `tags`                    | `array`    | `google_analytics`, `microsoft_clarity`    | Lame loend valikulistest jälgimismärgenditest Eelistustes (`{ key, label, description }`, unikaalsed võtmed).                                                                                                                                                |
+| `banner`                  | `object`   | Standardne neutraalne tekst                | Kohandatud sildid väljadele `title`, `description`, `accept_all_label`, `reject_all_label`, `preferences_label` ja `save_label`.                                                                                                                             |
+| `default_locale`          | `string`   | `"en"`                                     | Vaikimisi BCP-47 keelemärgend, kui automaatne tuvastus ei leia lehe ega brauseri keelt.                                                                                                                                                                      |
+| `translations`            | `object`   | —                                          | Valikuline BCP-47 keelemärgendite järgi indekseeritud kaart, mis kirjutab üle väljad `banner`, `tags`, õiguslingid, `embedded_privacy_policy` või `ui`.                                                                                                      |
+
+## Privaatsuseelseadistused \{#privacy-presets}
+
+Vali failis `config.json` (või käsu `npx cookiegate init` ajal) `preset`, et rakendada ühtne komplekt privaatsuse vaikeväärtusi ilma iga välja käsitsi seadistamata. Failis `config.json` selgesõnaliselt määratud väljad kirjutavad eelseadistuse alati üle. Bänner ilma väljata `preset` kasutab eelseadistust `strict`; vali `balanced`, `permissive` või `custom` selgesõnaliselt.
+
+| Eelseadistus | `default_mode` | `opt_out_default_on` | `reject_all`    | `honor_gpc` | `unknown_region_mode` | `dismissible` |
+|--------------|----------------|----------------------|-----------------|-------------|-----------------------|---------------|
+| `strict`     | `"opt-in"`     | `false`              | `"always"`      | `true`      | `"opt-in"`            | `true`        |
+| `balanced`   | `"opt-out"`    | `false`              | `"as-required"` | `true`      | `"opt-in"`            | `true`        |
+| `permissive` | `"opt-out"`    | `true`               | `"as-required"` | `true`      | `"opt-in"`            | `true`        |
+| `custom`     | `"opt-in"`     | `false`              | `"always"`      | `true`      | `"opt-in"`            | `true`        |
+
+:::warning
+Eelseadistus `permissive` käivitab jälgimise enne valiku tegemist väljaspool rangeid piirkondi, millega kaasnevad USA CIPA, seansisalvestuse ja keeldumisvõimaluse sümmeetria riskid. Kasuta eelseadistust `strict`, kui sinu sait kasutab Microsoft Clarityt või reklaamipiksleid.
+:::
+
+:::info
+Kõik eelseadistused hoiavad `honor_gpc: true`. Lülita `honor_gpc` käsitsi välja ainult siis, kui sinu õiguslik hinnang seda lubab, sest Global Privacy Control signaalide eiramine võib rikkuda CCPA/CPRA ja teisi USA osariikide privaatsusseadusi.
+:::
+
+## Administraatori ja host-saidi seaded \{#admin-vs-host-site-settings}
+
+CookieGate eraldab keskse vastavuspoliitika saidipõhisest esitusest:
+
+- **Ainult administraatorile (`config.json`)** — Välju `allowed_origins`, `policy_version`, `consent_max_age_days`, `preset`, `default_mode`, `opt_in_regions`, `opt_out_default_on`, `reject_all`, `reject_all_regions`, `honor_gpc`, `unknown_region_mode`, `tags` ja `entity_name` juhib ainult sinu Workeri seadistus ning host-lehed ei saa neid üle kirjutada.
+- **Host-saidi esitus (`window.CookieGateOptions`)** — Saidid saavad üle kirjutada väärtused `theme`, `design`, `position`, `dismissible` ja `showLocation` koos valikutega `locale`, `translations`, `policy`, `stylesheets`, `customCss`, `styleMode`, `disabledUrls`, `legacyScripts` ja `onChange`.
+
+## Keskkonnamuutujad (`.env`) \{#environment-variables-env}
+
+Hoia volitusi aktiivse `config.json` failiga samas kaustas asuvas `.env` failis (näiteks `~/.config/cookiegate/<folder>/.env`); vaata jaotist [Kaustapõhised `.env` failid](/docs/getting-started/multi-worker/#per-folder-env-files). Käskude `deploy` ja `logs` ajal: aktiivse `config.json` kõrval olev `.env` on ülimuslik; shelli muutujat kasutatakse ainult siis, kui selles `.env` failis seda võtit pole. CookieGate kirjutab `.env` ja `config.json` failid õigustega `0600` ning loob workeri kaustad õigustega `0700`, nii et neid saab lugeda ainult sinu kasutaja. Kirjuta iga rida kujul `KEY=value`: read kujul `export KEY=value` jäetakse vahele, jutumärkides väärtus võib sisaldada märki `#` ja sellele võib järgneda kommentaar `# comment`, ning jutumärkideta väärtust kasutatakse täpselt nii, nagu see on kirjutatud. CookieGate eirab workeri `.env` faili laadimisel võtit `NODE_OPTIONS` ja muid `NODE_*` võtmeid ning nimetab vahelejäetud võtme ja faili.
+
+| Muutuja                  | Nõutav              | Tundlik | Eesmärk                                                                                                       |
+|--------------------------|---------------------|---------|---------------------------------------------------------------------------------------------------------------|
+| `CLOUDFLARE_API_TOKEN`   | Käsu `deploy` jaoks | Jah     | Cloudflare'i API-tõend tsooni otsimiseks, KV loomiseks, Workeri üleslaadimiseks ja saladuste sünkroonimiseks. |
+| `COOKIEGATE_ADMIN_TOKEN` | Käsu `logs` jaoks   | Jah     | Bearer-tõend, mis laaditakse Workeri saladuseks `ADMIN_TOKEN` ja mida loevad `npx cookiegate logs` alamkäsud. |

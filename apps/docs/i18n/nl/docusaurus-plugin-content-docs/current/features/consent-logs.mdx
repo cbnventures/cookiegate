@@ -1,0 +1,96 @@
+---
+id: consent-logs
+title: Toestemmingslogs
+description: Sla anonieme toestemmingsbeslissingen op in Cloudflare KV zonder persoonsgegevens, bekijk 30-daagse overzichten, filter records en exporteer formuleveilige CSV-bestanden.
+sidebar_position: 4
+keywords:
+  - cookiegate
+  - toestemmingslogs
+  - cloudflare kv
+  - csv-export
+  - admin-token
+  - audittrail
+tags:
+  - features
+  - logs
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Sla anonieme <Terminology title="Anonieme JSON-auditregel opgeslagen in CONSENT_LOGS KV" to="/docs/reference/terminology#banners-and-consent">toestemmingsrecords</Terminology> op in je eigen <Terminology title="Key-value-opslag van Cloudflare voor anonieme toestemmingslogs" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology>-namespace, bekijk 30-daagse overzichtspercentages en exporteer formuleveilige CSV-rapporten vanuit de CLI of het interactieve menu.
+
+## Privacyvriendelijk KV-schema \{#privacy-safe-kv-schema}
+
+Wanneer `CONSENT_LOGS` is gekoppeld (automatisch aangemaakt door `npx cookiegate deploy` als `<worker_name>-consent-logs`), slaat de Worker records per banner op onder `consent_bucket:<banner_id>` met een verval-TTL die overeenkomt met `settings.log_retention_days` (standaard `365` dagen). Dat komt overeen met de gebruikelijke bewaartermijn van 12 maanden voor toestemmingslogs. Verhoog dit als je langer bewijs van toestemming nodig hebt, bijvoorbeeld voor een verjaringstermijn van 2 tot 3 jaar voor juridische claims. Een config die al een eigen waarde instelt, behoudt die.
+
+Zodra een bucket `settings.max_records` (standaard `20000`) overschrijdt, verwijdert de opschoning eerst verlopen records en daarna achterhaalde rijen, terwijl de meest recente keuze van elke browser behouden blijft.
+
+| Veld             | Beschrijving                                                                                        |
+|------------------|-----------------------------------------------------------------------------------------------------|
+| `id`             | Door de server gegenereerde UUID voor de afzonderlijke logregel.                                    |
+| `banner_id`      | Slug van de banner die de beslissing ontving.                                                       |
+| `consent_id`     | Anonieme, door de browser gegenereerde UUID v4 opgeslagen in `localStorage` onder de bannersleutel. |
+| `recorded_at`    | ISO-8601 UTC-tijdstempel (clienttijd binnen 24 uur van servertijd, anders server-UTC).              |
+| `method`         | Een van `accept-all`, `reject-all`, `custom` of `default`.                                          |
+| `reason`         | Lege string of een van `region`, `gpc`, `new-choice-added`, `asked-again`, `not-all-accepted`.      |
+| `policy_version` | Actieve `policy_version`-waarde op het moment van de beslissing.                                    |
+| `country`        | Globale tweeletterige Cloudflare-landcode (leeg indien niet beschikbaar).                           |
+| `region`         | Globale Cloudflare-regiocode (leeg indien niet beschikbaar).                                        |
+| `choices`        | Mapping van geconfigureerde tagsleutels naar `true`, `false` of `null`.                             |
+
+:::info
+`POST /v1/consent` weigert onbekende payload-sleutels. IP-adressen, e-mailadressen, user-agent-headers en bezochte pagina-URL's worden nooit verzameld of weggeschreven naar KV.
+:::
+
+## Authenticatie met `ADMIN_TOKEN` \{#authentication-with-admin_token}
+
+`GET /v1/admin/consents` vereist `Authorization: Bearer <token>` dat overeenkomt met het `ADMIN_TOKEN`-secret van de Worker.
+
+- `npx cookiegate deploy` synchroniseert `COOKIEGATE_ADMIN_TOKEN` vanuit je actieve `.env`-bestand automatisch naar het `ADMIN_TOKEN`-secret van de Worker.
+- `npx cookiegate logs` leest `COOKIEGATE_ADMIN_TOKEN` uit het `.env`-bestand van je actieve Worker-map (of het gedeelde root-`.env`-bestand) en gebruikt standaard `https://<settings.base_domain>` voor `--endpoint` (of, zonder eigen domein, de workers.dev-URL die de laatste deploy heeft opgeslagen), zodat je zelden `--token` of `--endpoint` op de opdrachtregel hoeft mee te geven.
+
+:::warning
+Geef `--token` liever niet rechtstreeks mee in shellopdrachten, zodat je admin-secret niet in je shellgeschiedenis terechtkomt. Bewaar `COOKIEGATE_ADMIN_TOKEN` in plaats daarvan in `.env` met bestandsrechten `0600`.
+:::
+
+## 30-daagse overzichten bekijken \{#viewing-30-day-summaries}
+
+Voer `npx cookiegate logs summary` uit om aantallen en percentages met één decimaal over de afgelopen 30 dagen te berekenen voor gefilterde records:
+
+```bash
+npx cookiegate logs summary --worker main --banner-id main-site
+```
+
+Het overzicht verdeelt beslissingen in drie groepen:
+
+- **Alles accepteren** — Aantal en percentage voor volledige acceptatie.
+- **Alles uit** — Gecombineerd aantal en percentage, uitgesplitst in **Alles weigeren**, **Regio**-standaard en **GPC**-standaard.
+- **Eigen keuzes** — Aangepaste selecties per tag.
+
+## Records filteren en weergeven \{#filtering-and-listing-records}
+
+Alle drie de `logs`-subopdrachten (`summary`, `list` en `export`) accepteren dezelfde filtervlaggen:
+
+```bash
+npx cookiegate logs list --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --country US-CA \
+  --tag google_analytics \
+  --state on
+```
+
+Om een offline back-up te bekijken in plaats van een live Worker, geef je `--file ./records.json` mee.
+
+## Formuleveilige CSV-export \{#formula-safe-csv-export}
+
+Exporteer gefilterde toestemmingsrecords naar stdout of naar een bestand:
+
+```bash
+npx cookiegate logs export --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --output consent-log.csv
+```
+
+Elke cel die begint met tekens voor spreadsheetformules (`=`, `+`, `-`, `@`, tab of regelovergang) krijgt een enkel aanhalingsteken vóór de RFC 4180-quoting, zodat geëxporteerde bestanden veilig openen in Excel, Numbers en Google Sheets.

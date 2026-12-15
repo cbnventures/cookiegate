@@ -1,0 +1,44 @@
+---
+title: Wdrożenie jednym poleceniem i CLI dla wielu Workerów
+description: Wdrażaj CookieGate bez ręcznej edycji wrangler.toml dzięki spakowanym konfiguracjom Workera, automatycznemu tworzeniu KV i katalogom Workerów XDG.
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cli
+  - npx cookiegate deploy
+  - multi-worker
+  - xdg
+  - wrangler
+tags:
+  - release
+  - cli
+  - deployment
+---
+
+Ręczne wdrażanie Cloudflare Workera zazwyczaj oznacza żonglowanie plikiem `wrangler.toml`, kopiowanie identyfikatorów przestrzeni KV, uruchamianie `wrangler secret put` oraz pilnowanie limitu 5 KB w `[vars]` Cloudflare, gdy konfiguracja zaczyna rosnąć.
+
+CLI CookieGate (`npx cookiegate`, albo `cookiegate` / `cg` po instalacji globalnej) usuwa całą tę ręczną pracę dzięki wdrożeniom jednym poleceniem i izolowanym katalogom XDG dla wielu Workerów.
+
+{/* truncate */}
+
+## Spakowana konfiguracja bez limitu 5 KB w `[vars]` \{#bundled-config-without-the-5-kb-vars-cap}
+
+Starsze konfiguracje Cloudflare Workers często upychały ciągi JSON w `[vars]`, co przestaje działać, gdy tylko hostujesz kilka banerów albo osadzasz pełną politykę prywatności w Markdown.
+
+Zamiast tego polecenia `npx cookiegate generate` i `npx cookiegate deploy` generują `.wrangler/cookiegate/config.json` oraz `.wrangler/cookiegate/worker.js` wywołujące `createWorker(config)`. Wrangler pakuje ten moduł bezpośrednio do przesyłanego Workera, pozostawiając `wrangler.toml` poza kontrolą Git i całkowicie eliminując limit 5 KB dla zmiennych.
+
+## Jedno polecenie od walidacji do działającej domeny \{#one-command-from-validation-to-live-domain}
+
+Uruchomienie `npx cookiegate deploy` automatycznie przeprowadza cały cykl konfiguracji i wdrożenia:
+
+1. Waliduje `config.json` i sprawdza `settings.base_domain`.
+2. Weryfikuje `CLOUDFLARE_API_TOKEN`, znajduje strefę Cloudflare oraz sprawdza uprawnienia Workers Scripts, KV Storage i Workers Routes.
+3. Wykorzystuje ponownie lub tworzy przestrzeń nazw KV `<worker_name>-consent-logs` i podpina ją jako `CONSENT_LOGS`.
+4. Generuje `wrangler.toml`, wdraża za pomocą wbudowanego Wranglera, podpina własną domenę i synchronizuje `ADMIN_TOKEN`.
+
+## Oddzielne Workery dla stagingu, produkcji i klientów \{#separate-staging-production-and-client-workers}
+
+Dzięki `npx cookiegate worker create <name>` każde wdrożenie dostaje własny katalog w `~/.config/cookiegate/<name>/` z oddzielnym `config.json` i opcjonalnymi nadpisaniami `.env`, przy zachowaniu zapasowych wartości ze współdzielonego `~/.config/cookiegate/.env`.
+
+Zobacz [Wdrożenie](/docs/getting-started/deployment/) oraz [Katalogi wielu Workerów](/docs/getting-started/multi-worker/), aby skonfigurować swój pierwszy katalog Workera.

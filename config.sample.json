@@ -2,7 +2,7 @@
   "settings": {
     "worker_name": "cookiegate",
     "base_domain": "consent.example.com",
-    "log_retention_days": 1095,
+    "log_retention_days": 365,
     "max_records": 20000
   },
   "banners": [
@@ -16,6 +16,7 @@
       "allowed_origins": [
         "https://example.com"
       ],
+      "preset": "strict",
       "default_mode": "opt-in",
       "opt_in_regions": [
         "AT",
@@ -49,14 +50,17 @@
         "ES",
         "SE",
         "GB",
+        "CH",
         "CA-QC"
       ],
-      "mask": false,
+      "unknown_region_mode": "opt-in",
       "dismissible": true,
       "show_location": false,
+      "consent_max_age_days": 365,
       "reject_all": "always",
       "opt_out_default_on": false,
       "honor_gpc": true,
+      "theme": "auto",
       "design": "docs-native",
       "position": "bottom-right",
       "tags": [

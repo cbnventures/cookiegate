@@ -1,0 +1,43 @@
+---
+title: Start uden sporing, GPC og privatlivssikre KV-logs
+description: Sådan holder CookieGate valgfri sporing slået fra ved nye besøg, respekterer Global Privacy Control automatisk og registrerer samtykke uden persondata.
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cipa
+  - gpc
+  - consent logs
+  - cloudflare kv
+  - privacy
+tags:
+  - privacy
+  - compliance
+  - architecture
+---
+
+Et samtykkebanner, der indlæser sporingsscripts først og beder om lov bagefter, modarbejder sit eget formål. CookieGate er designet omkring en strengere regel: Valgfri sporing er slået fra som standard, uanset om banneret er i `opt-in`- eller `opt-out`-tilstand.
+
+{/* truncate */}
+
+## Hvorfor nye besøg starter uden sporing som standard \{#why-fresh-visits-start-off-by-default}
+
+Version 1.0.0 tilføjer en undtagelse pr. banner for kvalificerede opt-out-besøg med `opt_out_default_on: true`. Nedenstående beskriver standardkonfigurationen.
+
+Ved et første besøg uden et matchende gemt valg for den aktive `banner_id` og `policy_version` rapporterer `window.CookieGateOptions.onChange` hvert valgfrit sporingstag som slået fra.
+
+Google Analytics, Microsoft Clarity og eventuelle brugerdefinerede sporingstags tænder først, når den besøgende træffer et eksplicit valg eller vender tilbage med en matchende gemt beslutning. Hvis du udelukker følsomme sider som `/checkout` via `disabledUrls`, holder CookieGate valgfrie tags slået fra på disse ruter lokalt uden nogensinde at sende besøgte URL'er til din Worker.
+
+## Automatisk Global Privacy Control \{#automatic-global-privacy-control}
+
+Når `honor_gpc` er aktiveret, tjekker CookieGate både `navigator.globalPrivacyControl` i browseren og `Sec-GPC: 1` i forespørgslen.
+
+Hvis en besøgendes browser sender GPC, forbliver valgfrie tags slået fra, selv når der findes en ældre gemt accept i `localStorage`. Den resulterende samtykkeregistrering logger `method: "default"` og `reason: "gpc"`, så 30-dages oversigter viser præcis, hvor mange besøg der blev beskyttet af GPC.
+
+## Revisionsspor uden indsamling af persondata \{#audit-trails-without-collecting-pii}
+
+Compliance-teams har ofte brug for dokumentation for samtykkerater uden at gøre loglageret til endnu en risiko for persondata.
+
+Når `CONSENT_LOGS` er tilknyttet i Cloudflare KV, afviser `POST /v1/consent` strengt ukendte payload-nøgler og skriver kun et anonymt UUID (`consent_id`), tidsstempel, metode, årsag, `policy_version`, grov Cloudflare-lande-/regionskode og valg pr. tag. IP-adresser, e-mails, brugeragenter og side-URL'er gemmes aldrig.
+
+Læs [Samtykke og compliance](/docs/features/consent-and-compliance/) og [Samtykkelogs](/docs/features/consent-logs/) for hele skemaet og flagene til CSV-eksport.

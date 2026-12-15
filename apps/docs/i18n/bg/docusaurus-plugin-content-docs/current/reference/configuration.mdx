@@ -1,0 +1,134 @@
+---
+id: configuration
+title: Конфигурация
+description: Справочник за всяко поле в схемата config.json на CookieGate, началните стойности в config.sample.json и променливите на средата в .env.
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - config.json
+  - configuration
+  - settings
+  - banners
+  - env variables
+tags:
+  - reference
+  - configuration
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Настройте глобалните параметри на Worker-а, поведението на всеки банер, разрешените домейни, дизайните и политиките за поверителност в игнорирания от Git файл `config.json`.
+
+## Структура от най-високо ниво \{#top-level-structure}
+
+Всеки `config.json` (документиран чрез `config.sample.json` в хранилището) има два основни ключа:
+
+- **`settings`** — Име на Worker-а, собствен базов домейн, дни за съхранение в KV и лимит на записите за банер.
+- **`banners`** — Непразен масив от дефиниции на <Terminology title="Прозорецът за съгласие, разрешените домейни и настройките на политиката за един сайт" to="/docs/reference/terminology#banners-and-consent">банери</Terminology>, всяка с уникално `id` с малки букви.
+
+```json title="config.json"
+{
+  "settings": {
+    "worker_name": "cookiegate",
+    "base_domain": "consent.example.com",
+    "log_retention_days": 365,
+    "max_records": 20000
+  },
+  "banners": [
+    {
+      "id": "main-site",
+      "name": "Main Website",
+      "entity_name": "Example Organization",
+      "privacy_policy_url": "https://example.com/privacy",
+      "terms_url": "https://example.com/terms",
+      "policy_version": "2026-12-12",
+      "consent_max_age_days": 365,
+      "allowed_origins": ["https://example.com"],
+      "preset": "strict",
+      "default_mode": "opt-in",
+      "unknown_region_mode": "opt-in",
+      "reject_all": "always",
+      "opt_out_default_on": false,
+      "honor_gpc": true,
+      "theme": "auto",
+      "design": "docs-native",
+      "position": "bottom-right"
+    }
+  ]
+}
+```
+
+## Полета в `settings` \{#settings-fields}
+
+| Поле                          | Тип      | По подразбиране         | Описание                                                                                                                                                                                                        |
+|-------------------------------|----------|-------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `settings.worker_name`        | `string` | `"cookiegate"`          | Име на Cloudflare Worker скрипта и префикс за `<worker_name>-consent-logs` KV.                                                                                                                                  |
+| `settings.base_domain`        | `string` | `"consent.example.com"` | Собствен хост, свързван към Worker-а при `npx cookiegate deploy`. Ако го пропуснете, разполагането е на `https://<worker_name>.<your-subdomain>.workers.dev`.                                                   |
+| `settings.log_retention_days` | `number` | `365`                   | Брой дни за съхранение на записите за съгласие в Cloudflare KV преди изтичане. Увеличете я, ако ви е нужно доказателство за съгласие за по-дълъг период, например 2 до 3 години за евентуални правни претенции. |
+| `settings.max_records`        | `number` | `20000`                 | Максимален брой записи за съгласие, съхранявани на банер преди почистване.                                                                                                                                      |
+
+## Полета в `banners[]` \{#banners-fields}
+
+| Поле                      | Тип        | По подразбиране                          | Описание                                                                                                                                                                                                                                              |
+|---------------------------|------------|------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `id`                      | `string`   | `"main-site"`                            | Идентификатор с малки букви (`a-z`, `0-9`, `_`, `-`, макс. 64 знака), подаван в `data-banner-id`.                                                                                                                                                     |
+| `name`                    | `string`   | `"Main Website"`                         | Вътрешно име за показване в CLI и интерактивното меню.                                                                                                                                                                                                |
+| `entity_name`             | `string`   | `"Example Organization"`                 | Име на организацията, показвано в банера и хостваната страница за политика за поверителност.                                                                                                                                                          |
+| `allowed_origins`         | `string[]` | `["https://example.com"]`                | Точни `https://` или `http://localhost` адреси, разрешени за CORS и `POST /v1/consent`.                                                                                                                                                               |
+| `policy_version`          | `string`   | `"2026-12-12"`                           | Низ за версия, записван с решенията; променете го, за да поискате нов избор от завръщащите се посетители.                                                                                                                                             |
+| `consent_max_age_days`    | `number`   | `365`                                    | Брой дни, през които запазеният избор остава валиден. След това банерът пита посетителя отново. Изборите, запазени без дата, се питат отново еднократно.                                                                                              |
+| `preset`                  | `string`   | `"strict"`                               | Начален профил за поверителност: `"strict"`, `"balanced"`, `"permissive"` или `"custom"`. Изричните полета по-долу винаги презаписват стойностите от профила.                                                                                         |
+| `default_mode`            | `string`   | `"opt-in"` (чрез `strict`)               | `"opt-in"` или `"opt-out"`. И двата режима стартират незадължителните тагове изключени, освен ако `opt_out_default_on` не е `true`.                                                                                                                   |
+| `opt_out_default_on`      | `boolean`  | `false`                                  | Включва таговете само при нови, допустими `opt-out` посещения. Запазените избори, изключенията и зачетеният GPC имат приоритет.                                                                                                                       |
+| `opt_in_regions`          | `string[]` | 33 региона (ЕС/ЕИП, `GB`, `CH`, `CA-QC`) | ISO кодове на държави или държави-региони, които винаги изискват `opt-in` дори в режим `opt-out`.                                                                                                                                                     |
+| `unknown_region_mode`     | `string`   | `"opt-in"`                               | Резервен режим при липса на местоположение или канадска провинция: `"opt-in"` (fail-closed) или `"opt-out"`.                                                                                                                                          |
+| `honor_gpc`               | `boolean`  | `true`                                   | Когато е `true`, активен сигнал Global Privacy Control блокира незадължителните тагове.                                                                                                                                                               |
+| `theme`                   | `string`   | `"auto"`                                 | Цветова схема по подразбиране: `"auto"`, `"light"` или `"dark"`.                                                                                                                                                                                      |
+| `design`                  | `string`   | `"docs-native"`                          | Визуален дизайн: `minimal-bar`, `floating-card`, `frosted-glass` или `docs-native`.                                                                                                                                                                   |
+| `position`                | `string`   | `"bottom-right"`                         | Разположение на екрана: `bottom-bar`, `bottom-left` или `bottom-right`.                                                                                                                                                                               |
+| `dismissible`             | `boolean`  | `true`                                   | Позволява затваряне без избор; `false` отваря блокиращ `<dialog>` модален прозорец със затъмнен фон, като запазва връзката към политиката активна.                                                                                                    |
+| `reject_all`              | `string`   | `"always"` (чрез `strict`)               | `"always"` показва „Отхвърлям всички“ навсякъде; `"as-required"` го показва на първия екран само при `requires_opt_in: true` (плюс Настройки); `"preferences-only"` го показва само в Настройки.                                                      |
+| `reject_all_regions`      | `string[]` | —                                        | По избор. Ограничава „Отхвърлям всички“ на първия екран при `"as-required"` до тези кодове (всеки трябва да е и в `opt_in_regions`). При неизвестно местоположение бутонът пак се показва. Останалите посетители могат да откажат всичко в Настройки. |
+| `show_location`           | `boolean`  | `false`                                  | Показва приблизителния код на държавата и региона от Cloudflare в банера (само за визуализация).                                                                                                                                                      |
+| `privacy_policy_url`      | `string`   | `"https://example.com/privacy"`          | Външен `https://` URL адрес на политиката за поверителност. Задължителен, освен ако не е зададен `embedded_privacy_policy`.                                                                                                                           |
+| `embedded_privacy_policy` | `object`   | —                                        | Вграден обект `{ title, body, last_updated }` (`YYYY-MM-DD`), визуализиран в модалния прозорец и маршрута на Worker-а.                                                                                                                                |
+| `terms_url`               | `string`   | `"https://example.com/terms"`            | Незадължителна `https://` връзка към Условия за ползване.                                                                                                                                                                                             |
+| `tags`                    | `array`    | `google_analytics`, `microsoft_clarity`  | Списък с незадължителни тагове за проследяване в Настройки (`{ key, label, description }`, уникални ключове).                                                                                                                                         |
+| `banner`                  | `object`   | Стандартни неутрални текстове            | Персонализирани етикети за `title`, `description`, `accept_all_label`, `reject_all_label`, `preferences_label` и `save_label`.                                                                                                                        |
+| `default_locale`          | `string`   | `"en"`                                   | BCP-47 езиков код по подразбиране, когато автоматичното откриване не намери език на страницата или браузъра.                                                                                                                                          |
+| `translations`            | `object`   | —                                        | Незадължителна карта по BCP-47 езиков код за презаписване на `banner`, `tags`, правни връзки, `embedded_privacy_policy` или `ui`.                                                                                                                     |
+
+## Профили за поверителност \{#privacy-presets}
+
+Изберете `preset` в `config.json` (или по време на `npx cookiegate init`), за да приложите съгласуван набор от настройки за поверителност, без да конфигурирате всяко поле ръчно. Изричните полета в `config.json` винаги имат предимство пред профила. Банер без `preset` използва `strict`; изберете `balanced`, `permissive` или `custom` изрично.
+
+| Профил       | `default_mode` | `opt_out_default_on` | `reject_all`    | `honor_gpc` | `unknown_region_mode` | `dismissible` |
+|--------------|----------------|----------------------|-----------------|-------------|-----------------------|---------------|
+| `strict`     | `"opt-in"`     | `false`              | `"always"`      | `true`      | `"opt-in"`            | `true`        |
+| `balanced`   | `"opt-out"`    | `false`              | `"as-required"` | `true`      | `"opt-in"`            | `true`        |
+| `permissive` | `"opt-out"`    | `true`               | `"as-required"` | `true`      | `"opt-in"`            | `true`        |
+| `custom`     | `"opt-in"`     | `false`              | `"always"`      | `true`      | `"opt-in"`            | `true`        |
+
+:::warning
+Профилът `permissive` стартира проследяването преди избор извън строгите региони, което носи рискове, свързани с американския CIPA, запис на сесии и симетрията на отказа. Използвайте `strict`, ако сайтът ви работи с Microsoft Clarity или рекламни пиксели.
+:::
+
+:::info
+Всички профили запазват `honor_gpc: true`. Изключвайте `honor_gpc` ръчно само ако вашият правен преглед го позволява, тъй като игнорирането на сигналите Global Privacy Control може да наруши CCPA/CPRA и други щатски закони за поверителност в САЩ.
+:::
+
+## Администраторски настройки спрямо настройки на сайта \{#admin-vs-host-site-settings}
+
+CookieGate разделя централната политика за съответствие от визуалното представяне на отделния сайт:
+
+- **Само за администратора (`config.json`)** — `allowed_origins`, `policy_version`, `consent_max_age_days`, `preset`, `default_mode`, `opt_in_regions`, `opt_out_default_on`, `reject_all`, `reject_all_regions`, `honor_gpc`, `unknown_region_mode`, `tags` и `entity_name` се управляват единствено от конфигурацията на Worker-а и не могат да бъдат презаписвани от страниците.
+- **Визуални настройки от сайта (`window.CookieGateOptions`)** — Сайтовете могат да презаписват `theme`, `design`, `position`, `dismissible` и `showLocation` наред с `locale`, `translations`, `policy`, `stylesheets`, `customCss`, `styleMode`, `disabledUrls`, `legacyScripts` и `onChange`.
+
+## Променливи на средата (`.env`) \{#environment-variables-env}
+
+Съхранявайте данните за достъп в `.env` в същата папка като активния `config.json` (например `~/.config/cookiegate/<folder>/.env`); вижте [Отделни `.env` файлове за всяка папка](/docs/getting-started/multi-worker/#per-folder-env-files). При `deploy` и `logs`: печели `.env` до активния `config.json`; променлива на обвивката (shell) се използва само когато този `.env` няма ключа. CookieGate записва `.env` и `config.json` с права `0600` и създава папките за Worker-и с `0700`, така че само вашият потребител да може да ги чете. Записвайте всеки ред като `KEY=value`: редовете `export KEY=value` се пропускат, стойност в кавички може да съдържа `#` и да е следвана от `# comment`, а стойност без кавички се използва точно както е написана. CookieGate игнорира `NODE_OPTIONS` и другите `NODE_*` ключове в `.env` на Worker при зареждането му и посочва ключа и файла, които е пропуснал.
+
+| Променлива               | Необходима  | Чувствителна | Предназначение                                                                                                    |
+|--------------------------|-------------|--------------|-------------------------------------------------------------------------------------------------------------------|
+| `CLOUDFLARE_API_TOKEN`   | За `deploy` | Да           | Cloudflare API токен за откриване на зона, подготовка на KV, качване на Worker и синхронизиране на тайни ключове. |
+| `COOKIEGATE_ADMIN_TOKEN` | За `logs`   | Да           | Bearer токен, качван като `ADMIN_TOKEN` в Worker-а и четен от подкомандите `npx cookiegate logs`.                 |

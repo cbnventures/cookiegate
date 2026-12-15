@@ -16,6 +16,14 @@ export type Worker_IndexTest_NullableString = string | null;
 export type Worker_IndexTest_NullableStringPromise = Promise<string | null>;
 export type Worker_IndexTest_VoidPromise = Promise<void>;
 export type Worker_IndexTest_JsonBody = Record<string, unknown>;
+export type Worker_IndexTest_GeoCase = {
+  'bannerId': string;
+  'country': string;
+  'regionCode': string;
+  'requiresOptIn': boolean;
+  'requiresRejectAll': boolean;
+};
+export type Worker_IndexTest_GeoCases = Worker_IndexTest_GeoCase[];
 export type Worker_IndexTest_Request = Request;
 export type Worker_IndexTest_Record = Shared_ConsentRecord;
 export type Worker_IndexTest_KvStore = Map<string, string>;

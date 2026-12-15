@@ -1,0 +1,44 @@
+---
+title: Bir buýrukly ýerleşdiriş we köp Worker-li CLI
+description: Jemlenen Worker sazlamalary, awtomatik KV taýýarlamasy we XDG worker bukjalary arkaly wrangler.toml faýlyny elde redaktirlemezden CookieGate-i ýerleşdiriň.
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cli
+  - npx cookiegate deploy
+  - multi-worker
+  - xdg
+  - wrangler
+tags:
+  - release
+  - cli
+  - deployment
+---
+
+Cloudflare Worker-i elde ýerleşdirmek adatça `wrangler.toml` bilen işleşmegi, KV giňişlik ID-lerini göçürmegi, `wrangler secret put` işletmegi we sazlamaňyz ulalanda Cloudflare-iň 5 KB `[vars]` çägi barada alada etmegi aňladýar.
+
+CookieGate-iň CLI guraly (`npx cookiegate`, ýa-da global gurnalan bolsa `cookiegate` / `cg`) bir buýrukly ýerleşdirişler we izolirlenen köp Worker-li XDG bukjalary bilen bu artykmaç işleriň ählisini aradan aýyrýar.
+
+{/* truncate */}
+
+## 5 KB `[vars]` çäginden azat jemlenen sazlama \{#bundled-config-without-the-5-kb-vars-cap}
+
+Öňki Cloudflare Worker sazlamalary köplenç JSON sazlama setirlerini `[vars]` içine dykýardy, bu bolsa birnäçe banner ýerleşdiren ýa-da doly Markdown gizlinlik syýasatyny goýan badyňyza bozulýar.
+
+`npx cookiegate generate` we `npx cookiegate deploy` munuň ýerine `createWorker(config)` çagyrýan `.wrangler/cookiegate/config.json` we `.wrangler/cookiegate/worker.js` faýllaryny döredýär. Wrangler şol moduly göni ýüklenýän Worker-e birikdirýär, `wrangler.toml` faýlyny Git-de yzarlanmaýan saklaýar we 5 KB üýtgeýji çägini düýbünden aýyrýar.
+
+## Barlagdan janly domene çenli bir buýruk \{#one-command-from-validation-to-live-domain}
+
+`npx cookiegate deploy` işletmek tutuş taýýarlama tapgyryny awtomatik ýerine ýetirýär:
+
+1. `config.json` faýlyny barlaýar we `settings.base_domain` görkezijisini tassyklaýar.
+2. `CLOUDFLARE_API_TOKEN` tokeniňizi barlaýar, Cloudflare zonasyny tapýar we Workers Scripts, KV Storage hem-de Workers Routes ygtyýarlyklaryny barlaýar.
+3. `<worker_name>-consent-logs` KV giňişligini gaýtadan ulanýar ýa-da döredýär we ony `CONSENT_LOGS` hökmünde çatýar.
+4. `wrangler.toml` döredýär, içerki Wrangler programmasy arkaly ýerleşdirýär, ýörite domeniňizi çatýar we `ADMIN_TOKEN` gizlin açaryny sinhronlaýar.
+
+## Aýratyn synag, önümçilik we müşderi Worker-leri \{#separate-staging-production-and-client-workers}
+
+`npx cookiegate worker create <name>` bilen her ýerleşdiriş `~/.config/cookiegate/<name>/` astynda öz `config.json` faýly we islege görä `.env` sazlamalary bilen öz bukjasyny alýar, şol bir wagtyň özünde umumy `~/.config/cookiegate/.env` faýlyny ätiýaçlyk hökmünde ulanýar.
+
+Ilkinji worker bukjaňyzy gurnamak üçin [Ýerleşdiriş](/docs/getting-started/deployment/) we [Köp Worker-li bukjalar](/docs/getting-started/multi-worker/) sahypalaryna serediň.

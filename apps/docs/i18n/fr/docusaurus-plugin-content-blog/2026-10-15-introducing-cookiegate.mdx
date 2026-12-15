@@ -1,0 +1,38 @@
+---
+title: Présentation de CookieGate
+description: Hébergez des bannières de cookies et de consentement multi-sites sur un seul Cloudflare Worker auto-hébergé, sans aucun script SaaS tiers.
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - consentement aux cookies
+  - cloudflare workers
+  - auto-hébergé
+  - vie privée
+tags:
+  - release
+  - privacy
+  - cloudflare workers
+---
+
+À chaque lancement d'un nouveau site de documentation ou d'une application web, on se heurtait au même obstacle : ajouter une bannière de consentement aux cookies signifiait soit payer par domaine pour un script tiers lourd, soit copier-coller une fenêtre modale fragile dans chaque dépôt.
+
+Nous avons créé **CookieGate** pour remplacer cette approche par un seul Cloudflare Worker qui vous appartient.
+
+{/* truncate */}
+
+## Un seul Worker pour toutes les bannières de vos sites \{#one-worker-for-every-site-banner}
+
+Plutôt que de jongler avec plusieurs tableaux de bord SaaS ou abonnements par domaine, CookieGate lit un unique fichier `config.json` et diffuse des bannières distinctes selon `data-banner-id`.
+
+Chaque bannière possède sa propre liste blanche `allowed_origins`, son design visuel, ses textes, ses balises de suivi facultatives, ses règles régionales et sa source de politique de confidentialité. Ajouter un nouveau site consiste simplement à ajouter une entrée de bannière, exécuter `npx cookiegate deploy` et coller une petite balise `<script>` différée.
+
+## Conçu dans le Shadow DOM \{#built-inside-shadow-dom}
+
+Les bannières de consentement se cassent souvent lorsque les feuilles de style du site hôte surchargent les marges des boutons, le contraste des liens ou les règles de `z-index`.
+
+CookieGate diffuse `/v1/banner.js` sans aucune dépendance d'exécution tierce et affiche les quatre designs intégrés (`minimal-bar`, `floating-card`, `frosted-glass` et `docs-native`) dans un conteneur Shadow DOM isolé qui s'adapte automatiquement aux modes clair et sombre.
+
+## Démarrez en une seule commande \{#start-with-one-command}
+
+Lancez la CLI directement avec `npx cookiegate` (ou installez-la globalement si vous préférez), créez un dossier de Worker et suivez le guide de [Démarrage rapide](/docs/getting-started/quick-start/) pour déployer votre première bannière en quelques minutes.

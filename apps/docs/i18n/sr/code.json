@@ -1,0 +1,154 @@
+{
+  "homepage.showcase.banners.label": {
+    "message": "Банери",
+    "description": "Tab label for the Banners showcase workflow."
+  },
+  "homepage.showcase.banners.heading": {
+    "message": "Додајте банер и испишите код за уградњу",
+    "description": "Heading for the Banners showcase workflow."
+  },
+  "homepage.showcase.banners.description": {
+    "message": "Подесите изворе, дизајн и политике приватности за сваки банер у {configFile}, а затим испишите спреман ослушкивач и одложену ознаку скрипте помоћу {snippetCmd}.",
+    "description": "Description of adding a banner and printing its embed snippet."
+  },
+  "homepage.showcase.banners.linkLabel": {
+    "message": "Повежите сајт",
+    "description": "Link label for the Connecting Sites documentation page."
+  },
+  "homepage.showcase.banners.alt": {
+    "message": "Додавање CookieGate банера и исписивање кода за уградњу",
+    "description": "Accessible label for the Banners CLI terminal frame."
+  },
+  "homepage.showcase.cli.label": {
+    "message": "CLI",
+    "description": "Tab label for the CLI showcase workflow."
+  },
+  "homepage.showcase.cli.heading": {
+    "message": "Један мени за сваки Worker и банер",
+    "description": "Heading for the interactive CLI showcase workflow."
+  },
+  "homepage.showcase.cli.description": {
+    "message": "Покрените {cliCmd} без аргумената да изаберете фасциклу Worker-а, уредите банере, прегледате 30-дневне сажетке сагласности или директно поставите на Cloudflare.",
+    "description": "Description of the interactive CookieGate CLI menu."
+  },
+  "homepage.showcase.cli.linkLabel": {
+    "message": "Прочитајте CLI референцу",
+    "description": "Link label for the CLI Reference documentation page."
+  },
+  "homepage.showcase.cli.alt": {
+    "message": "Интерактивни терминалски мени за CookieGate",
+    "description": "Accessible label for the interactive CLI terminal frame."
+  },
+  "homepage.showcase.deploy.label": {
+    "message": "Постављање",
+    "description": "Tab label for the Deploy showcase workflow."
+  },
+  "homepage.showcase.deploy.heading": {
+    "message": "Једна команда за припрему и постављање",
+    "description": "Heading for the Deploy showcase workflow."
+  },
+  "homepage.showcase.deploy.description": {
+    "message": "Команда за постављање проверава ваш Cloudflare токен и зону, креира {kvNamespace} KV простор имена, уграђује вашу конфигурацију у Worker, повезује прилагођени домен и синхронизује {adminToken}.",
+    "description": "Description of provisioning and deploying CookieGate to Cloudflare Workers."
+  },
+  "homepage.showcase.deploy.linkLabel": {
+    "message": "Поставите на Cloudflare",
+    "description": "Link label for the Deployment documentation page."
+  },
+  "homepage.showcase.deploy.alt": {
+    "message": "Постављање CookieGate Worker-а на Cloudflare из CLI-ја",
+    "description": "Accessible label for the Deploy CLI terminal frame."
+  },
+  "homepage.meta.description": {
+    "message": "Самостално хостовани Cloudflare Workers банер за колачиће и сагласност за било који веб-сајт са CIPA ограничавањем скрипти, GPC подршком и KV евиденцијама које чувају приватност",
+    "description": "Homepage meta description for search engines and social previews."
+  },
+  "homepage.meta.title": {
+    "message": "CookieGate - Један Worker за сваки банер за сагласност",
+    "description": "Homepage browser title."
+  },
+  "homepage.hero.eyebrow": {
+    "message": "Самостално хостовани банери за сагласност",
+    "description": "Short eyebrow label above the homepage headline."
+  },
+  "homepage.hero.title": {
+    "message": "Један Worker за сваки банер за сагласност.",
+    "description": "Primary homepage headline."
+  },
+  "homepage.hero.tagline": {
+    "message": "Хостујте лагане банере за сагласност за све своје веб-сајтове на сопственом Cloudflare налогу. Опционе скрипте су подразумевано искључене, Global Privacy Control ради аутоматски, а евиденције сагласности које чувају приватност налазе се у вашем KV простору имена без икаквих SaaS скрипти трећих страна.",
+    "description": "Homepage summary explaining self-hosted CookieGate banners and privacy defaults."
+  },
+  "homepage.hero.getStarted": {
+    "message": "Започните",
+    "description": "Primary call to action linking to the Quick Start guide."
+  },
+  "homepage.hero.learnMore": {
+    "message": "Сазнајте више",
+    "description": "Secondary call to action linking to the Overview page."
+  },
+  "homepage.features.multiBanner.title": {
+    "message": "Хостовање више банера",
+    "description": "Feature title for hosting multiple website banners from one Worker."
+  },
+  "homepage.features.multiBanner.description": {
+    "message": "Приказујте засебне банере за колачиће на више веб-сајтова из једне Worker инстанце, при чему сваки има сопствене дозвољене изворе, текст, дизајн и верзију политике.",
+    "description": "Feature description for multi-banner hosting."
+  },
+  "homepage.features.zeroTracking.title": {
+    "message": "Почетак без праћења и GPC",
+    "description": "Feature title for default-off tracking and Global Privacy Control."
+  },
+  "homepage.features.zeroTracking.description": {
+    "message": "Опционе ознаке су подразумевано искључене. Банери са режимом одјаве могу их покренути раније, уз поштовање Global Privacy Control сигнала.",
+    "description": "Feature description for default-off tracking and GPC."
+  },
+  "homepage.features.isolatedDesigns.title": {
+    "message": "Четири изолована дизајна",
+    "description": "Feature title for the four Shadow DOM banner designs."
+  },
+  "homepage.features.isolatedDesigns.description": {
+    "message": "Изаберите minimal-bar, floating-card, frosted-glass или docs-native унутар Shadow DOM контејнера тако да CSS вашег сајта никада не наруши приказ банера.",
+    "description": "Feature description for the four Shadow DOM banner designs."
+  },
+  "homepage.features.embeddedPolicies.title": {
+    "message": "Уграђене Markdown политике",
+    "description": "Feature title for embedded Markdown privacy policies."
+  },
+  "homepage.features.embeddedPolicies.description": {
+    "message": "Повежите спољну HTTPS политику или уградите Markdown са датумом last_updated, који се приказује унутар прозора Подешавања и на /v1/banners/:id/privacy-policy.",
+    "description": "Feature description for embedded Markdown privacy policies."
+  },
+  "homepage.features.multiWorker.title": {
+    "message": "XDG фасцикле за више Worker-а",
+    "description": "Feature title for multi-worker XDG configuration folders."
+  },
+  "homepage.features.multiWorker.description": {
+    "message": "Управљајте одвојеним пробним, продукционим или клијентским Worker-има у ~/.config/cookiegate/<folder>/ са посебним .env изменама и дељеним резервним акредитивима.",
+    "description": "Feature description for multi-worker XDG configuration folders."
+  },
+  "homepage.features.oneCommandDeploy.title": {
+    "message": "Постављање једном командом и KV евиденције",
+    "description": "Feature title for one-command deployment and KV consent logs."
+  },
+  "homepage.features.oneCommandDeploy.description": {
+    "message": "Покрените npx cookiegate deploy да припремите CONSENT_LOGS KV, повежете прилагођени домен и синхронизујете ADMIN_TOKEN без ручног уређивања wrangler.toml, а затим извезите CSV евиденције заштићене од убризгавања формула.",
+    "description": "Feature description for one-command deployment and KV consent logs."
+  },
+  "homepage.showcase.heading": {
+    "message": "Детаљнији преглед",
+    "description": "Heading for the interactive CLI workflow showcase section."
+  },
+  "homepage.showcase.tabsLabel": {
+    "message": "CookieGate токови рада",
+    "description": "Accessible label for the showcase workflow tabs."
+  },
+  "homepage.blog.heading": {
+    "message": "Са блога",
+    "description": "Heading for the recent blog posts section on the homepage."
+  },
+  "homepage.blog.description": {
+    "message": "Белешке о издањима, водичи за постављање и текстови о самостално хостованом управљању сагласношћу за колачиће.",
+    "description": "Subtitle for the recent blog posts section on the homepage."
+  }
+}

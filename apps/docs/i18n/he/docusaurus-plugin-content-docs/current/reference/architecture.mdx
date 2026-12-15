@@ -1,0 +1,62 @@
+---
+id: architecture
+title: ארכיטקטורה
+description: הבינו כיצד CookieGate אורז את config.json בתוך ה-Worker מבלי להיתקל במגבלת ה-5 KB של vars, ועברו על כל נתיבי ה-HTTP של ה-Worker.
+sidebar_position: 3
+keywords:
+  - cookiegate
+  - architecture
+  - createWorker
+  - endpoints
+  - wrangler
+  - cloudflare workers
+tags:
+  - reference
+  - architecture
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+למדו כיצד CookieGate בונה חבילות Worker עצמאיות מתוך `config.json` וחושף את נתיבי הבאנר הציבוריים ואת נתיב ה-HTTP המאומת לניהול.
+
+## הגדרות Worker ארוזות (`createWorker`) \{#bundled-worker-config-createworker}
+
+Cloudflare Workers אוכפים מגבלה של 5 KB לכל משתנה טקסט ב-`[vars]` שבקובץ `wrangler.toml`, מגבלה שקובצי הגדרות מרובי באנרים עם מדיניות Markdown מוטמעת חוצים במהירות.
+
+במקום להמיר JSON לתוך `[vars]`, הפקודות `npx cookiegate generate` ו-`npx cookiegate deploy` כותבות שני קבצים שנוצרים אוטומטית בתוך `.wrangler/cookiegate/` לצד `config.json`:
+
+- **`.wrangler/cookiegate/config.json`** — העותק המאומת של הגדרות ה-Worker שלכם.
+- **`.wrangler/cookiegate/worker.js`** — מודול כניסה שנוצר אוטומטית, מייבא את `createWorker` מחבילת `cookiegate` ומייצא את `createWorker(config)`.
+
+```mermaid
+flowchart LR
+    Config["config.json"] -->|"npx cookiegate generate / deploy"| Bundle[".wrangler/cookiegate/worker.js + config.json"]
+    Config -->|"npx cookiegate generate / deploy"| Toml["wrangler.toml"]
+    Bundle --> Wrangler["Packaged Wrangler"]
+    Toml --> Wrangler
+    Wrangler -->|"פורס חבילה + custom_domain"| Edge["Cloudflare Edge Worker"]
+    Edge -->|"קורא/כותב"| KV[("CONSENT_LOGS KV")]
+```
+
+מכיוון ש-Wrangler אורז את ייבוא ה-JSON הסטטי ישירות בתוך סקריפט ה-Worker, ההגדרות שלכם נטענות כחלק מה-Worker ללא תקורת פענוח JSON בזמן ריצה וללא מגבלת ה-5 KB של `[vars]`.
+
+## נתיבי HTTP של ה-Worker \{#worker-http-endpoints}
+
+כל <Terminology title="פריסת ה-CookieGate שלכם שרצה על Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> פרוס של CookieGate חושף נתיבי באנר ציבוריים ונקודת קצה אחת לניהול המאומתת באמצעות Bearer token:
+
+| שיטה   | נתיב                             | מטרה                                                                                                                  |
+|--------|----------------------------------|-----------------------------------------------------------------------------------------------------------------------|
+| `GET`  | `/`                              | מחזיר את עמוד הסטטוס המינימלי של ה-Worker (נתמכת גם שיטת `HEAD`).                                                     |
+| `GET`  | `/health`                        | מחזיר `{ ok: true, service: "cookiegate", banner_count }` עבור בדיקות זמינות.                                         |
+| `GET`  | `/v1/banner.js`                  | מחזיר את סקריפט הבאנר מבוסס Shadow DOM ללא תלויות (`Cache-Control: public, max-age=300`).                             |
+| `GET`  | `/v1/banners/:id/config`         | מחזיר הגדרות באנר ציבוריות, קוד מדינה/אזור כללי מ-Cloudflare, `requires_opt_in` ו-`requires_reject_all` עם CORS קשיח. |
+| `GET`  | `/v1/config?banner_id=:id`       | כינוי מבוסס פרמטר query עבור `/v1/banners/:id/config`.                                                                |
+| `GET`  | `/v1/banners/:id/privacy-policy` | מציג עמוד HTML עצמאי ומוגן (escaped) של המדיניות או מחזיר הפניית `302` אל `privacy_policy_url`.                       |
+| `POST` | `/v1/consent`                    | מאמת מקור (origin), גרסת מדיניות, כללי GPC וגוף בקשה, ואז כותב `ConsentRecord` אל KV.                                 |
+| `GET`  | `/v1/admin/consents`             | מחזיר סיכום JSON מסונן ורשומות או CSV כאשר הבקשה מאומתת עם `Authorization: Bearer <token>`.                           |
+
+## גבולות מקור ופרטיות \{#origin-and-privacy-boundaries}
+
+- **רשימות היתר קשיחות למקורות (Origins)** — הנתיבים `/v1/banners/:id/config` ו-`POST /v1/consent` בודקים את כותרת ה-`Origin` מול רשימת `allowed_origins` של הבאנר (`https://` או `http://localhost`).
+- **ללא כתובות עמודים בבקשות** — הגדרת `referrerpolicy="no-referrer"` על תג ה-`<script>` שומרת את הכתובות שנצפו מחוץ ללוגים של ה-Worker, והנתיב `POST /v1/consent` דוחה כל מפתח JSON לא צפוי.
+- **בידוד Shadow DOM** — `/v1/banner.js` נטען בתוך שורש <Terminology title="גבול בידוד בדפדפן שמונע מה-CSS של האתר להשפיע על הבאנר" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology> מבודד עם מאפייני `data-cg-theme` המסונכרנים עם האתר, משתני CSS עוברים בירושה `--cg-*`, ונקודות אחיזה מפורשות `::part(...)`. כתובות `stylesheets` אופציונליות מאומתות במצב fail-closed (`https:` או `http:` מאותו מקור/localhost בלבד), ו-`customCss` מוכנס אך ורק דרך `textContent`.

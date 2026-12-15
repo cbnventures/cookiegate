@@ -1,0 +1,10 @@
+{
+  "layout.heading": {
+    "message": "블로그",
+    "description": "The blog list page heading"
+  },
+  "layout.description": {
+    "message": "릴리스 노트 및 자체 호스팅 쿠키 동의 가이드",
+    "description": "The blog list page description below the heading"
+  }
+}

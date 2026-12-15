@@ -1,0 +1,62 @@
+---
+id: architecture
+title: Arhitektura
+description: CookieGate-iň 5 KB vars çägine ýetmezden config.json faýlyny Worker-e nähili birikdirýändigine düşüniň we her Worker HTTP nokadyna göz aýlaň.
+sidebar_position: 3
+keywords:
+  - cookiegate
+  - architecture
+  - createWorker
+  - endpoints
+  - wrangler
+  - cloudflare workers
+tags:
+  - reference
+  - architecture
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+CookieGate-iň `config.json` faýlyndan özbaşdak Worker toplamalaryny nähili gurýandygyny hem-de açyk banner we tassyklanan admin HTTP ugurlaryny nähili hödürleýändigini öwreniň.
+
+## Jemlenen Worker sazlamasy (`createWorker`) \{#bundled-worker-config-createworker}
+
+Cloudflare Workers `wrangler.toml` faýlynda her `[vars]` tekst baglanyşygy üçin 5 KB çäk goýýar, içerki Markdown syýasatlary bolan köp bannerli sazlamalar bolsa bu çäkden çalt geçýär.
+
+JSON-y `[vars]` içine serializlemegiň ýerine, `npx cookiegate generate` we `npx cookiegate deploy` `config.json` faýlyňyzyň ýanynda `.wrangler/cookiegate/` içinde iki döredilen faýl ýazýar:
+
+- **`.wrangler/cookiegate/config.json`** — Worker sazlamaňyzyň barlanan nusgasy.
+- **`.wrangler/cookiegate/worker.js`** — `cookiegate` paketinden `createWorker` import edýän we `createWorker(config)` eksport edýän döredilen giriş moduly.
+
+```mermaid
+flowchart LR
+    Config[config.json] -->|npx cookiegate generate / deploy| Bundle[.wrangler/cookiegate/worker.js + config.json]
+    Config -->|npx cookiegate generate / deploy| Toml[wrangler.toml]
+    Bundle --> Wrangler[Içerki Wrangler]
+    Toml --> Wrangler
+    Wrangler -->|Toplama + custom_domain ýerleşdirýär| Edge[Cloudflare Edge Worker]
+    Edge -->|Okaýar/Ýazýar| KV[(CONSENT_LOGS KV)]
+```
+
+Wrangler statik JSON importyny göni Worker skriptine birikdirýändigi sebäpli, sazlamaňyz iş wagtynda hiç hili JSON seljerme ýüki we 5 KB `[vars]` çägi bolmazdan Worker-iň içinde iberilýär.
+
+## Worker HTTP nokatlary \{#worker-http-endpoints}
+
+Ýerleşdirilen her CookieGate <Terminology title="Cloudflare Workers-da işleýän CookieGate ýerleşdirmäňiz" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> açyk banner ugurlaryny we Bearer arkaly tassyklanýan bir admin nokadyny hödürleýär:
+
+| Usul   | Ýol                              | Maksat                                                                                                                                    |
+|--------|----------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------|
+| `GET`  | `/`                              | Minimal Worker ýagdaý başlangyç sahypasyny hödürleýär (`HEAD` hem goldanýar).                                                             |
+| `GET`  | `/health`                        | Elýeterlilik barlaglary üçin `{ ok: true, service: "cookiegate", banner_count }` gaýtarýar.                                               |
+| `GET`  | `/v1/banner.js`                  | Garaşlylyksyz Shadow DOM banner skriptini hödürleýär (`Cache-Control: public, max-age=300`).                                              |
+| `GET`  | `/v1/banners/:id/config`         | Berk CORS bilen açyk banner sazlamasyny, umumy Cloudflare ýurt/sebitini, `requires_opt_in` we `requires_reject_all` bahalaryny gaýtarýar. |
+| `GET`  | `/v1/config?banner_id=:id`       | `/v1/banners/:id/config` üçin sorag parametri lakamy.                                                                                     |
+| `GET`  | `/v1/banners/:id/privacy-policy` | Howpsuzlandyrylan özbaşdak HTML syýasat sahypasyny görkezýär ýa-da `privacy_policy_url` salgysyna `302` gönükdirýär.                      |
+| `POST` | `/v1/consent`                    | Çeşmäni, syýasat wersiýasyny, GPC düzgünlerini we maglumatlary barlaýar, soňra KV-e `ConsentRecord` ýazýar.                               |
+| `GET`  | `/v1/admin/consents`             | `Authorization: Bearer <token>` bilen tassyklananda süzülen JSON jemlemesini + ýazgylary ýa-da CSV gaýtarýar.                             |
+
+## Çeşme we gizlinlik serhetleri \{#origin-and-privacy-boundaries}
+
+- **Berk çeşme rugsat sanawlary** — `/v1/banners/:id/config` we `POST /v1/consent` `Origin` sözbaşysyny banneriň `allowed_origins` sanawyna (`https://` ýa-da `http://localhost`) görä barlaýar.
+- **Talaplarda sahypa URL-leri ýok** — `<script>` teginde `referrerpolicy="no-referrer"` bellemek girilen URL-leri Worker žurnallaryndan uzak tutýar we `POST /v1/consent` garaşylmadyk islendik JSON açarlaryny ret edýär.
+- **Shadow DOM izolýasiýasy** — `/v1/banner.js` host bilen sinhronlaşýan `data-cg-theme` atributlary, miras alynýan `--cg-*` CSS ýörite häsiýetleri we açyk `::part(...)` çeňňekleri bilen izolirlenen <Terminology title="Saýtyň CSS stillerini bannerden uzak tutýan brauzer izolýasiýa serhedi" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology> düýbünde şekillendirilýär. Hökmany däl `stylesheets` URL-leri ýapyk şowsuzlyk düzgüni bilen barlanýar (diňe `https:` ýa-da şol bir çeşme/localhost `http:`), `customCss` bolsa berk `textContent` arkaly goýulýar.

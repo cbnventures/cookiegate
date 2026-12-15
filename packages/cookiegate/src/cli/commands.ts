@@ -3,9 +3,10 @@ import {
   readFile,
   writeFile,
 } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 
 import { Logger } from '@cbnventures/nova/toolkit';
+import prompts from 'prompts';
 import { ZodError } from 'zod';
 
 import {
@@ -17,6 +18,9 @@ import {
   formatWhereLabel,
 } from '../lib/consent-log.js';
 import {
+  bannerPresets,
+  collectBannerWarnings,
+  collectConfigWarnings,
   createDefaultBanner,
   createDefaultConfig,
   defaultTags,
@@ -24,19 +28,25 @@ import {
   isValidHttpsUrl,
   parseConfig,
 } from '../lib/schema.js';
+import { parseLoadedConfig, readEnvValue } from './commands/config-io.js';
+import { resolveDefaultEndpoint } from './commands/endpoint.js';
 
 import type {
   Cli_Commands_Banner,
   Cli_Commands_BannerAddOptions,
   Cli_Commands_BannerEditOptions,
   Cli_Commands_BannerListOptions,
+  Cli_Commands_BannerOverrides,
   Cli_Commands_BannerRemoveOptions,
   Cli_Commands_Banners,
   Cli_Commands_Boolean,
   Cli_Commands_BooleanPromise,
+  Cli_Commands_CancelState,
   Cli_Commands_ChoiceValue,
   Cli_Commands_Config,
   Cli_Commands_ConfigPromise,
+  Cli_Commands_DefaultMode,
+  Cli_Commands_Design,
   Cli_Commands_EmbeddedPolicy,
   Cli_Commands_Filters,
   Cli_Commands_InitOptions,
@@ -46,15 +56,23 @@ import type {
   Cli_Commands_OptionalBanner,
   Cli_Commands_OptionalBannersPromise,
   Cli_Commands_OptionalConfigPromise,
+  Cli_Commands_OptionalPromptResult,
+  Cli_Commands_OptionalPromptResultPromise,
   Cli_Commands_OptionalRecordsPromise,
   Cli_Commands_OptionalString,
   Cli_Commands_OptionalStringPromise,
   Cli_Commands_OptionalSummaryPromise,
   Cli_Commands_OptionalTag,
   Cli_Commands_OptionalTags,
+  Cli_Commands_Position,
+  Cli_Commands_Preset,
+  Cli_Commands_PresetDefaults,
+  Cli_Commands_PromptQuestions,
+  Cli_Commands_PromptResult,
   Cli_Commands_Record,
   Cli_Commands_Records,
   Cli_Commands_RecordsPromise,
+  Cli_Commands_RejectAll,
   Cli_Commands_Response,
   Cli_Commands_SettingsEditOptions,
   Cli_Commands_SettingsShowOptions,
@@ -66,7 +84,9 @@ import type {
   Cli_Commands_TableRows,
   Cli_Commands_TagIds,
   Cli_Commands_Tags,
+  Cli_Commands_Theme,
   Cli_Commands_Unknown,
+  Cli_Commands_UnknownRegionMode,
   Cli_Commands_ValidateOptions,
 } from '../types/cli/commands.d.ts';
 
@@ -109,7 +129,8 @@ export function formatError(error: Cli_Commands_Unknown): Cli_Commands_String {
 /**
  * Commands - Load Config File.
  *
- * Reads and strictly validates a CookieGate JSON configuration file from disk.
+ * Reads and strictly validates a CookieGate JSON configuration file from disk,
+ * ignoring the removed banner "mask" setting with a one-line notice.
  * Throws a ZodError or filesystem error if the file is missing or invalid.
  *
  * @param {Cli_Commands_String} configPath - Config path.
@@ -123,7 +144,26 @@ export async function loadConfigFile(configPath: Cli_Commands_String): Cli_Comma
   const rawContent: Cli_Commands_String = await readFile(resolvedPath, 'utf8');
   const parsedJson: Cli_Commands_Unknown = JSON.parse(rawContent);
 
-  return parseConfig(parsedJson);
+  return parseLoadedConfig(parsedJson);
+}
+
+/**
+ * Commands - Parse Region List.
+ *
+ * Splits a comma-separated --reject-all-regions value into trimmed codes.
+ * An empty list tells banner edit to remove reject_all_regions.
+ *
+ * @param {Cli_Commands_String} raw - Raw.
+ *
+ * @returns {Cli_Commands_StringList}
+ *
+ * @since 1.1.0
+ */
+function parseRegionList(raw: Cli_Commands_String): Cli_Commands_StringList {
+  return raw
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter((entry) => entry !== '');
 }
 
 /**
@@ -188,7 +228,7 @@ export function buildSnippetText(
     '<!-- Define setTagEnabled on your site. Start off. Stop active trackers immediately on false. A true opt_out_default_on result can precede a decision. -->',
     '<script>',
     '  window.CookieGateOptions = {',
-    '    // Optional: theme: \'auto\', // \'auto\' | \'light\' | \'dark\'',
+    '    // Optional presentation overrides: theme: \'auto\', design: \'docs-native\', position: \'bottom-right\', dismissible: true, showLocation: false,',
     '    // Optional: locale: \'auto\', // \'auto\' or BCP-47 tag (for example, \'fr\', \'de\', \'ar\')',
     '    // Optional: disabledUrls: [\'/checkout\', \'/privacy\'],',
     '    // Optional: policy: { markdown: \'# Privacy Policy\', lastUpdated: \'2026-12-12\' },',
@@ -202,6 +242,35 @@ export function buildSnippetText(
     '<!-- For late listeners use window.CookieGate.subscribe(callback). -->',
     '',
   ].join('\n');
+}
+
+/**
+ * Commands - Ask Init Prompts.
+ *
+ * Wraps prompts() with an onCancel handler so Ctrl+C aborts init cleanly
+ * without writing a config file to disk.
+ *
+ * @param {Cli_Commands_PromptQuestions} questions - Questions.
+ *
+ * @returns {Cli_Commands_OptionalPromptResultPromise}
+ *
+ * @since 1.1.0
+ */
+async function askInitPrompts(questions: Cli_Commands_PromptQuestions): Cli_Commands_OptionalPromptResultPromise {
+  const cancelState: Cli_Commands_CancelState = { cancelled: false };
+  const result: Cli_Commands_PromptResult = await prompts(questions, {
+    onCancel: () => {
+      Reflect.set(cancelState, 'cancelled', true);
+
+      return false;
+    },
+  });
+
+  if (cancelState['cancelled'] === true) {
+    return undefined;
+  }
+
+  return result;
 }
 
 /**
@@ -236,9 +305,251 @@ export async function runInit(options: Cli_Commands_InitOptions = {}): Cli_Comma
     return false;
   }
 
-  await saveConfigFile(targetPath, createDefaultConfig());
+  const shouldPrompt: Cli_Commands_Boolean = options['interactive'] === true
+    || (
+      options['interactive'] !== false
+      && options['yes'] !== true
+      && options['preset'] === undefined
+      && process.stdin.isTTY === true
+    );
 
-  Logger.info(`Created CookieGate config at ${targetPath}.`);
+  let selectedPreset: Cli_Commands_Preset = options['preset'] ?? 'strict';
+
+  if (options['preset'] !== undefined && Object.hasOwn(bannerPresets, options['preset']) === false) {
+    Logger.error(`Invalid preset "${String(options['preset'])}". Expected strict, balanced, permissive, or custom.`);
+    process.exitCode = 1;
+
+    return false;
+  }
+
+  let bannerOverrides: Cli_Commands_BannerOverrides = {
+    preset: selectedPreset,
+  };
+
+  if (shouldPrompt === true) {
+    const presetAnswer: Cli_Commands_OptionalPromptResult = await askInitPrompts({
+      type: 'select',
+      name: 'preset',
+      message: 'Choose a starter privacy preset for your banner',
+      initial: 0,
+      choices: [
+        {
+          title: 'Strict (default): Ask for consent everywhere before optional tags run (best for Clarity or ad pixels)',
+          value: 'strict',
+        },
+        {
+          title: 'Balanced: Opt-in for strict regions (EU/UK/Quebec); off until chosen elsewhere',
+          value: 'balanced',
+        },
+        {
+          title: 'Permissive: Start optional tags on outside strict regions (carries US CIPA & opt-out symmetry risks)',
+          value: 'permissive',
+        },
+        {
+          title: 'Custom: Pick every privacy setting manually',
+          value: 'custom',
+        },
+      ],
+    });
+
+    if (presetAnswer === undefined) {
+      return false;
+    }
+
+    if (typeof presetAnswer['preset'] === 'string' && Object.hasOwn(bannerPresets, presetAnswer['preset']) === true) {
+      selectedPreset = presetAnswer['preset'] as Cli_Commands_Preset;
+    }
+
+    bannerOverrides = {
+      preset: selectedPreset,
+    };
+
+    if (selectedPreset === 'permissive') {
+      Logger.warn('Permissive starts optional tracking before a visitor chooses outside strict regions. This carries US CIPA/session-replay and opt-out symmetry risks. Use "strict" if you run Microsoft Clarity or ad pixels.');
+    }
+
+    const customizeAnswer: Cli_Commands_OptionalPromptResult = await askInitPrompts({
+      type: 'confirm',
+      name: 'customize',
+      message: 'Customize individual privacy and display settings now?',
+      initial: selectedPreset === 'custom',
+    });
+
+    if (customizeAnswer === undefined) {
+      return false;
+    }
+
+    if (customizeAnswer['customize'] === true) {
+      const defaults: Cli_Commands_PresetDefaults = bannerPresets[selectedPreset];
+      const customAnswers: Cli_Commands_OptionalPromptResult = await askInitPrompts([
+        {
+          type: 'select',
+          name: 'default_mode',
+          message: 'Default consent mode',
+          initial: (defaults['default_mode'] === 'opt-out') ? 1 : 0,
+          choices: [
+            {
+              title: 'Opt-in (ask before tracking everywhere)',
+              value: 'opt-in',
+            },
+            {
+              title: 'Opt-out (ask before tracking in opt-in regions)',
+              value: 'opt-out',
+            },
+          ],
+        },
+        {
+          type: 'select',
+          name: 'unknown_region_mode',
+          message: 'When visitor location is unknown',
+          initial: (defaults['unknown_region_mode'] === 'opt-out') ? 1 : 0,
+          choices: [
+            {
+              title: 'Opt-in (recommended, fail closed)',
+              value: 'opt-in',
+            },
+            {
+              title: 'Opt-out (treat unknown location as non-strict)',
+              value: 'opt-out',
+            },
+          ],
+        },
+        {
+          type: 'confirm',
+          name: 'dismissible',
+          message: 'Allow dismissing the banner without choosing? (No dims and blocks the page)',
+          initial: defaults['dismissible'],
+        },
+        {
+          type: 'select',
+          name: 'reject_all',
+          message: 'Where to show the Reject all button',
+          initial: (defaults['reject_all'] === 'as-required') ? 1 : 0,
+          choices: [
+            {
+              title: 'Always (first screen and Preferences)',
+              value: 'always',
+            },
+            {
+              title: 'As required (first screen in opt-in regions, plus Preferences)',
+              value: 'as-required',
+            },
+            {
+              title: 'Preferences only (inside Preferences; check local compliance rules)',
+              value: 'preferences-only',
+            },
+          ],
+        },
+        {
+          type: 'confirm',
+          name: 'opt_out_default_on',
+          message: 'Start optional tags on for eligible opt-out visits?',
+          initial: defaults['opt_out_default_on'],
+        },
+        {
+          type: 'confirm',
+          name: 'honor_gpc',
+          message: 'Honor Global Privacy Control (GPC)? (Recommended)',
+          initial: defaults['honor_gpc'],
+        },
+        {
+          type: 'select',
+          name: 'theme',
+          message: 'Default banner theme',
+          initial: 0,
+          choices: [
+            {
+              title: 'Auto (follow site/OS theme)',
+              value: 'auto',
+            },
+            {
+              title: 'Light',
+              value: 'light',
+            },
+            {
+              title: 'Dark',
+              value: 'dark',
+            },
+          ],
+        },
+        {
+          type: 'select',
+          name: 'design',
+          message: 'Banner design',
+          initial: 3,
+          choices: [
+            {
+              title: 'Minimal Bar',
+              value: 'minimal-bar',
+            },
+            {
+              title: 'Floating Card',
+              value: 'floating-card',
+            },
+            {
+              title: 'Frosted Glass',
+              value: 'frosted-glass',
+            },
+            {
+              title: 'Docs Native',
+              value: 'docs-native',
+            },
+          ],
+        },
+        {
+          type: 'select',
+          name: 'position',
+          message: 'Banner position',
+          initial: 0,
+          choices: [
+            {
+              title: 'Bottom right',
+              value: 'bottom-right',
+            },
+            {
+              title: 'Bottom left',
+              value: 'bottom-left',
+            },
+            {
+              title: 'Bottom bar',
+              value: 'bottom-bar',
+            },
+          ],
+        },
+      ]);
+
+      if (customAnswers === undefined) {
+        return false;
+      }
+
+      bannerOverrides = {
+        ...bannerOverrides,
+        ...((typeof customAnswers['default_mode'] === 'string') ? { default_mode: customAnswers['default_mode'] as Cli_Commands_DefaultMode } : {}),
+        ...((typeof customAnswers['unknown_region_mode'] === 'string') ? { unknown_region_mode: customAnswers['unknown_region_mode'] as Cli_Commands_UnknownRegionMode } : {}),
+        ...((typeof customAnswers['dismissible'] === 'boolean') ? { dismissible: customAnswers['dismissible'] } : {}),
+        ...((typeof customAnswers['reject_all'] === 'string') ? { reject_all: customAnswers['reject_all'] as Cli_Commands_RejectAll } : {}),
+        ...((typeof customAnswers['opt_out_default_on'] === 'boolean') ? { opt_out_default_on: customAnswers['opt_out_default_on'] } : {}),
+        ...((typeof customAnswers['honor_gpc'] === 'boolean') ? { honor_gpc: customAnswers['honor_gpc'] } : {}),
+        ...((typeof customAnswers['theme'] === 'string') ? { theme: customAnswers['theme'] as Cli_Commands_Theme } : {}),
+        ...((typeof customAnswers['design'] === 'string') ? { design: customAnswers['design'] as Cli_Commands_Design } : {}),
+        ...((typeof customAnswers['position'] === 'string') ? { position: customAnswers['position'] as Cli_Commands_Position } : {}),
+      };
+    }
+  }
+
+  const starterConfig: Cli_Commands_Config = {
+    ...createDefaultConfig(),
+    banners: [createDefaultBanner(bannerOverrides)],
+  };
+  const savedConfig: Cli_Commands_Config = await saveConfigFile(targetPath, starterConfig);
+
+  for (const banner of savedConfig['banners']) {
+    for (const warning of collectBannerWarnings(banner)) {
+      Logger.warn(warning);
+    }
+  }
+
+  Logger.info(`Created CookieGate config at ${targetPath} (preset: ${selectedPreset}).`);
 
   return true;
 }
@@ -260,6 +571,16 @@ export async function runValidate(options: Cli_Commands_ValidateOptions = {}): C
 
   try {
     const config: Cli_Commands_Config = await loadConfigFile(configPath);
+
+    for (const banner of config['banners']) {
+      for (const warning of collectBannerWarnings(banner)) {
+        Logger.warn(warning);
+      }
+    }
+
+    for (const warning of collectConfigWarnings(config)) {
+      Logger.warn(warning);
+    }
 
     Logger.info(`Valid CookieGate config "${config['settings']['worker_name']}" (${config['banners'].length} banner(s), retention ${config['settings']['log_retention_days']}d, max ${config['settings']['max_records']} records).`);
 
@@ -358,6 +679,7 @@ export async function runBannerAdd(options: Cli_Commands_BannerAddOptions): Cli_
       });
     }
 
+    const rejectAllRegions: Cli_Commands_StringList = parseRegionList(options['rejectAllRegions'] ?? '');
     const newBanner: Cli_Commands_Banner = createDefaultBanner({
       id: options['id'],
       name: options['name'],
@@ -371,13 +693,17 @@ export async function runBannerAdd(options: Cli_Commands_BannerAddOptions): Cli_
       terms_url: options['termsUrl'],
       policy_version: options['policyVersion'] ?? '2026-12-12',
       allowed_origins: (options['origin'] !== undefined && options['origin'].length > 0) ? options['origin'] : ['https://example.com'],
-      default_mode: options['defaultMode'] ?? 'opt-in',
-      mask: options['mask'] ?? false,
-      dismissible: options['dismissible'] ?? true,
-      show_location: options['showLocation'] ?? false,
-      reject_all: options['rejectAll'] ?? 'always',
-      opt_out_default_on: options['optOutDefaultOn'] ?? false,
-      honor_gpc: options['honorGpc'] ?? true,
+      ...((options['preset'] !== undefined) ? { preset: options['preset'] } : {}),
+      ...((options['defaultMode'] !== undefined) ? { default_mode: options['defaultMode'] } : {}),
+      ...((options['unknownRegionMode'] !== undefined) ? { unknown_region_mode: options['unknownRegionMode'] } : {}),
+      ...((options['dismissible'] !== undefined) ? { dismissible: options['dismissible'] } : {}),
+      ...((options['showLocation'] !== undefined) ? { show_location: options['showLocation'] } : {}),
+      ...((options['consentMaxAgeDays'] !== undefined) ? { consent_max_age_days: options['consentMaxAgeDays'] } : {}),
+      ...((options['rejectAll'] !== undefined) ? { reject_all: options['rejectAll'] } : {}),
+      ...((rejectAllRegions.length > 0) ? { reject_all_regions: rejectAllRegions } : {}),
+      ...((options['optOutDefaultOn'] !== undefined) ? { opt_out_default_on: options['optOutDefaultOn'] } : {}),
+      ...((options['honorGpc'] !== undefined) ? { honor_gpc: options['honorGpc'] } : {}),
+      ...((options['theme'] !== undefined) ? { theme: options['theme'] } : {}),
       design: options['design'] ?? 'docs-native',
       position: options['position'] ?? 'bottom-right',
       ...((resolvedTags !== undefined) ? { tags: resolvedTags } : {}),
@@ -389,6 +715,10 @@ export async function runBannerAdd(options: Cli_Commands_BannerAddOptions): Cli_
         newBanner,
       ],
     });
+
+    for (const warning of collectBannerWarnings(newBanner)) {
+      Logger.warn(warning);
+    }
 
     Logger.info(`Added banner "${newBanner['id']}" to ${resolve(configPath)}.`);
 
@@ -495,30 +825,60 @@ export async function runBannerEdit(options: Cli_Commands_BannerEditOptions): Cl
       });
     }
 
+    let presetBase: Cli_Commands_BannerOverrides = {};
+
+    if (options['preset'] !== undefined && options['preset'] !== existing['preset']) {
+      if (Object.hasOwn(bannerPresets, options['preset']) === false) {
+        throw new Error(`Invalid preset "${String(options['preset'])}". Expected strict, balanced, permissive, or custom.`);
+      }
+
+      presetBase = {
+        preset: options['preset'],
+        ...bannerPresets[options['preset']],
+      };
+    }
     const updatedBanner: Cli_Commands_Banner = {
       ...existing,
+      ...presetBase,
       ...((options['name'] !== undefined) ? { name: options['name'] } : {}),
       ...((options['entityName'] !== undefined) ? { entity_name: options['entityName'] } : {}),
       ...((options['privacyUrl'] !== undefined) ? { privacy_policy_url: options['privacyUrl'] } : {}),
       ...((mergedEmbedded !== undefined) ? { embedded_privacy_policy: mergedEmbedded } : {}),
       ...((options['termsUrl'] !== undefined) ? { terms_url: options['termsUrl'] } : {}),
       ...((options['policyVersion'] !== undefined) ? { policy_version: options['policyVersion'] } : {}),
+      ...((options['preset'] !== undefined) ? { preset: options['preset'] } : {}),
       ...((options['defaultMode'] !== undefined) ? { default_mode: options['defaultMode'] } : {}),
-      mask: options['mask'] ?? existing['mask'],
-      dismissible: options['dismissible'] ?? existing['dismissible'],
-      show_location: options['showLocation'] ?? existing['show_location'],
-      reject_all: options['rejectAll'] ?? existing['reject_all'],
+      ...((options['unknownRegionMode'] !== undefined) ? { unknown_region_mode: options['unknownRegionMode'] } : {}),
+      ...((options['dismissible'] !== undefined) ? { dismissible: options['dismissible'] } : {}),
+      ...((options['showLocation'] !== undefined) ? { show_location: options['showLocation'] } : {}),
+      ...((options['consentMaxAgeDays'] !== undefined) ? { consent_max_age_days: options['consentMaxAgeDays'] } : {}),
+      ...((options['rejectAll'] !== undefined) ? { reject_all: options['rejectAll'] } : {}),
+      ...((options['rejectAllRegions'] !== undefined) ? { reject_all_regions: parseRegionList(options['rejectAllRegions']) } : {}),
       ...((options['optOutDefaultOn'] !== undefined) ? { opt_out_default_on: options['optOutDefaultOn'] } : {}),
       ...((options['honorGpc'] !== undefined) ? { honor_gpc: options['honorGpc'] } : {}),
+      ...((options['theme'] !== undefined) ? { theme: options['theme'] } : {}),
       ...((options['design'] !== undefined) ? { design: options['design'] } : {}),
       ...((options['position'] !== undefined) ? { position: options['position'] } : {}),
       tags: updatedTags,
       allowed_origins: origins,
     };
+
+    if (
+      options['rejectAllRegions'] !== undefined
+      && updatedBanner['reject_all_regions'] !== undefined
+      && updatedBanner['reject_all_regions'].length === 0
+    ) {
+      Reflect.deleteProperty(updatedBanner, 'reject_all_regions');
+    }
+
     const updated: Cli_Commands_Config = await saveConfigFile(configPath, {
       ...config,
       banners: config['banners'].map((banner) => ((banner['id'] === options['id']) ? updatedBanner : banner)),
     });
+
+    for (const warning of collectBannerWarnings(updatedBanner)) {
+      Logger.warn(warning);
+    }
 
     Logger.info(`Updated banner "${options['id']}".`);
 
@@ -629,7 +989,7 @@ export async function runSettingsEdit(options: Cli_Commands_SettingsEditOptions 
       settings: {
         ...config['settings'],
         ...((options['workerName'] !== undefined) ? { worker_name: options['workerName'] } : {}),
-        ...((options['baseDomain'] !== undefined) ? { base_domain: options['baseDomain'] } : {}),
+        ...((options['baseDomain'] !== undefined) ? { base_domain: (options['baseDomain'].trim() !== '') ? options['baseDomain'] : undefined } : {}),
         ...((options['logRetentionDays'] !== undefined) ? { log_retention_days: options['logRetentionDays'] } : {}),
         ...((options['maxRecords'] !== undefined) ? { max_records: options['maxRecords'] } : {}),
       },
@@ -666,14 +1026,8 @@ export async function runSnippet(options: Cli_Commands_SnippetOptions): Cli_Comm
     try {
       const config: Cli_Commands_Config = await loadConfigFile(options['config']);
 
-      if (
-        (
-          resolvedEndpoint === undefined
-          || resolvedEndpoint.trim() === ''
-        )
-        && config['settings']['base_domain'] !== undefined
-      ) {
-        resolvedEndpoint = `https://${config['settings']['base_domain']}`;
+      if (resolvedEndpoint === undefined || resolvedEndpoint.trim() === '') {
+        resolvedEndpoint = resolveDefaultEndpoint(config, options['config']);
       }
 
       const banner: Cli_Commands_OptionalBanner = findBannerById(config, options['bannerId']);
@@ -686,7 +1040,14 @@ export async function runSnippet(options: Cli_Commands_SnippetOptions): Cli_Comm
     }
   }
 
-  if (resolvedEndpoint === undefined || isValidHttpsUrl(resolvedEndpoint) === false) {
+  if (resolvedEndpoint === undefined || resolvedEndpoint.trim() === '') {
+    Logger.error('No Worker URL found. Run "npx cookiegate deploy" first to use your workers.dev URL, pass --endpoint <url>, or set settings.base_domain.');
+    process.exitCode = 1;
+
+    return undefined;
+  }
+
+  if (isValidHttpsUrl(resolvedEndpoint) === false) {
     Logger.error('Endpoint must be a valid https:// URL (for example, https://consent.example.com).');
     process.exitCode = 1;
 
@@ -744,9 +1105,7 @@ export async function loadConsentRecords(options: Cli_Commands_LogsOptions): Cli
     try {
       const config: Cli_Commands_Config = await loadConfigFile(options['config']);
 
-      if (config['settings']['base_domain'] !== undefined) {
-        resolvedEndpoint = `https://${config['settings']['base_domain']}`;
-      }
+      resolvedEndpoint = resolveDefaultEndpoint(config, options['config']);
     } catch {
       // Fall through to explicit error when config cannot provide a default endpoint.
     }
@@ -757,7 +1116,8 @@ export async function loadConsentRecords(options: Cli_Commands_LogsOptions): Cli
       throw new Error('Endpoint must be a valid https:// URL.');
     }
 
-    const token: Cli_Commands_OptionalString = options['token'] ?? process.env['COOKIEGATE_ADMIN_TOKEN'];
+    const configDir: Cli_Commands_OptionalString = (options['config'] !== undefined) ? dirname(resolve(options['config'])) : undefined;
+    const token: Cli_Commands_OptionalString = options['token'] ?? readEnvValue('COOKIEGATE_ADMIN_TOKEN', configDir);
 
     if (token === undefined || token.trim() === '') {
       throw new Error('Missing admin token. Pass --token or set COOKIEGATE_ADMIN_TOKEN.');

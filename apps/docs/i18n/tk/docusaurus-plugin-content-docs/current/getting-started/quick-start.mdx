@@ -1,0 +1,144 @@
+---
+id: quick-start
+title: Çalt başlangyç
+description: CookieGate CLI-ny npx bilen işlediň, worker bukjasyny dörediň, ilkinji razylyk banneriňizi sazlaň, Cloudflare-e ýerleşdiriň we skript tegini goýuň.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - quick start
+  - npx
+  - deploy
+  - snippet
+  - cloudflare workers
+tags:
+  - getting-started
+  - quickstart
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+CLI-ny `npx` bilen işlediň, başlangyç banner sazlamasyny dörediň, Worker-iňizi Cloudflare-e ýerleşdiriň we goýma tegini saýtyňyza giriziň.
+
+## 1. CLI-ny işlediň \{#1-run-the-cli}
+
+Hiç zat gurnamazdan CookieGate-i göni `npx` arkaly işlediň. Eger global görnüşde gurnamagy saýlasaňyz, `npm install -g cookiegate` buýrugy `cookiegate` we gysga `cg` buýruklaryny göni elýeterli edýär.
+
+<Tabs groupId="install-state">
+  <TabItem value="npx" label="npx (gurnamazdan)" default>
+
+    ```bash
+    npx cookiegate --version
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="Islege görä global gurnama (cookiegate / cg)">
+
+    ```bash
+    npm install -g cookiegate
+    ```
+
+  </TabItem>
+</Tabs>
+
+## 2. Sazlama faýlyny dörediň \{#2-create-a-config-file}
+
+`~/.config/cookiegate/` astynda atlandyrylan <Terminology title="~/.config/cookiegate/ astyndaky izolirlenen XDG sazlama bukjasy" to="/docs/reference/terminology#logs-and-cli">worker bukjasyny</Terminology> dörediň ýa-da häzirki bukjada başlangyç gizlinlik şablonyny (`balanced`, `strict`, `permissive` ýa-da `custom`) saýlamak üçin `npx cookiegate init` buýrugyny işlediň.
+
+<Tabs groupId="install-state">
+  <TabItem value="npx" label="npx (gurnamazdan)" default>
+
+    ```bash
+    # Atlandyrylan XDG worker bukjasyny döretmek (~/.config/cookiegate/main/config.json)
+    npx cookiegate worker create main
+
+    # Ýa-da häzirki bukjada config.json ýazmak
+    npx cookiegate init
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="Islege görä global gurnama (cookiegate / cg)">
+
+    ```bash
+    # Atlandyrylan XDG worker bukjasyny döretmek (~/.config/cookiegate/main/config.json)
+    cg worker create main
+
+    # Ýa-da häzirki bukjada config.json ýazmak
+    cg init
+    ```
+
+  </TabItem>
+</Tabs>
+
+## 3. Domeniňizi we banneriňizi sazlaň \{#3-configure-your-domain-and-banner}
+
+`settings.base_domain` görkezijisini <Terminology title="Cloudflare Workers-da işleýän CookieGate ýerleşdirmäňiz" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> serweriňiziň ýerleşjek host adyna (mysal üçin `consent.example.com`) belläň ýa-da mugt workers.dev salgyňyzy ulanmak üçin ony `--base-domain ""` bilen arassalaň, soňra başlangyç `main-site` bannerini guramaňyzyň ady, rugsat berlen çeşme we gizlinlik syýasatynyň URL-i bilen täzeläň.
+
+```bash
+npx cookiegate settings edit --worker main --base-domain consent.example.com
+
+npx cookiegate banner edit --worker main \
+  --id main-site \
+  --name "Main Website" \
+  --entity-name "Acme Inc." \
+  --privacy-url https://example.com/privacy \
+  --add-origin https://example.com
+```
+
+:::tip
+Interaktiw menýuny açmak we görkezme berýän soraglar arkaly sazlamalary, bannerleri hem-de dizaýnlary redaktirlemek üçin `npx cookiegate` buýrugyny argumentsiz işlediň. Paketi global gurnan bolsaňyz, göni `cookiegate` ýa-da `cg` buýrugyny işledip bilersiňiz.
+:::
+
+Ýerleşdirmezden öň sazlamany barlaň:
+
+```bash
+npx cookiegate validate --worker main
+```
+
+## 4. Cloudflare-e ýerleşdiriň \{#4-deploy-to-cloudflare}
+
+`npx cookiegate deploy` buýrugyny interaktiw görnüşde (menýu arkaly) ýa-da `.env` faýlyňyzda `CLOUDFLARE_API_TOKEN` belläniňizden soň işlediň.
+
+```bash
+npx cookiegate deploy --worker main
+```
+
+`npx cookiegate deploy` Cloudflare tokeniňizi we zonaňyzy (workers.dev üçin hasabyňyzy) barlaýar, `<worker_name>-consent-logs` <Terminology title="Anonim razylyk žurnallaryny saklaýan Cloudflare açar-baha ammary" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> giňişligini döredýär ýa-da bar bolanyny ulanýar, `config.json` ýanynda Git-de yzarlanmaýan `wrangler.toml` we jemlenen sazlama döredýär, içerki Wrangler arkaly ýerleşdirýär, `settings.base_domain` domenini çatýar (ýa-da workers.dev-i açýar), `ADMIN_TOKEN`-i sinhronlaýar we janly URL-i çap edýär.
+
+Takyk Cloudflare API token ygtyýarlyklary üçin [Ýerleşdiriş](/docs/getting-started/deployment/) sahypasyna serediň.
+
+## 5. Banneri saýtyňyza goýuň \{#5-embed-the-banner-on-your-site}
+
+Banneriňiz üçin göçürip goýmaga taýýar host diňleýjisini we gijikdirilen skript tegini çap ediň:
+
+```bash
+npx cookiegate snippet --worker main --banner-id main-site
+```
+
+Kody saýtyňyzyň `<head>` bölümine goýuň we `onChange` içinde her teg üçin ýükleýjileriňizi birikdiriň:
+
+```html
+<script>
+  window.CookieGateOptions = {
+    onChange: function (state) {
+      window.setTagEnabled("google_analytics", state.choices["google_analytics"] === true);
+      window.setTagEnabled("microsoft_clarity", state.choices["microsoft_clarity"] === true);
+    },
+  };
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+```
+
+Ilkinji talap myhmanyň sahypa URL-ini hiç haçan Worker-e ibermez ýaly skript teginde `referrerpolicy="no-referrer"` atributyny saklaň.
+
+## Indiki ädimler \{#next-steps}
+
+- **[Ýerleşdiriş](/docs/getting-started/deployment/)** — Cloudflare token ygtyýarlyklaryny we `ADMIN_TOKEN` gizlin açar sinhronlamasyny sazlaň.
+- **[Bannerler we dizaýnlar](/docs/features/banners-and-designs/)** — Wizual şablon saýlaň we Markdown gizlinlik syýasatyny goýuň.
+- **[Saýtlary birikdirmek](/docs/features/connecting-sites/)** — Duýgur URL-leri aýryň we Docusaurus ýa-da SPA ugur kesgitleýjilerini birikdiriň.

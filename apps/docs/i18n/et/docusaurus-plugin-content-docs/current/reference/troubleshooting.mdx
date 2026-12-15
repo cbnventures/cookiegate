@@ -1,0 +1,70 @@
+---
+id: troubleshooting
+title: Tõrkeotsing
+description: Lahenda levinud CookieGate'i juurutamise, Cloudflare'i API-tõendi, CORS-päritolu, ADMIN_TOKEN-i, GPC ülekirjutuse ja SPA marsruutide välistamise probleemid.
+sidebar_position: 5
+keywords:
+  - cookiegate
+  - troubleshooting
+  - errors
+  - cors
+  - api token
+  - admin token
+tags:
+  - reference
+  - troubleshooting
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Tuvasta ja paranda levinud seadistuse, juurutamise, päritolude lubamisloendi ja nõusolekulogide vead.
+
+## `This Cloudflare account has no workers.dev subdomain yet` \{#this-cloudflare-account-has-no-workersdev-subdomain-yet}
+
+Kui `settings.base_domain` on tühi, avaldab `npx cookiegate deploy` Workeri aadressil `https://<worker_name>.<your-subdomain>.workers.dev`, mis vajab sinu Cloudflare'i kontol workers.dev alamdomeeni. Juurutamine kontrollib seda enne, kui midagi loob või üles laadib, nii et kui see siin peatub, ei muutu sinu kontol midagi.
+
+- Ava teates olev link (`https://dash.cloudflare.com/<account-id>/workers/onboarding`), registreeri alamdomeen ja käivita `npx cookiegate deploy` uuesti.
+- Või juuruta hoopis oma domeenile: määra domeeninimi käsuga `npx cookiegate settings edit --base-domain consent.example.com` (või failis `config.json`) ja veendu, et juurdomeen (`example.com`) eksisteerib juba tsoonina sinu Cloudflare'i kontol.
+
+## `Your Cloudflare API token can access several accounts` \{#your-cloudflare-api-token-can-access-several-accounts}
+
+Ilma kohandatud domeenita leiab juurutamine sinu konto API-tõendi kaudu. Kui tõend pääseb ligi mitmele kontole, ei saa mitteinteraktiivne juurutamine ise ära arvata, millist kasutada.
+
+- Lisa `config.json` kõrval asuvasse `.env` faili `CLOUDFLARE_ACCOUNT_ID=<account-id>`. Veateade loetleb kõik konto ID-d, millele tõend ligi pääseb.
+- Või käivita `npx cookiegate` ja juuruta menüüst, et valida konto loendist.
+- Kui juurutamine teatab, et `CLOUDFLARE_ACCOUNT_ID` ei ole kehtiv konto ID, kontrolli, et see on sinu armatuurlaua aadressist pärit 32-märgiline ID (ainult 0-9 ja a-f).
+- Kui juurutamine teatab, et `CLOUDFLARE_ACCOUNT_ID` ei ole konto, millele see API-tõend ligi pääseb, paranda ID (teade näitab selle viimast 4 märki) või kasuta selle konto tõendit.
+- Kui juurutamine teatab, et see API-tõend ei pääse ligi ühelegi Cloudflare'i kontole, `CLOUDFLARE_ACCOUNT_ID` ei aita. Muuda tõendit lehel [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) ja anna sellele ligipääs kontole, mis peaks CookieGate'i käitama.
+
+## Puuduvad Cloudflare'i API-tõendi õigused \{#missing-cloudflare-api-token-permissions}
+
+Kui `npx cookiegate deploy` teatab `Cloudflare API token needs these permissions:`, ava [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) ja veendu, et sinu <Terminology title="Piiratud õigustega Cloudflare'i volitus, mida kasutab npx cookiegate deploy" to="/docs/reference/terminology#cloudflare-and-deploy">API-tõend</Terminology> annab need õigused:
+
+- `Account > Workers Scripts > Edit`
+- `Account > Workers KV Storage > Edit`
+- `Zone > Workers Routes > Edit` (ainult kohandatud domeeni korral, piiratud tsooniga, mis sisaldab `settings.base_domain` domeeni)
+
+## Bänner ei ilmu või CORS ebaõnnestub \{#banner-does-not-appear-or-cors-fails}
+
+`/v1/banners/:id/config` ja `POST /v1/consent` lubavad ainult päritolusid, mis on loetletud selle bänneri massiivis `allowed_origins`.
+
+- Kontrolli, et skeem, domeeninimi ja port vastaksid täpselt sinu saidi `window.location.origin` väärtusele (näiteks `https://docs.example.com` või `http://localhost:3000`, ilma lõpukaldkriipsuta).
+- Veendu, et atribuut `data-banner-id` sinu `<script>` märgendil vastab mõnele `id` väärtusele failis `config.json`, ning käivita seejärel uuesti `npx cookiegate deploy`.
+
+## `npx cookiegate logs` tagastab `401 Unauthorized` \{#npx-cookiegate-logs-returns-401-unauthorized}
+
+`GET /v1/admin/consents` kontrollib päist `Authorization: Bearer <token>` Workeri saladuse `ADMIN_TOKEN` vastu.
+
+- Veendu, et `COOKIEGATE_ADMIN_TOKEN` on määratud aktiivse `config.json` kõrval asuvas `.env` failis või shelli muutujana.
+- Käivita uuesti `npx cookiegate deploy`, et Workeri `ADMIN_TOKEN` saladus vastaks sinu lokaalsele `COOKIEGATE_ADMIN_TOKEN` väärtusele.
+
+## Valikulised märgendid jäävad pärast nupul Nõustu kõigiga klõpsamist välja lülitatuks \{#optional-tags-stay-off-after-clicking-accept-all}
+
+Kaks sisseehitatud privaatsuskaitset kirjutavad salvestatud nõustumise tahtlikult üle:
+
+- **Global Privacy Control** — Kui brauser saadab `navigator.globalPrivacyControl === true` või `Sec-GPC: 1` ja `honor_gpc` on `true`, hoiab CookieGate valikulised märgendid välja lülitatuna.
+- **Välistatud URL-id** — Kui praegune marsruut vastab mõnele kirjele massiivis `window.CookieGateOptions.disabledUrls`, jäävad valikulised märgendid lokaalselt välja lülitatuks, kuni külastaja liigub lubatud marsruudile.
+
+## Kohandatud SPA-marsruuter ei kontrolli `disabledUrls` loendit uuesti \{#custom-spa-router-does-not-re-check-disabledurls}
+
+CookieGate jälgib sündmusi `history.pushState`, `history.replaceState`, `popstate` ja `hashchange` automaatselt. Kui kohandatud marsruuter vahetab vaateid ilma History API-d kasutamata, kutsu pärast iga marsruudivahetust välja `window.CookieGate.refresh()`.

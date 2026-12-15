@@ -1,0 +1,111 @@
+---
+id: deployment
+title: डिप्लॉयमेंट
+description: Cloudflare API टोकन अनुमतियाँ सेट करें और एक ही कमांड से CookieGate डिप्लॉय करें जो KV, कस्टम डोमेन या मुफ़्त workers.dev पता और Worker सीक्रेट्स सेटअप करता है।
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - deployment
+  - cloudflare api token
+  - wrangler
+  - consent logs kv
+  - custom domain
+  - workers.dev
+tags:
+  - getting-started
+  - deployment
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+स्वचालित Cloudflare KV प्रोविज़निंग, कस्टम डोमेन राउटिंग या मुफ़्त workers.dev पता और सीक्रेट सिंकिंग के साथ सीधे CLI से CookieGate डिप्लॉय करें।
+
+## `npx cookiegate deploy` क्यों उपयोग करें? \{#why-use-npx-cookiegate-deploy}
+
+1. मैन्युअल `wrangler.toml` फ़ाइलों की ज़रूरत खत्म करता है ताकि हर Worker फ़ोल्डर ज़रूरत के अनुसार अपना अलग डिप्लॉयमेंट कॉन्फ़िग बनाए।
+2. `createWorker(config)` के माध्यम से `config.json` को सीधे Worker में बंडल करता है ताकि मल्टी-बैनर कॉन्फ़िग कभी Cloudflare की 5 KB `[vars]` सीमा तक न पहुँचें।
+3. `CONSENT_LOGS` <Terminology title="अनाम सहमति लॉग्स रखने वाला Cloudflare की-वैल्यू स्टोर" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> नेमस्पेस को अपने-आप बनाता है या मौजूदा नेमस्पेस का उपयोग करता है।
+4. डिप्लॉय किए गए Worker में `ADMIN_TOKEN` सिंक करता है ताकि डिप्लॉयमेंट के तुरंत बाद `npx cookiegate logs` काम करने लगे।
+
+## API टोकन अनुमतियाँ \{#api-token-permissions}
+
+इन अनुमतियों के साथ [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) पर एक कस्टम <Terminology title="npx cookiegate deploy द्वारा उपयोग किया जाने वाला स्कोप्ड Cloudflare क्रेडेंशियल" to="/docs/reference/terminology#cloudflare-and-deploy">API टोकन</Terminology> बनाएँ:
+
+| स्कोप   | संसाधन             | एक्सेस | उद्देश्य                                                                                                           |
+|---------|--------------------|--------|--------------------------------------------------------------------------------------------------------------------|
+| Account | Workers Scripts    | Edit   | बंडल की गई Worker स्क्रिप्ट अपलोड करें और `ADMIN_TOKEN` सीक्रेट सिंक करें।                                         |
+| Account | Workers KV Storage | Edit   | मौजूदा नेमस्पेस सूचीबद्ध करें और `<worker_name>-consent-logs` KV बनाएँ।                                            |
+| Zone    | Workers Routes     | Edit   | केवल कस्टम डोमेन के लिए: `settings.base_domain` का ज़ोन खोजें और डोमेन बाइंड करें। workers.dev के लिए ज़रूरी नहीं। |
+
+अकाउंट API टोकन भी काम करता है। Cloudflare डैशबोर्ड में **Manage account > Account API tokens** पर जाएँ और उसे वही अनुमतियाँ दें।
+
+`npm run tail` इसी टोकन का उपयोग करता है; डिप्लॉय टोकन की Workers Scripts: Edit अनुमति में लॉग स्ट्रीमिंग पहले से शामिल है। केवल tail के लिए बनाए गए टोकन को सिर्फ़ Account > Workers Tail > Read चाहिए। `npm run tail` प्रोजेक्ट में इंस्टॉल किया गया Wrangler संस्करण चलाता है, `npx` से डाउनलोड किया गया संस्करण कभी नहीं।
+
+टोकन को अपनी `config.json` वाले फ़ोल्डर की `.env` में `CLOUDFLARE_API_TOKEN` के रूप में सहेजें (उदाहरण के लिए `~/.config/cookiegate/<folder>/.env`)। `npx cookiegate` से इंटरैक्टिव डिप्लॉय के दौरान, यदि टोकन मौजूद नहीं है तो CookieGate उसके लिए प्रॉम्प्ट करता है और उसे `0600` फ़ाइल अनुमतियों के साथ सहेजता है।
+
+## कस्टम डोमेन या workers.dev \{#custom-domain-or-workersdev}
+
+`settings.base_domain` तय करता है कि आपका <Terminology title="Cloudflare Workers पर चलने वाला आपका CookieGate डिप्लॉयमेंट" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> कहाँ चलेगा:
+
+| `settings.base_domain`                       | लाइव URL                                             | डिप्लॉय क्या करता है                                                                                             |
+|----------------------------------------------|------------------------------------------------------|------------------------------------------------------------------------------------------------------------------|
+| सेट है (उदाहरण के लिए `consent.example.com`) | `https://consent.example.com`                        | ज़ोन खोजता है, Workers Routes जाँचता है, `custom_domain = true` रूट जोड़ता है और `workers_dev = false` लिखता है। |
+| खाली है या मौजूद नहीं                        | `https://<worker_name>.<your-subdomain>.workers.dev` | आपका खाता खोजता है, ज़ोन जाँच छोड़ देता है, workers.dev सबडोमेन जाँचता है और `workers_dev = true` लिखता है।      |
+
+workers.dev पता मुफ़्त है और इसके लिए आपका अपना डोमेन नहीं चाहिए। वेब पते में अंडरस्कोर नहीं हो सकते, इसलिए `settings.worker_name` में हाइफ़न का उपयोग करें (उदाहरण के लिए `my-consent`)। किसी मौजूदा Worker फ़ोल्डर को workers.dev पर ले जाने के लिए कस्टम डोमेन हटा दें:
+
+```bash
+npx cookiegate settings edit --worker main --base-domain ""
+```
+
+आपके Cloudflare खाते में पहले से एक workers.dev सबडोमेन होना चाहिए। डैशबोर्ड में **Workers & Pages** पहली बार खोलने पर Cloudflare आपसे उसे चुनने के लिए कहता है। यदि आपके खाते में अभी कोई सबडोमेन नहीं है, तो डिप्लॉय कुछ भी बनाने या अपलोड करने से पहले रुक जाता है और वह लिंक दिखाता है जहाँ आप सबडोमेन रजिस्टर कर सकते हैं। सबडोमेन बन जाने के बाद डिप्लॉय फिर से चलाएँ।
+
+कस्टम डोमेन के बिना, डिप्लॉय API टोकन के ज़रिए आपका खाता खोजता है। खाता खुद चुनने के लिए `config.json` के बगल वाली `.env` में `CLOUDFLARE_ACCOUNT_ID=<account-id>` जोड़ें (खाता ID आपके डैशबोर्ड पते में `dash.cloudflare.com/` के बाद वाला 32 अक्षरों का हिस्सा है)। डिप्लॉय इसे पहले Worker की अपनी `.env` से पढ़ता है, और वहाँ न मिलने पर शेल वेरिएबल से। इसके सेट होने पर डिप्लॉय हमेशा उसी खाते का उपयोग करता है, भले ही टोकन केवल एक खाते तक पहुँचता हो, और यदि टोकन उस तक नहीं पहुँच सकता तो रुक जाता है। इसके बिना, डिप्लॉय टोकन की पहुँच वाले एकमात्र खाते का उपयोग करता है, या `npx cookiegate` से इंटरैक्टिव डिप्लॉय में आपको सूची से चुनने देता है। कस्टम डोमेन के साथ, डिप्लॉय उस खाते का उपयोग करता है जिसके पास डोमेन का ज़ोन है और `CLOUDFLARE_ACCOUNT_ID` को अनदेखा करता है।
+
+कस्टम डोमेन के साथ डिप्लॉय `workers_dev = false` लिखता है, इसलिए जो Worker अपने workers.dev पते पर भी जवाब देता था, वह अगले डिप्लॉय के बाद ऐसा करना बंद कर देता है। कस्टम डोमेन से workers.dev पर जाने पर पुराना डोमेन अपने-आप अलग नहीं होता। डिप्लॉय आपको इसकी याद दिलाता है, और यदि आपको वह डोमेन अब नहीं चाहिए तो Cloudflare डैशबोर्ड में **Workers & Pages** > अपना Worker > **Settings** > **Domains & Routes** से उसे हटा सकते हैं।
+
+हर डिप्लॉय के बाद CookieGate लाइव URL दिखाता है और उसे `.wrangler/cookiegate/deployment.json` में सहेजता है। जब `settings.base_domain` खाली हो, तो `npx cookiegate snippet` और `npx cookiegate logs` सहेजे गए उसी workers.dev URL का उपयोग करते हैं।
+
+## `npx cookiegate deploy` क्या करता है \{#what-npx-cookiegate-deploy-does}
+
+```mermaid
+sequenceDiagram
+    participant CLI as cookiegate CLI
+    participant CF as Cloudflare API
+    participant W as Packaged Wrangler
+
+    CLI->>CLI: config.json की जाँच
+    CLI->>CF: CLOUDFLARE_API_TOKEN सत्यापित करें
+    CLI->>CF: ज़ोन (कस्टम डोमेन) या खाता (workers.dev) खोजें और अनुमतियाँ जाँचें
+    CLI->>CF: workers.dev सबडोमेन खोजें (केवल workers.dev के लिए)
+    CLI->>CF: <worker_name>-consent-logs KV खोजें या बनाएँ
+    CLI->>CLI: wrangler.toml और .wrangler/cookiegate/{worker.js, config.json} लिखें
+    CLI->>W: Worker + custom_domain रूट या workers_dev डिप्लॉय करें
+    W->>CF: बंडल की गई Worker स्क्रिप्ट अपलोड करें
+    CLI->>CF: ADMIN_TOKEN सीक्रेट सिंक करें
+    CLI->>CLI: लाइव URL दिखाएँ और सहेजें
+```
+
+हर चरण क्रम में अपने-आप चलता है:
+
+- **कॉन्फ़िग सत्यापन** — सख्त Zod स्कीमा के अनुसार `config.json` को पार्स करता है।
+- **खाता और अनुमति जाँच** — कस्टम डोमेन होने पर, मिलता-जुलता Cloudflare ज़ोन खोजने के लिए `settings.base_domain` के डोमेन सफ़िक्स की जाँच करता है और तीनों टोकन अनुमतियों को सत्यापित करता है। कस्टम डोमेन न होने पर, आपका खाता खोजता है (या `CLOUDFLARE_ACCOUNT_ID` का उपयोग करता है) और Workers Scripts तथा Workers KV Storage अनुमतियाँ सत्यापित करता है।
+- **KV प्रोविज़निंग** — खाते के KV नेमस्पेस सूचीबद्ध करता है और यदि `<worker_name>-consent-logs` मौजूद है तो उसका पुन: उपयोग करता है, या उसे अपने-आप बनाता है।
+- **बंडल जनरेशन** — `config.json` के पास gitignored `wrangler.toml` लिखता है और `createWorker(config)` को इम्पोर्ट करने वाले `.wrangler/cookiegate/worker.js` और `.wrangler/cookiegate/config.json` बनाता है।
+- **Wrangler डिप्लॉय** — Worker पब्लिश करने और `settings.base_domain` को `workers_dev = false` के साथ `custom_domain = true` रूट के रूप में कनेक्ट करने के लिए पैकेज्ड `wrangler deploy --config` बाइनरी चलाता है, या कस्टम डोमेन सेट न होने पर `workers_dev = true` चालू करता है।
+- **एडमिन टोकन सिंक** — `COOKIEGATE_ADMIN_TOKEN` को Worker के `ADMIN_TOKEN` सीक्रेट के रूप में अपलोड करता है। इंटरैक्टिव मोड में, यदि न तो `COOKIEGATE_ADMIN_TOKEN` और न ही रिमोट `ADMIN_TOKEN` मौजूद है, तो CookieGate एक 32-बाइट रैंडम हेक्स टोकन जनरेट करता है और उसे `config.json` के बगल वाली `.env` में सहेजता है।
+- **लाइव URL** — `Worker URL:` के साथ लाइव URL (`https://<settings.base_domain>` या `https://<worker_name>.<your-subdomain>.workers.dev`) प्रिंट करता है और उसे `.wrangler/cookiegate/deployment.json` में सहेजता है।
+
+:::warning
+नॉन-इंटरैक्टिव CLI रन (`npx cookiegate deploy`) में, `CLOUDFLARE_API_TOKEN` पहले से `config.json` के बगल वाली `.env` में या शेल वेरिएबल के रूप में सेट होना चाहिए। सक्रिय `config.json` के बगल वाली `.env` को प्राथमिकता मिलती है; शेल वेरिएबल का उपयोग तभी होता है जब उस `.env` में यह कुंजी न हो। यदि `COOKIEGATE_ADMIN_TOKEN` सेट नहीं है और अभी कोई रिमोट `ADMIN_TOKEN` मौजूद नहीं है, तो नॉन-इंटरैक्टिव डिप्लॉय चेतावनी देता है और सीक्रेट अपलोड को तब तक छोड़ देता है जब तक आप `COOKIEGATE_ADMIN_TOKEN` सेट न कर दें या इंटरैक्टिव रूप से डिप्लॉय न करें।
+:::
+
+## डिप्लॉय किए बिना फ़ाइलें जनरेट करना \{#generating-files-without-deploying}
+
+Cloudflare से संपर्क किए बिना स्थानीय रूप से जनरेट की गई `wrangler.toml` और `.wrangler/cookiegate/` बंडल की जाँच करने के लिए `npx cookiegate generate` चलाएँ:
+
+```bash
+npx cookiegate generate --worker main
+```
+
+`wrangler.toml` और `.wrangler/` दोनों gitignored हैं और हर `npx cookiegate generate` या `npx cookiegate deploy` रन पर फिर से जनरेट होते हैं। इन्हें हाथ से एडिट न करें।

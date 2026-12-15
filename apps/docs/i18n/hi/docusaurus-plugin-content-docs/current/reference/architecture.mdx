@@ -1,0 +1,62 @@
+---
+id: architecture
+title: आर्किटेक्चर
+description: समझें कि CookieGate 5 KB vars सीमा को पार किए बिना config.json को Worker में कैसे बंडल करता है, और हर Worker HTTP एंडपॉइंट की समीक्षा करें।
+sidebar_position: 3
+keywords:
+  - cookiegate
+  - architecture
+  - createWorker
+  - endpoints
+  - wrangler
+  - cloudflare workers
+tags:
+  - reference
+  - architecture
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+जानें कि CookieGate `config.json` से स्वतंत्र Worker बंडल कैसे बनाता है और अपने सार्वजनिक बैनर तथा प्रमाणित एडमिन HTTP रूट्स कैसे उपलब्ध कराता है।
+
+## बंडल किया गया Worker कॉन्फ़िग (`createWorker`) \{#bundled-worker-config-createworker}
+
+Cloudflare Workers `wrangler.toml` में प्रति `[vars]` टेक्स्ट बाइंडिंग पर 5 KB की सीमा लागू करते हैं, जिसे एम्बेडेड Markdown नीतियों वाले मल्टी-बैनर कॉन्फ़िग जल्दी ही पार कर जाते हैं।
+
+JSON को `[vars]` में सीरियलाइज़ करने के बजाय, `npx cookiegate generate` और `npx cookiegate deploy` आपके `config.json` के पास `.wrangler/cookiegate/` के अंदर दो जनरेट की गई फ़ाइलें लिखते हैं:
+
+- **`.wrangler/cookiegate/config.json`** — आपके Worker कॉन्फ़िगरेशन की सत्यापित प्रति।
+- **`.wrangler/cookiegate/worker.js`** — एक जनरेट किया गया एंट्री मॉड्यूल जो `cookiegate` पैकेज से `createWorker` इम्पोर्ट करता है और `createWorker(config)` एक्सपोर्ट करता है।
+
+```mermaid
+flowchart LR
+    Config["config.json"] -->|"npx cookiegate generate / deploy"| Bundle[".wrangler/cookiegate/worker.js + config.json"]
+    Config -->|"npx cookiegate generate / deploy"| Toml["wrangler.toml"]
+    Bundle --> Wrangler["Packaged Wrangler"]
+    Toml --> Wrangler
+    Wrangler -->|"बंडल + custom_domain डिप्लॉय करता है"| Edge["Cloudflare Edge Worker"]
+    Edge -->|"पढ़ता/लिखता है"| KV[("CONSENT_LOGS KV")]
+```
+
+चूँकि Wrangler स्टैटिक JSON इम्पोर्ट को सीधे Worker स्क्रिप्ट में बंडल करता है, इसलिए आपका कॉन्फ़िगरेशन बिना किसी रनटाइम JSON पार्सिंग ओवरहेड और बिना 5 KB `[vars]` सीमा के Worker के अंदर शिप होता है।
+
+## Worker HTTP एंडपॉइंट्स \{#worker-http-endpoints}
+
+प्रत्येक डिप्लॉय किया गया CookieGate <Terminology title="Cloudflare Workers पर चलने वाला आपका CookieGate डिप्लॉयमेंट" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> सार्वजनिक बैनर रूट्स और एक Bearer-प्रमाणित एडमिन एंडपॉइंट उपलब्ध कराता है:
+
+| मेथड   | पथ                               | उद्देश्य                                                                                                                        |
+|--------|----------------------------------|---------------------------------------------------------------------------------------------------------------------------------|
+| `GET`  | `/`                              | न्यूनतम Worker स्टेटस लैंडिंग पेज प्रदान करता है (`HEAD` भी समर्थित है)।                                                        |
+| `GET`  | `/health`                        | अपटाइम जाँच के लिए `{ ok: true, service: "cookiegate", banner_count }` लौटाता है।                                               |
+| `GET`  | `/v1/banner.js`                  | ज़ीरो-डिपेंडेंसी Shadow DOM बैनर स्क्रिप्ट प्रदान करता है (`Cache-Control: public, max-age=300`)।                               |
+| `GET`  | `/v1/banners/:id/config`         | सख्त CORS के साथ सार्वजनिक बैनर कॉन्फ़िग, सामान्य Cloudflare देश/क्षेत्र, `requires_opt_in` और `requires_reject_all` लौटाता है। |
+| `GET`  | `/v1/config?banner_id=:id`       | `/v1/banners/:id/config` के लिए क्वेरी-पैरामीटर एलियास।                                                                         |
+| `GET`  | `/v1/banners/:id/privacy-policy` | सुरक्षित रूप से एस्केप किया गया स्टैंडअलोन HTML नीति पेज रेंडर करता है या `privacy_policy_url` पर `302` रीडायरेक्ट लौटाता है।   |
+| `POST` | `/v1/consent`                    | ओरिजिन, नीति संस्करण, GPC नियम और पेलोड की जाँच करता है, फिर KV में एक `ConsentRecord` लिखता है।                                |
+| `GET`  | `/v1/admin/consents`             | `Authorization: Bearer <token>` से प्रमाणित होने पर फ़िल्टर किया गया JSON सारांश + रिकॉर्ड्स या CSV लौटाता है।                  |
+
+## ओरिजिन और गोपनीयता सीमाएँ \{#origin-and-privacy-boundaries}
+
+- **सख्त ओरिजिन अनुमति-सूची** — `/v1/banners/:id/config` और `POST /v1/consent`, `Origin` हेडर की जाँच बैनर की `allowed_origins` सूची (`https://` या `http://localhost`) से करते हैं।
+- **अनुरोधों में कोई पेज URL नहीं** — `<script>` टैग पर `referrerpolicy="no-referrer"` सेट करने से विज़िट किए गए URLs Worker लॉग्स से बाहर रहते हैं, और `POST /v1/consent` किसी भी अप्रत्याशित JSON कुंजी को अस्वीकार करता है।
+- **Shadow DOM आइसोलेशन** — `/v1/banner.js` होस्ट-सिंक्ड `data-cg-theme` एट्रिब्यूट्स, इनहेरिटेड `--cg-*` CSS कस्टम प्रॉपर्टीज़ और स्पष्ट `::part(...)` हुक्स के साथ एक अलग <Terminology title="ब्राउज़र आइसोलेशन बाउंड्री जो साइट के CSS को बैनर से दूर रखती है" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology> रूट के अंदर रेंडर होता है। वैकल्पिक `stylesheets` URLs की जाँच fail-closed तरीके से की जाती है (केवल `https:` या same-origin/localhost `http:`), और `customCss` को सख्ती से `textContent` के माध्यम से डाला जाता है।

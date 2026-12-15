@@ -1,0 +1,82 @@
+---
+id: consent-and-compliance
+title: Soglasje in skladnost
+description: Uveljavite začetek brez sledenja za CIPA, regionalna pravila opt-in za GDPR, samodejno podporo za Global Privacy Control in ponovno pozivanje ob spremembi različice politike.
+sidebar_position: 3
+keywords:
+  - cookiegate
+  - cipa
+  - gdpr
+  - gpc
+  - regije opt-in
+  - oznake za sledenje
+tags:
+  - features
+  - compliance
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Ohranite izbirno sledenje privzeto izklopljeno ob prvih obiskih, uveljavite regionalne zahteve opt-in in samodejno upoštevajte Global Privacy Control na vsaki pasici.
+
+## Začetne prednastavitve zasebnosti \{#starter-privacy-presets}
+
+Izberite `preset` za posamezno pasico, da vam pred objavo ni treba pomniti regionalnih pravil zasebnosti:
+
+- **`balanced` (privzeto)** — Uporablja način `opt-out` z izbirnimi oznakami izklopljenimi do izbire (`opt_out_default_on: false`), prikaže **Zavrni vse** na prvem zaslonu tam, kjer je zahtevano (`reject_all: "as-required"`), ob neznanih lokacijah deluje varno zaprto (`unknown_region_mode: "opt-in"`) in upošteva GPC.
+- **`strict`** — Povsod zahteva izrecni opt-in (`default_mode: "opt-in"`, `reject_all: "always"`). Priporočeno, če vaše spletno mesto uporablja Microsoft Clarity, snemanje sej ali oglaševalske piksle.
+- **`permissive`** — Zažene izbirne oznake ob prvih obiskih zunaj `opt_in_regions` (`opt_out_default_on: true`, `reject_all: "as-required"`). Prinaša tveganja glede ameriškega zakona CIPA, snemanja sej in simetrije zavrnitve.
+- **`custom`** — Začne z varno zaprtimi privzetimi vrednostmi, da lahko vsako polje izrecno prilagodite.
+
+## Začetek brez sledenja (CIPA § 631) \{#zero-tracking-start-cipa--631}
+
+Privzeto ob prvem obisku brez ujemajoče se shranjene odločitve CookieGate začne z vsemi izbirnimi oznakami za sledenje **izklopljenimi** v obeh načinih, `opt-in` in `opt-out`.
+
+- Pri tej privzeti nastavitvi ostanejo izbirne oznake, kot so Google Analytics, Microsoft Clarity in vse oznake po meri, blokirane, dokler jih obiskovalec izrecno ne dovoli ali dokler ne velja ujemajoča se shranjena odločitev za trenutni `banner_id` in <Terminology title="Niz različice, ki ob spremembi sproži ponovni poziv k izbiri" to="/docs/reference/terminology#privacy-and-compliance">različico politike</Terminology>.
+- Nujno potrebna shramba ostane aktivna in nikoli ni navedena kot izbirno stikalo.
+
+### Izbirni začetek opt-out \{#optional-opt-out-start}
+
+Nastavite `"preset": "permissive"` (ali `"default_mode": "opt-out"` z `"opt_out_default_on": true`) na pasici, da omogočite izbirne oznake pred odločitvijo. To nastavitev uporabite le tam, kjer pravni pregled dovoljuje zbiranje pred izbiro; če uporabljate Microsoft Clarity ali oglaševalske piksle, izberite `strict`.
+
+- Worker mora za obisk določiti `requires_opt_in: false`. Pri privzeti nastavitvi `unknown_region_mode: "opt-in"` ustreza prvi obisk iz ZDA, medtem ko Nemčija, Quebec, kanadski obisk brez podatka o provinci, neznane lokacije in neuspešna nalaganja konfiguracije ostanejo izklopljeni.
+- Nastavitev `unknown_region_mode: "opt-out"` omogoča, da ustrezajo tudi obiski z neznanimi metapodatki o lokaciji, kadar je `default_mode` enak `"opt-out"`. Izključene strani, upoštevani GPC ter shranjene zavrnitve ali izbire po meri imajo še vedno prednost.
+- Pri `reject_all: "always"` se **Zavrni vse** prikaže na prvem zaslonu; pri `reject_all: "as-required"` se prikaže v **Nastavitvah** (in na prvem zaslonu v regijah opt-in oziroma, če je nastavljen `reject_all_regions`, samo v tam navedenih). Dejanske izbire so lahko `true`, medtem ko je `decided` enak `false`, in CookieGate privzetega zagona nikoli ne zabeleži kot sprejem.
+- Zavrnitev ustavi vse povezane oznake, izklop posamezne oznake pa jo takoj ustavi na trenutni strani. Pred vklopom te nastavitve [povežite obravnavalce za zaustavitev](./connecting-sites.mdx).
+
+## Regionalna pravila za opt-in \{#regional-opt-in-rules}
+
+Vsaka pasica določa `default_mode` (`"opt-in"` ali `"opt-out"`), seznam kod držav ali regij ISO `opt_in_regions` in `unknown_region_mode` (`"opt-in"` ali `"opt-out"`).
+
+- Privzeto `opt_in_regions` vključuje 33 regij, ki zajemajo EU/EGP, `GB` (Združeno kraljestvo), `CH` (Švica) in `CA-QC` (Quebec).
+- Ko `/v1/banners/:id/config` teče na Cloudflare, Worker prebere grobe metapodatke države in regije Cloudflare ter vrne `requires_opt_in: true`, kadar koli je `default_mode` enak `"opt-in"` ali se obiskovalčeva regija ujema z `opt_in_regions`. Kadar lokacija ali kanadska provinca manjka, Worker vrne `true` pri `unknown_region_mode: "opt-in"` (privzeto) in `false` pri `unknown_region_mode: "opt-out"`.
+- `reject_all: "as-required"` prikaže **Zavrni vse** na prvem zaslonu samo, kadar je `requires_opt_in` enak `true`, in ga vedno vključi v **Nastavitvah**.
+- `reject_all_regions` (izbirno) omeji `"as-required"` na nekatere od vaših regij opt-in. Vsaka koda mora biti tudi v `opt_in_regions`, koda države, kot je `US`, pa zajema tudi `US-CA`. Worker vrne `requires_reject_all: true`, kadar se koda države ali regije obiskovalca ujema s seznamom ali kadar lokacija manjka oziroma ni znana. **Zavrni vse** se na prvem zaslonu prikaže samo, kadar sta `requires_opt_in` in `requires_reject_all` oba enaka `true`. Drugi obiskovalci, ki potrebujejo opt-in, vidijo **Sprejmi vse** in **Nastavitve**, kjer lahko še vedno vse zavrnejo. Pri `default_mode: "opt-in"` to velja za vse obiskovalce zunaj seznama. Če polje izpustite, se **Zavrni vse** na prvem zaslonu prikaže povsod, kjer je `requires_opt_in` enak `true`.
+- `reject_all: "preferences-only"` skrije **Zavrni vse** na prvem zaslonu in ga ohrani v **Nastavitvah**. Izogibajte se kombiniranju `"preferences-only"` z `opt_in_regions`, `dismissible: false` ali `opt_out_default_on: true`, razen če to odobri vaš pregled skladnosti, saj regulatorji pogosto zahtevajo enako poudarjeno možnost zavrnitve na prvem zaslonu.
+
+## Global Privacy Control (GPC) \{#global-privacy-control-gpc}
+
+Ko je `honor_gpc` enak `true` (privzeto), CookieGate preveri tako brskalniški signal `navigator.globalPrivacyControl` kot glavo zahteve `Sec-GPC: 1`.
+
+- Aktivni signal <Terminology title="Glava zasebnosti brskalnika, ki sporoča, naj se sledenje ali prodaja podatkov izklopi" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> ohrani vse izbirne oznake izklopljene, tudi če ima brskalnik shranjen prejšnji sprejem.
+- Zapisi soglasij, ustvarjeni ob aktivnem GPC, zabeležijo `method: "default"` in `reason: "gpc"`, da revizije jasno ločijo blokade GPC od ročnih zavrnitev.
+
+## Izbirne oznake za sledenje \{#optional-tracking-tags}
+
+Privzeto vsaka začetna pasica ustvari dve posamezni oznaki za sledenje:
+
+| Ključ               | Oznaka            | Privzeti opis                                                                       |
+|---------------------|-------------------|-------------------------------------------------------------------------------------|
+| `google_analytics`  | Google Analytics  | Meri oglede strani in trende obiska na tem spletnem mestu.                          |
+| `microsoft_clarity` | Microsoft Clarity | Beleži anonimizirane klike in pomikanje za izboljšanje uporabnosti spletnega mesta. |
+
+Ključi oznak se morajo začeti z malo črko, vsebovati le male črke, števke, podčrtaje ali vezaje ter biti edinstveni znotraj posamezne pasice. Ključe oznak pasice posodobite v `config.json` ali z ukazom `npx cookiegate banner edit --id <id> --tags google_analytics,microsoft_clarity,linkedin_insight`.
+
+## Različice politike in ponovni poziv \{#policy-versions-and-re-prompting}
+
+Shranjene odločitve obiskovalcev so vezane tako na `banner_id` kot na `policy_version`.
+
+- Sprememba `policy_version` (na primer iz `"2026-12-12"` v `"2027-01-15"`) razveljavi prejšnje shranjene izbire in povratne obiskovalce znova pozove k odločitvi.
+- Shranjene izbire potečejo tudi po `consent_max_age_days` (privzeto `365`, običajno 12-mesečno obdobje obnovitve), nato pasica ponovno vpraša. Izbire, shranjene pred uvedbo te nastavitve, nimajo datuma, zato so ti obiskovalci ponovno vprašani enkrat.
+- Nova oznaka, ki manjka v shranjeni odločitvi, ostane izklopljena. Spremenite `policy_version`, če želite znova pozvati obiskovalce.
+- Sprememba `embedded_privacy_policy.last_updated` posodobi prikazani datum v oknu s politiko brez prisilnega ponovnega poziva.

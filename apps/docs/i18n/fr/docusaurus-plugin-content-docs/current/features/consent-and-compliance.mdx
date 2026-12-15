@@ -1,0 +1,82 @@
+---
+id: consent-and-compliance
+title: Consentement et conformité
+description: Appliquez le démarrage sans suivi pour CIPA, les règles régionales d'opt-in pour le RGPD, la prise en charge automatique de Global Privacy Control et le réaffichage par version de politique.
+sidebar_position: 3
+keywords:
+  - cookiegate
+  - cipa
+  - rgpd
+  - gpc
+  - régions opt-in
+  - balises de suivi
+tags:
+  - features
+  - compliance
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Maintenez le suivi facultatif désactivé par défaut lors des nouvelles visites, appliquez les exigences régionales d'opt-in et respectez automatiquement Global Privacy Control sur toutes vos bannières.
+
+## Préréglages de confidentialité de départ \{#starter-privacy-presets}
+
+Choisissez un `preset` par bannière afin de ne pas avoir à mémoriser les règles de confidentialité régionales avant de vous lancer :
+
+- **`balanced` (par défaut)** — Utilise le mode `opt-out` avec les balises facultatives désactivées jusqu'au choix du visiteur (`opt_out_default_on: false`), affiche **Tout refuser** sur le premier écran lorsque c'est requis (`reject_all: "as-required"`), applique un comportement sécurisé (*fail-closed*) sur les localisations inconnues (`unknown_region_mode: "opt-in"`) et respecte GPC.
+- **`strict`** — Exige un consentement explicite partout (`default_mode: "opt-in"`, `reject_all: "always"`). Recommandé si votre site utilise Microsoft Clarity, de l'enregistrement de session ou des pixels publicitaires.
+- **`permissive`** — Active les balises facultatives dès le départ pour les nouvelles visites hors `opt_in_regions` (`opt_out_default_on: true`, `reject_all: "as-required"`). Comporte des risques liés à la loi américaine CIPA, à l'enregistrement de session et à la symétrie de refus.
+- **`custom`** — Repose sur des valeurs par défaut sécurisées (*fail-closed*) afin que vous puissiez surcharger explicitement chaque champ.
+
+## Démarrage sans suivi (CIPA § 631) \{#zero-tracking-start-cipa--631}
+
+Par défaut, lors d'une nouvelle visite sans décision enregistrée correspondante, CookieGate démarre avec chaque balise de suivi facultative **désactivée**, aussi bien en mode `opt-in` qu'en mode `opt-out`.
+
+- Avec ce comportement par défaut, les balises facultatives telles que Google Analytics, Microsoft Clarity et toute balise personnalisée restent bloquées jusqu'à ce que le visiteur les autorise explicitement ou qu'une décision enregistrée correspondant au `banner_id` et à la <Terminology title="Chaîne de version qui déclenche une nouvelle sollicitation lorsqu'elle change" to="/docs/reference/terminology#privacy-and-compliance">version de politique</Terminology> actuels s'applique.
+- Le stockage strictement nécessaire reste actif et n'apparaît jamais comme un interrupteur facultatif.
+
+### Démarrage facultatif en mode opt-out \{#optional-opt-out-start}
+
+Définissez `"preset": "permissive"` (ou `"default_mode": "opt-out"` avec `"opt_out_default_on": true`) sur une bannière pour activer les balises facultatives avant toute décision. N'utilisez ce réglage que si votre analyse juridique autorise la collecte avant le choix du visiteur ; privilégiez `strict` si vous utilisez Microsoft Clarity ou des pixels publicitaires.
+
+- Le Worker doit résoudre `requires_opt_in: false` pour la visite. Avec la valeur par défaut `unknown_region_mode: "opt-in"`, une nouvelle visite depuis les États-Unis est éligible, tandis que l'Allemagne, le Québec, une visite canadienne sans province, les localisations inconnues et les chargements de configuration en échec restent désactivés.
+- Définir `unknown_region_mode: "opt-out"` rend également éligibles les visites sans métadonnées de localisation lorsque `default_mode` vaut `"opt-out"`. Les pages exclues, le signal GPC respecté et les refus ou choix personnalisés enregistrés restent toujours prioritaires.
+- Avec `reject_all: "always"`, **Tout refuser** apparaît sur le premier écran ; avec `reject_all: "as-required"`, il apparaît dans **Préférences** (et sur le premier écran dans les régions `opt-in`, ou seulement dans celles de `reject_all_regions` si ce champ est défini). Les choix effectifs peuvent être `true` alors que `decided` vaut `false`, et CookieGate n'enregistre jamais un démarrage par défaut comme une acceptation.
+- Refuser arrête toutes les balises connectées, et désactiver une balise l'arrête immédiatement sur la page courante. [Connectez des gestionnaires de nettoyage](./connecting-sites.mdx) avant d'activer ce réglage.
+
+## Règles régionales d'opt-in \{#regional-opt-in-rules}
+
+Chaque bannière déclare un `default_mode` (`"opt-in"` ou `"opt-out"`), une liste `opt_in_regions` de codes ISO de pays ou de pays-région, et un `unknown_region_mode` (`"opt-in"` ou `"opt-out"`).
+
+- Par défaut, `opt_in_regions` inclut 33 régions couvrant l'UE/EEE, `GB` (Royaume-Uni), `CH` (Suisse) et `CA-QC` (Québec).
+- Lorsque `/v1/banners/:id/config` s'exécute sur Cloudflare, le Worker lit les métadonnées approximatives de pays et de région de Cloudflare et renvoie `requires_opt_in: true` dès que `default_mode` vaut `"opt-in"` ou que la région du visiteur figure dans `opt_in_regions`. Lorsque la localisation ou la province canadienne est absente, le Worker renvoie `true` avec `unknown_region_mode: "opt-in"` (par défaut) et `false` avec `unknown_region_mode: "opt-out"`.
+- `reject_all: "as-required"` affiche **Tout refuser** sur le premier écran uniquement lorsque `requires_opt_in` vaut `true`, et l'inclut toujours dans **Préférences**.
+- `reject_all_regions` (facultatif) limite `"as-required"` à une partie de vos régions opt-in. Chaque code doit aussi figurer dans `opt_in_regions`, et un code pays comme `US` couvre aussi `US-CA`. Le Worker renvoie `requires_reject_all: true` lorsque le code pays ou pays-région du visiteur figure dans la liste, ou lorsque la localisation est absente ou inconnue. **Tout refuser** n'apparaît sur le premier écran que si `requires_opt_in` et `requires_reject_all` valent tous deux `true`. Les autres visiteurs soumis à l'opt-in voient **Tout accepter** et **Préférences**, où ils peuvent toujours tout refuser. Avec `default_mode: "opt-in"`, cela concerne tous les visiteurs hors de la liste. Sans ce champ, **Tout refuser** s'affiche sur le premier écran dès que `requires_opt_in` vaut `true`.
+- `reject_all: "preferences-only"` masque **Tout refuser** sur le premier écran tout en le conservant dans **Préférences**. Évitez d'associer `"preferences-only"` à `opt_in_regions`, `dismissible: false` ou `opt_out_default_on: true` sauf validation juridique, car les autorités de contrôle exigent souvent un refus aussi visible que l'acceptation dès le premier écran.
+
+## Global Privacy Control (GPC) \{#global-privacy-control-gpc}
+
+Lorsque `honor_gpc` vaut `true` (par défaut), CookieGate vérifie à la fois le signal `navigator.globalPrivacyControl` du navigateur et l'en-tête de requête `Sec-GPC: 1`.
+
+- Un signal <Terminology title="En-tête de confidentialité du navigateur signalant le refus du suivi ou de la vente de données" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> actif maintient toutes les balises facultatives désactivées, même si le navigateur conserve une acceptation enregistrée antérieure.
+- Les enregistrements de consentement écrits lorsque GPC est actif indiquent `method: "default"` et `reason: "gpc"`, afin que les audits distinguent clairement les blocages GPC des refus manuels.
+
+## Balises de suivi facultatives \{#optional-tracking-tags}
+
+Par défaut, chaque bannière de départ crée deux balises de suivi distinctes :
+
+| Clé                 | Libellé           | Description par défaut                                                                            |
+|---------------------|-------------------|---------------------------------------------------------------------------------------------------|
+| `google_analytics`  | Google Analytics  | Mesure les pages vues et l'évolution du trafic sur ce site.                                       |
+| `microsoft_clarity` | Microsoft Clarity | Enregistre les clics et le défilement de manière anonymisée afin d'améliorer l'ergonomie du site. |
+
+Les clés de balises doivent commencer par une lettre minuscule, ne contenir que des lettres minuscules, chiffres, underscores ou tirets, et être uniques au sein de chaque bannière. Mettez à jour les clés de balises d'une bannière via `config.json` ou `npx cookiegate banner edit --id <id> --tags google_analytics,microsoft_clarity,linkedin_insight`.
+
+## Versions de politique et nouvelle sollicitation \{#policy-versions-and-re-prompting}
+
+Les décisions enregistrées des visiteurs sont indexées à la fois sur `banner_id` et sur `policy_version`.
+
+- Modifier `policy_version` (par exemple de `"2026-12-12"` à `"2027-01-15"`) invalide les choix enregistrés précédents et invite les visiteurs récurrents à se prononcer à nouveau.
+- Les choix enregistrés expirent aussi après `consent_max_age_days` (par défaut `365`, la durée courante de renouvellement de 12 mois), et la bannière redemande alors leur choix aux visiteurs. Les choix enregistrés avant l'existence de ce paramètre n'ont pas de date : ces visiteurs sont donc sollicités une seule fois de nouveau.
+- Une nouvelle balise absente d'une décision enregistrée reste désactivée. Modifiez `policy_version` pour solliciter à nouveau les visiteurs.
+- Modifier `embedded_privacy_policy.last_updated` met à jour la date affichée dans la fenêtre modale sans forcer de nouvelle sollicitation.

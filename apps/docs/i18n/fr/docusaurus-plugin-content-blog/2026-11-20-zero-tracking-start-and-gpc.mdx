@@ -1,0 +1,43 @@
+---
+title: Démarrage sans suivi, GPC et journaux KV respectueux de la vie privée
+description: Comment CookieGate maintient le suivi facultatif désactivé lors des nouvelles visites, respecte automatiquement Global Privacy Control et journalise le consentement sans données personnelles.
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cipa
+  - gpc
+  - journaux de consentement
+  - cloudflare kv
+  - vie privée
+tags:
+  - privacy
+  - compliance
+  - architecture
+---
+
+Une bannière de consentement qui charge d'abord les scripts de suivi puis demande l'autorisation ensuite va à l'encontre de son propre objectif. CookieGate a été conçu autour d'une règle plus stricte : le suivi facultatif est désactivé par défaut, que la bannière soit en mode `opt-in` ou `opt-out`.
+
+{/* truncate */}
+
+## Pourquoi les nouvelles visites démarrent sans suivi par défaut \{#why-fresh-visits-start-off-by-default}
+
+La version 1.0.0 ajoute une exception par bannière pour les visites `opt-out` éligibles avec `opt_out_default_on: true`. Ce qui suit décrit la configuration par défaut.
+
+Lors d'une première visite sans choix enregistré correspondant au `banner_id` et à la `policy_version` actifs, `window.CookieGateOptions.onChange` signale toutes les balises de suivi facultatives comme désactivées.
+
+Google Analytics, Microsoft Clarity et toute balise de suivi personnalisée ne s'activent qu'une fois que le visiteur fait un choix explicite ou revient avec une décision enregistrée correspondante. Si vous excluez des pages sensibles comme `/checkout` via `disabledUrls`, CookieGate maintient les balises facultatives désactivées localement sur ces routes sans jamais envoyer les URL visitées au Worker.
+
+## Global Privacy Control automatique \{#automatic-global-privacy-control}
+
+Lorsque `honor_gpc` est activé, CookieGate vérifie à la fois `navigator.globalPrivacyControl` dans le navigateur et l'en-tête `Sec-GPC: 1` sur la requête.
+
+Si le navigateur d'un visiteur envoie le signal GPC, les balises facultatives restent désactivées même si une acceptation plus ancienne est enregistrée dans `localStorage`. L'enregistrement de consentement correspondant note `method: "default"` et `reason: "gpc"` afin que les résumés sur 30 jours montrent exactement combien de visites ont été protégées par GPC.
+
+## Pistes d'audit sans collecte de données personnelles \{#audit-trails-without-collecting-pii}
+
+Les équipes conformité ont souvent besoin de prouver les taux de consentement sans transformer les journaux en une nouvelle source de données personnelles à risque.
+
+Lorsque `CONSENT_LOGS` est lié dans Cloudflare KV, `POST /v1/consent` rejette strictement tout champ inconnu dans le corps de la requête et n'enregistre qu'un UUID anonyme (`consent_id`), un horodatage, la méthode, la raison, `policy_version`, le code pays/région Cloudflare approximatif et les choix par balise. Les adresses IP, e-mails, user-agents et URL de pages ne sont jamais stockés.
+
+Consultez [Consentement et conformité](/docs/features/consent-and-compliance/) et [Journaux de consentement](/docs/features/consent-logs/) pour le schéma complet et les options d'export CSV.

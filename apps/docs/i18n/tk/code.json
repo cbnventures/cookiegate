@@ -1,0 +1,154 @@
+{
+  "homepage.showcase.banners.label": {
+    "message": "Bannerler",
+    "description": "Tab label for the Banners showcase workflow."
+  },
+  "homepage.showcase.banners.heading": {
+    "message": "Banner goşuň we onuň goýma tegini çap ediň",
+    "description": "Heading for the Banners showcase workflow."
+  },
+  "homepage.showcase.banners.description": {
+    "message": "{configFile} faýlynda her banner üçin domen çeşmelerini, dizaýnlary we gizlinlik syýasatlaryny sazlaň, soňra {snippetCmd} bilen göçürip goýmaga taýýar host diňleýjisini hem-de gijikdirilen skript tegini çap ediň.",
+    "description": "Description of adding a banner and printing its embed snippet."
+  },
+  "homepage.showcase.banners.linkLabel": {
+    "message": "Saýt birikdiriň",
+    "description": "Link label for the Connecting Sites documentation page."
+  },
+  "homepage.showcase.banners.alt": {
+    "message": "CookieGate bannerini goşmak we onuň goýma koduny çap etmek",
+    "description": "Accessible label for the Banners CLI terminal frame."
+  },
+  "homepage.showcase.cli.label": {
+    "message": "CLI",
+    "description": "Tab label for the CLI showcase workflow."
+  },
+  "homepage.showcase.cli.heading": {
+    "message": "Her Worker we banner üçin ýeke-täk menýu",
+    "description": "Heading for the interactive CLI showcase workflow."
+  },
+  "homepage.showcase.cli.description": {
+    "message": "Worker bukjasyny saýlamak, bannerleri redaktirlemek, 30 günlük razylyk jemlemelerine göz aýlamak ýa-da göni Cloudflare-e ýerleşdirmek üçin {cliCmd} buýrugyny argumentsiz işlediň.",
+    "description": "Description of the interactive CookieGate CLI menu."
+  },
+  "homepage.showcase.cli.linkLabel": {
+    "message": "CLI salgylanmasyny okaň",
+    "description": "Link label for the CLI Reference documentation page."
+  },
+  "homepage.showcase.cli.alt": {
+    "message": "CookieGate interaktiw terminal menýusy",
+    "description": "Accessible label for the interactive CLI terminal frame."
+  },
+  "homepage.showcase.deploy.label": {
+    "message": "Ýerleşdiriş",
+    "description": "Tab label for the Deploy showcase workflow."
+  },
+  "homepage.showcase.deploy.heading": {
+    "message": "Taýýarlamak we ýerleşdirmek üçin bir buýruk",
+    "description": "Heading for the Deploy showcase workflow."
+  },
+  "homepage.showcase.deploy.description": {
+    "message": "Ýerleşdiriş buýrugy Cloudflare tokeniňizi we zonaňyzy barlaýar, {kvNamespace} KV giňişligini döredýär, sazlamalaryňyzy Worker-e birikdirýär, ýörite domeniňizi çatýar we {adminToken} tokenini sinhronlaýar.",
+    "description": "Description of provisioning and deploying CookieGate to Cloudflare Workers."
+  },
+  "homepage.showcase.deploy.linkLabel": {
+    "message": "Cloudflare-e ýerleşdirmek",
+    "description": "Link label for the Deployment documentation page."
+  },
+  "homepage.showcase.deploy.alt": {
+    "message": "CLI arkaly CookieGate Worker-i Cloudflare-e ýerleşdirmek",
+    "description": "Accessible label for the Deploy CLI terminal frame."
+  },
+  "homepage.meta.description": {
+    "message": "CIPA skript çäklendirmesi, GPC goldawy we gizlinlik taýdan howpsuz KV žurnallary bolan islendik web saýt üçin özbaşdak ýerleşdirilýän Cloudflare Workers kuki we razylyk banneri",
+    "description": "Homepage meta description for search engines and social previews."
+  },
+  "homepage.meta.title": {
+    "message": "CookieGate - Her razylyk banneri üçin ýeke-täk Worker",
+    "description": "Homepage browser title."
+  },
+  "homepage.hero.eyebrow": {
+    "message": "Özbaşdak ýerleşdirilýän kuki razylygy",
+    "description": "Short eyebrow label above the homepage headline."
+  },
+  "homepage.hero.title": {
+    "message": "Her razylyk banneri üçin ýeke-täk Worker.",
+    "description": "Primary homepage headline."
+  },
+  "homepage.hero.tagline": {
+    "message": "Ähli web saýtlaryňyz üçin ýeňil razylyk bannerlerini öz Cloudflare hasabyňyzda ýerleşdiriň. Hökmany däl skriptler başlangyçda öçürilen bolýar, Global Privacy Control awtomatik işleýär we gizlinlik taýdan howpsuz razylyk žurnallary hiç hili üçünji tarap SaaS skriptsiz öz KV giňişligiňizde saklanýar.",
+    "description": "Homepage summary explaining self-hosted CookieGate banners and privacy defaults."
+  },
+  "homepage.hero.getStarted": {
+    "message": "Başlamak",
+    "description": "Primary call to action linking to the Quick Start guide."
+  },
+  "homepage.hero.learnMore": {
+    "message": "Giňişleýin maglumat",
+    "description": "Secondary call to action linking to the Overview page."
+  },
+  "homepage.features.multiBanner.title": {
+    "message": "Köp bannerli hosting",
+    "description": "Feature title for hosting multiple website banners from one Worker."
+  },
+  "homepage.features.multiBanner.description": {
+    "message": "Bir Worker ýerleşdirmesinden birnäçe web saýt üçin her biriniň öz rugsat berlen çeşmeleri, teksti, dizaýny we syýasat wersiýasy bolan aýratyn kuki bannerlerini hödürläň.",
+    "description": "Feature description for multi-banner hosting."
+  },
+  "homepage.features.zeroTracking.title": {
+    "message": "Yzarlamasyz başlangyç we GPC",
+    "description": "Feature title for default-off tracking and Global Privacy Control."
+  },
+  "homepage.features.zeroTracking.description": {
+    "message": "Hökmany däl tegler başlangyçda öçürilen bolýar. Laýyk gelýän opt-out bannerler bolsa Global Privacy Control-y berjaý etmek bilen olary has ir başladyp biler.",
+    "description": "Feature description for default-off tracking and GPC."
+  },
+  "homepage.features.isolatedDesigns.title": {
+    "message": "Dört izolirlenen dizaýn",
+    "description": "Feature title for the four Shadow DOM banner designs."
+  },
+  "homepage.features.isolatedDesigns.description": {
+    "message": "Saýtyňyzyň CSS stilleri banneriň görnüşini bozmaz ýaly Shadow DOM konteýneriniň içinde minimal-bar, floating-card, frosted-glass ýa-da docs-native dizaýnlaryndan birini saýlaň.",
+    "description": "Feature description for the four Shadow DOM banner designs."
+  },
+  "homepage.features.embeddedPolicies.title": {
+    "message": "Içerki Markdown syýasatlary",
+    "description": "Feature title for embedded Markdown privacy policies."
+  },
+  "homepage.features.embeddedPolicies.description": {
+    "message": "Daşarky HTTPS syýasatyna baglanyşyk beriň ýa-da Sazlamalar penjiresinde hem-de /v1/banners/:id/privacy-policy salgysynda görkezilýän, last_updated seneli Markdown syýasatyny goýuň.",
+    "description": "Feature description for embedded Markdown privacy policies."
+  },
+  "homepage.features.multiWorker.title": {
+    "message": "Köp Worker-li XDG bukjalary",
+    "description": "Feature title for multi-worker XDG configuration folders."
+  },
+  "homepage.features.multiWorker.description": {
+    "message": "Her bukja üçin aýratyn .env sazlamalary we umumy ätiýaçlyk maglumatlary bilen ~/.config/cookiegate/<folder>/ bukjasynda aýratyn synag, önümçilik ýa-da müşderi Worker-lerini dolandyryň.",
+    "description": "Feature description for multi-worker XDG configuration folders."
+  },
+  "homepage.features.oneCommandDeploy.title": {
+    "message": "Bir buýrukly ýerleşdiriş we KV žurnallary",
+    "description": "Feature title for one-command deployment and KV consent logs."
+  },
+  "homepage.features.oneCommandDeploy.description": {
+    "message": "wrangler.toml faýlyny elde redaktirlemezden CONSENT_LOGS KV giňişligini döretmek, ýörite domeniňizi çatmak we ADMIN_TOKEN-i sinhronlamak üçin npx cookiegate deploy buýrugyny işlediň, soňra bolsa formula taýdan howpsuz CSV žurnallaryny eksport ediň.",
+    "description": "Feature description for one-command deployment and KV consent logs."
+  },
+  "homepage.showcase.heading": {
+    "message": "Ýakyndan tanyşlyk",
+    "description": "Heading for the interactive CLI workflow showcase section."
+  },
+  "homepage.showcase.tabsLabel": {
+    "message": "CookieGate iş akymy",
+    "description": "Accessible label for the showcase workflow tabs."
+  },
+  "homepage.blog.heading": {
+    "message": "Blogdan ýazgylar",
+    "description": "Heading for the recent blog posts section on the homepage."
+  },
+  "homepage.blog.description": {
+    "message": "Goýberiliş bellikleri, ýerleşdiriş gollanmalary we özbaşdak ýerleşdirilýän kuki razylygy barada ýazgylar.",
+    "description": "Subtitle for the recent blog posts section on the homepage."
+  }
+}

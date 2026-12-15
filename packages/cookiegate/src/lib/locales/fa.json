@@ -1,0 +1,33 @@
+{
+  "ui": {
+    "privacy_policy_link": "سیاست حفظ حریم خصوصی",
+    "terms_link": "شرایط استفاده",
+    "dismiss_label": "بستن",
+    "close_label": "بستن",
+    "location_prefix": "موقعیت",
+    "policy_version_prefix": "نسخه سیاست",
+    "gpc_notice": "ردیابی خاموش است (Global Privacy Control)",
+    "blocked_notice": "ردیابی در این صفحه خاموش است",
+    "required_label": "ضروری",
+    "last_updated_prefix": "آخرین به‌روزرسانی",
+    "privacy_modal_aria_label": "تنظیمات حریم خصوصی"
+  },
+  "banner": {
+    "title": "تنظیمات حریم خصوصی شما",
+    "description": "بررسی کنید کدام کوکی‌های اختیاری و فناوری‌های مشابه فعال هستند. می‌توانید همه را رد کنید یا تنظیمات هرکدام را به‌دلخواه تغییر دهید.",
+    "accept_all_label": "پذیرش همه",
+    "reject_all_label": "رد همه",
+    "preferences_label": "تنظیمات",
+    "save_label": "ذخیره تنظیمات"
+  },
+  "tags": {
+    "google_analytics": {
+      "label": "Google Analytics",
+      "description": "تعداد بازدید صفحات و روند ترافیک این وب‌سایت را اندازه‌گیری می‌کند."
+    },
+    "microsoft_clarity": {
+      "label": "Microsoft Clarity",
+      "description": "کلیک‌ها و اسکرول‌های ناشناس را ثبت می‌کند تا به بهبود تجربه کاربری وب‌سایت کمک کند."
+    }
+  }
+}

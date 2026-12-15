@@ -1,0 +1,101 @@
+---
+id: multi-worker
+title: Pastas para vários Workers
+description: Gira Workers CookieGate separados para produção, pré-produção ou clientes utilizando pastas de configuração XDG e ficheiros .env por pasta.
+sidebar_position: 3
+keywords:
+  - cookiegate
+  - multi-worker
+  - xdg
+  - config folders
+  - env overrides
+  - staging
+tags:
+  - getting-started
+  - configuration
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Execute <Terminology title="A sua implementação do CookieGate em execução no Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Workers</Terminology> CookieGate separados para pré-produção, produção ou clientes diferentes a partir de uma única CLI, usando <Terminology title="Uma pasta de configuração XDG isolada em ~/.config/cookiegate/" to="/docs/reference/terminology#logs-and-cli">pastas de worker</Terminology> XDG com nome.
+
+## Porquê usar pastas para vários Workers? \{#why-use-multi-worker-folders}
+
+1. Separa os Workers de pré-produção e produção para testar alterações nos banners em segurança antes de mexer em sites ativos.
+2. Isola contas Cloudflare de clientes ou organizações usando credenciais `.env` por pasta.
+3. Mantém o `config.json`, o `wrangler.toml` gerado e o pacote `.wrangler/cookiegate/` de cada Worker no seu próprio diretório limpo.
+
+## Como funciona a descoberta de configurações \{#how-config-discovery-works}
+
+Quando executa um comando sem `--config` nem `--worker`, o CookieGate procura `config.json` exatamente por esta ordem de prioridade:
+
+1. **Diretório de trabalho atual** (`./config.json`)
+2. **Raiz do projeto** (diretório pai mais próximo que contenha `package.json` ou `.git`)
+3. **Diretório raiz de configuração XDG** (`~/.config/cookiegate/config.json`, localização legada de worker único)
+4. **Subdiretórios de worker XDG com nome** (`~/.config/cookiegate/<folder>/config.json`)
+
+Se ainda não existir nenhum `config.json` em lado nenhum, o CookieGate cria `~/.config/cookiegate/default/config.json` a partir de `config.sample.json` na primeira execução.
+
+## Criar, migrar, renomear e eliminar pastas de Workers \{#creating-migrating-renaming-and-deleting-worker-folders}
+
+Os nomes das pastas de worker devem ser slugs em minúsculas compatíveis com `/^[a-z0-9][a-z0-9_-]{0,63}$/` (por exemplo `default`, `staging` ou `client-acme`).
+
+```bash
+# Criar uma nova pasta de worker com um config.json inicial
+npx cookiegate worker create staging
+
+# Listar todas as pastas de worker com nome em ~/.config/cookiegate/
+npx cookiegate worker list
+
+# Migrar os ficheiros legados da raiz (config.json, .env, wrangler.toml, .wrangler) para uma pasta com nome (predefinição: "default")
+npx cookiegate worker migrate
+npx cookiegate worker migrate main
+
+# Renomear uma pasta de worker existente
+npx cookiegate worker rename default main
+
+# Eliminar uma pasta de worker (pede confirmação, a menos que se passe -y/--yes)
+npx cookiegate worker delete staging
+npx cookiegate worker delete staging --yes
+```
+
+`npx cookiegate worker create <name>` cria `~/.config/cookiegate/<name>/config.json` com `settings.worker_name` predefinido para `<name>`.
+
+`npx cookiegate worker migrate [target]` move os ficheiros legados da raiz (`config.json`, `.env`, `wrangler.toml` e `.wrangler`) de `~/.config/cookiegate/` para `~/.config/cookiegate/<target>/`, sem substituir entradas existentes. Se `<target>` já tiver um `config.json` ou um `.env`, nada é movido e todos os ficheiros antigos permanecem na raiz, pelo que um `config.json` e o respetivo `.env` ficam sempre juntos.
+
+`npx cookiegate worker delete <name>` elimina também o `.env` da pasta, com o token da API da Cloudflare, o `COOKIEGATE_ADMIN_TOKEN` e quaisquer outros segredos nele guardados. O Worker implementado permanece na Cloudflare.
+
+## Selecionar uma pasta de Worker \{#targeting-a-worker-folder}
+
+Passe `-w, --worker <name>` a qualquer comando da CLI, ou passe `-c, --config <path>` para indicar um caminho de ficheiro personalizado:
+
+```bash
+npx cookiegate validate --worker staging
+npx cookiegate banner list --worker staging
+npx cookiegate deploy --worker staging
+npx cookiegate logs summary --worker staging
+```
+
+No menu interativo (`npx cookiegate`), o CookieGate mostra um seletor **Worker Folder** no arranque sempre que deteta várias configurações e permite mudar, criar, migrar, renomear ou eliminar pastas em **Switch Worker Folder** e **Manage Worker Folders**.
+
+## Ficheiros `.env` por pasta \{#per-folder-env-files}
+
+Um `.env` vive sempre junto do respetivo `config.json`. O CookieGate lê e guarda segredos apenas no `.env` que está na mesma pasta do `config.json` ativo (por exemplo, `~/.config/cookiegate/<folder>/.env`, ou `/path/to/.env` para `--config /path/to/config.json`). Nunca vai buscar um `.env` a outra pasta de worker nem à pasta partilhada `~/.config/cookiegate/`.
+
+Quando o CookieGate lê `CLOUDFLARE_API_TOKEN` (para `deploy`) ou `COOKIEGATE_ADMIN_TOKEN` (para `deploy` e `logs`): o `.env` junto do `config.json` ativo prevalece; uma variável da shell só é usada quando esse `.env` não tem a chave. `--token` prevalece sempre. Migrar, renomear ou eliminar uma pasta de worker move ou remove o respetivo `.env` em conjunto com o `config.json`. Mudar de pasta de worker no menu interativo limpa os valores do `.env` da pasta anterior, pelo que o token de um worker nunca é reutilizado noutro.
+
+```text title="~/.config/cookiegate/"
+~/.config/cookiegate/
+├── main/
+│   ├── config.json       # Banners e definições de produção
+│   ├── .env              # COOKIEGATE_ADMIN_TOKEN de produção
+│   ├── wrangler.toml     # Gerado (ignorado pelo Git)
+│   └── .wrangler/        # Pacote gerado
+└── client-acme/
+    ├── config.json       # Banners e definições do cliente
+    └── .env              # CLOUDFLARE_API_TOKEN + COOKIEGATE_ADMIN_TOKEN específicos do cliente
+```
+
+:::tip
+Guarde o `CLOUDFLARE_API_TOKEN` e o `COOKIEGATE_ADMIN_TOKEN` no `.env` de cada pasta de worker. Para partilhar um único token da Cloudflare entre workers sem o copiar, exporte-o antes na sua shell.
+:::

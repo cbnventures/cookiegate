@@ -1,0 +1,168 @@
+---
+id: banners-and-designs
+title: באנרים ועיצובים
+description: בחרו מתוך ארבעה עיצובי באנר מבוססי Shadow DOM, הגדירו את מיקום החלונית והתנהגות המודאל, וצרפו מדיניות פרטיות חיצונית או ב-Markdown מוטמע.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - banners
+  - designs
+  - shadow dom
+  - privacy policy
+  - preferences
+tags:
+  - features
+  - designs
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+import minimalBarPreview from './_assets_/banners-and-designs-1.png';
+import floatingCardPreview from './_assets_/banners-and-designs-2.png';
+import frostedGlassPreview from './_assets_/banners-and-designs-3.png';
+import docsNativePreview from './_assets_/banners-and-designs-4.png';
+import preferencesPreview from './_assets_/banners-and-designs-5.png';
+import policyModalPreview from './_assets_/banners-and-designs-6.png';
+
+בחרו תבנית עיצוב, שלטו באופן שבו החלונית מופיעה על המסך, וספקו קישור HTTPS חיצוני או מדיניות פרטיות מוטמעת ב-Markdown לכל באנר.
+
+## למה להשתמש בעיצובי Shadow DOM מובנים? \{#why-use-built-in-shadow-dom-designs}
+
+1. מבודד את סגנונות הבאנר בתוך <Terminology title="גבול בידוד בדפדפן שמונע מה-CSS של האתר להשפיע על הבאנר" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology> מבודד כדי שה-CSS של האתר המארח לעולם לא ישבור את פריסת הכפתורים או הניגודיות.
+2. מסתגל אוטומטית למצב בהיר וכהה ללא שום ספריית CSS צד שלישי.
+3. מאפשר לכל <Terminology title="חלונית ההסכמה, המקורות המורשים והגדרות המדיניות של אתר אחד" to="/docs/reference/terminology#banners-and-consent">באנר</Terminology> בקובץ `config.json` לבחור באופן עצמאי עיצוב, מיקום, נוסח והתנהגות מודאל.
+
+## ארבעה עיצובים מובנים \{#four-built-in-designs}
+
+הגדירו את `design` לכל באנר בקובץ `config.json` או באמצעות `npx cookiegate banner edit --id <id> --design <name>`.
+
+### Minimal Bar (`minimal-bar`) \{#minimal-bar-minimal-bar}
+
+סרגל תחתון ברוחב מלא עם כפתורי פעולה אופקיים וקומפקטיים.
+
+<img src={minimalBarPreview} alt="תצוגה מקדימה של באנר ההסכמה בעיצוב Minimal Bar" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Floating Card (`floating-card`) \{#floating-card-floating-card}
+
+כרטיס פינתי מוגבה עם ריווח ברור ועומק עדין.
+
+<img src={floatingCardPreview} alt="תצוגה מקדימה של באנר ההסכמה בעיצוב Floating Card" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Frosted Glass (`frosted-glass`) \{#frosted-glass-frosted-glass}
+
+משטח שקוף למחצה עם טשטוש רקע (backdrop blur) מעל העמוד שמתחתיו.
+
+<img src={frostedGlassPreview} alt="תצוגה מקדימה של באנר ההסכמה בעיצוב Frosted Glass" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Docs Native (`docs-native`) \{#docs-native-docs-native}
+
+כרטיס קומפקטי ברירת מחדל שמעוצב להשתלב בצורה נקייה לצד אתרי תיעוד טכני.
+
+<img src={docsNativePreview} alt="תצוגה מקדימה של באנר ההסכמה בעיצוב Docs Native" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### חלונית ההעדפות \{#preferences-panel}
+
+לחיצה על **העדפות** פותחת מתגים שטוחים לכל תג מעקב מוגדר, ותמיד כוללת פקדי דחייה ללא תלות בהגדרת `reject_all`.
+
+<img src={preferencesPreview} alt="תצוגה מקדימה של מגירת ההעדפות ב-CookieGate" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### מודאל מדיניות פרטיות מוטמעת \{#embedded-privacy-policy-modal}
+
+לחיצה על **מדיניות פרטיות** פותחת את מדיניות ה-Markdown המעובדת בתוך מודאל נגלל עם תאריך `last_updated` וכפתור **סגירה** קבוע בכותרת.
+
+<img src={policyModalPreview} alt="תצוגה מקדימה של מודאל מדיניות הפרטיות ב-Markdown של CookieGate" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+## מצב בהיר וכהה \{#light-and-dark-mode}
+
+CookieGate מסתנכרן עם מצב הצבע הפעיל של האתר שלכם כברירת מחדל (`theme: "auto"` ב-`config.json`), או מאפשר לנעול ערכת צבעים מסוימת באופן מרכזי או לפי אתר מארח:
+
+- **זיהוי אוטומטי (`theme: "auto"`)** — בודק תחילה את `<html data-theme>`, `<html data-color-mode>` ו-`<html class="dark">` / `<html class="light">`, ולאחר מכן עובר ל-`prefers-color-scheme`.
+- **סנכרון חי עם האתר** — `MutationObserver` על `<html>` ומאזין `matchMedia` מעדכנים את `data-cg-theme="light" | "dark"` בתוך ה-Shadow DOM ברגע שמבקר מחליף את ערכת הנושא באתר.
+- **ברירת מחדל בשרת או עקיפה באתר** — הגדירו `theme` (`"auto"`, `"light"` או `"dark"`) בבאנר שב-`config.json`, עקפו אותו בעמוד המארח דרך `window.CookieGateOptions.theme`, או קראו ל-`window.CookieGate.setTheme('light' | 'dark' | 'auto')` בזמן ריצה.
+
+## הזרקת סגנונות מהאתר וערכות נושא מותאמות \{#site-style-injection-and-custom-themes}
+
+כל ארבעת העיצובים המובנים עובדים מיד במצב בהיר וכהה, וניתן להוסיף שכבות עיצוב או להחליף סגנונות מהאתר המארח:
+
+- **משתני CSS (Custom Properties)** — הגדירו משתנים על `:root` או `#cookiegate-root` שיעברו בירושה דרך גבול ה-Shadow DOM: `--cg-bg`, `--cg-surface`, `--cg-fg`, `--cg-muted`, `--cg-accent`, `--cg-accent-fg`, `--cg-border`, `--cg-radius`, `--cg-shadow`, `--cg-font`, `--cg-mask-bg`, `--cg-glass-bg`, `--cg-btn-bg`, `--cg-btn-hover`, `--cg-btn-hover-border`, `--cg-btn-border`, `--cg-toggle-off-bg`, `--cg-toggle-knob`, `--cg-toggle-border`, `--cg-focus`, `--cg-focus-width` ו-`--cg-focus-offset`. משתנים שלא הוגדרו שומרים על המראה המובנה. השתמשו באורכים כמו `2px` עבור `--cg-focus-width` ו-`--cg-focus-offset`; ערך לא תקין מסיר את מסגרת הפוקוס.
+- **חלקי Shadow (`::part`)** — כוונו ישירות לאלמנטים מתוך ה-CSS של האתר בעזרת `#cookiegate-root::part(...)`: `root`, `mask`, `card`, `header`, `title`, `description`, `location`, `links`, `actions`, `button`, `button-accept`, `button-reject`, `button-preferences`, `button-save`, `preferences`, `tag`, `toggle`, `policy-version`, `link` (כל קישור, וגם `link-policy`, `link-privacy`, `link-terms` ו-`link-dismiss`), `modal`, `modal-header`, `modal-title`, `modal-body` ו-`modal-close`.
+- **מאפייני עיצוב ומיקום** — אלמנט המארח (`#cookiegate-root`) נושא את המאפיינים `data-cg-design` (`docs-native`, `minimal-bar`, `floating-card` או `frosted-glass`) ו-`data-cg-position` (`bottom-right`, `bottom-left` או `bottom-bar`), שערכם נקבע לפי האפשרות באתר המארח, ואם אין כזו לפי הגדרת הניהול, ואחרת `docs-native` ו-`bottom-right`, והם נשארים מעודכנים בכל פעם שהבאנר מעובד מחדש או שחלונית **העדפות** נפתחת. כוונו לעיצוב או למיקום מסוים בעזרת סלקטור כמו `[id="cookiegate-root"][data-cg-design="frosted-glass"]::part(card)`; הספציפיות שלו נמוכה מזו של כללי `#cookiegate-root`, ולכן כתבו גם את הכללים הכלליים שלכם בצורה `[id="cookiegate-root"]::part(…)`.
+- **הזרקת CSS וגיליונות סגנון** — העבירו `customCss` (מוכנס דרך `textContent`), `stylesheets` (מערך של כתובות גיליונות סגנון) ו-`styleMode` בתוך `window.CookieGateOptions`:
+  - `'extend'` (ברירת מחדל) טוען תחילה את העיצוב המובנה של CookieGate ואז מוסיף מעליו את `stylesheets` ו-`customCss`.
+  - `'replace'` משמיט את המעטפת הוויזואלית המובנית (ומשאיר רק `[hidden]` ו-`box-sizing: border-box`) כדי שהאתר שלכם יוכל לספק עיצוב מלא מאפס.
+  - כתובות של גיליונות סגנון מאומתות במצב fail-closed: רק כתובות `https:` וכתובות `http:` מאותו מקור (same-origin) או `localhost` / `127.0.0.1` נטענות; כתובות `javascript:`, `data:`, `blob:` וכתובות לא תקינות נדחות.
+- **ריחוף ופוקוס** — מצבי ריחוף (hover) ופוקוס קוראים את `--cg-btn-hover`, `--cg-btn-hover-border`, `--cg-focus`, `--cg-focus-width` ו-`--cg-focus-offset`. הגדירו צבעים בעזרת המשתנים האלה כדי שהריחוף והפוקוס ימשיכו לעבוד. כלל `::part(button)` (למשל `background` או `color`) חל גם כשמרחפים מעל הכפתור או כשהוא בפוקוס, כי כללי הדף גוברים על סגנונות ה-`:hover` וה-`:focus-visible` של הבאנר. שלבו אותו עם כללי `::part(button):hover` ו-`::part(button):focus-visible` משלכם.
+- **איזה כלל גובר** — כללים בדף שלכם שמכוונים ישירות לבאנר (`#cookiegate-root { … }` ו-`#cookiegate-root::part(…)`) גוברים על הסגנונות המובנים, על `stylesheets` ועל `customCss`. משתנים שהוגדרו רק על `:root` פשוט עוברים בירושה אל תוך הבאנר, ולכן משתנה ש-`customCss` מגדיר על `:host` או בתוך הבאנר גובר עליהם. כדי ש-`customCss` יכריע, הגדירו את המשתנים על `.cg-wrap, .cg-mask, .cg-modal-backdrop` בתוך `customCss`, או סמנו את ההצהרה ב-`customCss` כ-`!important`.
+
+```js
+window.CookieGateOptions = {
+  theme: 'auto', // 'auto' | 'light' | 'dark'
+  styleMode: 'extend', // 'extend' | 'replace'
+  stylesheets: ['/assets/cookiegate-theme.css'],
+  customCss: '.cg-card { border-radius: 16px; }',
+  onChange: function (state) {
+    window.setTagEnabled('google_analytics', state.choices['google_analytics'] === true);
+  },
+};
+```
+
+## ריבוי שפות (i18n) ותמיכה ב-RTL \{#multi-language-i18n-and-rtl}
+
+CookieGate תומך בבאנרים, תגים, קישורים משפטיים וממשק מובנה מתורגמים, כולל שיקוף אוטומטי מימין לשמאל (RTL):
+
+- **זיהוי שפה אוטומטי (`locale: 'auto'`)** — נקבע לפי סדר עדיפויות: `CookieGateOptions.locale` / `window.CookieGate.setLocale(tag)` מפורש -> תג `<html lang="...">` באתר המארח (מנוטר בזמן אמת דרך `MutationObserver`) -> `navigator.languages` / `navigator.language` -> `default_locale` של הבאנר (`"en"`).
+- **התאמה מדויקת עם נסיגה לשפת הבסיס** — בודק תחילה את תג ה-BCP-47 המלא והמנורמל (למשל `fr-ca`), לאחר מכן את תת-התג של השפה הראשית (`fr`), ולבסוף חוזר לנוסח הבסיסי של הבאנר.
+- **ממשק מובנה מתורגם** — מגיע עם תוויות ברירת מחדל (מדיניות פרטיות, תנאים, הסתרה, סגירה, מיקום, גרסת המדיניות, נדרש, הודעות GPC/חסימה, עודכן לאחרונה) עבור 34 שפות ב-36 קובצי שפה (לפורטוגזית ולסינית יש שניים כל אחת: `pt-BR`/`pt-PT` ו-`zh-Hans`/`zh-Hant`): `ar`, `bg`, `bn`, `cs`, `da`, `de`, `en`, `es`, `et`, `fa`, `fil`, `fr`, `he`, `hi`, `hu`, `id`, `is`, `it`, `ja`, `ko`, `nb`, `nl`, `pl`, `pt-BR`, `pt-PT`, `ru`, `sl`, `sr`, `sv`, `tk`, `tr`, `uk`, `ur`, `vi`, `zh-Hans`, `zh-Hant`. כל שפה אחרת חוזרת לאנגלית.
+- **עקיפות בקובץ ההגדרות ובאתר** — הגדירו `default_locale` ו-`translations` לכל באנר ב-`config.json`, או העבירו `CookieGateOptions.translations` מהאתר שלכם (למשל Docusaurus i18n) כדי לעקוף את `banner`, `tags`, `privacy_policy_url`, `terms_url`, `embedded_privacy_policy` או תוויות `ui` לכל שפה.
+- **שיקוף פריסת RTL** — מגדיר אוטומטית `lang` ו-`dir="rtl"` על מעטפת ה-Shadow DOM עבור `ar`, `he`, `fa` ו-`ur` כדי שכיוון הטקסט, הרשימות והמתגים ישתקפו בצורה נקייה.
+- **לוגים שומרי פרטיות** — המבנה של `/v1/consent` נשאר ללא שינוי ולעולם לא שולח את שפת הדפדפן או כותרות שפה אל Cloudflare KV.
+
+```js
+window.CookieGateOptions = {
+  locale: 'auto', // 'auto' or BCP-47 tag (e.g. 'fr', 'fr-CA', 'ar')
+  translations: {
+    fr: {
+      banner: {
+        title: 'Vos choix de confidentialité',
+        accept_all_label: 'Tout accepter',
+        reject_all_label: 'Tout refuser',
+      },
+      tags: {
+        google_analytics: { label: 'Google Analytics', description: 'Mesure anonyme des visites.' },
+      },
+    },
+  },
+  onChange: function (state) {
+    window.setTagEnabled('google_analytics', state.choices['google_analytics'] === true);
+  },
+};
+```
+
+## מיקום החלונית והתנהגותה \{#prompt-placement-and-behavior}
+
+הגדירו כללי מיקום ואינטראקציה לכל באנר דרך `config.json` או באמצעות `npx cookiegate banner edit`:
+
+```bash
+npx cookiegate banner edit --id main-site \
+  --design docs-native \
+  --position bottom-right \
+  --no-dismissible \
+  --show-location \
+  --reject-all as-required
+```
+
+- **מיקום (`position`)** — מקמו את החלונית ב-`bottom-bar`, `bottom-left` או `bottom-right` (ברירת מחדל: `bottom-right`).
+- **אפשרות סגירה ורקע חוסם (`dismissible`)** — ברירת המחדל היא `true` (ללא רקע מעומעם). הגדירו `false` (`--no-dismissible`) כדי לפתוח את הבאנר במודאל `<dialog>` טבעי עם רקע מעומעם חוסם כך שהמבקרים חייבים לבחור לפני השימוש בעמוד; הקישור למדיניות הפרטיות נשאר לחיץ גם לפני ההסכמה.
+- **כפתור דחייה (`reject_all`)** — `"always"` (ברירת מחדל, מהתבנית `strict`) מציג את **דחיית הכול** במסך הראשון בכל מקום, בעוד `"as-required"` (בשימוש `balanced`) מציג אותו במסך הראשון רק כאשר `requires_opt_in` הוא `true`, וכן בתוך **העדפות**. הגדירו `"preferences-only"` כדי להסתיר אותו במסך הראשון תוך שמירה עליו בתוך **העדפות**. הוסיפו `reject_all_regions` כדי להגביל את הכפתור במסך הראשון תחת `"as-required"` לחלק מאזורי ה-opt-in שלכם.
+- **הצגת מיקום (`show_location`)** — ברירת המחדל היא `false`. כאשר מוגדר `true`, מציג את קוד המדינה והאזור הכללי שזוהה על ידי Cloudflare עבור הבקשה (לתצוגה בלבד).
+- **עקיפות מהאתר המארח** — עמודים יכולים לעקוף את `theme`, `design`, `position`, `dismissible` ו-`showLocation` דרך `window.CookieGateOptions` מבלי להשפיע על הגדרות הציות ב-`config.json`.
+
+## מצבי מדיניות פרטיות \{#privacy-policy-modes}
+
+כל באנר דורש לפחות אחד מבין `privacy_policy_url` או `embedded_privacy_policy`.
+
+- **כתובת חיצונית (`privacy_policy_url`)** — חייבת להיות כתובת `https://`. ביקור בנתיב `/v1/banners/:id/privacy-policy` מחזיר הפניית `302` לכתובת זו כאשר לא הוגדרה מדיניות מוטמעת.
+- **Markdown מוטמע (`embedded_privacy_policy`)** — ספקו `{ title, body, last_updated }` עם תאריך לוח שנה בפורמט `YYYY-MM-DD`. CookieGate מעבד את המדיניות בתוך מודאל הבאנר ומציג עמוד HTML מוגן (escaped) שתומך במצב בהיר/כהה בנתיב `/v1/banners/:id/privacy-policy`.
+
+:::tip
+עדכון של `last_updated` מרענן את התאריך המוצג במודאל מבלי לאפס בחירות שמורות. שנו את `policy_version` כאשר צריך לבקש ממבקרים חוזרים להחליט מחדש.
+:::

@@ -1,0 +1,43 @@
+---
+title: Jälgimisvaba algus, GPC ja privaatsust hoidvad KV-logid
+description: Kuidas CookieGate hoiab valikulise jälgimise esmakülastustel välja lülitatuna, austab automaatselt Global Privacy Control signaali ja salvestab nõusoleku ilma isikuandmeteta.
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cipa
+  - gpc
+  - consent logs
+  - cloudflare kv
+  - privacy
+tags:
+  - privacy
+  - compliance
+  - architecture
+---
+
+Nõusolekubänner, mis laadib esmalt jälgimisskriptid ja küsib luba alles pärast, nullib omaenda mõtte. CookieGate on loodud rangema reegli järgi: valikuline jälgimine on vaikimisi välja lülitatud, olenemata sellest, kas bänner töötab `opt-in` või `opt-out` režiimis.
+
+{/* truncate */}
+
+## Miks esmakülastused algavad vaikimisi väljalülitatud jälgimisega \{#why-fresh-visits-start-off-by-default}
+
+Versioon 1.0.0 lisab bänneripõhise erandi sobivatele opt-out külastustele seadega `opt_out_default_on: true`. Alljärgnev kirjeldab vaikeseadistust.
+
+Esmakülastusel, millel puudub sobiv salvestatud valik aktiivse `banner_id` ja `policy_version` jaoks, edastab `window.CookieGateOptions.onChange` kõik valikulised jälgimismärgendid väljalülitatuna.
+
+Google Analytics, Microsoft Clarity ja kõik kohandatud jälgimismärgendid lülituvad sisse alles siis, kui külastaja teeb selgesõnalise valiku või naaseb sobiva salvestatud otsusega. Kui välistad tundlikud lehed, näiteks `/checkout`, valikuga `disabledUrls`, hoiab CookieGate valikulised märgendid nendel marsruutidel lokaalselt välja lülitatuna, saatmata külastatud URL-e kunagi Workerile.
+
+## Automaatne Global Privacy Control \{#automatic-global-privacy-control}
+
+Kui `honor_gpc` on lubatud, kontrollib CookieGate nii brauseri `navigator.globalPrivacyControl` signaali kui ka päringupäist `Sec-GPC: 1`.
+
+Kui külastaja brauser saadab GPC-signaali, jäävad valikulised märgendid välja lülitatuks isegi siis, kui `localStorage` hoidlas on varasem salvestatud nõustumine. Tekkiv nõusolekukirje salvestab `method: "default"` ja `reason: "gpc"`, et 30 päeva kokkuvõtted näitaksid täpselt, kui palju külastusi GPC kaitses.
+
+## Auditilogid ilma isikuandmeid kogumata \{#audit-trails-without-collecting-pii}
+
+Vastavusmeeskonnad vajavad sageli tõendit nõusolekumäärade kohta, muutmata logihoidlat uueks isikuandmete riskiks.
+
+Kui `CONSENT_LOGS` on Cloudflare KV-s seotud, lükkab `POST /v1/consent` tundmatud päringuväljad rangelt tagasi ja kirjutab ainult anonüümse UUID (`consent_id`), ajatempli, meetodi, põhjuse, `policy_version`, ligikaudse Cloudflare'i riigi-/piirkonnakoodi ja märgendipõhised valikud. IP-aadresse, e-posti aadresse, brauseri kasutajaagente ja lehe URL-e ei talletata kunagi.
+
+Täieliku skeemi ja CSV-ekspordi lippude kohta loe lehtedelt [Nõusolek ja vastavus](/docs/features/consent-and-compliance/) ja [Nõusolekulogid](/docs/features/consent-logs/).

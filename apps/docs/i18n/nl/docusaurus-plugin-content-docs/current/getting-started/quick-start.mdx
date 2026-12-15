@@ -1,0 +1,144 @@
+---
+id: quick-start
+title: Snelstart
+description: Start de CookieGate CLI met npx, maak een Worker-map aan, pas je eerste toestemmingsbanner aan, deploy naar Cloudflare en plaats de script-tag op je site.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - snelstart
+  - npx
+  - deploy
+  - snippet
+  - cloudflare workers
+tags:
+  - getting-started
+  - quickstart
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Start de CLI met `npx`, maak een basisconfiguratie voor je banner aan, deploy je Worker naar Cloudflare en plak de embed-tag op je website.
+
+## 1. Start de CLI \{#1-run-the-cli}
+
+Voer CookieGate direct uit met `npx` zonder iets te installeren. Als je het pakket liever globaal installeert, maakt `npm install -g cookiegate` ook direct de opdrachten `cookiegate` en het korte `cg` beschikbaar.
+
+<Tabs groupId="install-state">
+  <TabItem value="npx" label="npx (zonder installatie)" default>
+
+    ```bash
+    npx cookiegate --version
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="Optionele globale installatie (cookiegate / cg)">
+
+    ```bash
+    npm install -g cookiegate
+    ```
+
+  </TabItem>
+</Tabs>
+
+## 2. Maak een configuratiebestand aan \{#2-create-a-config-file}
+
+Maak een afzonderlijke <Terminology title="Een geïsoleerde XDG-configuratiemap onder ~/.config/cookiegate/" to="/docs/reference/terminology#logs-and-cli">Worker-map</Terminology> met eigen naam aan onder `~/.config/cookiegate/`, of voer `npx cookiegate init` uit om in je huidige map een privacy-voorinstelling (`balanced`, `strict`, `permissive` of `custom`) te kiezen.
+
+<Tabs groupId="install-state">
+  <TabItem value="npx" label="npx (zonder installatie)" default>
+
+    ```bash
+    # Maak een XDG Worker-map met eigen naam aan (~/.config/cookiegate/main/config.json)
+    npx cookiegate worker create main
+
+    # Of schrijf config.json in de huidige map
+    npx cookiegate init
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="Optionele globale installatie (cookiegate / cg)">
+
+    ```bash
+    # Maak een XDG Worker-map met eigen naam aan (~/.config/cookiegate/main/config.json)
+    cg worker create main
+
+    # Of schrijf config.json in de huidige map
+    cg init
+    ```
+
+  </TabItem>
+</Tabs>
+
+## 3. Configureer je domein en banner \{#3-configure-your-domain-and-banner}
+
+Stel `settings.base_domain` in op de hostnaam waarop je <Terminology title="Je CookieGate-deployment op Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> gaat draaien (bijvoorbeeld `consent.example.com`), of wis de waarde met `--base-domain ""` om in plaats daarvan je gratis workers.dev-adres te gebruiken, en werk vervolgens de standaardbanner `main-site` bij met de naam van je organisatie, de toegestane origin en de URL van je privacybeleid.
+
+```bash
+npx cookiegate settings edit --worker main --base-domain consent.example.com
+
+npx cookiegate banner edit --worker main \
+  --id main-site \
+  --name "Main Website" \
+  --entity-name "Acme Inc." \
+  --privacy-url https://example.com/privacy \
+  --add-origin https://example.com
+```
+
+:::tip
+Voer `npx cookiegate` zonder argumenten uit om het interactieve menu te openen en instellingen, banners en ontwerpen stap voor stap te bewerken. Als je het pakket globaal hebt geïnstalleerd, kun je ook direct `cookiegate` of `cg` uitvoeren.
+:::
+
+Valideer de configuratie voordat je deployt:
+
+```bash
+npx cookiegate validate --worker main
+```
+
+## 4. Deploy naar Cloudflare \{#4-deploy-to-cloudflare}
+
+Voer `npx cookiegate deploy` interactief uit (via het menu) of nadat je `CLOUDFLARE_API_TOKEN` hebt ingesteld in je `.env`-bestand.
+
+```bash
+npx cookiegate deploy --worker main
+```
+
+`npx cookiegate deploy` controleert je Cloudflare-token en zone (of account voor workers.dev), maakt de <Terminology title="Key-value-opslag van Cloudflare voor anonieme toestemmingslogs" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology>-namespace `<worker_name>-consent-logs` aan (of hergebruikt een bestaande), genereert een door Git genegeerde `wrangler.toml` en gebundelde configuratie naast `config.json`, deployt via de meegeleverde Wrangler, koppelt `settings.base_domain` (of zet workers.dev aan), synchroniseert `ADMIN_TOKEN` en toont de live-URL.
+
+Bekijk [Deployment](/docs/getting-started/deployment/) voor de exacte machtigingen van het Cloudflare API-token.
+
+## 5. Plaats de banner op je site \{#5-embed-the-banner-on-your-site}
+
+Genereer de kant-en-klare host-listener en deferred script-tag voor je banner:
+
+```bash
+npx cookiegate snippet --worker main --banner-id main-site
+```
+
+Plak het fragment in de `<head>` van je website en koppel je loaders per tag binnen `onChange`:
+
+```html
+<script>
+  window.CookieGateOptions = {
+    onChange: function (state) {
+      window.setTagEnabled("google_analytics", state.choices["google_analytics"] === true);
+      window.setTagEnabled("microsoft_clarity", state.choices["microsoft_clarity"] === true);
+    },
+  };
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+```
+
+Laat `referrerpolicy="no-referrer"` op de script-tag staan zodat het eerste verzoek nooit de pagina-URL van de bezoeker naar de Worker stuurt.
+
+## Volgende stappen \{#next-steps}
+
+- **[Deployment](/docs/getting-started/deployment/)** — Configureer de scopes van je Cloudflare-token en het synchroniseren van `ADMIN_TOKEN`.
+- **[Banners en ontwerpen](/docs/features/banners-and-designs/)** — Kies een visueel ontwerp en voeg een ingebouwd Markdown-privacybeleid toe.
+- **[Sites koppelen](/docs/features/connecting-sites/)** — Sluit gevoelige URL's uit en koppel Docusaurus- of SPA-routers.

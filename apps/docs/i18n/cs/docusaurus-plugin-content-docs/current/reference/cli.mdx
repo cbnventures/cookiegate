@@ -1,0 +1,133 @@
+---
+id: cli
+title: Reference CLI
+description: Kompletní přehled všech podpříkazů npx cookiegate, interaktivního menu, přepínačů složek Workeru, filtrů protokolů souhlasů a volitelných globálních aliasů.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - cli
+  - cg
+  - příkazy
+  - interaktivní menu
+  - přepínače
+tags:
+  - reference
+  - cli
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Spusťte `npx cookiegate` bez jakékoli instalace pro správu složek Workerů, úpravu bannerů, generování balíčků nasazení, nasazení na Cloudflare a audit protokolů souhlasů. Pokud preferujete globální instalaci (`npm install -g cookiegate`), můžete přímo spouštět `cookiegate` nebo krátký alias `cg`.
+
+## Interaktivní menu \{#interactive-menu}
+
+Spusťte `npx cookiegate` bez argumentů pro otevření řízeného terminálového menu:
+
+<Tabs groupId="install-state">
+  <TabItem value="npx" label="npx (bez instalace)" default>
+
+    ```bash
+    npx cookiegate
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="Volitelná globální instalace (cookiegate / cg)">
+
+    ```bash
+    cg
+    ```
+
+  </TabItem>
+</Tabs>
+
+Když existuje více <Terminology title="Izolovaná konfigurační složka XDG pod ~/.config/cookiegate/" to="/docs/reference/terminology#logs-and-cli">složek Workerů</Terminology> nebo lokálních souborů `config.json`, menu se spustí s výběrem složky Workeru. Z hlavního menu můžete spravovat bannery, prohlížet nebo exportovat protokoly souhlasů, upravovat nastavení, nasazovat, přepínat složky Workerů nebo je spravovat (přesunout starší konfigurační soubory do složky Workeru, přejmenovat či smazat). Nasazení před nahráním čehokoli zkontroluje `config.json` a vygeneruje `wrangler.toml`. Chcete-li spustit jen tyto kroky, použijte `npx cookiegate validate` nebo `npx cookiegate generate`.
+
+## Hlavní příkazy \{#top-level-commands}
+
+Každý přímý příkaz přijímá `-c, --config <path>` nebo `-w, --worker <name>` (kromě podpříkazů příkazu `worker` a příkazu `init`).
+
+| Příkaz                                     | Popis                                                                                                                            |
+|--------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------|
+| `npx cookiegate worker list`               | Vypíše pojmenované XDG složky Workerů pod `~/.config/cookiegate/`.                                                               |
+| `npx cookiegate worker create <name>`      | Vytvoří `~/.config/cookiegate/<name>/config.json` se startovacím bannerem.                                                       |
+| `npx cookiegate worker migrate [target]`   | Přesune starší konfigurační soubory z kořenového adresáře do `~/.config/cookiegate/<target>/` (výchozí: `default`).              |
+| `npx cookiegate worker rename <old> <new>` | Přejmenuje existující pojmenovanou XDG složku Workeru.                                                                           |
+| `npx cookiegate worker delete <name> [-y]` | Smaže pojmenovanou XDG složku Workeru (bez `-y, --yes` se zeptá na potvrzení).                                                   |
+| `npx cookiegate init`                      | Zapíše startovací `config.json` pomocí průvodce předvoleb (`-p, --preset`, `-y, --yes`, `-o, --output`, `-f, --force`).          |
+| `npx cookiegate validate`                  | Ověří `config.json` vůči přísnému schématu Zod.                                                                                  |
+| `npx cookiegate generate`                  | Vygeneruje Gitem ignorovaný `wrangler.toml` a soubory balíčku `.wrangler/cookiegate/`.                                           |
+| `npx cookiegate deploy`                    | Ověří token a zónu (nebo účet), připraví KV, vygeneruje balíček, nasadí Worker, synchronizuje token a vypíše adresu po nasazení. |
+| `npx cookiegate banner list`               | Vypíše nakonfigurované bannery z aktivního `config.json`.                                                                        |
+| `npx cookiegate banner add`                | Přidá hostovaný banner (vyžaduje `--id`, `--name`, `--entity-name`).                                                             |
+| `npx cookiegate banner edit`               | Aktualizuje existující banner podle `--id`.                                                                                      |
+| `npx cookiegate banner remove`             | Odstraní banner podle `--id`.                                                                                                    |
+| `npx cookiegate settings show`             | Vypíše `worker_name`, `base_domain`, `log_retention_days`, `max_records`.                                                        |
+| `npx cookiegate settings edit`             | Aktualizuje globální pole `settings` v `config.json`.                                                                            |
+| `npx cookiegate snippet`                   | Vypíše vkládací kód pro `--banner-id` (volitelně `--endpoint`).                                                                  |
+| `npx cookiegate logs summary`              | Vypíše 30denní souhrn počtů a procent souhlasů.                                                                                  |
+| `npx cookiegate logs list`                 | Vykreslí filtrované záznamy souhlasů jako tabulku v terminálu.                                                                   |
+| `npx cookiegate logs export`               | Exportuje filtrované záznamy souhlasů jako CSV chráněné proti injekci vzorců (`-o, --output`).                                   |
+
+`worker migrate` přesune původní `config.json`, `.env`, `wrangler.toml` a `.wrangler` společně. Pokud cílová složka už obsahuje `config.json` nebo `.env`, nepřesune nic a všechny původní soubory nechá na místě, takže `config.json` nikdy nezůstane oddělený od svého `.env`. Vypíše, které soubory nechal a proč, například `Left config.json, .env, wrangler.toml and .wrangler in "~/.config/cookiegate" because "~/.config/cookiegate/main" already has a config.json.`
+
+`worker delete` smaže i `.env` složky, tedy také API token Cloudflare, `COOKIEGATE_ADMIN_TOKEN` a všechny další tajné údaje v něm. Potvrzení na to upozorní a složku označí „(currently in use)“, pokud ji příkazy používají ve výchozím nastavení. Nasazený Worker na Cloudflare zůstane.
+
+## Přepínače banneru (`banner add` a `banner edit`) \{#banner-flags-banner-add-and-banner-edit}
+
+| Přepínač                                           | Popis                                                                                                                                                        |
+|----------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `--id <id>`                                        | Jedinečný slug banneru malými písmeny (povinné).                                                                                                             |
+| `--name <name>`                                    | Interní zobrazovaný název v CLI a interaktivním menu.                                                                                                        |
+| `--entity-name <name>`                             | Název organizace zobrazovaný v banneru a na hostované stránce zásad ochrany osobních údajů.                                                                  |
+| `--privacy-url <url>`                              | Externí `https://` adresa URL zásad ochrany osobních údajů.                                                                                                  |
+| `--embedded-policy-title <title>`                  | Nadpis pro vložené zásady ochrany osobních údajů v Markdownu.                                                                                                |
+| `--embedded-policy-updated <date>`                 | Kalendářní datum (`YYYY-MM-DD`) pro vložené zásady ochrany osobních údajů v Markdownu.                                                                       |
+| `--embedded-policy-body <body>`                    | Text v Markdownu pro vložené zásady ochrany osobních údajů.                                                                                                  |
+| `--terms-url <url>`                                | Volitelný `https://` odkaz na Podmínky použití.                                                                                                              |
+| `--policy-version <version>`                       | Řetězec verze ukládaný k rozhodnutím; jeho změna znovu vyzve vracející se návštěvníky.                                                                       |
+| `--consent-max-age-days <days>`                    | Počet dnů, po které zůstává uložená volba platná, než se banner zeptá znovu (výchozí `365`).                                                                 |
+| `--origin <origin>`                                | Povolený origin pro `banner add` (lze opakovat).                                                                                                             |
+| `--add-origin <origin>`                            | Přidá povolený origin v `banner edit` (lze opakovat).                                                                                                        |
+| `--remove-origin <origin>`                         | Odebere povolený origin v `banner edit` (lze opakovat).                                                                                                      |
+| `--preset <preset>`                                | Výchozí předvolba soukromí: `strict`, `balanced`, `permissive` nebo `custom`.                                                                                |
+| `--opt-out-default-on` / `--no-opt-out-default-on` | Zapne nebo vypne automatický start u opt-out návštěv splňujících podmínky. Výchozí je vypnuto.                                                               |
+| `--default-mode <mode>`                            | Režim souhlasu: `opt-in` nebo `opt-out`.                                                                                                                     |
+| `--unknown-region-mode <mode>`                     | Záložní režim při neznámé lokalitě: `opt-in` (fail-closed) nebo `opt-out`.                                                                                   |
+| `--theme <theme>`                                  | Výchozí barevný režim: `auto`, `light` nebo `dark`.                                                                                                          |
+| `--design <design>`                                | Vizuální styl: `minimal-bar`, `floating-card`, `frosted-glass` nebo `docs-native`.                                                                           |
+| `--position <position>`                            | Umístění: `bottom-bar`, `bottom-left` nebo `bottom-right`.                                                                                                   |
+| `--dismissible` / `--no-dismissible`               | Povolí zavření bez volby, nebo vynutí volbu v blokujícím modálním `<dialog>` se ztmaveným pozadím.                                                           |
+| `--show-location` / `--no-show-location`           | Zobrazí nebo skryje hrubé kódy země a regionu Cloudflare ve výzvě.                                                                                           |
+| `--reject-all <mode>`                              | Zobrazení tlačítka Odmítnout vše: `always`, `as-required` nebo `preferences-only`.                                                                           |
+| `--reject-all-regions <codes>`                     | Regiony opt-in oddělené čárkami, ve kterých se při `as-required` zobrazí Odmítnout vše na první obrazovce. V `banner edit` omezení odstraníte předáním `""`. |
+| `--honor-gpc` / `--no-honor-gpc`                   | Respektuje nebo ignoruje signály Global Privacy Control (`Sec-GPC: 1`).                                                                                      |
+| `--tags <keys>`                                    | Čárkou oddělené klíče volitelných sledovacích tagů (`banner add` a `banner edit`).                                                                           |
+
+## Přepínače nastavení (`settings edit`) \{#settings-flags-settings-edit}
+
+| Přepínač                      | Popis                                                                                                                          |
+|-------------------------------|--------------------------------------------------------------------------------------------------------------------------------|
+| `--worker-name <name>`        | Nastaví `settings.worker_name`.                                                                                                |
+| `--base-domain <domain>`      | Nastaví `settings.base_domain` (například `consent.example.com`). Zadejte `""`, chcete-li ji vymazat a nasadit na workers.dev. |
+| `--log-retention-days <days>` | Nastaví `settings.log_retention_days` (celý počet dnů).                                                                        |
+| `--max-records <count>`       | Nastaví `settings.max_records` (celočíselný limit na jeden banner).                                                            |
+
+## Filtrační přepínače protokolů (`logs summary`, `logs list`, `logs export`) \{#log-filter-flags-logs-summary-logs-list-logs-export}
+
+| Přepínač              | Popis                                                                                                                                 |
+|-----------------------|---------------------------------------------------------------------------------------------------------------------------------------|
+| `--file <path>`       | Načte záznamy souhlasů z lokálního souboru JSON místo z živého Workeru.                                                               |
+| `--endpoint <url>`    | `https://` adresa živého Workeru (výchozí je `https://<settings.base_domain>`, jinak adresa workers.dev uložená posledním nasazením). |
+| `--token <token>`     | Administrátorský Bearer token (upřednostněte `COOKIEGATE_ADMIN_TOKEN` v `.env` před přepínači CLI).                                   |
+| `--banner-id <id>`    | Filtruje záznamy pro jedno ID banneru.                                                                                                |
+| `--from <date>`       | Spodní hranice UTC (`YYYY-MM-DD` nebo ISO-8601).                                                                                      |
+| `--to <date>`         | Horní hranice UTC (`YYYY-MM-DD` nebo ISO-8601).                                                                                       |
+| `--method <method>`   | Filtruje podle `accept-all`, `reject-all`, `custom` nebo `default`.                                                                   |
+| `--reason <reason>`   | Filtruje podle `region`, `gpc`, `new-choice-added`, `asked-again` nebo `not-all-accepted`.                                            |
+| `--tag <key>`         | Filtruje podle klíče volitelného sledovacího tagu (v kombinaci s `--state`).                                                          |
+| `--state <state>`     | Vyžaduje, aby klíč `--tag` byl `on` nebo `off`.                                                                                       |
+| `--country <code>`    | Filtruje podle hrubého ISO kódu země nebo země-regionu (`US`, `US-CA`, `DE`).                                                         |
+| `--id <prefix>`       | Vybere záznamy, jejichž anonymní `consent_id` začíná zadanou předponou.                                                               |
+| `-o, --output <path>` | Zapíše výstup CSV do souboru (pouze pro `logs export`).                                                                               |

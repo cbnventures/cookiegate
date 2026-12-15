@@ -1,0 +1,168 @@
+---
+id: banners-and-designs
+title: Bannery a vzhledy
+description: Vyberte si ze čtyř vzhledů banneru v Shadow DOM, nastavte umístění výzvy i chování modálního okna a připojte externí nebo vložené zásady ochrany osobních údajů v Markdownu.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - bannery
+  - vzhledy
+  - shadow dom
+  - zásady ochrany osobních údajů
+  - předvolby
+tags:
+  - features
+  - designs
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+import minimalBarPreview from './_assets_/banners-and-designs-1.png';
+import floatingCardPreview from './_assets_/banners-and-designs-2.png';
+import frostedGlassPreview from './_assets_/banners-and-designs-3.png';
+import docsNativePreview from './_assets_/banners-and-designs-4.png';
+import preferencesPreview from './_assets_/banners-and-designs-5.png';
+import policyModalPreview from './_assets_/banners-and-designs-6.png';
+
+Vyberte vizuální styl, určete, jak se výzva na obrazovce zobrazí, a pro každý banner zadejte buď externí odkaz přes HTTPS, nebo vložené zásady ochrany osobních údajů v Markdownu.
+
+## Proč používat vestavěné vzhledy v Shadow DOM? \{#why-use-built-in-shadow-dom-designs}
+
+1. Izoluje styly banneru uvnitř kontejneru <Terminology title="Izolační hranice prohlížeče chránící banner před styly CSS webu" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology>, takže CSS hostitelského webu nikdy nerozbije rozložení tlačítek ani kontrast.
+2. Automaticky se přizpůsobuje světlému a tmavému režimu bez jakýchkoli externích CSS frameworků.
+3. Umožňuje každému <Terminology title="Nastavení cookie lišty, povolených originů a zásad pro jeden web" to="/docs/reference/terminology#banners-and-consent">banneru</Terminology> v `config.json` nezávisle zvolit vlastní vzhled, umístění, texty a chování modálního okna.
+
+## Čtyři vestavěné vzhledy \{#four-built-in-designs}
+
+Nastavte `design` pro každý banner v `config.json` nebo příkazem `npx cookiegate banner edit --id <id> --design <name>`.
+
+### Minimalistická lišta (`minimal-bar`) \{#minimal-bar-minimal-bar}
+
+Spodní lišta přes celou šířku obrazovky s kompaktními vodorovnými tlačítky.
+
+<img src={minimalBarPreview} alt="Náhled cookie banneru Minimal Bar" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Plovoucí karta (`floating-card`) \{#floating-card-floating-card}
+
+Vystouplá rohová karta s přehledným rozestupem a jemným stínem.
+
+<img src={floatingCardPreview} alt="Náhled cookie banneru Floating Card" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Mléčné sklo (`frosted-glass`) \{#frosted-glass-frosted-glass}
+
+Poloprůhledný povrch s rozmazáním pozadí nad obsahem stránky.
+
+<img src={frostedGlassPreview} alt="Náhled cookie banneru Frosted Glass" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Dokumentační styl (`docs-native`) \{#docs-native-docs-native}
+
+Výchozí kompaktní karta navržená tak, aby přirozeně zapadla k technické dokumentaci.
+
+<img src={docsNativePreview} alt="Náhled cookie banneru Docs Native" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Panel Předvolby \{#preferences-panel}
+
+Kliknutím na **Předvolby** se rozbalí přehledné přepínače pro každý nastavený sledovací tag a vždy obsahuje i možnost odmítnutí bez ohledu na nastavení `reject_all`.
+
+<img src={preferencesPreview} alt="Náhled panelu Předvolby v CookieGate" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Modální okno vložených zásad ochrany osobních údajů \{#embedded-privacy-policy-modal}
+
+Kliknutím na **Zásady ochrany osobních údajů** se vykreslený Markdown otevře v posouvatelném modálním okně s datem `last_updated` a fixním tlačítkem **Zavřít** v hlavičce.
+
+<img src={policyModalPreview} alt="Náhled modálního okna vložených zásad ochrany osobních údajů v Markdownu v CookieGate" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+## Světlý a tmavý režim \{#light-and-dark-mode}
+
+CookieGate se ve výchozím stavu synchronizuje s aktivním barevným režimem vašeho webu (`theme: "auto"` v `config.json`), případně umožňuje uzamknout konkrétní schéma centrálně nebo na úrovni hostitelského webu:
+
+- **Automatické určení (`theme: "auto"`)** — Nejprve kontroluje `<html data-theme>`, `<html data-color-mode>` a `<html class="dark">` / `<html class="light">`, a poté se přepne na `prefers-color-scheme`.
+- **Živá synchronizace s webem** — `MutationObserver` na prvku `<html>` a listener `matchMedia` okamžitě aktualizují `data-cg-theme="light" | "dark"` uvnitř Shadow DOM, jakmile návštěvník přepne motiv vašeho webu.
+- **Výchozí nastavení správce nebo přepsání na webu** — Nastavte `theme` (`"auto"`, `"light"` nebo `"dark"`) u banneru v `config.json`, přepište jej na stránce přes `window.CookieGateOptions.theme` nebo za běhu zavolejte `window.CookieGate.setTheme('light' | 'dark' | 'auto')`.
+
+## Vkládání stylů webu a vlastní motivy \{#site-style-injection-and-custom-themes}
+
+Všechny čtyři vestavěné vzhledy fungují okamžitě ve světlém i tmavém režimu a styly z hostitelského webu na ně můžete vrstvit nebo je zcela nahradit:
+
+- **Vlastní proměnné CSS** — Nastavte proměnné na `:root` nebo `#cookiegate-root`, aby se dědily přes hranici Shadow DOM: `--cg-bg`, `--cg-surface`, `--cg-fg`, `--cg-muted`, `--cg-accent`, `--cg-accent-fg`, `--cg-border`, `--cg-radius`, `--cg-shadow`, `--cg-font`, `--cg-mask-bg`, `--cg-glass-bg`, `--cg-btn-bg`, `--cg-btn-hover`, `--cg-btn-hover-border`, `--cg-btn-border`, `--cg-toggle-off-bg`, `--cg-toggle-knob`, `--cg-toggle-border`, `--cg-focus`, `--cg-focus-width` a `--cg-focus-offset`. Nenastavené proměnné zachovají vestavěný vzhled. Pro `--cg-focus-width` a `--cg-focus-offset` použijte délky jako `2px`; neplatná hodnota fokusový rámeček odstraní.
+- **Části Shadow DOM (`::part`)** — Cilte na prvky přímo z CSS hostitelského webu pomocí `#cookiegate-root::part(...)`: `root`, `mask`, `card`, `header`, `title`, `description`, `location`, `links`, `actions`, `button`, `button-accept`, `button-reject`, `button-preferences`, `button-save`, `preferences`, `tag`, `toggle`, `policy-version`, `link` (každý odkaz, navíc `link-policy`, `link-privacy`, `link-terms` a `link-dismiss`), `modal`, `modal-header`, `modal-title`, `modal-body` a `modal-close`.
+- **Atributy vzhledu a umístění** — Hostitelský prvek (`#cookiegate-root`) má atributy `data-cg-design` (`docs-native`, `minimal-bar`, `floating-card` nebo `frosted-glass`) a `data-cg-position` (`bottom-right`, `bottom-left` nebo `bottom-bar`), nastavené podle možnosti hostitelského webu, jinak podle nastavení správce, jinak na `docs-native` a `bottom-right`, a průběžně aktualizované při každém překreslení banneru nebo otevření **Předvoleb**. Konkrétní vzhled nebo umístění zacílíte selektorem jako `[id="cookiegate-root"][data-cg-design="frosted-glass"]::part(card)`; ten má nižší specificitu než pravidla pro `#cookiegate-root`, proto i obecná pravidla pište jako `[id="cookiegate-root"]::part(…)`.
+- **Vložené CSS a styly** — Předejte `customCss` (vložené přes `textContent`), `stylesheets` (pole adres URL stylopisů) a `styleMode` v `window.CookieGateOptions`:
+  - `'extend'` (výchozí) nejprve načte vestavěný motiv CookieGate a poté na něj navrství `stylesheets` a `customCss`.
+  - `'replace'` vynechá vestavěný vizuální styl (ponechá pouze `[hidden]` a `box-sizing: border-box`), takže si web může dodat kompletní vzhled od nuly.
+  - Adresy URL stylopisů se ověřují v režimu fail-closed: připojí se pouze `https:` adresy a `http:` adresy ze stejného originu nebo `localhost` / `127.0.0.1`; `javascript:`, `data:`, `blob:` a neplatné adresy jsou odmítnuty.
+- **Najetí myší a fokus** — Stavy najetí myší a fokusu čtou `--cg-btn-hover`, `--cg-btn-hover-border`, `--cg-focus`, `--cg-focus-width` a `--cg-focus-offset`. Barvy nastavujte těmito proměnnými, aby najetí myší i fokus dál fungovaly. Pravidlo pro `::part(button)` (například `background` nebo `color`) platí i ve chvíli, kdy je na tlačítku kurzor nebo fokus, protože pravidla stránky mají přednost před styly `:hover` a `:focus-visible` banneru. Přidejte k němu proto vlastní pravidla `::part(button):hover` a `::part(button):focus-visible`.
+- **Které pravidlo vyhraje** — Pravidla na vaší stránce, která cílí přímo na banner (`#cookiegate-root { … }` a `#cookiegate-root::part(…)`), mají přednost před vestavěnými styly, `stylesheets` i `customCss`. Proměnné nastavené jen na `:root` se do banneru pouze dědí, takže proměnná, kterou `customCss` nastaví na `:host` nebo uvnitř banneru, má před nimi přednost. Pokud má rozhodovat `customCss`, nastavte proměnné na `.cg-wrap, .cg-mask, .cg-modal-backdrop` uvnitř `customCss`, nebo deklaraci v `customCss` označte `!important`.
+
+```js
+window.CookieGateOptions = {
+  theme: 'auto', // 'auto' | 'light' | 'dark'
+  styleMode: 'extend', // 'extend' | 'replace'
+  stylesheets: ['/assets/cookiegate-theme.css'],
+  customCss: '.cg-card { border-radius: 16px; }',
+  onChange: function (state) {
+    window.setTagEnabled('google_analytics', state.choices['google_analytics'] === true);
+  },
+};
+```
+
+## Vícejazyčnost (i18n) a RTL \{#multi-language-i18n-and-rtl}
+
+CookieGate podporuje lokalizované bannery, tagy, právní odkazy i vestavěné texty rozhraní včetně automatického zrcadlení zprava doleva (RTL):
+
+- **Automatická detekce jazyka (`locale: 'auto'`)** — Vyhodnocuje se v pořadí priority: explicitní `CookieGateOptions.locale` / `window.CookieGate.setLocale(tag)` -> hostitelské `<html lang="...">` (sledované živě přes `MutationObserver`) -> `navigator.languages` / `navigator.language` -> `default_locale` banneru (`"en"`).
+- **Záložní rozlišení z přesného na hlavní jazyk** — Nejprve hledá normalizovaný plný kód BCP-47 (například `fr-ca`), poté hlavní jazykový podtag (`fr`) a nakonec se vrátí k výchozím textům banneru.
+- **Vestavěné popisky rozhraní** — Obsahuje výchozí popisky (Zásady ochrany osobních údajů, Podmínky, Skrýt, Zavřít, Lokalita, Verze zásad, Nezbytné, oznámení GPC/blokování, Poslední aktualizace) pro 34 jazyků v 36 jazykových souborech (portugalština a čínština mají po dvou: `pt-BR`/`pt-PT` a `zh-Hans`/`zh-Hant`): `ar`, `bg`, `bn`, `cs`, `da`, `de`, `en`, `es`, `et`, `fa`, `fil`, `fr`, `he`, `hi`, `hu`, `id`, `is`, `it`, `ja`, `ko`, `nb`, `nl`, `pl`, `pt-BR`, `pt-PT`, `ru`, `sl`, `sr`, `sv`, `tk`, `tr`, `uk`, `ur`, `vi`, `zh-Hans`, `zh-Hant`. Ostatní jazyky se vrátí k angličtině.
+- **Konfigurace a přepsání na webu** — Definujte `default_locale` a `translations` pro každý banner v `config.json`, nebo předejte `CookieGateOptions.translations` přímo ze svého webu (například z Docusaurus i18n) a přepište `banner`, `tags`, `privacy_policy_url`, `terms_url`, `embedded_privacy_policy` či popisky `ui` pro jednotlivé jazyky.
+- **Zrcadlení rozvržení RTL** — Automaticky nastaví `lang` a `dir="rtl"` na obalovém prvku Shadow DOM pro `ar`, `he`, `fa` a `ur`, takže tok textu, seznamy i přepínače se čistě zrcadlí.
+- **Protokolování šetrné k soukromí** — Odesílaná data na `/v1/consent` zůstávají beze změny a nikdy neposílají jazyk prohlížeče ani hlavičky jazyka do Cloudflare KV.
+
+```js
+window.CookieGateOptions = {
+  locale: 'auto', // 'auto' nebo kód BCP-47 (např. 'fr', 'fr-CA', 'ar')
+  translations: {
+    fr: {
+      banner: {
+        title: 'Vos choix de confidentialité',
+        accept_all_label: 'Tout accepter',
+        reject_all_label: 'Tout refuser',
+      },
+      tags: {
+        google_analytics: { label: 'Google Analytics', description: 'Mesure anonyme des visites.' },
+      },
+    },
+  },
+  onChange: function (state) {
+    window.setTagEnabled('google_analytics', state.choices['google_analytics'] === true);
+  },
+};
+```
+
+## Umístění a chování výzvy \{#prompt-placement-and-behavior}
+
+Nastavte umístění a pravidla interakce pro každý banner v `config.json` nebo pomocí `npx cookiegate banner edit`:
+
+```bash
+npx cookiegate banner edit --id main-site \
+  --design docs-native \
+  --position bottom-right \
+  --no-dismissible \
+  --show-location \
+  --reject-all as-required
+```
+
+- **Umístění (`position`)** — Umístěte výzvu na `bottom-bar`, `bottom-left` nebo `bottom-right` (výchozí `bottom-right`).
+- **Zavření a překrytí pozadí (`dismissible`)** — Výchozí hodnota je `true` (bez překrytí pozadí). Nastavením `false` (`--no-dismissible`) otevřete banner v nativním modálním prvku `<dialog>` se ztmaveným blokujícím pozadím, takže návštěvníci musí před použitím stránky učinit volbu; odkaz na Zásady ochrany osobních údajů zůstává klikatelný i před udělením souhlasu.
+- **Tlačítko pro odmítnutí (`reject_all`)** — `"always"` (výchozí, z předvolby `strict`) zobrazí **Odmítnout vše** všude už na první obrazovce, zatímco `"as-required"` (používá `balanced`) jej na první obrazovce zobrazí jen tehdy, když je `requires_opt_in` nastaveno na `true`, a vždy v **Předvolbách**. Hodnota `"preferences-only"` jej skryje na první obrazovce a ponechá v **Předvolbách**. Pomocí `reject_all_regions` můžete tlačítko na první obrazovce při `"as-required"` omezit jen na některé z vašich regionů opt-in.
+- **Zobrazení lokality (`show_location`)** — Výchozí hodnota je `false`. Při `true` zobrazí hrubý kód země a regionu Cloudflare zjištěný pro daný požadavek (pouze pro zobrazení).
+- **Přepsání na hostitelském webu** — Stránky mohou v `window.CookieGateOptions` přepsat `theme`, `design`, `position`, `dismissible` a `showLocation`, aniž by ovlivnily pravidla souladu v `config.json`.
+
+## Režimy zásad ochrany osobních údajů \{#privacy-policy-modes}
+
+Každý banner vyžaduje alespoň jedno z polí `privacy_policy_url` nebo `embedded_privacy_policy`.
+
+- **Externí adresa URL (`privacy_policy_url`)** — Musí jít o adresu začínající na `https://`. Návštěva `/v1/banners/:id/privacy-policy` vrátí přesměrování `302` na tuto adresu, pokud nejsou nastaveny vložené zásady.
+- **Vložený Markdown (`embedded_privacy_policy`)** — Zadejte `{ title, body, last_updated }` s kalendářním datem ve formátu `YYYY-MM-DD`. CookieGate vykreslí zásady v modálním okně banneru a zároveň nabídne escapovanou HTML stránku podporující světlý i tmavý režim na adrese `/v1/banners/:id/privacy-policy`.
+
+:::tip
+Aktualizace `last_updated` změní datum zobrazené v modálním okně bez resetování uložených voleb. Pokud potřebujete, aby se vracející návštěvníci rozhodli znovu, změňte `policy_version`.
+:::

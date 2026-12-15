@@ -1,0 +1,134 @@
+---
+id: configuration
+title: Stillingar
+description: Yfirlit yfir alla reiti í config.json-skema CookieGate, sjálfgefin gildi í config.sample.json og umhverfisbreytur í .env.
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - config.json
+  - configuration
+  - settings
+  - banners
+  - env variables
+tags:
+  - reference
+  - configuration
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Stilltu almennar Worker-stillingar, hegðun hvers borða, leyfileg upprunalén, útlit og persónuverndarstefnur í `config.json`-skrá (í `.gitignore`).
+
+## Efsta stig uppbyggingar \{#top-level-structure}
+
+Hver `config.json` (skjalfest í `config.sample.json` í kóðasafninu) hefur tvo lykla á efsta stigi:
+
+- **`settings`** — Worker-heiti, sérsniðið grunnlén, KV-geymsludagar og hámarksfjöldi færslna á borða.
+- **`banners`** — Ótómt fylki af <Terminology title="Samþykkisgluggi, leyfileg upprunalén og stefnustillingar fyrir eitt vefsvæði" to="/docs/reference/terminology#banners-and-consent">borðaskilgreiningum</Terminology>, hver með einkvæmu lágstafa-`id`.
+
+```json title="config.json"
+{
+  "settings": {
+    "worker_name": "cookiegate",
+    "base_domain": "consent.example.com",
+    "log_retention_days": 365,
+    "max_records": 20000
+  },
+  "banners": [
+    {
+      "id": "main-site",
+      "name": "Main Website",
+      "entity_name": "Example Organization",
+      "privacy_policy_url": "https://example.com/privacy",
+      "terms_url": "https://example.com/terms",
+      "policy_version": "2026-12-12",
+      "consent_max_age_days": 365,
+      "allowed_origins": ["https://example.com"],
+      "preset": "strict",
+      "default_mode": "opt-in",
+      "unknown_region_mode": "opt-in",
+      "reject_all": "always",
+      "opt_out_default_on": false,
+      "honor_gpc": true,
+      "theme": "auto",
+      "design": "docs-native",
+      "position": "bottom-right"
+    }
+  ]
+}
+```
+
+## Reitir í `settings` \{#settings-fields}
+
+| Reitur                        | Tegund   | Sjálfgefið              | Lýsing                                                                                                                                                                             |
+|-------------------------------|----------|-------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `settings.worker_name`        | `string` | `"cookiegate"`          | Heiti Cloudflare Worker-skriftu og forskeyti fyrir `<worker_name>-consent-logs` KV.                                                                                                |
+| `settings.base_domain`        | `string` | `"consent.example.com"` | Sérsniðið hýsilnafn tengt við Worker-inn í `npx cookiegate deploy`. Slepptu því til að dreifa þess í stað á `https://<worker_name>.<your-subdomain>.workers.dev`.                  |
+| `settings.log_retention_days` | `number` | `365`                   | Fjöldi daga sem samþykkisskrár eru geymdar í Cloudflare KV áður en þær renna út. Hækkaðu töluna ef þú þarft sönnun fyrir samþykki lengur, til dæmis vegna 2 til 3 ára kröfufrests. |
+| `settings.max_records`        | `number` | `20000`                 | Hámarksfjöldi samþykkisskráa sem haldið er í gagnabálki hvers borða fyrir hreinsun.                                                                                                |
+
+## Reitir í `banners[]` \{#banners-fields}
+
+| Reitur                    | Tegund     | Sjálfgefið                              | Lýsing                                                                                                                                                                                                                              |
+|---------------------------|------------|-----------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `id`                      | `string`   | `"main-site"`                           | Lágstafaslóðarheiti (`a-z`, `0-9`, `_`, `-`, hámark 64 stafir) sent í `data-banner-id`.                                                                                                                                             |
+| `name`                    | `string`   | `"Main Website"`                        | Innra birtingarheiti sem sýnt er í CLI og gagnvirku valmyndinni.                                                                                                                                                                    |
+| `entity_name`             | `string`   | `"Example Organization"`                | Heiti skipulagsheildar sem birtist í borðanum og á hýstri persónuverndarstefnusíðu.                                                                                                                                                 |
+| `allowed_origins`         | `string[]` | `["https://example.com"]`               | Nákvæm `https://` eða `http://localhost` upprunalén sem eru leyfð fyrir CORS og `POST /v1/consent`.                                                                                                                                 |
+| `policy_version`          | `string`   | `"2026-12-12"`                          | Útgáfustrengur vistaður með ákvörðunum; breyttu honum til að spyrja gesti sem koma aftur.                                                                                                                                           |
+| `consent_max_age_days`    | `number`   | `365`                                   | Fjöldi daga sem vistað val gildir. Eftir það spyr borðinn gestinn aftur. Gestir með val sem var vistað án dagsetningar eru spurðir einu sinni aftur.                                                                                |
+| `preset`                  | `string`   | `"strict"`                              | Upphafsforstilling persónuverndar: `"strict"`, `"balanced"`, `"permissive"` eða `"custom"`. Skýrir reitir hér að neðan yfirskrifa alltaf sjálfgildi forstillingar.                                                                  |
+| `default_mode`            | `string`   | `"opt-in"` (gegnum `strict`)            | `"opt-in"` eða `"opt-out"`. Báðir hamir byrja með slökkt á valfrjálsum merkjum nema `opt_out_default_on` sé `true`.                                                                                                                 |
+| `opt_out_default_on`      | `boolean`  | `false`                                 | Ræsir merki aðeins í fyrstu `opt-out`-heimsóknum þar sem slíkt er heimilt. Vistuð val, útilokanir og virt GPC hafa forgang.                                                                                                         |
+| `opt_in_regions`          | `string[]` | 33 svæði (ESB/EES, `GB`, `CH`, `CA-QC`) | ISO lands- eða lands-svæðiskóðar sem krefjast alltaf `opt-in`, jafnvel í `opt-out` ham.                                                                                                                                             |
+| `unknown_region_mode`     | `string`   | `"opt-in"`                              | Varahamur þegar staðsetning eða kanadískt hérað vantar: `"opt-in"` (lokað) eða `"opt-out"`.                                                                                                                                         |
+| `honor_gpc`               | `boolean`  | `true`                                  | Þegar `true` lokar virkt Global Privacy Control-merki á valfrjáls merki.                                                                                                                                                            |
+| `theme`                   | `string`   | `"auto"`                                | Sjálfgefið litakerfi: `"auto"`, `"light"` eða `"dark"`.                                                                                                                                                                             |
+| `design`                  | `string`   | `"docs-native"`                         | Útlitsforstilling: `minimal-bar`, `floating-card`, `frosted-glass` eða `docs-native`.                                                                                                                                               |
+| `position`                | `string`   | `"bottom-right"`                        | Staðsetning á skjá: `bottom-bar`, `bottom-left` eða `bottom-right`.                                                                                                                                                                 |
+| `dismissible`             | `boolean`  | `true`                                  | Leyfa lokun án ákvörðunar; `false` opnar lokandi `<dialog>`-glugga með dimmdum bakgrunni en heldur tenglinum á persónuverndarstefnu smellanlegum.                                                                                   |
+| `reject_all`              | `string`   | `"always"` (gegnum `strict`)            | `"always"` sýnir Hafna öllu alls staðar; `"as-required"` sýnir það á fyrsta skjá aðeins þegar `requires_opt_in` er `true` (og í Stillingum); `"preferences-only"` sýnir það aðeins inni í Stillingum.                               |
+| `reject_all_regions`      | `string[]` | —                                       | Valfrjálst. Takmarkar Hafna öllu á fyrsta skjá undir `"as-required"` við þessa kóða (hver þeirra verður líka að vera í `opt_in_regions`). Gestir með óþekkta staðsetningu sjá það samt. Aðrir gestir geta hafnað öllu í Stillingum. |
+| `show_location`           | `boolean`  | `false`                                 | Sýna grófa lands- og svæðiskóða Cloudflare í borðanum (aðeins til birtingar).                                                                                                                                                       |
+| `privacy_policy_url`      | `string`   | `"https://example.com/privacy"`         | Ytri `https://`-slóð á persónuverndarstefnu. Nauðsynleg nema `embedded_privacy_policy` sé stillt.                                                                                                                                   |
+| `embedded_privacy_policy` | `object`   | —                                       | Innfellt `{ title, body, last_updated }` (`YYYY-MM-DD`) birt í glugganum og á Worker-slóðinni.                                                                                                                                      |
+| `terms_url`               | `string`   | `"https://example.com/terms"`           | Valfrjáls `https://`-tengill á notkunarskilmála.                                                                                                                                                                                    |
+| `tags`                    | `array`    | `google_analytics`, `microsoft_clarity` | Flatur listi valfrjálsra rakningarmerkja í Stillingum (`{ key, label, description }`, einkvæmir lyklar).                                                                                                                            |
+| `banner`                  | `object`   | Staðlaður hlutlaus texti                | Sérsniðin merki fyrir `title`, `description`, `accept_all_label`, `reject_all_label`, `preferences_label` og `save_label`.                                                                                                          |
+| `default_locale`          | `string`   | `"en"`                                  | Sjálfgefinn BCP-47-tungumálakóði þegar sjálfvirk greining finnur ekkert tungumál á síðu eða í vafra.                                                                                                                                |
+| `translations`            | `object`   | —                                       | Valfrjálst kort með BCP-47-tungumálakóða sem lykli til að yfirskrifa `banner`, `tags`, lagatengla, `embedded_privacy_policy` eða `ui`.                                                                                              |
+
+## Persónuverndarforstillingar \{#privacy-presets}
+
+Veldu `preset` í `config.json` (eða í `npx cookiegate init`) til að beita samræmdu setti sjálfgefinna persónuverndarstillinga án þess að stilla hvern reit handvirkt. Skýrir reitir í `config.json` yfirskrifa alltaf forstillinguna. Borði án `preset` notar `strict`; veldu `balanced`, `permissive` eða `custom` sérstaklega.
+
+| Forstilling  | `default_mode` | `opt_out_default_on` | `reject_all`    | `honor_gpc` | `unknown_region_mode` | `dismissible` |
+|--------------|----------------|----------------------|-----------------|-------------|-----------------------|---------------|
+| `strict`     | `"opt-in"`     | `false`              | `"always"`      | `true`      | `"opt-in"`            | `true`        |
+| `balanced`   | `"opt-out"`    | `false`              | `"as-required"` | `true`      | `"opt-in"`            | `true`        |
+| `permissive` | `"opt-out"`    | `true`               | `"as-required"` | `true`      | `"opt-in"`            | `true`        |
+| `custom`     | `"opt-in"`     | `false`              | `"always"`      | `true`      | `"opt-in"`            | `true`        |
+
+:::warning
+Forstillingin `permissive` ræsir rakningu fyrir val utan strangra svæða, sem felur í sér áhættu vegna bandarískra CIPA-laga, lotuupptaka og jafnvægis í höfnunarvalkostum. Notaðu `strict` ef vefsvæðið þitt keyrir Microsoft Clarity eða auglýsingapixla.
+:::
+
+:::info
+Allar forstillingar halda `honor_gpc: true`. Slökktu aðeins handvirkt á `honor_gpc` ef lögfræðileg yfirferð þín heimilar það, þar sem það að hunsa Global Privacy Control-merki getur brotið gegn CCPA/CPRA og öðrum persónuverndarlögum bandarískra ríkja.
+:::
+
+## Stjórnandastillingar samanborið við stillingar hýsilvefs \{#admin-vs-host-site-settings}
+
+CookieGate aðskilur miðlæga regluverksstefnu frá útliti einstakra vefsvæða:
+
+- **Aðeins stjórnandi (`config.json`)** — `allowed_origins`, `policy_version`, `consent_max_age_days`, `preset`, `default_mode`, `opt_in_regions`, `opt_out_default_on`, `reject_all`, `reject_all_regions`, `honor_gpc`, `unknown_region_mode`, `tags` og `entity_name` eru aðeins stýrð af Worker-stillingunum þínum og hýsilsíður geta ekki yfirskrifað þau.
+- **Útlit hýsilvefs (`window.CookieGateOptions`)** — Vefsvæði geta yfirskrifað `theme`, `design`, `position`, `dismissible` og `showLocation` ásamt `locale`, `translations`, `policy`, `stylesheets`, `customCss`, `styleMode`, `disabledUrls`, `legacyScripts` og `onChange`.
+
+## Umhverfisbreytur (`.env`) \{#environment-variables-env}
+
+Geymdu aðgangsupplýsingar í `.env` í sömu möppu og virka `config.json` (til dæmis `~/.config/cookiegate/<folder>/.env`); sjá [`.env`-skrár fyrir hverja möppu](/docs/getting-started/multi-worker/#per-folder-env-files). Í `deploy` og `logs`: `.env` við hliðina á virku `config.json` gildir; skeljarbreyta er aðeins notuð ef lykillinn er ekki í þeirri `.env`. CookieGate skrifar `.env` og `config.json` með `0600`-heimildum og býr til Worker-möppur með `0700`, þannig að aðeins þinn notandi getur lesið þær. Skrifaðu hverja línu sem `KEY=value`: línum á sniðinu `export KEY=value` er sleppt, gildi í gæsalöppum getur innihaldið `#` og á eftir því má koma `# athugasemd`, og gildi án gæsalappa er notað nákvæmlega eins og það er skrifað. CookieGate hunsar `NODE_OPTIONS` og aðra `NODE_*`-lykla í `.env` Worker-möppu við innlestur og nefnir lykilinn og skrána sem sleppt var.
+
+| Breyta                   | Nauðsynleg     | Viðkvæm | Tilgangur                                                                                                  |
+|--------------------------|----------------|---------|------------------------------------------------------------------------------------------------------------|
+| `CLOUDFLARE_API_TOKEN`   | Fyrir `deploy` | Já      | Cloudflare API-lykill fyrir lénsvæðisleit, KV-uppsetningu, upphleðslu Worker og samstillingu leyndarmála.  |
+| `COOKIEGATE_ADMIN_TOKEN` | Fyrir `logs`   | Já      | Bearer-lykill hlaðinn upp sem `ADMIN_TOKEN` á Worker-num og lesinn af `npx cookiegate logs`-undirskipunum. |

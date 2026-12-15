@@ -1,0 +1,96 @@
+---
+id: consent-logs
+title: Logs de consentimento
+description: Registre decisões anônimas de consentimento no Cloudflare KV sem dados pessoais (PII), visualize resumos de 30 dias, filtre registros e exporte arquivos CSV protegidos contra injeção de fórmulas.
+sidebar_position: 4
+keywords:
+  - cookiegate
+  - consent logs
+  - cloudflare kv
+  - csv export
+  - admin token
+  - audit trail
+tags:
+  - features
+  - logs
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Armazene <Terminology title="Entrada JSON anônima de auditoria gravada no KV CONSENT_LOGS" to="/docs/reference/terminology#banners-and-consent">registros de consentimento</Terminology> anônimos no seu próprio namespace de <Terminology title="Armazenamento chave-valor da Cloudflare que guarda logs anônimos de consentimento" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology>, inspecione percentuais de resumo de 30 dias e exporte relatórios CSV protegidos contra injeção de fórmulas pela CLI ou pelo menu interativo.
+
+## Esquema KV que preserva a privacidade \{#privacy-safe-kv-schema}
+
+Quando `CONSENT_LOGS` está vinculado (provisionado automaticamente por `npx cookiegate deploy` como `<worker_name>-consent-logs`), o Worker armazena registros por banner em `consent_bucket:<banner_id>` com um TTL de expiração correspondente a `settings.log_retention_days` (padrão `365` dias). Isso corresponde ao período usual de 12 meses para manter registros de consentimento. Aumente esse valor se precisar comprovar o consentimento por mais tempo, por exemplo, durante um prazo prescricional de 2 a 3 anos para eventuais ações judiciais. Uma configuração que já define seu próprio valor o mantém.
+
+Quando um bucket excede `settings.max_records` (padrão `20000`), a limpeza remove primeiro as entradas expiradas e depois descarta linhas substituídas, mantendo a decisão mais recente de cada navegador.
+
+| Campo            | Descrição                                                                                                  |
+|------------------|------------------------------------------------------------------------------------------------------------|
+| `id`             | UUID gerado pelo servidor para a entrada individual de log.                                                |
+| `banner_id`      | Slug do banner que recebeu a decisão.                                                                      |
+| `consent_id`     | UUID v4 anônimo gerado pelo navegador e armazenado em `localStorage` sob a chave do banner.                |
+| `recorded_at`    | Carimbo de data/hora ISO-8601 UTC (horário do cliente em até 24 horas do servidor, senão UTC do servidor). |
+| `method`         | Um entre `accept-all`, `reject-all`, `custom` ou `default`.                                                |
+| `reason`         | String vazia ou um entre `region`, `gpc`, `new-choice-added`, `asked-again`, `not-all-accepted`.           |
+| `policy_version` | String `policy_version` ativa no momento da decisão.                                                       |
+| `country`        | Código aproximado de país de duas letras da Cloudflare (vazio quando indisponível).                        |
+| `region`         | Código aproximado de região da Cloudflare (vazio quando indisponível).                                     |
+| `choices`        | Mapa das chaves de tag configuradas para `true`, `false` ou `null`.                                        |
+
+:::info
+`POST /v1/consent` rejeita chaves de payload não reconhecidas. Endereços IP, endereços de e-mail, cabeçalhos user-agent e URLs das páginas visitadas nunca são coletados nem gravados no KV.
+:::
+
+## Autenticação com `ADMIN_TOKEN` \{#authentication-with-admin_token}
+
+`GET /v1/admin/consents` exige `Authorization: Bearer <token>` correspondente ao segredo `ADMIN_TOKEN` do Worker.
+
+- `npx cookiegate deploy` sincroniza automaticamente `COOKIEGATE_ADMIN_TOKEN` do seu arquivo `.env` ativo para o segredo `ADMIN_TOKEN` do Worker.
+- `npx cookiegate logs` lê `COOKIEGATE_ADMIN_TOKEN` do `.env` da sua pasta de Worker ativa (ou do `.env` raiz compartilhado) e usa `https://<settings.base_domain>` como padrão de `--endpoint` (ou, sem domínio personalizado, a URL workers.dev salva pelo último deploy), então você raramente precisa informar `--token` ou `--endpoint` na linha de comando.
+
+:::warning
+Evite passar `--token` diretamente em comandos do shell para manter seu segredo administrativo fora do histórico do terminal. Armazene `COOKIEGATE_ADMIN_TOKEN` no `.env` com permissões `0600`.
+:::
+
+## Visualizando resumos de 30 dias \{#viewing-30-day-summaries}
+
+Execute `npx cookiegate logs summary` para calcular contagens móveis de 30 dias e percentuais com uma casa decimal entre os registros filtrados:
+
+```bash
+npx cookiegate logs summary --worker main --banner-id main-site
+```
+
+O resumo divide as decisões em três grupos:
+
+- **Aceitar todos** — Contagem e percentual de aceitação total.
+- **Tudo desativado** — Contagem e percentual combinados, divididos em **Rejeitar todos**, padrão de **Região** e padrão de **GPC**.
+- **Escolhas próprias** — Seleções personalizadas por tag.
+
+## Filtrando e listando registros \{#filtering-and-listing-records}
+
+Todos os três subcomandos de `logs` (`summary`, `list` e `export`) aceitam exatamente as mesmas opções de filtro:
+
+```bash
+npx cookiegate logs list --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --country US-CA \
+  --tag google_analytics \
+  --state on
+```
+
+Para inspecionar um backup offline em vez de um Worker em produção, passe `--file ./records.json`.
+
+## Exportação CSV protegida contra injeção de fórmulas \{#formula-safe-csv-export}
+
+Exporte registros de consentimento filtrados para a saída padrão ou para um arquivo:
+
+```bash
+npx cookiegate logs export --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --output consent-log.csv
+```
+
+Qualquer célula que comece com caracteres de fórmula de planilhas (`=`, `+`, `-`, `@`, tabulação ou quebra de linha) recebe um apóstrofo como prefixo antes da formatação com aspas RFC 4180, garantindo que os arquivos exportados abram com segurança no Excel, Numbers e Google Sheets.

@@ -1,0 +1,38 @@
+---
+title: Tutvustame CookieGate'i
+description: Majuta mitme bänneriga küpsise- ja nõusolekuaknaid kõigile oma veebisaitidele ühes isemajutatud Cloudflare Workeris ilma ühegi kolmanda osapoole SaaS-skriptita.
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cookie consent
+  - cloudflare workers
+  - self-hosted
+  - privacy
+tags:
+  - release
+  - privacy
+  - cloudflare workers
+---
+
+Iga kord, kui avaldasime uue dokumentatsioonisaidi või veebirakenduse, põrkasime sama takistuse otsa: küpsisenõusoleku bänneri lisamine tähendas kas domeenipõhist tasu raske kolmanda osapoole skripti eest või hapra modaalakna kopeerimist igasse repositooriumisse.
+
+Ehitasime **CookieGate'i**, et asendada see muster ühe sinu enda käes oleva Cloudflare Workeriga.
+
+{/* truncate */}
+
+## Üks Worker iga saidi bänneri jaoks \{#one-worker-for-every-site-banner}
+
+Eraldi SaaS-i juhtpaneelide või domeenipõhiste tellimuste haldamise asemel loeb CookieGate üht `config.json` faili ja teenindab eraldi bännereid atribuudi `data-banner-id` järgi.
+
+Igal bänneril on oma `allowed_origins` lubamisloend, visuaalne kujundus, tekstid, valikulised jälgimismärgendid, piirkondlikud reeglid ja privaatsuspoliitika allikas. Uue saidi lisamine tähendab ühe bännerikirje lisamist, käsu `npx cookiegate deploy` käivitamist ja väikese viivitatud `<script>` märgendi kleepimist.
+
+## Ehitatud Shadow DOM-i sisse \{#built-inside-shadow-dom}
+
+Nõusolekuaknad lähevad sageli katki, kui host-saidi laadilehed kirjutavad üle nuppude polstri, linkide kontrastsuse või `z-index` reeglid.
+
+CookieGate teenindab faili `/v1/banner.js` ilma ühegi kolmanda osapoole käitusaja sõltuvuseta ja kuvab kõik neli sisseehitatud kujundust (`minimal-bar`, `floating-card`, `frosted-glass` ja `docs-native`) isoleeritud Shadow DOM konteineris, mis kohandub automaatselt heleda ja tumeda värviskeemiga.
+
+## Alusta ühe käsuga \{#start-with-one-command}
+
+Käivita CLI otse käsuga `npx cookiegate` (või paigalda see soovi korral globaalselt), loo workeri kaust ja järgi [kiirstardi](/docs/getting-started/quick-start/) juhendit, et oma esimene bänner mõne minutiga juurutada.

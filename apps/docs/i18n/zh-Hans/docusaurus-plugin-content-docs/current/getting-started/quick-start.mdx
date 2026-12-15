@@ -1,0 +1,144 @@
+---
+id: quick-start
+title: 快速开始
+description: 使用 npx 运行 CookieGate CLI，创建 Worker 目录，自定义首个同意横幅，部署到 Cloudflare 并嵌入脚本标签。
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - quick start
+  - npx
+  - deploy
+  - snippet
+  - cloudflare workers
+tags:
+  - getting-started
+  - quickstart
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+使用 `npx` 运行 CLI，生成初始横幅配置，将 Worker 部署到 Cloudflare，并将嵌入代码粘贴到您的网站中。
+
+## 1. 运行 CLI \{#1-run-the-cli}
+
+无需安装，直接通过 `npx` 运行 CookieGate。如果您更习惯全局安装，也可以执行 `npm install -g cookiegate`，之后即可直接使用 `cookiegate` 或简写 `cg` 命令。
+
+<Tabs groupId="install-state">
+  <TabItem value="npx" label="npx（免安装）" default>
+
+    ```bash
+    npx cookiegate --version
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="可选全局安装（cookiegate / cg）">
+
+    ```bash
+    npm install -g cookiegate
+    ```
+
+  </TabItem>
+</Tabs>
+
+## 2. 创建配置文件 \{#2-create-a-config-file}
+
+在 `~/.config/cookiegate/` 下创建一个命名的 <Terminology title="位于 ~/.config/cookiegate/ 下的独立 XDG 配置目录" to="/docs/reference/terminology#logs-and-cli">Worker 目录</Terminology>，或运行 `npx cookiegate init` 在当前目录中选择一套初始隐私预设（`balanced`、`strict`、`permissive` 或 `custom`）。
+
+<Tabs groupId="install-state">
+  <TabItem value="npx" label="npx（免安装）" default>
+
+    ```bash
+    # 创建命名 XDG Worker 目录（~/.config/cookiegate/main/config.json）
+    npx cookiegate worker create main
+
+    # 或在当前目录生成 config.json
+    npx cookiegate init
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="可选全局安装（cookiegate / cg）">
+
+    ```bash
+    # 创建命名 XDG Worker 目录（~/.config/cookiegate/main/config.json）
+    cg worker create main
+
+    # 或在当前目录生成 config.json
+    cg init
+    ```
+
+  </TabItem>
+</Tabs>
+
+## 3. 配置域名与横幅 \{#3-configure-your-domain-and-banner}
+
+将 `settings.base_domain` 设为您的 <Terminology title="运行在 Cloudflare Workers 上的 CookieGate 部署实例" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> 将要绑定的主机名（例如 `consent.example.com`），或通过 `--base-domain ""` 清除该设置以改用免费的 workers.dev 地址，然后为默认的 `main-site` 横幅更新组织名称、允许来源与隐私政策 URL。
+
+```bash
+npx cookiegate settings edit --worker main --base-domain consent.example.com
+
+npx cookiegate banner edit --worker main \
+  --id main-site \
+  --name "Main Website" \
+  --entity-name "Acme Inc." \
+  --privacy-url https://example.com/privacy \
+  --add-origin https://example.com
+```
+
+:::tip
+不带参数运行 `npx cookiegate` 即可打开交互式菜单，通过向导式提示编辑设置、横幅与外观设计。如果您已全局安装，也可以直接运行 `cookiegate` 或 `cg`。
+:::
+
+部署前先校验配置：
+
+```bash
+npx cookiegate validate --worker main
+```
+
+## 4. 部署到 Cloudflare \{#4-deploy-to-cloudflare}
+
+通过交互式菜单运行 `npx cookiegate deploy`，或在 `.env` 文件中配置 `CLOUDFLARE_API_TOKEN` 后直接执行部署命令。
+
+```bash
+npx cookiegate deploy --worker main
+```
+
+`npx cookiegate deploy` 会自动校验您的 Cloudflare 令牌与区域（使用 workers.dev 时为账户）、创建或复用 `<worker_name>-consent-logs` <Terminology title="用于存储匿名同意日志的 Cloudflare 键值存储" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> 命名空间、在 `config.json` 同级生成已加入 `.gitignore` 的 `wrangler.toml` 与打包配置、调用内置 Wrangler 完成部署、绑定 `settings.base_domain`（或开启 workers.dev）、同步 `ADMIN_TOKEN`，并输出线上地址。
+
+关于所需的 Cloudflare API 令牌权限，请参阅[部署](/docs/getting-started/deployment/)。
+
+## 5. 将横幅嵌入网站 \{#5-embed-the-banner-on-your-site}
+
+输出可直接粘贴的宿主监听器和延迟加载脚本标签：
+
+```bash
+npx cookiegate snippet --worker main --banner-id main-site
+```
+
+将代码片段粘贴到网站的 `<head>` 中，并在 `onChange` 回调中接入各追踪标签的启停逻辑：
+
+```html
+<script>
+  window.CookieGateOptions = {
+    onChange: function (state) {
+      window.setTagEnabled("google_analytics", state.choices["google_analytics"] === true);
+      window.setTagEnabled("microsoft_clarity", state.choices["microsoft_clarity"] === true);
+    },
+  };
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+```
+
+请务必保留脚本标签上的 `referrerpolicy="no-referrer"` 属性，确保首次请求不会将访客当前页面 URL 发送给 Worker。
+
+## 后续步骤 \{#next-steps}
+
+- **[部署](/docs/getting-started/deployment/)** — 配置 Cloudflare 令牌权限范围及 `ADMIN_TOKEN` 密钥同步。
+- **[横幅与设计](/docs/features/banners-and-designs/)** — 选择视觉预设并内嵌 Markdown 隐私政策。
+- **[接入网站](/docs/features/connecting-sites/)** — 排除敏感页面 URL，以及与 Docusaurus 或 SPA 路由集成。

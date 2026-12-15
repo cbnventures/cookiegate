@@ -1,0 +1,111 @@
+---
+id: deployment
+title: Deployment
+description: Siapkan izin token API Cloudflare dan deploy CookieGate dengan satu perintah yang otomatis menyediakan KV, domain kustom atau alamat workers.dev gratis, dan secret Worker.
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - deployment
+  - cloudflare api token
+  - wrangler
+  - consent logs kv
+  - custom domain
+  - workers.dev
+tags:
+  - getting-started
+  - deployment
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Deploy CookieGate langsung dari CLI dengan penyediaan Cloudflare KV otomatis, perutean domain kustom atau alamat workers.dev gratis, dan sinkronisasi secret.
+
+## Mengapa Menggunakan `npx cookiegate deploy`? \{#why-use-npx-cookiegate-deploy}
+
+1. Menghilangkan kebutuhan file `wrangler.toml` manual sehingga setiap folder Worker menghasilkan konfigurasi deployment terisolasi sesuai kebutuhan.
+2. Membundel `config.json` langsung ke dalam Worker melalui `createWorker(config)` sehingga konfigurasi multi-banner tidak pernah terbentur batas 5 KB `[vars]` Cloudflare.
+3. Menyediakan dan menggunakan ulang namespace <Terminology title="Penyimpanan key-value Cloudflare yang menyimpan log persetujuan anonim" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> `CONSENT_LOGS` secara otomatis.
+4. Menyinkronkan `ADMIN_TOKEN` ke Worker yang di-deploy sehingga `npx cookiegate logs` langsung berfungsi setelah deployment.
+
+## Izin Token API \{#api-token-permissions}
+
+Buat <Terminology title="Kredensial Cloudflare dengan cakupan khusus yang digunakan oleh npx cookiegate deploy" to="/docs/reference/terminology#cloudflare-and-deploy">token API</Terminology> kustom di [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) dengan izin berikut:
+
+| Cakupan | Sumber Daya        | Akses | Tujuan                                                                                                                    |
+|---------|--------------------|-------|---------------------------------------------------------------------------------------------------------------------------|
+| Account | Workers Scripts    | Edit  | Mengunggah skrip Worker yang sudah dibundel dan menyinkronkan secret `ADMIN_TOKEN`.                                       |
+| Account | Workers KV Storage | Edit  | Melihat daftar namespace yang ada dan membuat KV `<worker_name>-consent-logs`.                                            |
+| Zone    | Workers Routes     | Edit  | Hanya domain kustom: menemukan zona untuk `settings.base_domain` dan mengikat domain. Tidak diperlukan untuk workers.dev. |
+
+Token API akun juga bisa digunakan. Di dasbor Cloudflare, buka **Manage account > Account API tokens** dan berikan izin yang sama.
+
+`npm run tail` memakai token yang sama; izin Workers Scripts: Edit pada token deploy sudah mencakup streaming log. Token khusus tail hanya memerlukan Account > Workers Tail > Read. `npm run tail` menjalankan Wrangler versi yang terpasang di proyek, bukan versi yang diunduh oleh `npx`.
+
+Simpan token sebagai `CLOUDFLARE_API_TOKEN` di `.env` yang berada di folder yang sama dengan `config.json` Anda (misalnya `~/.config/cookiegate/<folder>/.env`). Saat melakukan deploy interaktif dari `npx cookiegate`, CookieGate akan meminta token jika belum ada dan menyimpannya dengan izin file `0600`.
+
+## Domain Kustom atau workers.dev \{#custom-domain-or-workersdev}
+
+`settings.base_domain` menentukan tempat <Terminology title="Deployment CookieGate Anda yang berjalan di Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> Anda berjalan:
+
+| `settings.base_domain`                 | URL Aktif                                            | Yang Dilakukan Deploy                                                                                                 |
+|----------------------------------------|------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------|
+| Diisi (misalnya `consent.example.com`) | `https://consent.example.com`                        | Menemukan zona, memeriksa Workers Routes, menambahkan rute `custom_domain = true`, dan menulis `workers_dev = false`. |
+| Kosong atau tidak ada                  | `https://<worker_name>.<your-subdomain>.workers.dev` | Menemukan akun Anda, melewati pemeriksaan zona, memeriksa subdomain workers.dev, dan menulis `workers_dev = true`.    |
+
+Alamat workers.dev gratis dan tidak memerlukan domain milik Anda sendiri. Alamat web tidak boleh mengandung garis bawah, jadi gunakan tanda hubung pada `settings.worker_name` (misalnya `my-consent`). Untuk memindahkan folder Worker yang sudah ada ke workers.dev, kosongkan domain kustomnya:
+
+```bash
+npx cookiegate settings edit --worker main --base-domain ""
+```
+
+Akun Cloudflare Anda harus memiliki subdomain workers.dev terlebih dahulu. Cloudflare meminta Anda memilih satu saat pertama kali Anda membuka **Workers & Pages** di dasbor. Jika akun Anda belum memilikinya, deploy berhenti sebelum membuat atau mengunggah apa pun dan menampilkan tautan tempat Anda bisa mendaftarkannya. Jalankan deploy lagi setelah subdomain tersedia.
+
+Tanpa domain kustom, deploy menemukan akun Anda melalui token API. Untuk memilih akun sendiri, tambahkan `CLOUDFLARE_ACCOUNT_ID=<account-id>` ke `.env` di samping `config.json` (ID akun adalah bagian 32 karakter setelah `dash.cloudflare.com/` pada alamat dasbor Anda). Deploy membacanya dari `.env` milik Worker itu sendiri terlebih dahulu, lalu dari variabel shell. Jika diatur, deploy selalu memakai akun itu, bahkan jika token hanya menjangkau satu akun, dan berhenti jika token tidak dapat menjangkaunya. Tanpa itu, deploy memakai satu-satunya akun yang dapat dijangkau token, atau memungkinkan Anda memilih dari daftar pada deploy interaktif dari `npx cookiegate`. Dengan domain kustom, deploy memakai akun pemilik zona domain tersebut dan mengabaikan `CLOUDFLARE_ACCOUNT_ID`.
+
+Dengan domain kustom, deploy menulis `workers_dev = false`, sehingga Worker yang sebelumnya juga menjawab di alamat workers.dev berhenti melakukannya setelah deploy berikutnya. Beralih dari domain kustom ke workers.dev tidak melepaskan domain lama. Deploy akan mengingatkan Anda, dan Anda dapat menghapusnya di dasbor Cloudflare melalui **Workers & Pages** > Worker Anda > **Settings** > **Domains & Routes** jika tidak lagi menginginkannya.
+
+Setelah setiap deploy, CookieGate menampilkan URL aktif dan menyimpannya di `.wrangler/cookiegate/deployment.json`. Saat `settings.base_domain` kosong, `npx cookiegate snippet` dan `npx cookiegate logs` menggunakan URL workers.dev yang tersimpan tersebut.
+
+## Apa yang Dilakukan `npx cookiegate deploy` \{#what-npx-cookiegate-deploy-does}
+
+```mermaid
+sequenceDiagram
+    participant CLI as cookiegate CLI
+    participant CF as Cloudflare API
+    participant W as Packaged Wrangler
+
+    CLI->>CLI: Validate config.json
+    CLI->>CF: Verify CLOUDFLARE_API_TOKEN
+    CLI->>CF: Find zone (custom domain) or account (workers.dev) & check permissions
+    CLI->>CF: Look up the workers.dev subdomain (workers.dev only)
+    CLI->>CF: Find or create <worker_name>-consent-logs KV
+    CLI->>CLI: Write wrangler.toml & .wrangler/cookiegate/{worker.js, config.json}
+    CLI->>W: Deploy Worker + custom_domain route or workers_dev
+    W->>CF: Upload bundled Worker script
+    CLI->>CF: Sync ADMIN_TOKEN secret
+    CLI->>CLI: Print & save the live URL
+```
+
+Setiap langkah berjalan otomatis secara berurutan:
+
+- **Validasi konfigurasi** — Mem-parsing `config.json` terhadap skema Zod yang ketat.
+- **Pemeriksaan akun dan izin** — Dengan domain kustom, menelusuri akhiran domain dari `settings.base_domain` untuk menemukan zona Cloudflare yang cocok dan memverifikasi ketiga izin token. Tanpa domain kustom, menemukan akun Anda (atau memakai `CLOUDFLARE_ACCOUNT_ID`) dan memverifikasi izin Workers Scripts dan Workers KV Storage, dan berhenti jika akun tidak memiliki subdomain workers.dev.
+- **Penyediaan KV** — Memeriksa daftar namespace KV di akun dan menggunakan ulang `<worker_name>-consent-logs` jika sudah ada, atau membuatnya secara otomatis.
+- **Pembuatan bundel** — Menulis `wrangler.toml` yang di-gitignore di samping `config.json` serta menghasilkan `.wrangler/cookiegate/worker.js` dan `.wrangler/cookiegate/config.json` yang mengimpor `createWorker(config)`.
+- **Deploy Wrangler** — Menjalankan biner bawaan `wrangler deploy --config` untuk memublikasikan Worker dan memasang `settings.base_domain` sebagai rute `custom_domain = true` dengan `workers_dev = false`, atau mengaktifkan `workers_dev = true` jika domain kustom tidak diatur.
+- **Sinkronisasi token admin** — Mengunggah `COOKIEGATE_ADMIN_TOKEN` sebagai secret `ADMIN_TOKEN` milik Worker. Dalam mode interaktif, jika `COOKIEGATE_ADMIN_TOKEN` maupun `ADMIN_TOKEN` remote belum ada, CookieGate membuat token hex acak 32-byte dan menyimpannya ke `.env` di samping `config.json`.
+- **URL aktif** — Menampilkan `Worker URL:` berisi URL aktif (`https://<settings.base_domain>` atau `https://<worker_name>.<your-subdomain>.workers.dev`) dan menyimpannya di `.wrangler/cookiegate/deployment.json`.
+
+:::warning
+Pada eksekusi CLI non-interaktif (`npx cookiegate deploy`), `CLOUDFLARE_API_TOKEN` harus sudah diatur di `.env` di samping `config.json` atau sebagai variabel shell. `.env` di samping `config.json` aktif diprioritaskan; variabel shell hanya dipakai jika `.env` tersebut tidak memiliki kuncinya. Jika `COOKIEGATE_ADMIN_TOKEN` belum diatur dan belum ada `ADMIN_TOKEN` remote, deploy non-interaktif akan menampilkan peringatan dan melewati pengunggahan secret sampai Anda mengatur `COOKIEGATE_ADMIN_TOKEN` atau melakukan deploy secara interaktif.
+:::
+
+## Menghasilkan File Tanpa Melakukan Deploy \{#generating-files-without-deploying}
+
+Jalankan `npx cookiegate generate` untuk memeriksa file `wrangler.toml` dan bundel `.wrangler/cookiegate/` yang dihasilkan secara lokal tanpa menghubungi Cloudflare:
+
+```bash
+npx cookiegate generate --worker main
+```
+
+Baik `wrangler.toml` maupun `.wrangler/` di-gitignore dan dibuat ulang setiap kali `npx cookiegate generate` atau `npx cookiegate deploy` dijalankan. Jangan mengeditnya secara manual.

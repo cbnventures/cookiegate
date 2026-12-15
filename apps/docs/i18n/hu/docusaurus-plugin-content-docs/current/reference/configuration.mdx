@@ -1,0 +1,134 @@
+---
+id: configuration
+title: Konfiguráció
+description: A CookieGate config.json séma minden mezője, a kiinduló config.sample.json alapértelmezései és a .env környezeti változók leírása.
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - config.json
+  - configuration
+  - settings
+  - banners
+  - env variables
+tags:
+  - reference
+  - configuration
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Állítsd be a globális Worker-beállításokat, a bannerenkénti viselkedést, az engedélyezett eredeteket, a dizájnokat és az adatvédelmi tájékoztatókat egy Gitből kizárt `config.json` fájlban.
+
+## Felső szintű szerkezet \{#top-level-structure}
+
+Minden `config.json` (amelyet a repository `config.sample.json` fájlja dokumentál) két felső szintű kulcsból áll:
+
+- **`settings`** – Worker-név, egyéni alapdomain, KV-megőrzési napok és bannerenkénti rekordkorlát.
+- **`banners`** – Nem üres tömb a <Terminology title="Egy webhely hozzájárulási ablaka, engedélyezett eredetei és szabályzatbeállításai" to="/docs/reference/terminology#banners-and-consent">banner</Terminology> definíciókkal, mindegyik egyedi, kisbetűs `id` értékkel.
+
+```json title="config.json"
+{
+  "settings": {
+    "worker_name": "cookiegate",
+    "base_domain": "consent.example.com",
+    "log_retention_days": 365,
+    "max_records": 20000
+  },
+  "banners": [
+    {
+      "id": "main-site",
+      "name": "Main Website",
+      "entity_name": "Example Organization",
+      "privacy_policy_url": "https://example.com/privacy",
+      "terms_url": "https://example.com/terms",
+      "policy_version": "2026-12-12",
+      "consent_max_age_days": 365,
+      "allowed_origins": ["https://example.com"],
+      "preset": "strict",
+      "default_mode": "opt-in",
+      "unknown_region_mode": "opt-in",
+      "reject_all": "always",
+      "opt_out_default_on": false,
+      "honor_gpc": true,
+      "theme": "auto",
+      "design": "docs-native",
+      "position": "bottom-right"
+    }
+  ]
+}
+```
+
+## `settings` mezők \{#settings-fields}
+
+| Mező                          | Típus    | Alapértelmezés          | Leírás                                                                                                                                                                                                                 |
+|-------------------------------|----------|-------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `settings.worker_name`        | `string` | `"cookiegate"`          | A Cloudflare Worker script neve és a `<worker_name>-consent-logs` KV előtagja.                                                                                                                                         |
+| `settings.base_domain`        | `string` | `"consent.example.com"` | Az `npx cookiegate deploy` során a Workerhez csatolt egyéni hostnév. Ha kihagyod, a telepítés a `https://<worker_name>.<your-subdomain>.workers.dev` címre történik.                                                   |
+| `settings.log_retention_days` | `number` | `365`                   | Hány napig őrizze meg a Cloudflare KV a hozzájárulási rekordokat lejárat előtt. Emeld meg, ha a hozzájárulás igazolására hosszabb ideig van szükséged, például a jogi igények 2-3 éves érvényesítési határideje miatt. |
+| `settings.max_records`        | `number` | `20000`                 | A bannerenkénti tárolócsoportban megőrzött hozzájárulási rekordok maximális száma a tisztítás előtt.                                                                                                                   |
+
+## `banners[]` mezők \{#banners-fields}
+
+| Mező                      | Típus      | Alapértelmezés                          | Leírás                                                                                                                                                                                                                                                                                           |
+|---------------------------|------------|-----------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `id`                      | `string`   | `"main-site"`                           | Kisbetűs slug (`a-z`, `0-9`, `_`, `-`, max. 64 karakter), amely a `data-banner-id` attribútumba kerül.                                                                                                                                                                                           |
+| `name`                    | `string`   | `"Main Website"`                        | A CLI-ben és az interaktív menüben megjelenő belső név.                                                                                                                                                                                                                                          |
+| `entity_name`             | `string`   | `"Example Organization"`                | A bannerben és a kiszolgált adatvédelmi tájékoztató oldalon megjelenő szervezetnév.                                                                                                                                                                                                              |
+| `allowed_origins`         | `string[]` | `["https://example.com"]`               | A CORS és a `POST /v1/consent` számára engedélyezett pontos `https://` vagy `http://localhost` eredetek.                                                                                                                                                                                         |
+| `policy_version`          | `string`   | `"2026-12-12"`                          | A döntésekkel együtt tárolt verziósztring; módosítsd, ha a visszatérő látogatókat újra meg szeretnéd kérdezni.                                                                                                                                                                                   |
+| `consent_max_age_days`    | `number`   | `365`                                   | Hány napig érvényes a mentett döntés. Ezután a banner újra megkérdezi a látogatót. A dátum nélkül mentett döntések esetén a látogatót egyszer újra megkérdezi.                                                                                                                                   |
+| `preset`                  | `string`   | `"strict"`                              | Kiinduló adatvédelmi sablon: `"strict"`, `"balanced"`, `"permissive"` vagy `"custom"`. Az alábbi explicit mezők mindig felülírják a sablon alapértelmezéseit.                                                                                                                                    |
+| `default_mode`            | `string`   | `"opt-in"` (a `strict` révén)           | `"opt-in"` vagy `"opt-out"`. Mindkét mód kikapcsolva indítja az opcionális tageket, hacsak az `opt_out_default_on` nem `true`.                                                                                                                                                                   |
+| `opt_out_default_on`      | `boolean`  | `false`                                 | Csak első, jogosult opt-out látogatásoknál indítja bekapcsolva a tageket. A mentett döntések, kizárások és a tiszteletben tartott GPC elsőbbséget élveznek.                                                                                                                                      |
+| `opt_in_regions`          | `string[]` | 33 régió (EU/EGT, `GB`, `CH`, `CA-QC`)  | ISO ország- vagy ország-régió kódok, amelyek `opt-out` módban is mindig opt-in hozzájárulást igényelnek.                                                                                                                                                                                         |
+| `unknown_region_mode`     | `string`   | `"opt-in"`                              | Tartalék viselkedés, ha a helyadat vagy a kanadai tartomány nem elérhető: `"opt-in"` (fail closed) vagy `"opt-out"`.                                                                                                                                                                             |
+| `honor_gpc`               | `boolean`  | `true`                                  | Ha `true`, az aktív Global Privacy Control jelzés blokkolja az opcionális tageket.                                                                                                                                                                                                               |
+| `theme`                   | `string`   | `"auto"`                                | Alapértelmezett színséma: `"auto"`, `"light"` vagy `"dark"`.                                                                                                                                                                                                                                     |
+| `design`                  | `string`   | `"docs-native"`                         | Vizuális sablon: `minimal-bar`, `floating-card`, `frosted-glass` vagy `docs-native`.                                                                                                                                                                                                             |
+| `position`                | `string`   | `"bottom-right"`                        | Képernyőbeli elhelyezés: `bottom-bar`, `bottom-left` vagy `bottom-right`.                                                                                                                                                                                                                        |
+| `dismissible`             | `boolean`  | `true`                                  | Bezárás engedélyezése döntés nélkül; `false` esetén blokkoló `<dialog>` modális ablakot nyit sötétített háttérrel, miközben az Adatvédelmi tájékoztató link kattintható marad.                                                                                                                   |
+| `reject_all`              | `string`   | `"always"` (a `strict` révén)           | Az `"always"` mindenhol mutatja az Összes elutasítása gombot; az `"as-required"` csak akkor az első képernyőn, ha `requires_opt_in` értéke `true` (plusz a Beállításokban); a `"preferences-only"` csak a Beállításokban.                                                                        |
+| `reject_all_regions`      | `string[]` | —                                       | Opcionális. Az `"as-required"` esetén az első képernyős Összes elutasítása gombot ezekre a kódokra korlátozza (mindegyiknek az `opt_in_regions` listában is szerepelnie kell). Az ismeretlen helyről érkező látogatók továbbra is látják. A többi látogató a Beállításokban mindent elutasíthat. |
+| `show_location`           | `boolean`  | `false`                                 | Hozzávetőleges Cloudflare ország- és régiókód megjelenítése az értesítésben (csak megjelenítésre).                                                                                                                                                                                               |
+| `privacy_policy_url`      | `string`   | `"https://example.com/privacy"`         | Külső `https://` adatvédelmi tájékoztató URL. Kötelező, hacsak az `embedded_privacy_policy` nincs beállítva.                                                                                                                                                                                     |
+| `embedded_privacy_policy` | `object`   | —                                       | Beágyazott `{ title, body, last_updated }` (`YYYY-MM-DD`), amely az ablakban és a Worker útvonalon is megjelenik.                                                                                                                                                                                |
+| `terms_url`               | `string`   | `"https://example.com/terms"`           | Opcionális `https://` Felhasználási feltételek link.                                                                                                                                                                                                                                             |
+| `tags`                    | `array`    | `google_analytics`, `microsoft_clarity` | A Beállítások panelen megjelenő opcionális követési tagek listája (`{ key, label, description }`, egyedi kulcsokkal).                                                                                                                                                                            |
+| `banner`                  | `object`   | Szabványos semleges szöveg              | Egyéni feliratok a `title`, `description`, `accept_all_label`, `reject_all_label`, `preferences_label` és `save_label` mezőkhöz.                                                                                                                                                                 |
+| `default_locale`          | `string`   | `"en"`                                  | Alapértelmezett BCP-47 nyelvkód, amikor az automatikus felismerés nem talál oldal- vagy böngészőnyelvet.                                                                                                                                                                                         |
+| `translations`            | `object`   | —                                       | Opcionális, BCP-47 nyelvkódokkal kulcsolt objektum a `banner`, `tags`, jogi linkek, `embedded_privacy_policy` vagy `ui` felülírásához.                                                                                                                                                           |
+
+## Adatvédelmi sablonok \{#privacy-presets}
+
+Válassz egy `preset` értéket a `config.json` fájlban (vagy az `npx cookiegate init` során), hogy egységes adatvédelmi alapértelmezéseket alkalmazz anélkül, hogy minden mezőt kézzel kellene beállítanod. A `config.json` explicit mezői mindig felülírják a sablont. A `preset` nélküli banner a `strict` sablont használja; a `balanced`, `permissive` vagy `custom` értéket kifejezetten kell megadnod.
+
+| Sablon       | `default_mode` | `opt_out_default_on` | `reject_all`    | `honor_gpc` | `unknown_region_mode` | `dismissible` |
+|--------------|----------------|----------------------|-----------------|-------------|-----------------------|---------------|
+| `strict`     | `"opt-in"`     | `false`              | `"always"`      | `true`      | `"opt-in"`            | `true`        |
+| `balanced`   | `"opt-out"`    | `false`              | `"as-required"` | `true`      | `"opt-in"`            | `true`        |
+| `permissive` | `"opt-out"`    | `true`               | `"as-required"` | `true`      | `"opt-in"`            | `true`        |
+| `custom`     | `"opt-in"`     | `false`              | `"always"`      | `true`      | `"opt-in"`            | `true`        |
+
+:::warning
+A `permissive` sablon a szigorú régiókon kívül döntés előtt elindítja a követést, ami amerikai CIPA-, munkamenet-visszajátszási és opt-out szimmetriakockázatokkal jár. Használd a `strict` sablont, ha a webhelyed Microsoft Clarityt vagy hirdetési pixeleket futtat.
+:::
+
+:::info
+Minden sablon `honor_gpc: true` értéken marad. Csak akkor kapcsold ki kézzel a `honor_gpc` beállítást, ha a jogi felülvizsgálatod megengedi, mert a Global Privacy Control jelzések figyelmen kívül hagyása sértheti a CCPA/CPRA és más amerikai állami adatvédelmi törvényeket.
+:::
+
+## Adminisztrátori és oldaloldali beállítások \{#admin-vs-host-site-settings}
+
+A CookieGate különválasztja a központi megfelelőségi szabályzatot az oldalankénti megjelenéstől:
+
+- **Csak adminisztrátori (`config.json`)** – Az `allowed_origins`, `policy_version`, `consent_max_age_days`, `preset`, `default_mode`, `opt_in_regions`, `opt_out_default_on`, `reject_all`, `reject_all_regions`, `honor_gpc`, `unknown_region_mode`, `tags` és `entity_name` mezőket kizárólag a Worker-konfigurációd szabályozza, és a webhely oldalai nem írhatják felül őket.
+- **Oldaloldali megjelenés (`window.CookieGateOptions`)** – A webhelyek felülírhatják a `theme`, `design`, `position`, `dismissible` és `showLocation` értékeket, emellett a `locale`, `translations`, `policy`, `stylesheets`, `customCss`, `styleMode`, `disabledUrls`, `legacyScripts` és `onChange` opciókat.
+
+## Környezeti változók (`.env`) \{#environment-variables-env}
+
+Tárold a hitelesítő adatokat az aktív `config.json` mappájában lévő `.env` fájlban (például `~/.config/cookiegate/<folder>/.env`); lásd a [Mappánkénti `.env` fájlok](/docs/getting-started/multi-worker/#per-folder-env-files) szakaszt. A `deploy` és a `logs` futtatásakor: az aktív `config.json` melletti `.env` az erősebb; shell-változót csak akkor használ, ha a `.env` nem tartalmazza a kulcsot. A CookieGate a `.env` és a `config.json` fájlt `0600` jogosultsággal írja, a Worker-mappákat pedig `0700` jogosultsággal hozza létre, így csak a te felhasználód olvashatja őket. Minden sort `KEY=value` alakban írj: az `export KEY=value` sorokat kihagyja, az idézőjeles érték tartalmazhat `#` karaktert, és követheti egy `# megjegyzés`, az idézőjel nélküli értéket pedig pontosan úgy használja, ahogy le van írva. A CookieGate betöltéskor figyelmen kívül hagyja a Worker `.env` fájljában található `NODE_OPTIONS` és más `NODE_*` kulcsokat, és kiírja a kihagyott kulcsot és fájlt.
+
+| Változó                  | Kötelező     | Érzékeny | Cél                                                                                                         |
+|--------------------------|--------------|----------|-------------------------------------------------------------------------------------------------------------|
+| `CLOUDFLARE_API_TOKEN`   | `deploy`-hoz | Igen     | Cloudflare API-token zónakereséshez, KV-kiépítéshez, Worker-feltöltéshez és titokszinkronizáláshoz.         |
+| `COOKIEGATE_ADMIN_TOKEN` | `logs`-hoz   | Igen     | Bearer token, amely `ADMIN_TOKEN` néven töltődik fel a Workerbe, és amelyet az `npx cookiegate logs` olvas. |

@@ -1,0 +1,70 @@
+---
+id: troubleshooting
+title: Решавање проблема
+description: Решите уобичајене проблеме са постављањем CookieGate-а, Cloudflare API токеном, CORS изворима, ADMIN_TOKEN-ом, приоритетом GPC сигнала и изузимањем SPA путања.
+sidebar_position: 5
+keywords:
+  - cookiegate
+  - troubleshooting
+  - errors
+  - cors
+  - api token
+  - admin token
+tags:
+  - reference
+  - troubleshooting
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Пронађите узрок и решите честе грешке при подешавању, постављању, листама дозвољених извора и евиденцијама сагласности.
+
+## `This Cloudflare account has no workers.dev subdomain yet` \{#this-cloudflare-account-has-no-workersdev-subdomain-yet}
+
+Када је `settings.base_domain` празан, `npx cookiegate deploy` објављује Worker на `https://<worker_name>.<your-subdomain>.workers.dev`, за шта је потребан workers.dev поддомен на вашем Cloudflare налогу. Постављање проверава да ли постоји пре него што било шта креира или отпреми, па се на вашем налогу ништа не мења када се заустави на овом месту.
+
+- Отворите везу из поруке (`https://dash.cloudflare.com/<account-id>/workers/onboarding`), региструјте поддомен и поново покрените `npx cookiegate deploy`.
+- Или уместо тога поставите на сопствени домен: подесите име хоста помоћу `npx cookiegate settings edit --base-domain consent.example.com` (или унутар `config.json`) и проверите да основни домен (`example.com`) већ постоји као зона на вашем Cloudflare налогу.
+
+## `Your Cloudflare API token can access several accounts` \{#your-cloudflare-api-token-can-access-several-accounts}
+
+Без прилагођеног домена, постављање проналази ваш налог преко API токена. Када токен може да приступи више од једног налога, неинтерактивно постављање не може да погоди који да користи.
+
+- Додајте `CLOUDFLARE_ACCOUNT_ID=<account-id>` у `.env` поред вашег `config.json`. Грешка наводи ID сваког налога којем токен може да приступи.
+- Или покрените `npx cookiegate` и поставите из менија да бисте налог изабрали са листе.
+- Ако постављање јави да `CLOUDFLARE_ACCOUNT_ID` није важећи ID налога, проверите да ли је то ID од 32 знака (само 0-9 и a-f) из адресе ваше контролне табле.
+- Ако постављање јави да `CLOUDFLARE_ACCOUNT_ID` није налог којем овај API токен може да приступи, исправите ID (порука приказује његова последња 4 знака) или употребите токен за тај налог.
+- Ако постављање јави да овај API токен не може да приступи ниједном Cloudflare налогу, `CLOUDFLARE_ACCOUNT_ID` не помаже. Измените токен на [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) и дајте му приступ налогу на којем треба да ради CookieGate.
+
+## Недостају дозволе Cloudflare API токена \{#missing-cloudflare-api-token-permissions}
+
+Ако `npx cookiegate deploy` јави `Cloudflare API token needs these permissions:`, отворите [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) и проверите да ли ваш <Terminology title="Ограничени Cloudflare акредитив који користи npx cookiegate deploy" to="/docs/reference/terminology#cloudflare-and-deploy">API токен</Terminology> има ове опсеге:
+
+- `Account > Workers Scripts > Edit`
+- `Account > Workers KV Storage > Edit`
+- `Zone > Workers Routes > Edit` (само за прилагођени домен, ограничено на зону која садржи `settings.base_domain`)
+
+## Банер се не појављује или CORS не успева \{#banner-does-not-appear-or-cors-fails}
+
+`/v1/banners/:id/config` и `POST /v1/consent` дозвољавају само изворе наведене у низу `allowed_origins` тог банера.
+
+- Проверите да ли се шема, име хоста и порт тачно поклапају са `window.location.origin` вашег сајта (на пример `https://docs.example.com` или `http://localhost:3000`, без завршне косе црте).
+- Потврдите да `data-banner-id` на вашој `<script>` ознаци одговара `id`-ју у `config.json`, а затим поново покрените `npx cookiegate deploy`.
+
+## `npx cookiegate logs` враћа `401 Unauthorized` \{#npx-cookiegate-logs-returns-401-unauthorized}
+
+`GET /v1/admin/consents` проверава `Authorization: Bearer <token>` у односу на тајну `ADMIN_TOKEN` на Worker-у.
+
+- Проверите да ли је `COOKIEGATE_ADMIN_TOKEN` подешен у `.env` поред активног `config.json` или као променљива окружења љуске.
+- Поново покрените `npx cookiegate deploy` тако да тајна `ADMIN_TOKEN` на Worker-у одговара вашем локалном `COOKIEGATE_ADMIN_TOKEN`.
+
+## Опционе ознаке остају искључене након клика на Прихвати све \{#optional-tags-stay-off-after-clicking-accept-all}
+
+Две уграђене заштите приватности намерно имају предност над сачуваним прихватањем:
+
+- **Global Privacy Control** — Ако прегледач шаље `navigator.globalPrivacyControl === true` или `Sec-GPC: 1`, а `honor_gpc` је `true`, CookieGate држи опционе ознаке искљученим.
+- **Изузети URL-ови** — Ако тренутна путања одговара уносу у `window.CookieGateOptions.disabledUrls`, опционе ознаке остају локално искључене док посетилац не пређе на дозвољену путању.
+
+## Прилагођени SPA рутер не проверава поново `disabledUrls` \{#custom-spa-router-does-not-re-check-disabledurls}
+
+CookieGate аутоматски пресреће `history.pushState`, `history.replaceState`, `popstate` и `hashchange`. Ако прилагођени рутер мења приказе без коришћења History API-ја, позовите `window.CookieGate.refresh()` након сваког прелаза путање.

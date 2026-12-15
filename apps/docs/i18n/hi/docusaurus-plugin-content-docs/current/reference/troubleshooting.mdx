@@ -1,0 +1,70 @@
+---
+id: troubleshooting
+title: समस्या निवारण
+description: सामान्य CookieGate डिप्लॉयमेंट, Cloudflare API टोकन, CORS ओरिजिन, ADMIN_TOKEN, GPC ओवरराइड और SPA रूट बहिष्करण समस्याओं का समाधान करें।
+sidebar_position: 5
+keywords:
+  - cookiegate
+  - troubleshooting
+  - errors
+  - cors
+  - api token
+  - admin token
+tags:
+  - reference
+  - troubleshooting
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+सामान्य सेटअप, डिप्लॉयमेंट, ओरिजिन अनुमति-सूची और सहमति लॉग त्रुटियों की पहचान और समाधान करें।
+
+## `This Cloudflare account has no workers.dev subdomain yet` \{#this-cloudflare-account-has-no-workersdev-subdomain-yet}
+
+`settings.base_domain` खाली होने पर `npx cookiegate deploy` Worker को `https://<worker_name>.<your-subdomain>.workers.dev` पर पब्लिश करता है, जिसके लिए आपके Cloudflare खाते में workers.dev सबडोमेन होना ज़रूरी है। डिप्लॉय कुछ भी बनाने या अपलोड करने से पहले इसकी जाँच करता है, इसलिए यहाँ रुकने पर आपके खाते में कुछ नहीं बदलता।
+
+- संदेश में दिया गया लिंक (`https://dash.cloudflare.com/<account-id>/workers/onboarding`) खोलें, एक सबडोमेन रजिस्टर करें और `npx cookiegate deploy` फिर से चलाएँ।
+- या इसके बजाय अपने डोमेन पर डिप्लॉय करें: `npx cookiegate settings edit --base-domain consent.example.com` के माध्यम से (या `config.json` के अंदर) होस्टनेम सेट करें और सुनिश्चित करें कि एपेक्स डोमेन (`example.com`) आपके Cloudflare खाते में पहले से एक ज़ोन के रूप में मौजूद है।
+
+## `Your Cloudflare API token can access several accounts` \{#your-cloudflare-api-token-can-access-several-accounts}
+
+कस्टम डोमेन के बिना, डिप्लॉय API टोकन के ज़रिए आपका खाता खोजता है। जब टोकन एक से अधिक खातों तक पहुँच सकता है, तो नॉन-इंटरैक्टिव डिप्लॉय यह अनुमान नहीं लगा सकता कि किसका उपयोग करना है।
+
+- अपनी `config.json` के बगल वाली `.env` में `CLOUDFLARE_ACCOUNT_ID=<account-id>` जोड़ें। त्रुटि संदेश में वे सभी खाता ID सूचीबद्ध होते हैं जिन तक टोकन पहुँच सकता है।
+- या `npx cookiegate` चलाएँ और मेनू से डिप्लॉय करके सूची में से खाता चुनें।
+- यदि डिप्लॉय बताता है कि `CLOUDFLARE_ACCOUNT_ID` मान्य खाता ID नहीं है, तो जाँचें कि यह आपके डैशबोर्ड पते वाली 32 अक्षरों की ID है (केवल 0-9 और a-f)।
+- यदि डिप्लॉय बताता है कि `CLOUDFLARE_ACCOUNT_ID` ऐसा खाता नहीं है जिस तक यह API टोकन पहुँच सकता है, तो ID ठीक करें (संदेश में उसके अंतिम 4 अक्षर दिखते हैं) या उस खाते का टोकन उपयोग करें।
+- यदि डिप्लॉय बताता है कि यह API टोकन किसी भी Cloudflare खाते तक नहीं पहुँच सकता, तो `CLOUDFLARE_ACCOUNT_ID` से कोई मदद नहीं मिलती। [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) पर टोकन में बदलाव करें और उसे वह खाता एक्सेस दें जिस पर CookieGate चलना चाहिए।
+
+## Cloudflare API टोकन अनुमतियाँ अधूरी हैं \{#missing-cloudflare-api-token-permissions}
+
+यदि `npx cookiegate deploy` `Cloudflare API token needs these permissions:` बताता है, तो [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) खोलें और सत्यापित करें कि आपका <Terminology title="npx cookiegate deploy द्वारा उपयोग किया जाने वाला स्कोप्ड Cloudflare क्रेडेंशियल" to="/docs/reference/terminology#cloudflare-and-deploy">API टोकन</Terminology> ये स्कोप प्रदान करता है:
+
+- `Account > Workers Scripts > Edit`
+- `Account > Workers KV Storage > Edit`
+- `Zone > Workers Routes > Edit` (केवल कस्टम डोमेन के लिए, `settings.base_domain` वाले ज़ोन के लिए स्कोप किया गया)
+
+## बैनर दिखाई नहीं देता या CORS विफल होता है \{#banner-does-not-appear-or-cors-fails}
+
+`/v1/banners/:id/config` और `POST /v1/consent` केवल उस बैनर के `allowed_origins` एरे में सूचीबद्ध ओरिजिन को अनुमति देते हैं।
+
+- जाँचें कि स्कीम, होस्टनेम और पोर्ट आपकी साइट के `window.location.origin` से सटीक मेल खाते हैं (उदाहरण के लिए `https://docs.example.com` या `http://localhost:3000`, बिना ट्रेलिंग स्लैश के)।
+- पुष्टि करें कि आपके `<script>` टैग पर `data-banner-id` `config.json` के किसी `id` से मेल खाता है, फिर `npx cookiegate deploy` फिर से चलाएँ।
+
+## `npx cookiegate logs` से `401 Unauthorized` मिलता है \{#npx-cookiegate-logs-returns-401-unauthorized}
+
+`GET /v1/admin/consents` Worker के `ADMIN_TOKEN` सीक्रेट से `Authorization: Bearer <token>` का मिलान करता है।
+
+- सत्यापित करें कि `COOKIEGATE_ADMIN_TOKEN` सक्रिय `config.json` के बगल वाली `.env` में, या शेल वेरिएबल के रूप में सेट है।
+- `npx cookiegate deploy` फिर से चलाएँ ताकि Worker का `ADMIN_TOKEN` सीक्रेट आपके स्थानीय `COOKIEGATE_ADMIN_TOKEN` से मेल खाए।
+
+## सभी स्वीकार करें पर क्लिक करने के बाद भी वैकल्पिक टैग बंद रहते हैं \{#optional-tags-stay-off-after-clicking-accept-all}
+
+दो बिल्ट-इन गोपनीयता सुरक्षाएँ जानबूझकर सहेजी गई स्वीकृति को ओवरराइड करती हैं:
+
+- **Global Privacy Control** — यदि ब्राउज़र `navigator.globalPrivacyControl === true` या `Sec-GPC: 1` भेजता है और `honor_gpc` `true` है, तो CookieGate वैकल्पिक टैग्स को बंद रखता है।
+- **बहिष्कृत URLs** — यदि वर्तमान रूट `window.CookieGateOptions.disabledUrls` की किसी प्रविष्टि से मेल खाता है, तो विज़िटर के अनुमत रूट पर जाने तक वैकल्पिक टैग स्थानीय रूप से बंद रहते हैं।
+
+## कस्टम SPA राउटर `disabledUrls` को फिर से नहीं जाँचता \{#custom-spa-router-does-not-re-check-disabledurls}
+
+CookieGate अपने-आप `history.pushState`, `history.replaceState`, `popstate` और `hashchange` को हुक करता है। यदि कोई कस्टम राउटर History API का उपयोग किए बिना व्यू बदलता है, तो हर रूट परिवर्तन के बाद `window.CookieGate.refresh()` कॉल करें।

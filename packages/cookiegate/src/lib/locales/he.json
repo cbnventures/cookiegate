@@ -1,0 +1,33 @@
+{
+  "ui": {
+    "privacy_policy_link": "מדיניות פרטיות",
+    "terms_link": "תנאים",
+    "dismiss_label": "הסתרה",
+    "close_label": "סגירה",
+    "location_prefix": "מיקום",
+    "policy_version_prefix": "גרסת המדיניות",
+    "gpc_notice": "המעקב כבוי (Global Privacy Control)",
+    "blocked_notice": "המעקב כבוי בעמוד זה",
+    "required_label": "נדרש",
+    "last_updated_prefix": "עודכן לאחרונה",
+    "privacy_modal_aria_label": "העדפות פרטיות"
+  },
+  "banner": {
+    "title": "העדפות הפרטיות שלך",
+    "description": "אפשר לבדוק אילו עוגיות אופציונליות וטכנולוגיות דומות פעילות. ניתן לדחות הכול או לשנות כל הגדרה בנפרד.",
+    "accept_all_label": "אישור הכול",
+    "reject_all_label": "דחיית הכול",
+    "preferences_label": "העדפות",
+    "save_label": "שמירת העדפות"
+  },
+  "tags": {
+    "google_analytics": {
+      "label": "Google Analytics",
+      "description": "מודד צפיות בעמודים ומגמות תנועה באתר זה."
+    },
+    "microsoft_clarity": {
+      "label": "Microsoft Clarity",
+      "description": "מקליט לחיצות וגלילה בצורה אנונימית כדי לשפר את חוויית השימוש באתר."
+    }
+  }
+}

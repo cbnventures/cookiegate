@@ -1,0 +1,62 @@
+---
+id: architecture
+title: Mimari
+description: CookieGate'in 5 KB vars sınırına takılmadan config.json dosyasını Worker içine nasıl paketlediğini anlayın ve tüm Worker HTTP uç noktalarını inceleyin.
+sidebar_position: 3
+keywords:
+  - cookiegate
+  - architecture
+  - createWorker
+  - endpoints
+  - wrangler
+  - cloudflare workers
+tags:
+  - reference
+  - architecture
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+CookieGate'in `config.json` dosyasından kendi kendine yeten Worker paketlerini nasıl oluşturduğunu ve genel banner ile kimlik doğrulamalı yönetici HTTP rotalarını nasıl sunduğunu inceleyin.
+
+## Paketlenmiş Worker Yapılandırması (`createWorker`) \{#bundled-worker-config-createworker}
+
+Cloudflare Workers, `wrangler.toml` içindeki her `[vars]` metin bağlaması için 5 KB sınırı uygular; gömülü Markdown politikaları içeren çoklu banner yapılandırmaları bu sınırı hızla aşar.
+
+JSON'u `[vars]` içine serileştirmek yerine, `npx cookiegate generate` ve `npx cookiegate deploy` komutları `config.json` dosyanızın yanında `.wrangler/cookiegate/` içinde iki üretilmiş dosya yazar:
+
+- **`.wrangler/cookiegate/config.json`** — Worker yapılandırmanızın doğrulanmış kopyası.
+- **`.wrangler/cookiegate/worker.js`** — `cookiegate` paketinden `createWorker` işlevini içe aktaran ve `createWorker(config)` dışa aktaran üretilmiş giriş modülü.
+
+```mermaid
+flowchart LR
+    Config[config.json] -->|npx cookiegate generate / deploy| Bundle[.wrangler/cookiegate/worker.js + config.json]
+    Config -->|npx cookiegate generate / deploy| Toml[wrangler.toml]
+    Bundle --> Wrangler["Paketlenmiş Wrangler"]
+    Toml --> Wrangler
+    Wrangler -->|"Paketi + custom_domain dağıtır"| Edge[Cloudflare Edge Worker]
+    Edge -->|"Okur/Yazar"| KV[(CONSENT_LOGS KV)]
+```
+
+Wrangler statik JSON içe aktarımını doğrudan Worker betiğinin içine paketlediğinden, yapılandırmanız sıfır çalışma zamanı JSON ayrıştırma yüküyle ve 5 KB `[vars]` sınırı olmadan Worker içinde gönderilir.
+
+## Worker HTTP Uç Noktaları \{#worker-http-endpoints}
+
+Dağıtılan her CookieGate <Terminology title="Cloudflare Workers üzerinde çalışan CookieGate dağıtımınız" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> uygulaması, genel banner rotaları ve bir Bearer kimlik doğrulamalı yönetici uç noktası sunar:
+
+| Yöntem | Yol                              | Amaç                                                                                                                                                |
+|--------|----------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------|
+| `GET`  | `/`                              | Minimal Worker durum açılış sayfasını sunar (`HEAD` de desteklenir).                                                                                |
+| `GET`  | `/health`                        | Çalışma süresi denetimleri için `{ ok: true, service: "cookiegate", banner_count }` döndürür.                                                       |
+| `GET`  | `/v1/banner.js`                  | Sıfır bağımlılıklı Shadow DOM banner betiğini sunar (`Cache-Control: public, max-age=300`).                                                         |
+| `GET`  | `/v1/banners/:id/config`         | Katı CORS ile genel banner yapılandırmasını, kaba Cloudflare ülke/bölge bilgisini, `requires_opt_in` ve `requires_reject_all` değerlerini döndürür. |
+| `GET`  | `/v1/config?banner_id=:id`       | `/v1/banners/:id/config` için sorgu parametreli takma ad.                                                                                           |
+| `GET`  | `/v1/banners/:id/privacy-policy` | Güvenli (kaçışlanmış) bağımsız bir HTML politika sayfası oluşturur veya `privacy_policy_url` adresine `302` yönlendirmesi döndürür.                 |
+| `POST` | `/v1/consent`                    | Kaynağı, politika sürümünü, GPC kurallarını ve yükü doğrular, ardından KV'ye bir `ConsentRecord` yazar.                                             |
+| `GET`  | `/v1/admin/consents`             | `Authorization: Bearer <token>` ile yetkilendirildiğinde filtrelenmiş JSON özeti + kayıtları veya CSV döndürür.                                     |
+
+## Kaynak ve Gizlilik Sınırları \{#origin-and-privacy-boundaries}
+
+- **Katı kaynak izin listeleri** — `/v1/banners/:id/config` ve `POST /v1/consent`, `Origin` üstbilgisini banner'ın `allowed_origins` listesiyle (`https://` veya `http://localhost`) karşılaştırır.
+- **İsteklerde sayfa URL'si yok** — `<script>` etiketinde `referrerpolicy="no-referrer"` ayarlamak ziyaret edilen URL'leri Worker kayıtlarının dışında tutar ve `POST /v1/consent` beklenmeyen JSON anahtarlarını reddeder.
+- **Shadow DOM izolasyonu** — `/v1/banner.js`, ana siteyle eşitlenen `data-cg-theme` öznitelikleri, miras alınan `--cg-*` CSS özel özellikleri ve açık `::part(...)` kancalarıyla izole bir <Terminology title="Site CSS'inin banner'ı etkilemesini önleyen tarayıcı izolasyon sınırı" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology> kökü içinde işlenir. İsteğe bağlı `stylesheets` URL'leri güvenli-kapalı doğrulanır (yalnızca `https:` veya aynı kaynaklı/localhost `http:`) ve `customCss` kesinlikle `textContent` üzerinden eklenir.

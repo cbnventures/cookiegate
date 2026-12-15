@@ -1,0 +1,70 @@
+---
+id: troubleshooting
+title: 疑難排解
+description: 解決常見的 CookieGate 部署、Cloudflare API 權杖、CORS 來源、ADMIN_TOKEN、GPC 覆寫與 SPA 路由排除問題。
+sidebar_position: 5
+keywords:
+  - cookiegate
+  - troubleshooting
+  - errors
+  - cors
+  - api token
+  - admin token
+tags:
+  - reference
+  - troubleshooting
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+診斷並排除常見的設定、部署、來源白名單與同意記錄錯誤。
+
+## `This Cloudflare account has no workers.dev subdomain yet` \{#this-cloudflare-account-has-no-workersdev-subdomain-yet}
+
+當 `settings.base_domain` 留空時，`npx cookiegate deploy` 會將 Worker 發布到 `https://<worker_name>.<your-subdomain>.workers.dev`，這需要您的 Cloudflare 帳號先有 workers.dev 子網域。部署會在建立或上傳任何內容之前先檢查，因此在此中止時，您的帳號不會有任何變動。
+
+- 開啟訊息中的連結（`https://dash.cloudflare.com/<account-id>/workers/onboarding`），註冊一個子網域後，再次執行 `npx cookiegate deploy`。
+- 或改為部署到您自己的網域：透過 `npx cookiegate settings edit --base-domain consent.example.com`（或直接在 `config.json` 中）設定主機名稱，並確認根網域（`example.com`）已作為區域存在於您的 Cloudflare 帳號中。
+
+## `Your Cloudflare API token can access several accounts` \{#your-cloudflare-api-token-can-access-several-accounts}
+
+未使用自訂網域時，部署會透過 API 權杖尋找您的帳號。若該權杖可存取多個帳號，非互動式部署無法判斷要使用哪一個。
+
+- 在 `config.json` 旁的 `.env` 加入 `CLOUDFLARE_ACCOUNT_ID=<account-id>`。錯誤訊息會列出該權杖可存取的所有帳號 ID。
+- 或執行 `npx cookiegate` 並從選單部署，即可從清單中選擇帳號。
+- 若部署顯示 `CLOUDFLARE_ACCOUNT_ID` 不是有效的帳號 ID，請確認它是儀表板網址中 32 個字元的 ID（僅含 0-9 與 a-f）。
+- 若部署顯示 `CLOUDFLARE_ACCOUNT_ID` 不是此 API 權杖可存取的帳號，請修正該 ID（訊息會顯示其最後 4 個字元），或改用該帳號的權杖。
+- 若部署顯示此 API 權杖無法存取任何 Cloudflare 帳號，設定 `CLOUDFLARE_ACCOUNT_ID` 也無濟於事。請前往 [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) 編輯該權杖，並授予要執行 CookieGate 的帳號存取權。
+
+## 缺少 Cloudflare API 權杖權限 \{#missing-cloudflare-api-token-permissions}
+
+如果 `npx cookiegate deploy` 顯示 `Cloudflare API token needs these permissions:`，請開啟 [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens)，並確認您的 <Terminology title="供 npx cookiegate deploy 使用的限定權限 Cloudflare 憑證" to="/docs/reference/terminology#cloudflare-and-deploy">API 權杖</Terminology>已授予以下權限：
+
+- `Account > Workers Scripts > Edit`
+- `Account > Workers KV Storage > Edit`
+- `Zone > Workers Routes > Edit`（僅限自訂網域，範圍須涵蓋 `settings.base_domain` 所屬區域）
+
+## 橫幅未出現或發生 CORS 錯誤 \{#banner-does-not-appear-or-cors-fails}
+
+`/v1/banners/:id/config` 與 `POST /v1/consent` 僅允許列在該橫幅 `allowed_origins` 陣列中的來源。
+
+- 檢查通訊協定、主機名稱與連接埠是否與您網站的 `window.location.origin` 完全一致（例如 `https://docs.example.com` 或 `http://localhost:3000`，結尾不可加斜線）。
+- 確認 `<script>` 標籤上的 `data-banner-id` 與 `config.json` 中的某個 `id` 相符，接著重新執行 `npx cookiegate deploy`。
+
+## `npx cookiegate logs` 回傳 `401 Unauthorized` \{#npx-cookiegate-logs-returns-401-unauthorized}
+
+`GET /v1/admin/consents` 會將 `Authorization: Bearer <token>` 與 Worker 上的 `ADMIN_TOKEN` 密鑰進行比對。
+
+- 確認已在目前使用中的 `config.json` 旁的 `.env` 或 shell 變數中設定 `COOKIEGATE_ADMIN_TOKEN`。
+- 重新執行 `npx cookiegate deploy`，讓 Worker 上的 `ADMIN_TOKEN` 密鑰與本機的 `COOKIEGATE_ADMIN_TOKEN` 保持一致。
+
+## 點擊「全部接受」後選用標籤仍維持關閉 \{#optional-tags-stay-off-after-clicking-accept-all}
+
+有兩項內建隱私權保護機制會刻意覆寫已儲存的接受決定：
+
+- **Global Privacy Control** — 若瀏覽器送出 `navigator.globalPrivacyControl === true` 或 `Sec-GPC: 1` 且 `honor_gpc` 為 `true`，CookieGate 會讓選用標籤保持關閉。
+- **排除網址（`disabledUrls`）** — 若目前路由符合 `window.CookieGateOptions.disabledUrls` 中的任何項目，選用標籤會在瀏覽器端維持關閉，直到訪客切換至允許的路由為止。
+
+## 自訂 SPA 路由器未重新檢查 `disabledUrls` \{#custom-spa-router-does-not-re-check-disabledurls}
+
+CookieGate 會自動掛鉤 `history.pushState`、`history.replaceState`、`popstate` 與 `hashchange`。如果自訂路由器切換檢視時未透過 History API，請在每次路由切換後呼叫 `window.CookieGate.refresh()`。

@@ -1,0 +1,33 @@
+{
+  "ui": {
+    "privacy_policy_link": "Політика конфіденційності",
+    "terms_link": "Умови",
+    "dismiss_label": "Приховати",
+    "close_label": "Закрити",
+    "location_prefix": "Розташування",
+    "policy_version_prefix": "Версія політики",
+    "gpc_notice": "Відстеження вимкнено (Global Privacy Control)",
+    "blocked_notice": "Відстеження на цій сторінці вимкнено",
+    "required_label": "Обов'язково",
+    "last_updated_prefix": "Останнє оновлення",
+    "privacy_modal_aria_label": "Налаштування конфіденційності"
+  },
+  "banner": {
+    "title": "Ваші налаштування конфіденційності",
+    "description": "Перегляньте, які необов'язкові файли cookie та подібні технології зараз активні. Ви можете відхилити всі або змінити окремі параметри.",
+    "accept_all_label": "Прийняти всі",
+    "reject_all_label": "Відхилити всі",
+    "preferences_label": "Налаштування",
+    "save_label": "Зберегти налаштування"
+  },
+  "tags": {
+    "google_analytics": {
+      "label": "Google Analytics",
+      "description": "Вимірює перегляди сторінок і динаміку відвідуваності сайту."
+    },
+    "microsoft_clarity": {
+      "label": "Microsoft Clarity",
+      "description": "Фіксує анонімізовані кліки та прокручування, щоб покращити зручність сайту."
+    }
+  }
+}

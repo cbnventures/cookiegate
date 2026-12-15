@@ -1,0 +1,38 @@
+---
+title: Vi introduserer CookieGate
+description: Drift flere samtykke- og informasjonskapselbannere for alle nettstedene dine på én selvhostet Cloudflare Worker uten tredjeparts SaaS-skript.
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - samtykke for informasjonskapsler
+  - cloudflare workers
+  - selvhostet
+  - personvern
+tags:
+  - release
+  - privacy
+  - cloudflare workers
+---
+
+Hver gang vi lanserte et nytt dokumentasjonsnettsted eller en webapp, støtte vi på den samme friksjonen: å legge til et samtykkebanner for informasjonskapsler betydde enten å betale per domene for et tungt tredjepartsskript, eller å kopiere og lime inn en skjør modal i hvert eneste repositorium.
+
+Vi bygde **CookieGate** for å erstatte det mønsteret med én enkelt Cloudflare Worker som du eier selv.
+
+{/* truncate */}
+
+## Én Worker for hvert nettstedsbanner \{#one-worker-for-every-site-banner}
+
+I stedet for å administrere separate SaaS-dashbord eller abonnementer per domene, leser CookieGate én `config.json`-fil og leverer egne bannere basert på `data-banner-id`.
+
+Hvert banner har sin egen `allowed_origins`-tillatelsesliste, sitt eget design, sine egne tekster, valgfrie sporingstagger, regionale regler og kilde til personvernerklæring. Å legge til et nytt nettsted betyr å legge til én banneroppføring, kjøre `npx cookiegate deploy` og lime inn en liten, utsatt `<script>`-tagg.
+
+## Bygget inne i Shadow DOM \{#built-inside-shadow-dom}
+
+Samtykkedialoger går ofte i stykker når vertsnettstedets stilark overstyrer knappeavstand, lenkekontrast eller z-index-regler.
+
+CookieGate leverer `/v1/banner.js` uten tredjeparts kjøretidsavhengigheter og rendrer alle fire innebygde design (`minimal-bar`, `floating-card`, `frosted-glass` og `docs-native`) i en isolert Shadow DOM-beholder som automatisk tilpasser seg lyse og mørke fargetemaer.
+
+## Start med én kommando \{#start-with-one-command}
+
+Kjør CLI-et direkte med `npx cookiegate` (eller installer det globalt hvis du foretrekker det), opprett en Worker-mappe og følg [Hurtigstart](/docs/getting-started/quick-start/) for å distribuere ditt første banner på noen få minutter.

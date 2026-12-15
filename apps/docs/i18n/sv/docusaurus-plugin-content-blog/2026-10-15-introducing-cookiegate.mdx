@@ -1,0 +1,38 @@
+---
+title: Vi presenterar CookieGate
+description: Driv flera cookie- och samtyckesbannrar för alla dina webbplatser på en enda egenhostad Cloudflare Worker utan tredjeparts-SaaS-skript.
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cookiesamtycke
+  - cloudflare workers
+  - egenhostad
+  - integritet
+tags:
+  - release
+  - privacy
+  - cloudflare workers
+---
+
+Varje gång vi lanserade en ny dokumentationssajt eller webbapp stötte vi på samma friktion: att lägga till en cookiebanner innebar antingen att betala per domän för ett tungt tredjepartsskript eller att kopiera och klistra in en skör modal i varje arkiv.
+
+Vi byggde **CookieGate** för att ersätta det mönstret med en enda Cloudflare Worker som du äger själv.
+
+{/* truncate */}
+
+## En Worker för varje webbplatsbanner \{#one-worker-for-every-site-banner}
+
+I stället för att hantera separata SaaS-instrumentpaneler eller abonnemang per domän läser CookieGate en enda `config.json`-fil och levererar separata bannrar via `data-banner-id`.
+
+Varje banner har sin egen lista med `allowed_origins`, visuell design, texter, valfria spårningstaggar, regionala regler och källa för integritetspolicy. Att lägga till en ny webbplats innebär att lägga till en bannerpost, köra `npx cookiegate deploy` och klistra in en liten fördröjd `<script>`-tagg.
+
+## Byggd inuti Shadow DOM \{#built-inside-shadow-dom}
+
+Samtyckesbannrar går ofta sönder när värdwebbplatsens stilmallar skriver över knappmarginaler, länkkontrast eller z-index-regler.
+
+CookieGate levererar `/v1/banner.js` helt utan tredjepartsberoenden vid körning och renderar alla fyra inbyggda designer (`minimal-bar`, `floating-card`, `frosted-glass` och `docs-native`) i en isolerad Shadow DOM-behållare som anpassar sig automatiskt till ljusa och mörka färgteman.
+
+## Kom igång med ett kommando \{#start-with-one-command}
+
+Kör CLI direkt med `npx cookiegate` (eller installera det globalt om du föredrar det), skapa en Worker-mapp och följ guiden [Snabbstart](/docs/getting-started/quick-start/) för att driftsätta din första banner på några minuter.

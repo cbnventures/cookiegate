@@ -4,7 +4,7 @@ import {
 } from 'node:path';
 
 import { getWorkerEntryPath } from '../../lib/package-runtime.js';
-import { loadConfigSync } from './config-io.js';
+import { loadConfigSync, writeSecretFileSync } from './config-io.js';
 
 import type {
   Cli_Commands_Generate_BundleDirectory,
@@ -39,7 +39,7 @@ import type {
  *
  * @since 1.0.0
  */
-const BUNDLE_DIRECTORY: Cli_Commands_Generate_BundleDirectory = '.wrangler/cookiegate';
+export const BUNDLE_DIRECTORY: Cli_Commands_Generate_BundleDirectory = '.wrangler/cookiegate';
 
 /**
  * Generate - Get Wrangler Toml Path.
@@ -62,6 +62,7 @@ export function getWranglerTomlPath(configPath: Cli_Commands_Generate_GetWrangle
  *
  * Emits a gitignored wrangler.toml beside config.json along with the bundled
  * .wrangler/cookiegate/{worker.js, config.json} files calling createWorker(config).
+ * A custom domain turns workers.dev off; without one, workers.dev is used.
  *
  * @param {Cli_Commands_Generate_GenerateWranglerToml_ConfigPath}    configPath      - Config path.
  * @param {Cli_Commands_Generate_GenerateWranglerToml_OutputPath}    [outputPath]    - Output path.
@@ -117,9 +118,17 @@ export function generateWranglerToml(
     lines.push('################');
     lines.push('#### Routes ####');
     lines.push('################');
+    lines.push('workers_dev = false');
     lines.push('routes = [');
     lines.push(`  { pattern = ${JSON.stringify(settings['base_domain'])}, custom_domain = true },`);
     lines.push(']');
+  } else {
+    // Without a custom domain, the Worker is served at <worker_name>.<account subdomain>.workers.dev.
+    lines.push('');
+    lines.push('################');
+    lines.push('#### Routes ####');
+    lines.push('################');
+    lines.push('workers_dev = true');
   }
 
   lines.push('');
@@ -138,7 +147,7 @@ export function generateWranglerToml(
     lines.push(`id = ${JSON.stringify(kvNamespaceId)}`);
   }
 
-  writeFileSync(bundleConfigPath, `${JSON.stringify(config, null, 2)}\n`, 'utf-8');
+  writeSecretFileSync(bundleConfigPath, `${JSON.stringify(config, null, 2)}\n`);
   writeFileSync(bundleEntryPath, `${entryLines.join('\n')}\n`, 'utf-8');
   writeFileSync(outputPath, `${lines.join('\n')}\n`, 'utf-8');
 

@@ -1,11 +1,13 @@
 #!/usr/bin/env node
-import { realpathSync } from 'node:fs';
+import { existsSync, realpathSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { Logger } from '@cbnventures/nova/toolkit';
+import { Bootstrap, Logger } from '@cbnventures/nova/toolkit';
 import { Command } from 'commander';
+import prompts from 'prompts';
 
+import { APP_NAME, DEFAULT_WORKER_FOLDER } from '../lib/item.js';
 import { getPackageVersion } from '../lib/package-runtime.js';
 import {
   formatError,
@@ -23,10 +25,17 @@ import {
   runValidate,
 } from './commands.js';
 import {
+  assertValidWorkerFolderName,
   createWorkerFolder,
+  deleteWorkerFolder,
   discoverConfigDirs,
+  findActiveConfigDir,
+  getDeleteWorkerFolderPrompt,
+  getMigrateSkippedMessage,
   listWorkerFolders,
   loadEnvForConfig,
+  migrateLegacyRootConfig,
+  renameWorkerFolder,
   resolveActiveConfigPath,
 } from './commands/config-io.js';
 import { deploy } from './commands/deploy.js';
@@ -35,11 +44,14 @@ import { interactiveMenu } from './menu/interactive.js';
 
 import type {
   Cli_Index_Boolean,
+  Cli_Index_CancelState,
   Cli_Index_Command,
+  Cli_Index_MigrateResult,
   Cli_Index_Number,
   Cli_Index_OptionalString,
   Cli_Index_OptionsRecord,
   Cli_Index_Program,
+  Cli_Index_PromptResult,
   Cli_Index_String,
   Cli_Index_StringList,
   Cli_Index_VoidPromise,
@@ -85,7 +97,7 @@ function parseInteger(value: Cli_Index_String): Cli_Index_Number {
  * Index - Resolve Command Config.
  *
  * Resolves the active config.json path from --config, --worker, or Bootstrap
- * discovery and loads the matching per-folder or shared root .env file.
+ * discovery and loads only the .env in the same folder as that config.json.
  *
  * @param {Cli_Index_OptionsRecord} options - Options.
  *
@@ -120,7 +132,7 @@ function attachLogFilterOptions(command: Cli_Index_Command): Cli_Index_Command {
     .option('-c, --config <path>', 'Path to config.json')
     .option('-w, --worker <name>', 'Named XDG worker folder')
     .option('--file <path>', 'Local consent logs JSON file')
-    .option('--endpoint <url>', 'Live CookieGate Worker HTTPS URL (defaults to settings.base_domain)')
+    .option('--endpoint <url>', 'Live CookieGate Worker HTTPS URL (defaults to settings.base_domain, else the last workers.dev deploy)')
     .option('--token <token>', 'Admin Bearer token (or set COOKIEGATE_ADMIN_TOKEN)')
     .option('--banner-id <id>', 'Filter by banner ID')
     .option('--from <date>', 'Filter from date (YYYY-MM-DD or ISO-8601)')
@@ -182,9 +194,107 @@ export function createProgram(): Cli_Index_Program {
       try {
         const configPath: Cli_Index_String = createWorkerFolder(name);
 
-        Logger.info(`Created worker folder "${name}" at ${configPath}.`);
+        Logger.info(`Created worker folder "${name}" at "${configPath}".`);
       } catch (error) {
         Logger.error(`Unable to create worker folder: ${formatError(error)}`);
+        process.exitCode = 1;
+      }
+
+      return;
+    });
+
+  workerCommand
+    .command('migrate [target]')
+    .description(`Migrate legacy root config files into a named XDG worker folder (default: "${DEFAULT_WORKER_FOLDER}")`)
+    .action((target?: Cli_Index_OptionalString) => {
+      try {
+        const targetFolder: Cli_Index_String = (target !== undefined && target.trim() !== '') ? target.trim() : DEFAULT_WORKER_FOLDER;
+        const result: Cli_Index_MigrateResult = migrateLegacyRootConfig(targetFolder);
+
+        if (result['moved'].length > 0) {
+          Logger.info(`Migrated ${result['moved'].join(', ')} into "${result['targetPath']}".`);
+        }
+
+        if (result['skipped'].length > 0) {
+          Logger.warn(getMigrateSkippedMessage(result));
+        }
+
+        if (result['moved'].length === 0 && result['skipped'].length === 0) {
+          Logger.info('No legacy root config files found to migrate.');
+        }
+      } catch (error) {
+        Logger.error(`Unable to migrate legacy root config: ${formatError(error)}`);
+        process.exitCode = 1;
+      }
+
+      return;
+    });
+
+  workerCommand
+    .command('rename <old> <new>')
+    .description('Rename an existing named XDG worker folder')
+    .action((oldName: Cli_Index_String, newName: Cli_Index_String) => {
+      try {
+        const newDir: Cli_Index_String = renameWorkerFolder(oldName, newName);
+
+        Logger.info(`Renamed worker folder "${oldName}" to "${newName}" at "${newDir}".`);
+      } catch (error) {
+        Logger.error(`Unable to rename worker folder: ${formatError(error)}`);
+        process.exitCode = 1;
+      }
+
+      return;
+    });
+
+  workerCommand
+    .command('delete <name>')
+    .description('Delete an existing named XDG worker folder')
+    .option('-y, --yes', 'Skip confirmation prompt')
+    .action(async (name: Cli_Index_String, options: Cli_Index_OptionsRecord) => {
+      try {
+        assertValidWorkerFolderName(name);
+
+        const targetDir: Cli_Index_String = Bootstrap.getConfigSubdirPath(APP_NAME, name);
+
+        if (existsSync(targetDir) === false) {
+          throw new Error(`Worker folder "${name}" does not exist.`);
+        }
+
+        const confirmed: Cli_Index_Boolean = options['yes'] === true;
+
+        if (confirmed === false) {
+          if (process.stdin.isTTY !== true) {
+            throw new Error(`Refusing to delete worker folder "${name}" without "--yes" in non-interactive mode.`);
+          }
+
+          const activeDir: Cli_Index_OptionalString = findActiveConfigDir();
+          const inUse: Cli_Index_Boolean = activeDir !== undefined && resolve(activeDir) === resolve(targetDir);
+          const cancelState: Cli_Index_CancelState = { cancelled: false };
+          const answer: Cli_Index_PromptResult = await prompts({
+            type: 'confirm',
+            name: 'confirmed',
+            message: getDeleteWorkerFolderPrompt(name, inUse),
+            initial: false,
+          }, {
+            onCancel: () => {
+              Reflect.set(cancelState, 'cancelled', true);
+
+              return false;
+            },
+          });
+
+          if (cancelState['cancelled'] === true || answer['confirmed'] !== true) {
+            Logger.warn('Deletion cancelled.');
+
+            return;
+          }
+        }
+
+        deleteWorkerFolder(name);
+
+        Logger.info(`Deleted worker folder "${name}".`);
+      } catch (error) {
+        Logger.error(`Unable to delete worker folder: ${formatError(error)}`);
         process.exitCode = 1;
       }
 
@@ -195,6 +305,8 @@ export function createProgram(): Cli_Index_Program {
     .command('init')
     .description('Write a starter multi-banner config.json file')
     .option('-o, --output <path>', 'Output path for config.json')
+    .option('-p, --preset <preset>', 'Privacy preset (strict, balanced, permissive, custom)')
+    .option('-y, --yes', 'Skip interactive prompts and use the selected preset defaults', false)
     .option('-f, --force', 'Overwrite an existing config file', false)
     .action(async (options) => {
       await runInit(options);
@@ -291,18 +403,21 @@ export function createProgram(): Cli_Index_Program {
     .option('--terms-url <url>', 'Optional HTTPS terms URL')
     .option('--policy-version <version>', 'Policy version string')
     .option('--origin <origin>', 'Allowed origin (repeatable)', collectValue, [] as Cli_Index_StringList)
+    .option('--preset <preset>', 'Privacy preset (strict, balanced, permissive, custom)')
     .option('--default-mode <mode>', 'Default mode (opt-in or opt-out)')
-    .option('--mask', 'Dim the site behind the banner')
-    .option('--no-mask', 'Skip dimming when dismissible')
+    .option('--unknown-region-mode <mode>', 'Fallback when location is unknown (opt-in or opt-out)')
     .option('--dismissible', 'Allow closing without a decision')
-    .option('--no-dismissible', 'Require a choice and dim the site')
+    .option('--no-dismissible', 'Require a choice with a blocking backdrop')
     .option('--show-location', 'Display coarse country and region codes')
     .option('--no-show-location', 'Hide location')
-    .option('--reject-all <mode>', 'Reject all display (always, as-required)')
+    .option('--consent-max-age-days <days>', 'Days a saved choice stays valid before the banner asks again', parseInteger)
+    .option('--reject-all <mode>', 'Reject all display (always, as-required, preferences-only)')
+    .option('--reject-all-regions <codes>', 'Comma-separated opt-in regions that show Reject all on the first screen under as-required')
     .option('--opt-out-default-on', 'Start optional tags on for eligible opt-out visits')
     .option('--no-opt-out-default-on', 'Start optional tags off until chosen')
     .option('--honor-gpc', 'Honor Global Privacy Control (GPC)')
     .option('--no-honor-gpc', 'Do not honor Global Privacy Control (GPC)')
+    .option('--theme <theme>', 'Default theme (auto, light, dark)')
     .option('--design <design>', 'Banner design (minimal-bar, floating-card, frosted-glass, docs-native)')
     .option('--position <position>', 'Banner position (bottom-bar, bottom-left, bottom-right)')
     .option('--tags <keys>', 'Comma-separated optional tracking tag keys')
@@ -331,18 +446,21 @@ export function createProgram(): Cli_Index_Program {
     .option('--embedded-policy-body <body>', 'Embedded privacy policy body')
     .option('--terms-url <url>', 'Optional HTTPS terms URL')
     .option('--policy-version <version>', 'Policy version string')
+    .option('--preset <preset>', 'Privacy preset (strict, balanced, permissive, custom)')
     .option('--default-mode <mode>', 'Default mode (opt-in or opt-out)')
-    .option('--mask', 'Dim the site behind the banner')
-    .option('--no-mask', 'Skip dimming when dismissible')
+    .option('--unknown-region-mode <mode>', 'Fallback when location is unknown (opt-in or opt-out)')
     .option('--dismissible', 'Allow closing without a decision')
-    .option('--no-dismissible', 'Require a choice and dim the site')
+    .option('--no-dismissible', 'Require a choice with a blocking backdrop')
     .option('--show-location', 'Display coarse country and region codes')
     .option('--no-show-location', 'Hide location')
-    .option('--reject-all <mode>', 'Reject all display (always, as-required)')
+    .option('--consent-max-age-days <days>', 'Days a saved choice stays valid before the banner asks again', parseInteger)
+    .option('--reject-all <mode>', 'Reject all display (always, as-required, preferences-only)')
+    .option('--reject-all-regions <codes>', 'Comma-separated opt-in regions that show Reject all on the first screen under as-required (pass "" to clear)')
     .option('--opt-out-default-on', 'Start optional tags on for eligible opt-out visits')
     .option('--no-opt-out-default-on', 'Start optional tags off until chosen')
     .option('--honor-gpc', 'Honor Global Privacy Control (GPC)')
     .option('--no-honor-gpc', 'Do not honor Global Privacy Control (GPC)')
+    .option('--theme <theme>', 'Default theme (auto, light, dark)')
     .option('--design <design>', 'Banner design (minimal-bar, floating-card, frosted-glass, docs-native)')
     .option('--position <position>', 'Banner position (bottom-bar, bottom-left, bottom-right)')
     .option('--tags <keys>', 'Comma-separated optional tracking tag keys')
@@ -399,7 +517,7 @@ export function createProgram(): Cli_Index_Program {
     .option('-c, --config <path>', 'Path to config.json')
     .option('-w, --worker <name>', 'Named XDG worker folder')
     .option('--worker-name <name>', 'Set settings.worker_name')
-    .option('--base-domain <domain>', 'Set settings.base_domain')
+    .option('--base-domain <domain>', 'Set settings.base_domain (pass "" to clear it and deploy to workers.dev)')
     .option('--log-retention-days <days>', 'Set settings.log_retention_days', parseInteger)
     .option('--max-records <count>', 'Set settings.max_records', parseInteger)
     .action(async (options) => {
@@ -417,7 +535,7 @@ export function createProgram(): Cli_Index_Program {
     .command('snippet')
     .description('Print the multi-banner embed tag and host consent subscription')
     .requiredOption('--banner-id <id>', 'Target banner ID')
-    .option('--endpoint <url>', 'Deployed CookieGate Worker HTTPS URL (defaults to settings.base_domain)')
+    .option('--endpoint <url>', 'Live CookieGate Worker HTTPS URL (defaults to settings.base_domain, else the last workers.dev deploy)')
     .option('-c, --config <path>', 'Path to config.json')
     .option('-w, --worker <name>', 'Named XDG worker folder')
     .action(async (options) => {

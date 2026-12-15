@@ -1,0 +1,70 @@
+---
+id: troubleshooting
+title: 故障排查
+description: 解决 CookieGate 常见的部署、Cloudflare API 令牌、CORS 来源、ADMIN_TOKEN、GPC 覆写及 SPA 路由排除问题。
+sidebar_position: 5
+keywords:
+  - cookiegate
+  - troubleshooting
+  - errors
+  - cors
+  - api token
+  - admin token
+tags:
+  - reference
+  - troubleshooting
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+快速定位并解决常见的初始化、部署、来源白名单及同意日志报错。
+
+## `This Cloudflare account has no workers.dev subdomain yet` \{#this-cloudflare-account-has-no-workersdev-subdomain-yet}
+
+当 `settings.base_domain` 为空时，`npx cookiegate deploy` 会将 Worker 发布到 `https://<worker_name>.<your-subdomain>.workers.dev`，这需要您的 Cloudflare 账户已有 workers.dev 子域名。部署会在创建或上传任何内容之前检查是否存在子域名，因此在此处停止时，您的账户不会有任何变动。
+
+- 打开提示信息中的链接（`https://dash.cloudflare.com/<account-id>/workers/onboarding`），注册一个子域名，然后重新运行 `npx cookiegate deploy`。
+- 或者改用您自己的域名部署：通过 `npx cookiegate settings edit --base-domain consent.example.com`（或直接在 `config.json` 中）设置主机名，并确认其根域名（`example.com`）已作为区域（Zone）添加到您的 Cloudflare 账户中。
+
+## `Your Cloudflare API token can access several accounts` \{#your-cloudflare-api-token-can-access-several-accounts}
+
+未使用自定义域名时，部署会通过 API 令牌查找您的账户。如果该令牌可访问多个账户，非交互式部署无法判断应使用哪一个。
+
+- 在 `config.json` 旁的 `.env` 中添加 `CLOUDFLARE_ACCOUNT_ID=<account-id>`。错误信息会列出该令牌可访问的所有账户 ID。
+- 或者运行 `npx cookiegate`，从菜单中进行部署，并在列表中选择账户。
+- 如果部署时提示 `CLOUDFLARE_ACCOUNT_ID` 不是有效的账户 ID，请确认它是控制台地址中的 32 位 ID（仅包含 0-9 和 a-f）。
+- 如果部署时提示 `CLOUDFLARE_ACCOUNT_ID` 不是该 API 令牌可访问的账户，请修正该 ID（提示信息会显示其末 4 位字符），或改用该账户的令牌。
+- 如果部署时提示该 API 令牌无法访问任何 Cloudflare 账户，设置 `CLOUDFLARE_ACCOUNT_ID` 也无济于事。请前往 [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) 编辑该令牌，并授予其访问应运行 CookieGate 的账户的权限。
+
+## 缺少 Cloudflare API 令牌权限 \{#missing-cloudflare-api-token-permissions}
+
+如果 `npx cookiegate deploy` 提示 `Cloudflare API token needs these permissions:`，请打开 [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) 检查您的 <Terminology title="供 npx cookiegate deploy 使用的受限 Cloudflare 凭据" to="/docs/reference/terminology#cloudflare-and-deploy">API 令牌</Terminology> 是否已授予以下权限：
+
+- `Account > Workers Scripts > Edit`
+- `Account > Workers KV Storage > Edit`
+- `Zone > Workers Routes > Edit`（仅自定义域名需要，权限范围须包含 `settings.base_domain` 所在的区域）
+
+## 横幅未显示或 CORS 请求失败 \{#banner-does-not-appear-or-cors-fails}
+
+`/v1/banners/:id/config` 与 `POST /v1/consent` 仅放行列入该横幅 `allowed_origins` 数组的来源。
+
+- 检查协议、主机名与端口是否与您站点的 `window.location.origin` 完全一致（例如 `https://docs.example.com` 或 `http://localhost:3000`，末尾不能带斜杠）。
+- 确认 `<script>` 标签上的 `data-banner-id` 与 `config.json` 中的某个 `id` 匹配，修改后重新运行 `npx cookiegate deploy`。
+
+## `npx cookiegate logs` 返回 `401 Unauthorized` \{#npx-cookiegate-logs-returns-401-unauthorized}
+
+`GET /v1/admin/consents` 会校验请求中的 `Authorization: Bearer <token>` 是否与 Worker 上的 `ADMIN_TOKEN` 密钥一致。
+
+- 确认 `COOKIEGATE_ADMIN_TOKEN` 已设置在当前激活的 `config.json` 旁的 `.env` 中，或已设置为 Shell 变量。
+- 重新运行 `npx cookiegate deploy`，将本地的 `COOKIEGATE_ADMIN_TOKEN` 同步到 Worker 的 `ADMIN_TOKEN` 密钥。
+
+## 点击“全部接受”后可选标签仍保持关闭 \{#optional-tags-stay-off-after-clicking-accept-all}
+
+以下两项内置隐私保护机制会有意覆盖已保存的接受状态：
+
+- **全球隐私控制（GPC）** — 如果浏览器发送了 `navigator.globalPrivacyControl === true` 或 `Sec-GPC: 1` 且 `honor_gpc` 为 `true`，CookieGate 会继续保持可选标签关闭。
+- **排除的 URL** — 如果当前路由命中了 `window.CookieGateOptions.disabledUrls` 中的任意规则，可选标签会在本地保持关闭，直至访客跳转至允许的路由。
+
+## 自定义 SPA 路由未重新检查 `disabledUrls` \{#custom-spa-router-does-not-re-check-disabledurls}
+
+CookieGate 会自动监听 `history.pushState`、`history.replaceState`、`popstate` 和 `hashchange`。如果您的自定义路由器在不经过 History API 的情况下切换视图，请在每次路由切换后手动调用 `window.CookieGate.refresh()`。

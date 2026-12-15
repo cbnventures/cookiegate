@@ -1,0 +1,144 @@
+---
+id: quick-start
+title: クイックスタート
+description: npxでCookieGate CLIを実行し、Workerフォルダの作成、最初の同意バナー設定、Cloudflareへのデプロイ、スクリプトタグの埋め込みまで行います。
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - quick start
+  - npx
+  - deploy
+  - snippet
+  - cloudflare workers
+tags:
+  - getting-started
+  - quickstart
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+`npx` でCLIを実行し、スターター用のバナー設定を作成してCloudflareへWorkerをデプロイし、埋め込みタグをサイトに貼り付けるまでの手順です。
+
+## 1. CLIを実行する \{#1-run-the-cli}
+
+何もインストールせず `npx` でCookieGateをそのまま実行できます。グローバルインストールを希望する場合は `npm install -g cookiegate` を実行すると、`cookiegate` および短縮コマンド `cg` を直接使えるようになります。
+
+<Tabs groupId="install-state">
+  <TabItem value="npx" label="npx（インストール不要）" default>
+
+    ```bash
+    npx cookiegate --version
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="グローバルインストール（任意・cookiegate / cg）">
+
+    ```bash
+    npm install -g cookiegate
+    ```
+
+  </TabItem>
+</Tabs>
+
+## 2. 設定ファイルを作成する \{#2-create-a-config-file}
+
+`~/.config/cookiegate/` 配下に名前付きの <Terminology title="~/.config/cookiegate/配下の分離されたXDG設定フォルダ" to="/docs/reference/terminology#logs-and-cli">Workerフォルダ</Terminology> を作成するか、カレントディレクトリで `npx cookiegate init` を実行してスタータープリセット（`balanced`、`strict`、`permissive`、`custom`）を選びます。
+
+<Tabs groupId="install-state">
+  <TabItem value="npx" label="npx（インストール不要）" default>
+
+    ```bash
+    # 名前付きXDG Workerフォルダを作成 (~/.config/cookiegate/main/config.json)
+    npx cookiegate worker create main
+
+    # またはカレントディレクトリにconfig.jsonを作成
+    npx cookiegate init
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="グローバルインストール（任意・cookiegate / cg）">
+
+    ```bash
+    # 名前付きXDG Workerフォルダを作成 (~/.config/cookiegate/main/config.json)
+    cg worker create main
+
+    # またはカレントディレクトリにconfig.jsonを作成
+    cg init
+    ```
+
+  </TabItem>
+</Tabs>
+
+## 3. ドメインとバナーを設定する \{#3-configure-your-domain-and-banner}
+
+<Terminology title="Cloudflare Workers上で稼働するCookieGateのデプロイ" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> を配置するホスト名（例: `consent.example.com`）を `settings.base_domain` に設定します。無料のworkers.devアドレスを使う場合は `--base-domain ""` で設定を解除してください。そのうえで、スターターの `main-site` バナーに組織名・許可オリジン・プライバシーポリシーURLを登録します。
+
+```bash
+npx cookiegate settings edit --worker main --base-domain consent.example.com
+
+npx cookiegate banner edit --worker main \
+  --id main-site \
+  --name "Main Website" \
+  --entity-name "Acme Inc." \
+  --privacy-url https://example.com/privacy \
+  --add-origin https://example.com
+```
+
+:::tip
+引数なしで `npx cookiegate` を実行すると対話メニューが開き、ガイドに沿って設定・バナー・デザインを編集できます。グローバルインストール済みの場合は `cookiegate` や `cg` を直接実行できます。
+:::
+
+デプロイ前に設定を検証します。
+
+```bash
+npx cookiegate validate --worker main
+```
+
+## 4. Cloudflareへデプロイする \{#4-deploy-to-cloudflare}
+
+対話メニューから、または `.env` ファイルに `CLOUDFLARE_API_TOKEN` を設定した状態で `npx cookiegate deploy` を実行します。
+
+```bash
+npx cookiegate deploy --worker main
+```
+
+`npx cookiegate deploy` はCloudflareトークンとゾーン（workers.devの場合はアカウント）を検証し、`<worker_name>-consent-logs` の <Terminology title="匿名の同意ログを保存するCloudflareのキーバリューストア" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> 名前空間を作成または再利用します。さらに `config.json` の隣にgitignore対象の `wrangler.toml` とバンドル済み設定を生成し、同梱のWranglerでデプロイ、`settings.base_domain` の紐づけ（またはworkers.devの有効化）と `ADMIN_TOKEN` の同期を行い、公開URLを表示します。
+
+必要なCloudflare APIトークンの権限については [デプロイ](/docs/getting-started/deployment/) を参照してください。
+
+## 5. サイトにバナーを埋め込む \{#5-embed-the-banner-on-your-site}
+
+貼り付けるだけのホストリスナーと遅延読み込みスクリプトタグを出力します。
+
+```bash
+npx cookiegate snippet --worker main --banner-id main-site
+```
+
+出力されたスニペットをサイトの `<head>` に貼り付け、`onChange` 内でタグごとのローダーを接続します。
+
+```html
+<script>
+  window.CookieGateOptions = {
+    onChange: function (state) {
+      window.setTagEnabled("google_analytics", state.choices["google_analytics"] === true);
+      window.setTagEnabled("microsoft_clarity", state.choices["microsoft_clarity"] === true);
+    },
+  };
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+```
+
+初回リクエストで訪問者のページURLがWorkerへ送信されないよう、スクリプトタグの `referrerpolicy="no-referrer"` は必ず残してください。
+
+## 次のステップ \{#next-steps}
+
+- **[デプロイ](/docs/getting-started/deployment/)** — Cloudflareトークンのスコープ設定と `ADMIN_TOKEN` シークレット同期を確認します。
+- **[バナーとデザイン](/docs/features/banners-and-designs/)** — デザインプリセットを選び、Markdown形式のプライバシーポリシーを埋め込みます。
+- **[サイトの接続](/docs/features/connecting-sites/)** — 機密URLの除外設定やDocusaurus・SPAルーターとの連携方法を確認します。

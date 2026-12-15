@@ -1,0 +1,26 @@
+{
+  "notFound.title": {
+    "message": "इस रूट पर कोई बैनर नहीं है।",
+    "description": "The 404 page heading set by the consumer in themeConfig.errorPages.notFound.title"
+  },
+  "notFound.description": {
+    "message": "यह पेज CookieGate हैंडबुक में मौजूद नहीं है। जारी रखने के लिए डॉक्स अवलोकन पर वापस जाएँ।",
+    "description": "The 404 page description set by the consumer in themeConfig.errorPages.notFound.description"
+  },
+  "notFound.backHomeLabel": {
+    "message": "डॉक्स पर वापस जाएँ",
+    "description": "The 404 page \"Back to home\" CTA label set by the consumer in themeConfig.errorPages.notFound.backHomeLabel"
+  },
+  "errorPageContent.title": {
+    "message": "इस सहमति जाँच में एक समस्या आ गई।",
+    "description": "The per-page crash heading set by the consumer in themeConfig.errorPages.errorPageContent.title"
+  },
+  "errorPageContent.retryLabel": {
+    "message": "फिर से प्रयास करें",
+    "description": "The per-page crash retry button label set by the consumer in themeConfig.errorPages.errorPageContent.retryLabel"
+  },
+  "error.retryLabel": {
+    "message": "पेज फिर से लोड करें",
+    "description": "The top-level error boundary retry button label set by the consumer in themeConfig.errorPages.error.retryLabel"
+  }
+}

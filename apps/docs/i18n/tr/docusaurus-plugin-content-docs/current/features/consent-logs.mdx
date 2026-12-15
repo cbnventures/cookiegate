@@ -1,0 +1,96 @@
+---
+id: consent-logs
+title: Onay Kayıtları
+description: Kişisel veri toplamadan Cloudflare KV içine anonim onay kararları kaydedin, 30 günlük özetleri görüntüleyin, kayıtları filtreleyin ve formül enjeksiyonuna karşı güvenli CSV dosyaları dışa aktarın.
+sidebar_position: 4
+keywords:
+  - cookiegate
+  - consent logs
+  - cloudflare kv
+  - csv export
+  - admin token
+  - audit trail
+tags:
+  - features
+  - logs
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Anonim <Terminology title="CONSENT_LOGS KV içine yazılan anonim JSON denetim kaydı" to="/docs/reference/terminology#banners-and-consent">onay kayıtlarını</Terminology> kendi <Terminology title="Anonim onay kayıtlarını tutan Cloudflare anahtar-değer deposu" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> ad alanınızda saklayın, 30 günlük özet yüzdelerini inceleyin ve CLI ya da etkileşimli menü üzerinden formül enjeksiyonuna karşı güvenli CSV raporları dışa aktarın.
+
+## Gizlilik Dostu KV Şeması \{#privacy-safe-kv-schema}
+
+`CONSENT_LOGS` bağlı olduğunda (`npx cookiegate deploy` tarafından `<worker_name>-consent-logs` adıyla otomatik oluşturulur), Worker kayıtları banner başına `consent_bucket:<banner_id>` anahtarı altında, `settings.log_retention_days` (varsayılan `365` gün) süresine eşleşen bir son kullanma TTL'si ile saklar. Bu, onay kayıtlarını saklamak için yaygın olarak kullanılan 12 aylık süreyle uyumludur. Onay kanıtını daha uzun süre saklamanız gerekiyorsa, örneğin 2 ila 3 yıllık yasal zamanaşımı süresi için, bu değeri artırın. Kendi değerini zaten belirleyen bir yapılandırma bu değeri korur.
+
+Bir kayıt kovası `settings.max_records` (varsayılan `20000`) sınırını aştığında budama işlemi önce süresi dolmuş girişleri siler, ardından her tarayıcının en güncel kararını koruyarak eski satırları temizler.
+
+| Alan             | Açıklama                                                                                                 |
+|------------------|----------------------------------------------------------------------------------------------------------|
+| `id`             | Tekil kayıt girişi için sunucu tarafından üretilen UUID.                                                 |
+| `banner_id`      | Kararı alan banner tanımlayıcısı.                                                                        |
+| `consent_id`     | Banner anahtarı altında `localStorage` içinde saklanan anonim tarayıcı kaynaklı UUID v4.                 |
+| `recorded_at`    | ISO-8601 UTC zaman damgası (sunucu saatinin 24 saati içindeyse istemci zamanı, değilse sunucu UTC).      |
+| `method`         | `accept-all`, `reject-all`, `custom` veya `default` değerlerinden biri.                                  |
+| `reason`         | Boş dize veya `region`, `gpc`, `new-choice-added`, `asked-again`, `not-all-accepted` değerlerinden biri. |
+| `policy_version` | Karar anındaki etkin `policy_version` dizesi.                                                            |
+| `country`        | Kaba iki harfli Cloudflare ülke kodu (mevcut değilse boş).                                               |
+| `region`         | Kaba Cloudflare bölge kodu (mevcut değilse boş).                                                         |
+| `choices`        | Yapılandırılmış etiket anahtarlarının `true`, `false` veya `null` değerlerine eşlemesi.                  |
+
+:::info
+`POST /v1/consent` tanınmayan yük anahtarlarını reddeder. IP adresleri, e-posta adresleri, user-agent üstbilgileri ve ziyaret edilen sayfa URL'leri hiçbir zaman toplanmaz veya KV'ye yazılmaz.
+:::
+
+## `ADMIN_TOKEN` ile Kimlik Doğrulama \{#authentication-with-admin_token}
+
+`GET /v1/admin/consents` uç noktası, Worker'ın `ADMIN_TOKEN` gizli anahtarıyla eşleşen `Authorization: Bearer <token>` üstbilgisini gerektirir.
+
+- `npx cookiegate deploy`, etkin `.env` dosyanızdaki `COOKIEGATE_ADMIN_TOKEN` değerini Worker'ın `ADMIN_TOKEN` gizli anahtarına otomatik olarak eşitler.
+- `npx cookiegate logs`, etkin Worker klasörünüzün `.env` dosyasından (veya paylaşılan kök `.env` dosyasından) `COOKIEGATE_ADMIN_TOKEN` değerini okur ve `--endpoint` için varsayılan olarak `https://<settings.base_domain>` kullanır (özel alan adı yoksa son dağıtımda kaydedilen workers.dev URL'sini kullanır); bu nedenle komut satırında `--token` veya `--endpoint` geçirmeniz nadiren gerekir.
+
+:::warning
+Yönetici gizli anahtarınızın terminal (kabuk) geçmişine düşmemesi için komutlarda doğrudan `--token` geçirmekten kaçının. Bunun yerine `COOKIEGATE_ADMIN_TOKEN` değerini `0600` izinleriyle `.env` dosyasında saklayın.
+:::
+
+## 30 Günlük Özetleri Görüntüleme \{#viewing-30-day-summaries}
+
+Filtrelenmiş kayıtlar genelinde hareketli 30 günlük sayıları ve tek ondalıklı yüzdeleri hesaplamak için `npx cookiegate logs summary` çalıştırın:
+
+```bash
+npx cookiegate logs summary --worker main --banner-id main-site
+```
+
+Özet, kararları üç gruba ayırır:
+
+- **Tümünü kabul et** — Tam kabul sayısı ve yüzdesi.
+- **Tümü kapalı** — **Tümünü reddet**, **Bölge** varsayılanı ve **GPC** varsayılanı olarak bölünmüş toplam sayı ve yüzde.
+- **Kendi seçimleri** — Etiket bazında özel seçimler.
+
+## Kayıtları Filtreleme ve Listeleme \{#filtering-and-listing-records}
+
+Üç `logs` alt komutunun tamamı (`summary`, `list` ve `export`) aynı filtre bayraklarını kabul eder:
+
+```bash
+npx cookiegate logs list --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --country US-CA \
+  --tag google_analytics \
+  --state on
+```
+
+Canlı bir Worker yerine çevrimdışı bir yedeği incelemek için `--file ./records.json` geçirin.
+
+## Formül Enjeksiyonuna Karşı Güvenli CSV Dışa Aktarımı \{#formula-safe-csv-export}
+
+Filtrelenmiş onay kayıtlarını standart çıktıya veya bir dosyaya aktarın:
+
+```bash
+npx cookiegate logs export --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --output consent-log.csv
+```
+
+Elektronik tablo formül karakterleriyle (`=`, `+`, `-`, `@`, sekme veya yeni satır) başlayan her hücrenin başına RFC 4180 tırnaklamasından önce tek tırnak eklenir; böylece dışa aktarılan dosyalar Excel, Numbers ve Google Sheets içinde güvenle açılır.

@@ -1,5 +1,7 @@
 import type {
   Shared_BannerDefinition,
+  Shared_BannerTranslation,
+  Shared_BuiltinLocaleBundle,
   Shared_ConsentLogFilters,
   Shared_ConsentMethod,
   Shared_ConsentReason,
@@ -36,6 +38,8 @@ export type Worker_Index_Config = Shared_CookieGateConfig;
 export type Worker_Index_OptionalConfig = Shared_CookieGateConfig | undefined;
 export type Worker_Index_Banner = Shared_BannerDefinition;
 export type Worker_Index_OptionalBanner = Shared_BannerDefinition | undefined;
+export type Worker_Index_BuiltinLocale = Shared_BuiltinLocaleBundle;
+export type Worker_Index_OptionalTranslation = Shared_BannerTranslation | undefined;
 export type Worker_Index_EmbeddedPolicy = Shared_BannerDefinition['embedded_privacy_policy'];
 export type Worker_Index_Origin = string | null;
 export type Worker_Index_String = string;

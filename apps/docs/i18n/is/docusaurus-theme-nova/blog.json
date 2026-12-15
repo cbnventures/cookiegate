@@ -1,0 +1,10 @@
+{
+  "layout.heading": {
+    "message": "Blogg",
+    "description": "The blog list page heading"
+  },
+  "layout.description": {
+    "message": "Útgáfuskýrslur og leiðbeiningar um sjálfhýst samþykki",
+    "description": "The blog list page description below the heading"
+  }
+}

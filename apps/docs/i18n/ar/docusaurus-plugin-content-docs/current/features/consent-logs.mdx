@@ -1,0 +1,96 @@
+---
+id: consent-logs
+title: سجلات الموافقة
+description: سجّل قرارات الموافقة مجهولة الهوية في Cloudflare KV دون بيانات شخصية، واعرض ملخصات 30 يوماً، وصفِّ السجلات، وصدّر ملفات CSV محمية من حقن الصيغ.
+sidebar_position: 4
+keywords:
+  - cookiegate
+  - consent logs
+  - cloudflare kv
+  - csv export
+  - admin token
+  - audit trail
+tags:
+  - features
+  - logs
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+خزّن <Terminology title="سجل تدقيق JSON مجهول الهوية يُكتب في CONSENT_LOGS KV" to="/docs/reference/terminology#banners-and-consent">سجلات الموافقة</Terminology> مجهولة الهوية في مساحة <Terminology title="مخزن مفاتيح وقيم في Cloudflare يحتفظ بسجلات الموافقة مجهولة الهوية" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> الخاصة بك، وعاين نسب ملخص آخر 30 يوماً، وصدّر تقارير CSV محمية من حقن الصيغ من CLI أو القائمة التفاعلية.
+
+## مخطط KV المراعي للخصوصية \{#privacy-safe-kv-schema}
+
+عندما تكون `CONSENT_LOGS` مربوطة (تُهيَّأ تلقائياً عبر `npx cookiegate deploy` باسم `<worker_name>-consent-logs`)، يخزّن Worker السجلات لكل شريط تحت المفتاح `consent_bucket:<banner_id>` بمدة صلاحية TTL تطابق `settings.log_retention_days` (الافتراضي `365` يوماً). وهذا يوافق المدة الشائعة للاحتفاظ بسجلات الموافقة، وهي 12 شهراً. ارفعها إذا احتجت إلى إثبات الموافقة لمدة أطول، كأن تحتاج إلى تغطية مهلة المطالبات القانونية التي تمتد من سنتين إلى ثلاث سنوات. أما ملف الإعداد الذي يحدد قيمته الخاصة فيحتفظ بها.
+
+عندما تتجاوز أي حاوية (bucket) قيمة `settings.max_records` (الافتراضي `20000`)، يحذف التنظيف القيود المنتهية الصلاحية أولاً، ثم يقلّص الصفوف المستبدَلة مع الإبقاء على أحدث قرار لكل متصفح.
+
+| الحقل            | الوصف                                                                                                  |
+|------------------|--------------------------------------------------------------------------------------------------------|
+| `id`             | معرّف UUID يولّده الخادم لكل قيد سجل على حدة.                                                          |
+| `banner_id`      | المعرّف النصي (slug) للشريط الذي تلقى القرار.                                                          |
+| `consent_id`     | معرّف UUID v4 مجهول الهوية يولّده المتصفح ويحفظه في `localStorage` تحت مفتاح الشريط.                   |
+| `recorded_at`    | طابع زمني ISO-8601 بتوقيت UTC (طابع العميل إن كان ضمن 24 ساعة من وقت الخادم، وإلا توقيت الخادم UTC).   |
+| `method`         | إحدى القيم: `accept-all` أو `reject-all` أو `custom` أو `default`.                                     |
+| `reason`         | نص فارغ أو إحدى القيم: `region` أو `gpc` أو `new-choice-added` أو `asked-again` أو `not-all-accepted`. |
+| `policy_version` | قيمة `policy_version` النشطة وقت اتخاذ القرار.                                                         |
+| `country`        | رمز الدولة التقريبي من حرفين من Cloudflare (فارغ عند عدم توفره).                                       |
+| `region`         | رمز المنطقة التقريبي من Cloudflare (فارغ عند عدم توفره).                                               |
+| `choices`        | خريطة مفاتيح الوسوم المهيأة بقيم `true` أو `false` أو `null`.                                          |
+
+:::info
+يرفض المسار `POST /v1/consent` أي مفاتيح غير معرّفة في الحمولة. ولا تُجمع أو تُكتب في KV أبداً عناوين IP أو عناوين البريد الإلكتروني أو ترويسات `user-agent` أو روابط الصفحات التي تمت زيارتها.
+:::
+
+## المصادقة عبر `ADMIN_TOKEN` \{#authentication-with-admin_token}
+
+يتطلب `GET /v1/admin/consents` ترويسة `Authorization: Bearer <token>` مطابقة لسر `ADMIN_TOKEN` في Worker.
+
+- يزامن `npx cookiegate deploy` قيمة `COOKIEGATE_ADMIN_TOKEN` من ملف `.env` النشط إلى سر `ADMIN_TOKEN` في Worker تلقائياً.
+- يقرأ `npx cookiegate logs` قيمة `COOKIEGATE_ADMIN_TOKEN` من ملف `.env` لمجلد Worker النشط (أو ملف `.env` الجذري المشترك) ويضبط `--endpoint` افتراضياً على `https://<settings.base_domain>` (أو، من دون نطاق مخصص، رابط workers.dev الذي حفظه آخر نشر)، لذا نادراً ما تحتاج إلى تمرير `--token` أو `--endpoint` في سطر الأوامر.
+
+:::warning
+تجنّب تمرير `--token` مباشرة في أوامر الطرفية حتى لا يُحفظ سر المشرف في سجل الأوامر. خزّن `COOKIEGATE_ADMIN_TOKEN` في ملف `.env` بصلاحيات `0600` بدلاً من ذلك.
+:::
+
+## عرض ملخصات آخر 30 يوماً \{#viewing-30-day-summaries}
+
+شغّل `npx cookiegate logs summary` لحساب الأعداد المتجددة لآخر 30 يوماً والنسب المئوية بمنزلة عشرية واحدة عبر السجلات المصفّاة:
+
+```bash
+npx cookiegate logs summary --worker main --banner-id main-site
+```
+
+يقسّم الملخص القرارات إلى ثلاث مجموعات:
+
+- **قبول الكل (Accept all)** — عدد ونسبة القبول الكامل.
+- **إيقاف كل شيء (Everything off)** — العدد والنسبة المجمعان، مقسّمين إلى **رفض الكل (Reject all)** وافتراضي **المنطقة (Region)** وافتراضي **GPC**.
+- **خيارات مخصصة (Own choices)** — الاختيارات المخصصة لكل وسم.
+
+## تصفية السجلات وسردها \{#filtering-and-listing-records}
+
+تقبل الأوامر الفرعية الثلاثة تحت `logs` (`summary` و`list` و`export`) أعلام التصفية نفسها:
+
+```bash
+npx cookiegate logs list --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --country US-CA \
+  --tag google_analytics \
+  --state on
+```
+
+لفحص نسخة احتياطية محلية بدلاً من Worker حي، مرّر `--file ./records.json`.
+
+## تصدير CSV المحمي من حقن الصيغ \{#formula-safe-csv-export}
+
+صدّر سجلات الموافقة المصفّاة إلى المخرج القياسي أو إلى ملف:
+
+```bash
+npx cookiegate logs export --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --output consent-log.csv
+```
+
+تُسبق أي خلية تبدأ بأحد محارف صيغ جداول البيانات (`=` أو `+` أو `-` أو `@` أو tab أو سطر جديد) بعلامة اقتباس مفردة قبل اقتباس RFC 4180 حتى تفتح الملفات المصدّرة بأمان في Excel وNumbers وGoogle Sheets.

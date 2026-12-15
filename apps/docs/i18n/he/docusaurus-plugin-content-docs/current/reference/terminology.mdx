@@ -1,0 +1,60 @@
+---
+id: terminology
+title: מילון מונחים
+description: הגדרות קצרות ושימושיות למונחים באנר, Shadow DOM, Global Privacy Control, גרסת מדיניות, Worker, Cloudflare KV ותיקיית Worker לאורך תיעוד CookieGate.
+sidebar_position: 4
+keywords:
+  - cookiegate
+  - terminology
+  - glossary
+  - banner
+  - gpc
+  - shadow dom
+  - cloudflare kv
+tags:
+  - reference
+  - glossary
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+הגדרות קצרות ומעשיות למונחי הבאנרים, הציות, Cloudflare וה-CLI שבהם נעשה שימוש לאורך התיעוד של CookieGate.
+
+:::tip[מונחי המילון]
+לאורך התיעוד תפגשו <Terminology title="תזכורת מהירה, בדיוק במקום שבו אתם קוראים" to="/docs/reference/terminology">מונחים מודגשים</Terminology> עם קו תחתון מקווקו. עברו עם העכבר מעל כל אחד מהם לתזכורת מהירה, או לחצו כדי לקפוץ להגדרה המלאה.
+:::
+
+## באנרים והסכמה \{#banners-and-consent}
+
+| מונח            | מוכר גם בשם      | הגדרה                                                                                                                                                                             |
+|-----------------|------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **באנר**        | חלונית הסכמה     | רשומה אחת במערך `banners` שבקובץ `config.json`. מגדירה את ה-`id`, את `allowed_origins`, את העיצוב הוויזואלי, את תגי המעקב האופציונליים, את הנוסח ואת מקור מדיניות הפרטיות של אתר. |
+| **Shadow DOM**  | שורש DOM מבודד   | גבול בדפדפן שמפריד בין המבנה והסגנונות של באנר CookieGate לבין ה-CSS של האתר המארח, כך שסגנונות העמוד לעולם לא מעוותים את ממשק ההסכמה.                                            |
+| **קטע הטמעה**   | תג טעינה באתר    | בלוק ה-callback של `window.CookieGateOptions` ותג ה-`<script>` בטעינה מושהית (`defer`) שמופקים על ידי `npx cookiegate snippet` ומחברים אתר למזהה באנר מאורח.                      |
+| **רשומת הסכמה** | רשומת לוג ביקורת | אובייקט JSON אנונימי שנשמר ב-`CONSENT_LOGS` ומתעד `banner_id`, `consent_id`, `recorded_at`, `method`, `reason`, `policy_version`, אזור כללי ו-`choices`.                          |
+
+## פרטיות וציות \{#privacy-and-compliance}
+
+| מונח                       | מוכר גם בשם      | הגדרה                                                                                                                                                                      |
+|----------------------------|------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Global Privacy Control** | GPC              | העדפת דפדפן (`navigator.globalPrivacyControl` ו-`Sec-GPC: 1`) שמאותתת שמעקב אופציונלי חייב להישאר כבוי. מכובדת אוטומטית כאשר `honor_gpc` הוא `true`.                       |
+| **גרסת מדיניות**           | חותמת גרסה       | מחרוזת `policy_version` הנשמרת לצד כל החלטת מבקר. שינוי שלה פוסל בחירות ישנות יותר כך שמבקרים חוזרים יתבקשו להחליט מחדש.                                                   |
+| **אזור opt-in**            | אזור מוסדר       | קוד מדינה או מדינה-אזור בתקן ISO ברשימת `opt_in_regions` (33 ברירות מחדל של EU/EEA, `GB`, `CH` ו-`CA-QC`) שבו `requires_opt_in` הוא תמיד `true` גם במצב `opt-out`.         |
+| **תבנית פרטיות**           | פרופיל התחלתי    | אחד מארבעה פרופילי פרטיות התחלתיים (`strict`, `balanced`, `permissive` או `custom`) שקובע ברירות מחדל להסכמה ב-`config.json`; שדות מפורשים תמיד גוברים על התבנית.          |
+| **התחלה ללא מעקב**         | כבוי כברירת מחדל | התנהגות ברירת המחדל (אלא אם קיימת זכאות ל-`opt_out_default_on`) שבה ביקורים חדשים מתחילים כשכל תג מעקב אופציונלי כבוי הן במצב `opt-in` והן במצב `opt-out` עד שהמבקר מחליט. |
+
+## Cloudflare ופריסה \{#cloudflare-and-deploy}
+
+| מונח              | מוכר גם בשם       | הגדרה                                                                                                                                                      |
+|-------------------|-------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Worker**        | Cloudflare Worker | פריסת ה-CookieGate שלכם באירוח עצמי על רשת הקצה של Cloudflare, המספקת את `/v1/banner.js`, הגדרות באנר, מדיניות פרטיות ונתיבי לוגי הסכמה.                   |
+| **Cloudflare KV** | `CONSENT_LOGS`    | מרחב שמות מסוג מפתח-ערך בשם `<worker_name>-consent-logs` ש-`npx cookiegate deploy` מקים אוטומטית לשמירת רשומות הסכמה אנונימיות לפי מאגר (bucket) של באנר.  |
+| **טוקן API**      | טוקן Cloudflare   | פרט גישה מוגבל הרשאות של Cloudflare שנשמר כ-`CLOUDFLARE_API_TOKEN` עם הרשאות עריכה ל-Workers Scripts, Workers KV Storage ו-Workers Routes.                 |
+| **קובץ הגדרות**   | `config.json`     | קובץ JSON שמוחרג מ-Git ומכיל `settings` ו-`banners`. נארז אל `.wrangler/cookiegate/config.json` במהלך `npx cookiegate generate` ו-`npx cookiegate deploy`. |
+
+## לוגים ו-CLI \{#logs-and-cli}
+
+| מונח              | מוכר גם בשם        | הגדרה                                                                                                                                                             |
+|-------------------|--------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **תיקיית Worker** | תת-תיקיית XDG      | תיקייה בעלת שם בנתיב `~/.config/cookiegate/<folder>/` שנוצרת עם `npx cookiegate worker create <name>` ומחזיקה `config.json` ו-`.env` אופציונלי עבור Worker מבודד. |
+| **ADMIN_TOKEN**   | טוקן Bearer לניהול | סוד של ה-Worker המסונכרן מתוך `COOKIEGATE_ADMIN_TOKEN` במהלך `npx cookiegate deploy` ומאמת בקשות `GET /v1/admin/consents` מ-`npx cookiegate logs`.                |

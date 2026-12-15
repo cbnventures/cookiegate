@@ -1,0 +1,44 @@
+---
+title: Tek Komutla Dağıtım ve Çoklu Worker CLI
+description: Paketlenmiş Worker yapılandırmaları, otomatik KV oluşturma ve XDG Worker klasörleriyle wrangler.toml dosyasını elle düzenlemeden CookieGate dağıtın.
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cli
+  - npx cookiegate deploy
+  - multi-worker
+  - xdg
+  - wrangler
+tags:
+  - release
+  - cli
+  - deployment
+---
+
+Bir Cloudflare Worker'ı elle dağıtmak genellikle `wrangler.toml` ile uğraşmak, KV ad alanı kimliklerini kopyalamak, `wrangler secret put` çalıştırmak ve yapılandırmanız büyüdükçe Cloudflare'in 5 KB `[vars]` sınırından endişelenmek anlamına gelir.
+
+CookieGate'in CLI aracı (`npx cookiegate`, veya global kuruluysa `cookiegate` / `cg`), tek komutla dağıtım ve izole çoklu Worker XDG klasörleriyle tüm bu tekrarlı işleri ortadan kaldırır.
+
+{/* truncate */}
+
+## 5 KB `[vars]` Sınırı Olmadan Paketlenmiş Yapılandırma \{#bundled-config-without-the-5-kb-vars-cap}
+
+Eski Cloudflare Worker kurulumları JSON yapılandırma dizelerini sıkça `[vars]` içine sıkıştırırdı; bu yaklaşım birkaç banner barındırdığınızda veya tam bir Markdown gizlilik politikası gömdüğünüzde hemen sınıra takılır.
+
+Bunun yerine `npx cookiegate generate` ve `npx cookiegate deploy`, `createWorker(config)` çağıran `.wrangler/cookiegate/config.json` ve `.wrangler/cookiegate/worker.js` dosyalarını üretir. Wrangler bu modülü doğrudan yüklenen Worker içine paketler; böylece `wrangler.toml` gitignore altında kalır ve 5 KB değişken tavanı tamamen kalkar.
+
+## Doğrulamadan Canlı Alan Adına Tek Komut \{#one-command-from-validation-to-live-domain}
+
+`npx cookiegate deploy` çalıştırmak tüm kurulum yaşam döngüsünü otomatik olarak yönetir:
+
+1. `config.json` dosyasını doğrular ve `settings.base_domain` değerini denetler.
+2. `CLOUDFLARE_API_TOKEN` belirtecinizi doğrular, Cloudflare bölgesini bulur ve Workers Scripts, KV Storage ve Workers Routes izinlerini kontrol eder.
+3. `<worker_name>-consent-logs` KV ad alanını yeniden kullanır veya oluşturur ve `CONSENT_LOGS` olarak bağlar.
+4. `wrangler.toml` dosyasını üretir, paketle gelen Wrangler aracıyla dağıtım yapar, özel alan adınızı bağlar ve `ADMIN_TOKEN` gizli anahtarını eşitler.
+
+## Staging, Üretim ve Müşteri Worker'larını Ayırın \{#separate-staging-production-and-client-workers}
+
+`npx cookiegate worker create <name>` ile her dağıtım `~/.config/cookiegate/<name>/` altında kendi `config.json` dosyasına ve isteğe bağlı özel `.env` yapılandırmalarına sahip kendi klasörüne kavuşur; aynı zamanda paylaşılan `~/.config/cookiegate/.env` dosyasını yedek olarak kullanmaya devam eder.
+
+İlk Worker klasörünüzü kurmak için [Dağıtım](/docs/getting-started/deployment/) ve [Çoklu Worker Klasörleri](/docs/getting-started/multi-worker/) kılavuzlarına bakın.

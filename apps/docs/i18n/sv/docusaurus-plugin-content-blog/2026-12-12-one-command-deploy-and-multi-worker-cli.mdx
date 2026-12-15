@@ -1,0 +1,44 @@
+---
+title: Driftsättning med ett kommando och CLI för flera Workers
+description: Driftsätt CookieGate utan att redigera wrangler.toml manuellt med paketerade Worker-konfigurationer, automatisk KV-provisionering och XDG Worker-mappar.
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cli
+  - npx cookiegate deploy
+  - flera workers
+  - xdg
+  - wrangler
+tags:
+  - release
+  - cli
+  - deployment
+---
+
+Att driftsätta en Cloudflare Worker manuellt innebär vanligtvis att jonglera `wrangler.toml`, kopiera ID:n för KV-namnrymder, köra `wrangler secret put` och oroa sig för Cloudflares `[vars]`-gräns på 5 KB när konfigurationen växer.
+
+CookieGates CLI (`npx cookiegate`, eller `cookiegate` / `cg` om det installerats globalt) tar bort allt det manuella arbetet med driftsättning i ett kommando och isolerade XDG-mappar för flera Workers.
+
+{/* truncate */}
+
+## Paketerad konfiguration utan `[vars]`-taket på 5 KB \{#bundled-config-without-the-5-kb-vars-cap}
+
+Äldre Cloudflare Worker-uppsättningar stoppade ofta in JSON-konfigurationssträngar i `[vars]`, vilket går sönder så fort du driver flera bannrar eller bäddar in en fullständig integritetspolicy i Markdown.
+
+`npx cookiegate generate` och `npx cookiegate deploy` skapar i stället `.wrangler/cookiegate/config.json` och `.wrangler/cookiegate/worker.js` som anropar `createWorker(config)`. Wrangler paketerar modulen direkt i den uppladdade Workern, håller `wrangler.toml` git-ignorerad och tar bort variabelgränsen på 5 KB helt.
+
+## Ett kommando från validering till skarp domän \{#one-command-from-validation-to-live-domain}
+
+Att köra `npx cookiegate deploy` sköter hela provisioneringsflödet automatiskt:
+
+1. Validerar `config.json` och kontrollerar `settings.base_domain`.
+2. Verifierar din `CLOUDFLARE_API_TOKEN`, hittar Cloudflare-zonen och kontrollerar behörigheterna för Workers Scripts, KV Storage och Workers Routes.
+3. Återanvänder eller skapar KV-namnrymden `<worker_name>-consent-logs` och binder den som `CONSENT_LOGS`.
+4. Genererar `wrangler.toml`, driftsätter via den paketerade Wrangler-binären, kopplar din anpassade domän och synkar `ADMIN_TOKEN`.
+
+## Separata Workers för staging, produktion och kunder \{#separate-staging-production-and-client-workers}
+
+Med `npx cookiegate worker create <name>` får varje driftsättning sin egen mapp under `~/.config/cookiegate/<name>/` med egen `config.json` och valfria `.env`-åsidosättningar, samtidigt som delade värden i `~/.config/cookiegate/.env` fungerar som reserv.
+
+Se [Driftsättning](/docs/getting-started/deployment/) och [Mappar för flera Workers](/docs/getting-started/multi-worker/) för att konfigurera din första Worker-mapp.

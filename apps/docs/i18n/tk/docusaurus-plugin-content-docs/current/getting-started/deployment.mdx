@@ -1,0 +1,111 @@
+---
+id: deployment
+title: Ýerleşdiriş
+description: Cloudflare API token ygtyýarlyklaryny sazlaň we KV, ýörite domen ýa-da mugt workers.dev salgysyny hem-de Worker gizlin açarlaryny awtomatik taýýarlaýan bir buýruk bilen CookieGate-i ýerleşdiriň.
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - deployment
+  - cloudflare api token
+  - wrangler
+  - consent logs kv
+  - custom domain
+  - workers.dev
+tags:
+  - getting-started
+  - deployment
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Awtomatik Cloudflare KV taýýarlamasy, ýörite domen ugurlandyrmasy ýa-da mugt workers.dev salgysy we gizlin açar sinhronlamasy bilen CookieGate-i göni CLI-dan ýerleşdiriň.
+
+## Näme üçin `npx cookiegate deploy` ulanmaly? \{#why-use-npx-cookiegate-deploy}
+
+1. Her worker bukjasy islege görä öz izolirlenen ýerleşdiriş sazlamasyny döreder ýaly elde `wrangler.toml` faýllaryny ýazmak zerurlygyny aradan aýyrýar.
+2. Köp bannerli sazlamalar Cloudflare-iň 5 KB `[vars]` çägine ýetmez ýaly `config.json` faýlyny `createWorker(config)` arkaly göni Worker-e birikdirýär.
+3. `CONSENT_LOGS` <Terminology title="Anonim razylyk žurnallaryny saklaýan Cloudflare açar-baha ammary" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> giňişligini awtomatik döredýär we bar bolanyny gaýtadan ulanýar.
+4. Ýerleşdirişden soň `npx cookiegate logs` buýrugynyň derrew işlemegi üçin `ADMIN_TOKEN` gizlin açaryny ýerleşdirilen Worker bilen sinhronlaýar.
+
+## API token ygtyýarlyklary \{#api-token-permissions}
+
+[Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) sahypasynda aşakdaky ygtyýarlyklar bilen ýörite <Terminology title="npx cookiegate deploy tarapyndan ulanylýan çäklendirilen Cloudflare ygtyýarlygy" to="/docs/reference/terminology#cloudflare-and-deploy">API token</Terminology> dörediň:
+
+| Çäk     | Çeşme              | Giriş | Maksat                                                                                                                    |
+|---------|--------------------|-------|---------------------------------------------------------------------------------------------------------------------------|
+| Account | Workers Scripts    | Edit  | Jemlenen Worker skriptini ýüklemek we `ADMIN_TOKEN` gizlin açaryny sinhronlamak.                                          |
+| Account | Workers KV Storage | Edit  | Bar bolan giňişlikleri görmek we `<worker_name>-consent-logs` KV döretmek.                                                |
+| Zone    | Workers Routes     | Edit  | Diňe ýörite domen üçin: `settings.base_domain` üçin zonany kesgitlemek we domeni birikdirmek. workers.dev üçin gerek däl. |
+
+Hasap API tokeni hem işleýär. Cloudflare dashboard-yndan **Manage account > Account API tokens** bölümine giriň we oňa şol bir ygtyýarlyklary beriň.
+
+`npm run tail` şol bir tokeni ulanýär; ýerleşdiriş tokeniniň Workers Scripts: Edit ygtyýarlygy žurnal akymyny eýýäm öz içine alýar. Diňe tail üçin token bolsa, diňe Account > Workers Tail > Read ygtyýarlygy ýeterlik. `npm run tail` taslamada guralan Wrangler wersiýasyny işledýär, `npx` arkaly ýüklenen wersiýany hiç haçan ulanmaýar.
+
+Tokeni `config.json` bilen şol bir bukjadaky `.env` faýlynda `CLOUDFLARE_API_TOKEN` hökmünde ýatda saklaň (mysal üçin `~/.config/cookiegate/<folder>/.env`). `npx cookiegate` arkaly interaktiw ýerleşdiriş wagtynda token ýok bolsa, CookieGate ony soraýar we `0600` faýl rugsatlary bilen ýatda saklaýar.
+
+## Ýörite domen ýa-da workers.dev \{#custom-domain-or-workersdev}
+
+`settings.base_domain` <Terminology title="Cloudflare Workers-da işleýän CookieGate ýerleşdirmäňiz" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> serweriňiziň nirede işlejekdigini kesgitleýär:
+
+| `settings.base_domain`                      | Janly URL                                            | Ýerleşdiriş näme edýär                                                                                                      |
+|---------------------------------------------|------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------|
+| Bellenen (mysal üçin `consent.example.com`) | `https://consent.example.com`                        | Zonany tapýar, Workers Routes ygtyýarlygyny barlaýar, `custom_domain = true` ugruny goşýar we `workers_dev = false` ýazýar. |
+| Boş ýa-da ýok                               | `https://<worker_name>.<your-subdomain>.workers.dev` | Hasabyňyzy tapýar, zona barlaglaryny geçýär, workers.dev subdomenini barlaýar we `workers_dev = true` ýazýar.               |
+
+workers.dev salgysy mugt we özüňize degişli domeni talap etmeýär. Web salgylarynda aşaky çyzyk bolup bilmeýär, şol sebäpli `settings.worker_name` bahasynda defisleri ulanyň (mysal üçin `my-consent`). Bar bolan worker bukjasyny workers.dev-e geçirmek üçin ýörite domeni arassalaň:
+
+```bash
+npx cookiegate settings edit --worker main --base-domain ""
+```
+
+Cloudflare hasabyňyzyň ilki bilen workers.dev subdomeni bolmaly. Cloudflare dashboard-da **Workers & Pages** bölümini ilkinji gezek açanyňyzda, ony saýlamagy sizden soraýar. Hasabyňyzda entek subdomen ýok bolsa, ýerleşdiriş hiç zat döretmezden ýa-da ýüklemezden ozal durýar we subdomeni hasaba alyp boljak salgyny görkezýär. Subdomen döredilenden soň ýerleşdirişi gaýtadan işlediň.
+
+Ýörite domen bolmasa, ýerleşdiriş hasabyňyzy API token arkaly tapýar. Hasaby özüňiz saýlamak üçin `config.json` ýanyndaky `.env` faýlyna `CLOUDFLARE_ACCOUNT_ID=<account-id>` goşuň (hasap ID-si dashboard salgyňyzda `dash.cloudflare.com/` böleginden soň gelýän 32 belgilik bölekdir). Ýerleşdiriş bu bahany ilki worker-iň öz `.env` faýlyndan, soňra shell üýtgeýjisinden okaýar. Ol bellenen bolsa, token diňe bir hasaba ýetse hem, ýerleşdiriş hemişe şol hasaby ulanýar we token oňa ýetip bilmese durýar. Bellenmedik bolsa, ýerleşdiriş token ýetip bilýän ýeke-täk hasaby ulanýar ýa-da `npx cookiegate` arkaly interaktiw ýerleşdirişlerde hasaby sanawdan saýlatýar. Ýörite domen bilen ýerleşdiriş domeniň zonasyna eýelik edýän hasaby ulanýar we `CLOUDFLARE_ACCOUNT_ID` bahasyna üns bermeýär.
+
+Ýörite domen bilen ýerleşdiriş `workers_dev = false` ýazýar, şol sebäpli workers.dev salgysynda hem jogap berýän Worker indiki ýerleşdirişden soň muny bes edýär. Ýörite domenden workers.dev-e geçmek köne domeni aýyrmaýar. Ýerleşdiriş muny ýatladýar we eger ol size indi gerek bolmasa, Cloudflare dashboard-da **Workers & Pages** > Worker-iňiz > **Settings** > **Domains & Routes** bölüminden aýryp bilersiňiz.
+
+Her ýerleşdirişden soň CookieGate janly URL-i çap edýär we ony `.wrangler/cookiegate/deployment.json` faýlynda saklaýar. `settings.base_domain` boş bolanda, `npx cookiegate snippet` we `npx cookiegate logs` saklanan şol workers.dev URL-ini ulanýar.
+
+## `npx cookiegate deploy` näme edýär \{#what-npx-cookiegate-deploy-does}
+
+```mermaid
+sequenceDiagram
+    participant CLI as cookiegate CLI
+    participant CF as Cloudflare API
+    participant W as Içerki Wrangler
+
+    CLI->>CLI: config.json barlaýar
+    CLI->>CF: CLOUDFLARE_API_TOKEN tassyklaýar
+    CLI->>CF: zonany (ýörite domen) ýa-da hasaby (workers.dev) tapýar we ygtyýarlyklary barlaýar
+    CLI->>CF: workers.dev subdomenini barlaýar (diňe workers.dev)
+    CLI->>CF: <worker_name>-consent-logs KV tapýar ýa-da döredýär
+    CLI->>CLI: wrangler.toml we .wrangler/cookiegate/{worker.js, config.json} ýazýar
+    CLI->>W: Worker + custom_domain ugruny ýa-da workers_dev ýerleşdirýär
+    W->>CF: Jemlenen Worker skriptini ýükleýär
+    CLI->>CF: ADMIN_TOKEN gizlin açaryny sinhronlaýar
+    CLI->>CLI: Janly URL-i çap edýär we saklaýar
+```
+
+Her ädim awtomatik tertipde ýerine ýetirilýär:
+
+- **Sazlama barlagy** — `config.json` faýlyny berk Zod shemasyna görä seljerýär.
+- **Hasap we ygtyýarlyk barlagy** — Ýörite domen bilen gabat gelýän Cloudflare zonasyny tapmak üçin `settings.base_domain` domeniniň goşulmalaryny barlaýar we ähli üç token ygtyýarlygyny tassyklaýar. Ýörite domen bolmasa, hasabyňyzy tapýar (ýa-da `CLOUDFLARE_ACCOUNT_ID` ulanýar) we Workers Scripts hem-de Workers KV Storage ygtyýarlyklaryny barlaýar we hasapda workers.dev subdomeni bolmasa durýar.
+- **KV taýýarlamasy** — Hasapdaky KV giňişlikleriniň sanawyny alýar we `<worker_name>-consent-logs` bar bolsa ony ulanýar, ýok bolsa awtomatik döredýär.
+- **Toplama döretmek** — `config.json` ýanynda Git-de yzarlanmaýan `wrangler.toml` faýlyny ýazýar we `createWorker(config)` import edýän `.wrangler/cookiegate/worker.js` hem-de `.wrangler/cookiegate/config.json` faýllaryny döredýär.
+- **Wrangler ýerleşdirişi** — Worker-i neşir etmek we `settings.base_domain` domenini `custom_domain = true` ugry hökmünde `workers_dev = false` bilen çatmak ýa-da ýörite domen bellenmedik bolsa `workers_dev = true` açmak üçin içerki `wrangler deploy --config` programmasyny işledýär.
+- **Admin token sinhronlamasy** — `COOKIEGATE_ADMIN_TOKEN` bahasyny Worker-iň `ADMIN_TOKEN` gizlin açary hökmünde ýükleýär. Interaktiw tertipde ne `COOKIEGATE_ADMIN_TOKEN`, ne-de uzakdaky `ADMIN_TOKEN` bar bolsa, CookieGate 32 baýtlyk tötänleýin onaltylyk token döredýär we ony `config.json` ýanyndaky `.env` faýlynda ýatda saklaýar.
+- **Janly URL** — `Worker URL:` setirinde janly URL-i (`https://<settings.base_domain>` ýa-da `https://<worker_name>.<your-subdomain>.workers.dev`) çap edýär we `.wrangler/cookiegate/deployment.json` faýlynda saklaýar.
+
+:::warning
+Interaktiw däl CLI işledişlerinde (`npx cookiegate deploy`) `CLOUDFLARE_API_TOKEN` öňünden `config.json` ýanyndaky `.env` faýlynda ýa-da shell üýtgeýjisi hökmünde bellenen bolmalydyr. Işjeň `config.json` ýanyndaky `.env` ileri tutulýar; shell üýtgeýjisi diňe şol `.env` faýlynda açar ýok wagtynda ulanylýar. Eger `COOKIEGATE_ADMIN_TOKEN` bellenmedik bolsa we entek uzakdaky `ADMIN_TOKEN` ýok bolsa, interaktiw däl ýerleşdiriş duýduryş berýär we siz `COOKIEGATE_ADMIN_TOKEN` belleýänçäňiz ýa-da interaktiw ýerleşdiriş geçirýänçäňiz gizlin açary ýüklemegi goýberýär.
+:::
+
+## Ýerleşdirmezden faýllary döretmek \{#generating-files-without-deploying}
+
+Cloudflare bilen habarlaşmazdan döredilen `wrangler.toml` we `.wrangler/cookiegate/` toplamasyny ýerli derejede barlamak üçin `npx cookiegate generate` buýrugyny işlediň:
+
+```bash
+npx cookiegate generate --worker main
+```
+
+Hem `wrangler.toml`, hem-de `.wrangler/` Git-de yzarlanmaýar we her `npx cookiegate generate` ýa-da `npx cookiegate deploy` işledilende täzeden döredilýär. Olary elde redaktirlemäň.

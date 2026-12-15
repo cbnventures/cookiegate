@@ -27,13 +27,13 @@ Ensure your site's exact origin is listed in `allowed_origins` for the target <T
 npx cookiegate snippet --banner-id main-site
 ```
 
-By default, `npx cookiegate snippet` uses `https://<settings.base_domain>` from your active `config.json`. Pass `--endpoint https://...` to override the URL.
+By default, `npx cookiegate snippet` uses `https://<settings.base_domain>` from your active `config.json`, or the workers.dev URL saved by the last `npx cookiegate deploy` when `settings.base_domain` is empty. Pass `--endpoint https://...` to override the URL.
 
 ```html
 <!-- Define setTagEnabled on your site. Keep optional tags off until granted. -->
 <script>
   window.CookieGateOptions = {
-    // Optional: theme: 'auto', // 'auto' | 'light' | 'dark'
+    // Optional presentation overrides: theme: 'auto', design: 'docs-native', position: 'bottom-right', dismissible: true, showLocation: false,
     // Optional: locale: 'auto', // 'auto' or BCP-47 tag (for example, 'fr', 'de', 'ar')
     // Optional: disabledUrls: ['/checkout', '/privacy'],
     // Optional: policy: { markdown: '# Privacy Policy', lastUpdated: '2026-12-12' },
@@ -54,6 +54,12 @@ By default, `npx cookiegate snippet` uses `https://<settings.base_domain>` from 
 ```
 
 Keep `referrerpolicy="no-referrer"` on static and dynamically inserted script tags so the initial request never sends the visitor's page URL to the Worker.
+
+## Host-Site Presentation Overrides
+
+`window.CookieGateOptions` accepts presentation overrides (`theme`, `design`, `position`, `dismissible`, and `showLocation`) alongside `locale`, `translations`, `policy`, `stylesheets`, `customCss`, `styleMode`, `disabledUrls`, `legacyScripts`, and `onChange`. Invalid values fall back to your banner's server configuration.
+
+Compliance and security rules (`allowed_origins`, `policy_version`, `consent_max_age_days`, `preset`, `default_mode`, `opt_in_regions`, `opt_out_default_on`, `reject_all`, `reject_all_regions`, `honor_gpc`, `unknown_region_mode`, `tags`, and `entity_name`) remain strictly admin-only in `config.json`.
 
 ## Handling Consent Changes
 

@@ -1,0 +1,38 @@
+---
+title: Maak kennis met CookieGate
+description: Host cookietoestemmingsbanners voor al je websites op één zelfgehoste Cloudflare Worker zonder externe SaaS-scripts.
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cookietoestemming
+  - cloudflare workers
+  - zelfgehost
+  - privacy
+tags:
+  - release
+  - privacy
+  - cloudflare workers
+---
+
+Elke keer dat we een nieuwe documentatiesite of webapp lanceerden, liepen we tegen dezelfde frictie aan: een cookietoestemmingsbanner toevoegen betekende óf per domein betalen voor een zwaar extern script, óf een kwetsbaar modaal venster kopiëren naar elke repository.
+
+We hebben **CookieGate** gebouwd om dat patroon te vervangen door één enkele Cloudflare Worker die helemaal van jou is.
+
+{/* truncate */}
+
+## Eén Worker voor elke sitebanner \{#one-worker-for-every-site-banner}
+
+In plaats van losse SaaS-dashboards of abonnementen per domein te beheren, leest CookieGate één `config.json`-bestand uit en levert afzonderlijke banners op basis van `data-banner-id`.
+
+Elke banner heeft zijn eigen `allowed_origins`-allowlist, visuele ontwerp, teksten, optionele trackingtags, regionale regels en bron voor het privacybeleid. Een nieuwe site toevoegen betekent simpelweg één banner toevoegen, `npx cookiegate deploy` uitvoeren en een kleine deferred `<script>`-tag plakken.
+
+## Gebouwd in Shadow DOM \{#built-inside-shadow-dom}
+
+Toestemmingsbanners gaan vaak stuk wanneer stylesheets van de website zelf de knopmarges, linkcontrasten of z-index-regels overschrijven.
+
+CookieGate levert `/v1/banner.js` zonder externe runtime-afhankelijkheden en rendert alle vier de ingebouwde ontwerpen (`minimal-bar`, `floating-card`, `frosted-glass` en `docs-native`) binnen een geïsoleerde Shadow DOM-container die zich automatisch aanpast aan lichte en donkere kleurschema's.
+
+## Start met één opdracht \{#start-with-one-command}
+
+Start de CLI rechtstreeks met `npx cookiegate` (of installeer het pakket globaal als je dat liever hebt), maak een Worker-map aan en volg de [Snelstart](/docs/getting-started/quick-start/) om binnen enkele minuten je eerste banner te deployen.

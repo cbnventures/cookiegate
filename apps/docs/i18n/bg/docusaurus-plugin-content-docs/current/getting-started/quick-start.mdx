@@ -1,0 +1,144 @@
+---
+id: quick-start
+title: Бърз старт
+description: Стартирайте CookieGate CLI с npx, създайте папка за Worker, персонализирайте първия си банер за съгласие, разположете в Cloudflare и вградете script тага.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - quick start
+  - npx
+  - deploy
+  - snippet
+  - cloudflare workers
+tags:
+  - getting-started
+  - quickstart
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Стартирайте CLI с `npx`, създайте начална конфигурация за банер, разположете вашия Worker в Cloudflare и поставете кода за вграждане в сайта си.
+
+## 1. Стартирайте CLI \{#1-run-the-cli}
+
+Стартирайте CookieGate директно с `npx`, без да инсталирате нищо. Ако предпочитате глобална инсталация, `npm install -g cookiegate` прави командите `cookiegate` и кратката `cg` директно достъпни.
+
+<Tabs groupId="install-state">
+  <TabItem value="npx" label="npx (без инсталация)" default>
+
+    ```bash
+    npx cookiegate --version
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="Глобална инсталация по избор (cookiegate / cg)">
+
+    ```bash
+    npm install -g cookiegate
+    ```
+
+  </TabItem>
+</Tabs>
+
+## 2. Създайте конфигурационен файл \{#2-create-a-config-file}
+
+Създайте именувана <Terminology title="Изолирана XDG конфигурационна папка в ~/.config/cookiegate/" to="/docs/reference/terminology#logs-and-cli">папка за Worker</Terminology> в `~/.config/cookiegate/` или изпълнете `npx cookiegate init`, за да изберете начален профил за поверителност (`balanced`, `strict`, `permissive` или `custom`) в текущата директория.
+
+<Tabs groupId="install-state">
+  <TabItem value="npx" label="npx (без инсталация)" default>
+
+    ```bash
+    # Create a named XDG worker folder (~/.config/cookiegate/main/config.json)
+    npx cookiegate worker create main
+
+    # Or write config.json in the current directory
+    npx cookiegate init
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="Глобална инсталация по избор (cookiegate / cg)">
+
+    ```bash
+    # Create a named XDG worker folder (~/.config/cookiegate/main/config.json)
+    cg worker create main
+
+    # Or write config.json in the current directory
+    cg init
+    ```
+
+  </TabItem>
+</Tabs>
+
+## 3. Настройте домейна и банера \{#3-configure-your-domain-and-banner}
+
+Задайте `settings.base_domain` на хоста, където ще работи вашият <Terminology title="Вашето разполагане на CookieGate в Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> (например `consent.example.com`), или изчистете го с `--base-domain ""`, за да използвате вместо това безплатния си адрес на workers.dev, след което актуализирайте началния банер `main-site` с името на вашата организация, разрешения домейн и адреса на политиката за поверителност.
+
+```bash
+npx cookiegate settings edit --worker main --base-domain consent.example.com
+
+npx cookiegate banner edit --worker main \
+  --id main-site \
+  --name "Main Website" \
+  --entity-name "Acme Inc." \
+  --privacy-url https://example.com/privacy \
+  --add-origin https://example.com
+```
+
+:::tip
+Стартирайте `npx cookiegate` без аргументи, за да отворите интерактивното меню и да редактирате настройки, банери и дизайни стъпка по стъпка. Ако сте инсталирали пакета глобално, можете да изпълните `cookiegate` или `cg` директно.
+:::
+
+Валидирайте конфигурацията преди разполагане:
+
+```bash
+npx cookiegate validate --worker main
+```
+
+## 4. Разположете в Cloudflare \{#4-deploy-to-cloudflare}
+
+Стартирайте `npx cookiegate deploy` интерактивно (през менюто) или след като зададете `CLOUDFLARE_API_TOKEN` във вашия `.env` файл.
+
+```bash
+npx cookiegate deploy --worker main
+```
+
+`npx cookiegate deploy` проверява вашия Cloudflare токен и зона (или акаунт за workers.dev), създава или използва повторно `<worker_name>-consent-logs` в <Terminology title="Хранилище ключ-стойност на Cloudflare за анонимни журнали на съгласията" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology>, генерира игнориран от Git `wrangler.toml` и пакетирана конфигурация до `config.json`, разполага чрез вградения Wrangler, свързва `settings.base_domain` (или включва workers.dev), синхронизира `ADMIN_TOKEN` и показва адреса на живо.
+
+Вижте [Разполагане](/docs/getting-started/deployment/) за точните права на Cloudflare API токена.
+
+## 5. Вградете банера в сайта си \{#5-embed-the-banner-on-your-site}
+
+Изведете готовия за поставяне listener и отложения script таг за вашия банер:
+
+```bash
+npx cookiegate snippet --worker main --banner-id main-site
+```
+
+Поставете фрагмента в `<head>` на сайта си и свържете зареждането на всеки таг в `onChange`:
+
+```html
+<script>
+  window.CookieGateOptions = {
+    onChange: function (state) {
+      window.setTagEnabled("google_analytics", state.choices["google_analytics"] === true);
+      window.setTagEnabled("microsoft_clarity", state.choices["microsoft_clarity"] === true);
+    },
+  };
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+```
+
+Запазете `referrerpolicy="no-referrer"` в script тага, така че първоначалната заявка никога да не изпраща URL адреса на страницата на посетителя към Worker-а.
+
+## Следващи стъпки \{#next-steps}
+
+- **[Разполагане](/docs/getting-started/deployment/)** — Настройте правата на Cloudflare токена и синхронизирането на тайния ключ `ADMIN_TOKEN`.
+- **[Банери и дизайни](/docs/features/banners-and-designs/)** — Изберете визуален дизайн и вградете Markdown политика за поверителност.
+- **[Свързване на сайтове](/docs/features/connecting-sites/)** — Изключете чувствителни URL адреси и свържете Docusaurus или SPA рутери.

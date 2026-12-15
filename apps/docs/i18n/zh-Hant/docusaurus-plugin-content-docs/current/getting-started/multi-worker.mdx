@@ -1,0 +1,101 @@
+---
+id: multi-worker
+title: 多 Worker 資料夾
+description: 透過 XDG 設定資料夾與各資料夾專屬的 .env 檔案，分別管理正式環境、測試環境或不同客戶的 CookieGate Worker。
+sidebar_position: 3
+keywords:
+  - cookiegate
+  - multi-worker
+  - xdg
+  - config folders
+  - env overrides
+  - staging
+tags:
+  - getting-started
+  - configuration
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+透過具名的 XDG <Terminology title="位於 ~/.config/cookiegate/ 下的獨立 XDG 設定資料夾" to="/docs/reference/terminology#logs-and-cli">Worker 資料夾</Terminology>，使用同一個 CLI 管理測試環境、正式環境或不同客戶的獨立 CookieGate <Terminology title="在 Cloudflare Workers 上執行的 CookieGate 部署" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology>。
+
+## 為什麼使用多 Worker 資料夾？ \{#why-use-multi-worker-folders}
+
+1. 區隔測試環境與正式環境的 Worker，讓您在影響線上網站前先安全測試橫幅變更。
+2. 透過各資料夾專屬的 `.env` 憑證，隔離不同客戶或組織的 Cloudflare 帳號。
+3. 將每個 Worker 的 `config.json`、自動產生的 `wrangler.toml` 與 `.wrangler/cookiegate/` 打包檔案分別收納在乾淨獨立的目錄中。
+
+## 設定檔探索規則 \{#how-config-discovery-works}
+
+當您執行指令且未指定 `--config` 或 `--worker` 時，CookieGate 會依下列確切優先順序尋找 `config.json`：
+
+1. **目前工作目錄**（`./config.json`）
+2. **專案根目錄**（包含 `package.json` 或 `.git` 的最近上層目錄）
+3. **XDG 根設定目錄**（`~/.config/cookiegate/config.json`，舊版單一 Worker 位置）
+4. **具名 XDG Worker 子目錄**（`~/.config/cookiegate/<folder>/config.json`）
+
+如果上述位置都還沒有任何 `config.json`，CookieGate 會在首次執行時從 `config.sample.json` 初始化 `~/.config/cookiegate/default/config.json`。
+
+## 建立、遷移、重新命名與刪除 Worker 資料夾 \{#creating-migrating-renaming-and-deleting-worker-folders}
+
+Worker 資料夾名稱必須是符合 `/^[a-z0-9][a-z0-9_-]{0,63}$/` 的小寫代稱（例如 `default`、`staging` 或 `client-acme`）。
+
+```bash
+# Create a new worker folder with a starter config.json
+npx cookiegate worker create staging
+
+# List all named worker folders under ~/.config/cookiegate/
+npx cookiegate worker list
+
+# Migrate legacy root files (config.json, .env, wrangler.toml, .wrangler) into a named folder (default: "default")
+npx cookiegate worker migrate
+npx cookiegate worker migrate main
+
+# Rename an existing worker folder
+npx cookiegate worker rename default main
+
+# Delete a worker folder (prompts for confirmation unless -y/--yes is passed)
+npx cookiegate worker delete staging
+npx cookiegate worker delete staging --yes
+```
+
+`npx cookiegate worker create <name>` 會建立 `~/.config/cookiegate/<name>/config.json`，並預先將 `settings.worker_name` 設為 `<name>`。
+
+`npx cookiegate worker migrate [target]` 會將 `~/.config/cookiegate/` 根目錄下的舊版檔案（`config.json`、`.env`、`wrangler.toml` 與 `.wrangler`）移至 `~/.config/cookiegate/<target>/`，且不會覆寫既有項目。如果 `<target>` 已經有 `config.json` 或 `.env`，就不會移動任何檔案，所有舊檔案都會留在根目錄，確保 `config.json` 與其 `.env` 始終放在一起。
+
+`npx cookiegate worker delete <name>` 也會一併刪除該資料夾的 `.env`，其中包含 Cloudflare API 權杖、`COOKIEGATE_ADMIN_TOKEN` 及其他所有機密資訊。已部署的 Worker 仍會保留在 Cloudflare 上。
+
+## 指定目標 Worker 資料夾 \{#targeting-a-worker-folder}
+
+您可以在任何 CLI 指令加上 `-w, --worker <name>`，或透過 `-c, --config <path>` 指定自訂檔案路徑：
+
+```bash
+npx cookiegate validate --worker staging
+npx cookiegate banner list --worker staging
+npx cookiegate deploy --worker staging
+npx cookiegate logs summary --worker staging
+```
+
+在互動式選單（`npx cookiegate`）中，只要偵測到多個設定檔，CookieGate 就會在啟動時顯示 **Worker 資料夾**選擇器，並讓您從 **Switch Worker Folder** 與 **Manage Worker Folders** 切換、建立、遷移、重新命名或刪除資料夾。
+
+## 各資料夾專屬的 `.env` 檔案 \{#per-folder-env-files}
+
+`.env` 一律與其 `config.json` 放在同一處。CookieGate 只會讀取並儲存機密資訊於與目前使用中的 `config.json` 位於同一資料夾的 `.env`（例如 `~/.config/cookiegate/<folder>/.env`，或在使用 `--config /path/to/config.json` 時的 `/path/to/.env`）。它絕不會借用其他 Worker 資料夾或共用的 `~/.config/cookiegate/` 資料夾中的 `.env`。
+
+CookieGate 讀取 `CLOUDFLARE_API_TOKEN`（用於 `deploy`）或 `COOKIEGATE_ADMIN_TOKEN`（用於 `deploy` 與 `logs`）時：以目前使用中的 `config.json` 旁的 `.env` 為優先；只有該 `.env` 沒有此鍵時，才會使用 shell 變數。`--token` 的優先順序永遠最高。遷移、重新命名或刪除 Worker 資料夾時，其 `.env` 會與 `config.json` 一同移動或移除。在互動式選單中切換 Worker 資料夾時，會清除前一個資料夾的 `.env` 值，因此某個 Worker 的權杖絕不會被拿去用在另一個 Worker。
+
+```text title="~/.config/cookiegate/"
+~/.config/cookiegate/
+├── main/
+│   ├── config.json       # 正式環境橫幅與設定
+│   ├── .env              # 正式環境的 COOKIEGATE_ADMIN_TOKEN
+│   ├── wrangler.toml     # 自動產生（受 gitignore 忽略）
+│   └── .wrangler/        # 自動產生的打包檔案
+└── client-acme/
+    ├── config.json       # 客戶橫幅與設定
+    └── .env              # 客戶專屬的 CLOUDFLARE_API_TOKEN + COOKIEGATE_ADMIN_TOKEN
+```
+
+:::tip
+請將 `CLOUDFLARE_API_TOKEN` 與 `COOKIEGATE_ADMIN_TOKEN` 放在各個 Worker 資料夾的 `.env` 中。若想在多個 Worker 之間共用同一個 Cloudflare 權杖而不必複製，請改為在 shell 中以 export 匯出。
+:::

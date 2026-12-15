@@ -1,0 +1,10 @@
+{
+  "layout.heading": {
+    "message": "Blogi",
+    "description": "The blog list page heading"
+  },
+  "layout.description": {
+    "message": "Väljalaskemärkmed ja isemajutatud nõusolekujuhendid",
+    "description": "The blog list page description below the heading"
+  }
+}

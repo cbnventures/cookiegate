@@ -1,0 +1,144 @@
+---
+id: quick-start
+title: Hızlı Başlangıç
+description: CookieGate CLI'yi npx ile çalıştırın, bir Worker klasörü oluşturun, ilk onay banner'ınızı özelleştirin, Cloudflare'e dağıtın ve script etiketini yerleştirin.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - quick start
+  - npx
+  - deploy
+  - snippet
+  - cloudflare workers
+tags:
+  - getting-started
+  - quickstart
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+CLI'yi `npx` ile çalıştırın, başlangıç banner yapılandırmasını oluşturun, Worker'ınızı Cloudflare'e dağıtın ve yerleştirme etiketini sitenize yapıştırın.
+
+## 1. CLI'yi Çalıştırın \{#1-run-the-cli}
+
+Hiçbir şey kurmadan CookieGate'i doğrudan `npx` ile çalıştırın. İsteğe bağlı olarak global kurulumu tercih ederseniz, `npm install -g cookiegate` komutu `cookiegate` ve kısa `cg` komutlarını doğrudan kullanılabilir hâle getirir.
+
+<Tabs groupId="install-state">
+  <TabItem value="npx" label="npx (kurulumsuz)" default>
+
+    ```bash
+    npx cookiegate --version
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="İsteğe bağlı global kurulum (cookiegate / cg)">
+
+    ```bash
+    npm install -g cookiegate
+    ```
+
+  </TabItem>
+</Tabs>
+
+## 2. Yapılandırma Dosyası Oluşturun \{#2-create-a-config-file}
+
+`~/.config/cookiegate/` altında adlandırılmış bir <Terminology title="~/.config/cookiegate/ altında izole edilmiş XDG yapılandırma klasörü" to="/docs/reference/terminology#logs-and-cli">Worker klasörü</Terminology> oluşturun veya mevcut dizininizde bir başlangıç gizlilik ön ayarı (`balanced`, `strict`, `permissive` veya `custom`) seçmek için `npx cookiegate init` çalıştırın.
+
+<Tabs groupId="install-state">
+  <TabItem value="npx" label="npx (kurulumsuz)" default>
+
+    ```bash
+    # Create a named XDG worker folder (~/.config/cookiegate/main/config.json)
+    npx cookiegate worker create main
+
+    # Or write config.json in the current directory
+    npx cookiegate init
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="İsteğe bağlı global kurulum (cookiegate / cg)">
+
+    ```bash
+    # Create a named XDG worker folder (~/.config/cookiegate/main/config.json)
+    cg worker create main
+
+    # Or write config.json in the current directory
+    cg init
+    ```
+
+  </TabItem>
+</Tabs>
+
+## 3. Alan Adınızı ve Banner'ınızı Yapılandırın \{#3-configure-your-domain-and-banner}
+
+`settings.base_domain` değerini <Terminology title="Cloudflare Workers üzerinde çalışan CookieGate dağıtımınız" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> uygulamanızın çalışacağı alan adına (örneğin `consent.example.com`) ayarlayın veya ücretsiz workers.dev adresinizi kullanmak için `--base-domain ""` ile temizleyin, ardından başlangıç `main-site` banner'ını kuruluş adınız, izin verilen kaynağınız ve gizlilik politikası URL'nizle güncelleyin.
+
+```bash
+npx cookiegate settings edit --worker main --base-domain consent.example.com
+
+npx cookiegate banner edit --worker main \
+  --id main-site \
+  --name "Main Website" \
+  --entity-name "Acme Inc." \
+  --privacy-url https://example.com/privacy \
+  --add-origin https://example.com
+```
+
+:::tip
+Etkileşimli menüyü açıp ayarları, banner'ları ve tasarımları adım adım yönlendirmelerle düzenlemek için `npx cookiegate` komutunu argümansız çalıştırın. Paketi global olarak kurduysanız doğrudan `cookiegate` veya `cg` komutunu kullanabilirsiniz.
+:::
+
+Dağıtımdan önce yapılandırmayı doğrulayın:
+
+```bash
+npx cookiegate validate --worker main
+```
+
+## 4. Cloudflare'e Dağıtın \{#4-deploy-to-cloudflare}
+
+`npx cookiegate deploy` komutunu etkileşimli olarak (menü üzerinden) veya `.env` dosyanızda `CLOUDFLARE_API_TOKEN` değerini ayarladıktan sonra çalıştırın.
+
+```bash
+npx cookiegate deploy --worker main
+```
+
+`npx cookiegate deploy` Cloudflare belirtecinizi ve bölgenizi (workers.dev için hesabınızı) doğrular, `<worker_name>-consent-logs` <Terminology title="Anonim onay kayıtlarını tutan Cloudflare anahtar-değer deposu" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> ad alanını oluşturur veya mevcut olanı yeniden kullanır, `config.json` yanına gitignore ile hariç tutulan `wrangler.toml` dosyasını ve paketlenmiş yapılandırmayı üretir, paket içindeki Wrangler ile dağıtım yapar, `settings.base_domain` adresini bağlar (veya workers.dev'i açar), `ADMIN_TOKEN` gizli anahtarını eşitler ve canlı URL'yi yazdırır.
+
+Gerekli Cloudflare API belirteci izinlerinin tam listesi için [Dağıtım](/docs/getting-started/deployment/) sayfasına bakın.
+
+## 5. Banner'ı Sitenize Yerleştirin \{#5-embed-the-banner-on-your-site}
+
+Banner'ınız için kopyalamaya hazır dinleyici kodunu ve ertelenmiş script etiketini yazdırın:
+
+```bash
+npx cookiegate snippet --worker main --banner-id main-site
+```
+
+Kod parçasını sitenizin `<head>` bölümüne yapıştırın ve etiket bazlı yükleyicilerinizi `onChange` içine bağlayın:
+
+```html
+<script>
+  window.CookieGateOptions = {
+    onChange: function (state) {
+      window.setTagEnabled("google_analytics", state.choices["google_analytics"] === true);
+      window.setTagEnabled("microsoft_clarity", state.choices["microsoft_clarity"] === true);
+    },
+  };
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+```
+
+İlk isteğin ziyaretçinin sayfa URL'sini Worker'a göndermemesi için script etiketinde `referrerpolicy="no-referrer"` özniteliğini mutlaka koruyun.
+
+## Sonraki Adımlar \{#next-steps}
+
+- **[Dağıtım](/docs/getting-started/deployment/)** — Cloudflare belirteç kapsamlarını ve `ADMIN_TOKEN` gizli anahtar eşitlemesini yapılandırın.
+- **[Banner'lar ve Tasarımlar](/docs/features/banners-and-designs/)** — Görsel bir ön ayar seçin ve Markdown gizlilik politikası gömün.
+- **[Site Bağlama](/docs/features/connecting-sites/)** — Hassas URL'leri hariç tutun ve Docusaurus ya da SPA yönlendiricilerini bağlayın.

@@ -1,0 +1,154 @@
+{
+  "homepage.showcase.banners.label": {
+    "message": "Mga Banner",
+    "description": "Tab label for the Banners showcase workflow."
+  },
+  "homepage.showcase.banners.heading": {
+    "message": "Magdagdag ng banner at kunin ang embed tag nito",
+    "description": "Heading for the Banners showcase workflow."
+  },
+  "homepage.showcase.banners.description": {
+    "message": "I-configure ang mga origin, disenyo, at patakaran sa privacy ng bawat banner sa {configFile}, pagkatapos ay ilabas ang handang i-paste na host listener at deferred script tag gamit ang {snippetCmd}.",
+    "description": "Description of adding a banner and printing its embed snippet."
+  },
+  "homepage.showcase.banners.linkLabel": {
+    "message": "Magkonekta ng Site",
+    "description": "Link label for the Connecting Sites documentation page."
+  },
+  "homepage.showcase.banners.alt": {
+    "message": "Pagdaragdag ng CookieGate banner at paglabas ng embed snippet nito",
+    "description": "Accessible label for the Banners CLI terminal frame."
+  },
+  "homepage.showcase.cli.label": {
+    "message": "CLI",
+    "description": "Tab label for the CLI showcase workflow."
+  },
+  "homepage.showcase.cli.heading": {
+    "message": "Isang menu para sa bawat worker at banner",
+    "description": "Heading for the interactive CLI showcase workflow."
+  },
+  "homepage.showcase.cli.description": {
+    "message": "Patakbuhin ang {cliCmd} nang walang argumento para pumili ng worker folder, mag-edit ng mga banner, suriin ang 30-araw na buod ng pahintulot, o direktang mag-deploy sa Cloudflare.",
+    "description": "Description of the interactive CookieGate CLI menu."
+  },
+  "homepage.showcase.cli.linkLabel": {
+    "message": "Basahin ang CLI Reference",
+    "description": "Link label for the CLI Reference documentation page."
+  },
+  "homepage.showcase.cli.alt": {
+    "message": "Interactive terminal menu ng CookieGate",
+    "description": "Accessible label for the interactive CLI terminal frame."
+  },
+  "homepage.showcase.deploy.label": {
+    "message": "Pag-deploy",
+    "description": "Tab label for the Deploy showcase workflow."
+  },
+  "homepage.showcase.deploy.heading": {
+    "message": "Isang command para mag-provision at mag-deploy",
+    "description": "Heading for the Deploy showcase workflow."
+  },
+  "homepage.showcase.deploy.description": {
+    "message": "Vine-verify ng Deploy ang iyong Cloudflare token at zone, ginagawa ang {kvNamespace} KV namespace, bina-bundle ang iyong config sa Worker, ikinokonekta ang iyong custom domain, at sini-sync ang {adminToken}.",
+    "description": "Description of provisioning and deploying CookieGate to Cloudflare Workers."
+  },
+  "homepage.showcase.deploy.linkLabel": {
+    "message": "I-deploy sa Cloudflare",
+    "description": "Link label for the Deployment documentation page."
+  },
+  "homepage.showcase.deploy.alt": {
+    "message": "Pag-deploy ng CookieGate Worker sa Cloudflare mula sa CLI",
+    "description": "Accessible label for the Deploy CLI terminal frame."
+  },
+  "homepage.meta.description": {
+    "message": "Self-hosted na Cloudflare Workers cookie at consent banner para sa anumang website na may CIPA script gating, suporta sa GPC, at privacy-safe na KV logs",
+    "description": "Homepage meta description for search engines and social previews."
+  },
+  "homepage.meta.title": {
+    "message": "CookieGate - Isang Worker para sa Bawat Consent Banner",
+    "description": "Homepage browser title."
+  },
+  "homepage.hero.eyebrow": {
+    "message": "Self-Hosted na Cookie Consent",
+    "description": "Short eyebrow label above the homepage headline."
+  },
+  "homepage.hero.title": {
+    "message": "Isang Worker para sa bawat consent banner.",
+    "description": "Primary homepage headline."
+  },
+  "homepage.hero.tagline": {
+    "message": "Mag-host ng magagaan na consent banner para sa lahat ng iyong website sa sarili mong Cloudflare account. Naka-off bilang default ang mga opsyonal na script, awtomatikong gumagana ang Global Privacy Control, at nasa sarili mong KV namespace ang mga privacy-safe na consent log nang walang third-party SaaS script.",
+    "description": "Homepage summary explaining self-hosted CookieGate banners and privacy defaults."
+  },
+  "homepage.hero.getStarted": {
+    "message": "Magsimula",
+    "description": "Primary call to action linking to the Quick Start guide."
+  },
+  "homepage.hero.learnMore": {
+    "message": "Alamin Pa",
+    "description": "Secondary call to action linking to the Overview page."
+  },
+  "homepage.features.multiBanner.title": {
+    "message": "Pag-host ng Maraming Banner",
+    "description": "Feature title for hosting multiple website banners from one Worker."
+  },
+  "homepage.features.multiBanner.description": {
+    "message": "Mag-serve ng magkakahiwalay na cookie banner para sa maraming website mula sa isang Worker deployment, bawat isa ay may sariling pinapayagang origin, teksto, disenyo, at bersyon ng patakaran.",
+    "description": "Feature description for multi-banner hosting."
+  },
+  "homepage.features.zeroTracking.title": {
+    "message": "Zero-Tracking Start at GPC",
+    "description": "Feature title for default-off tracking and Global Privacy Control."
+  },
+  "homepage.features.zeroTracking.description": {
+    "message": "Naka-off bilang default ang mga opsyonal na tag. Maaaring simulan nang mas maaga ang mga ito sa mga kwalipikadong opt-out banner habang iginagalang ang Global Privacy Control.",
+    "description": "Feature description for default-off tracking and GPC."
+  },
+  "homepage.features.isolatedDesigns.title": {
+    "message": "Apat na Nakahiwalay na Disenyo",
+    "description": "Feature title for the four Shadow DOM banner designs."
+  },
+  "homepage.features.isolatedDesigns.description": {
+    "message": "Pumili ng minimal-bar, floating-card, frosted-glass, o docs-native sa loob ng Shadow DOM container para hindi masira ng CSS ng iyong site ang prompt.",
+    "description": "Feature description for the four Shadow DOM banner designs."
+  },
+  "homepage.features.embeddedPolicies.title": {
+    "message": "Naka-embed na Markdown na Patakaran",
+    "description": "Feature title for embedded Markdown privacy policies."
+  },
+  "homepage.features.embeddedPolicies.description": {
+    "message": "Mag-link ng external HTTPS na patakaran o mag-embed ng Markdown na may petsang last_updated, na nire-render sa loob ng modal ng Mga kagustuhan at sa /v1/banners/:id/privacy-policy.",
+    "description": "Feature description for embedded Markdown privacy policies."
+  },
+  "homepage.features.multiWorker.title": {
+    "message": "Mga Multi-Worker XDG Folder",
+    "description": "Feature title for multi-worker XDG configuration folders."
+  },
+  "homepage.features.multiWorker.description": {
+    "message": "Pamahalaan ang magkakahiwalay na staging, production, o client Worker sa ilalim ng ~/.config/cookiegate/<folder>/ na may per-folder .env override at shared fallback credentials.",
+    "description": "Feature description for multi-worker XDG configuration folders."
+  },
+  "homepage.features.oneCommandDeploy.title": {
+    "message": "One-Command Deploy at KV Logs",
+    "description": "Feature title for one-command deployment and KV consent logs."
+  },
+  "homepage.features.oneCommandDeploy.description": {
+    "message": "Patakbuhin ang npx cookiegate deploy para mag-provision ng CONSENT_LOGS KV, ikonekta ang iyong custom domain, at i-sync ang ADMIN_TOKEN nang hindi mano-manong ine-edit ang wrangler.toml, saka mag-export ng formula-safe na CSV logs.",
+    "description": "Feature description for one-command deployment and KV consent logs."
+  },
+  "homepage.showcase.heading": {
+    "message": "Tingnan nang Mas Malapitan",
+    "description": "Heading for the interactive CLI workflow showcase section."
+  },
+  "homepage.showcase.tabsLabel": {
+    "message": "Mga workflow ng CookieGate",
+    "description": "Accessible label for the showcase workflow tabs."
+  },
+  "homepage.blog.heading": {
+    "message": "Mula sa Blog",
+    "description": "Heading for the recent blog posts section on the homepage."
+  },
+  "homepage.blog.description": {
+    "message": "Mga release note, gabay sa pag-deploy, at artikulo tungkol sa self-hosted na cookie consent.",
+    "description": "Subtitle for the recent blog posts section on the homepage."
+  }
+}

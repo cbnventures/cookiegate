@@ -1,0 +1,33 @@
+{
+  "ui": {
+    "privacy_policy_link": "개인정보 처리방침",
+    "terms_link": "이용약관",
+    "dismiss_label": "닫기",
+    "close_label": "닫기",
+    "location_prefix": "위치",
+    "policy_version_prefix": "정책 버전",
+    "gpc_notice": "추적 꺼짐 (Global Privacy Control)",
+    "blocked_notice": "이 페이지에서 추적 꺼짐",
+    "required_label": "필수",
+    "last_updated_prefix": "최종 업데이트",
+    "privacy_modal_aria_label": "개인정보 설정"
+  },
+  "banner": {
+    "title": "개인정보 설정",
+    "description": "사용 중인 선택 쿠키 및 유사 기술을 확인하세요. 모두 거부하거나 항목별로 설정을 변경할 수 있습니다.",
+    "accept_all_label": "모두 허용",
+    "reject_all_label": "모두 거부",
+    "preferences_label": "상세 설정",
+    "save_label": "설정 저장"
+  },
+  "tags": {
+    "google_analytics": {
+      "label": "Google Analytics",
+      "description": "이 사이트의 페이지 조회수와 트래픽 추이를 측정합니다."
+    },
+    "microsoft_clarity": {
+      "label": "Microsoft Clarity",
+      "description": "사이트 사용성 개선을 위해 익명화된 클릭과 스크롤 동작을 기록합니다."
+    }
+  }
+}

@@ -1,0 +1,168 @@
+---
+id: banners-and-designs
+title: Banners en ontwerpen
+description: Kies uit vier Shadow DOM-bannerontwerpen, stel de positie en het venstergedrag in en koppel een extern of ingebouwd Markdown-privacybeleid.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - banners
+  - ontwerpen
+  - shadow dom
+  - privacybeleid
+  - voorkeuren
+tags:
+  - features
+  - designs
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+import minimalBarPreview from './_assets_/banners-and-designs-1.png';
+import floatingCardPreview from './_assets_/banners-and-designs-2.png';
+import frostedGlassPreview from './_assets_/banners-and-designs-3.png';
+import docsNativePreview from './_assets_/banners-and-designs-4.png';
+import preferencesPreview from './_assets_/banners-and-designs-5.png';
+import policyModalPreview from './_assets_/banners-and-designs-6.png';
+
+Kies een visueel ontwerp, bepaal hoe de banner op het scherm verschijnt en koppel een externe HTTPS-link of een ingebouwd Markdown-privacybeleid per banner.
+
+## Waarom ingebouwde Shadow DOM-ontwerpen gebruiken? \{#why-use-built-in-shadow-dom-designs}
+
+1. Isoleert de bannerstijlen in een <Terminology title="Isolatiegrens in de browser die voorkomt dat site-CSS de banner beïnvloedt" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology>-container, zodat de CSS van je website nooit de knopindeling of het contrast verstoort.
+2. Past zich automatisch aan lichte en donkere thema's aan zonder externe CSS-frameworks.
+3. Laat elke <Terminology title="De toestemmingsbanner, origins en beleidsinstellingen van één site" to="/docs/reference/terminology#banners-and-consent">banner</Terminology> in `config.json` onafhankelijk een eigen ontwerp, positie, tekst en venstergedrag kiezen.
+
+## Vier ingebouwde ontwerpen \{#four-built-in-designs}
+
+Stel `design` per banner in via `config.json` of met `npx cookiegate banner edit --id <id> --design <name>`.
+
+### Minimal Bar (`minimal-bar`) \{#minimal-bar-minimal-bar}
+
+Een balk over de volledige breedte onderaan het scherm met compacte horizontale actieknoppen.
+
+<img src={minimalBarPreview} alt="Voorbeeld van de Minimal Bar cookietoestemmingsbanner" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Floating Card (`floating-card`) \{#floating-card-floating-card}
+
+Een zwevende kaart in de hoek met ruime marges en subtiele schaduw.
+
+<img src={floatingCardPreview} alt="Voorbeeld van de Floating Card cookietoestemmingsbanner" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Frosted Glass (`frosted-glass`) \{#frosted-glass-frosted-glass}
+
+Een halftransparant oppervlak met achtergrondvervaging over de onderliggende pagina.
+
+<img src={frostedGlassPreview} alt="Voorbeeld van de Frosted Glass cookietoestemmingsbanner" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Docs Native (`docs-native`) \{#docs-native-docs-native}
+
+De standaard compacte kaart, ontworpen om strak aan te sluiten bij technische documentatie.
+
+<img src={docsNativePreview} alt="Voorbeeld van de Docs Native cookietoestemmingsbanner" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Voorkeurenpaneel \{#preferences-panel}
+
+Klikken op **Voorkeuren** opent directe schakelaars per geconfigureerde trackingtag en bevat altijd weigerknoppen, ongeacht de instelling van `reject_all`.
+
+<img src={preferencesPreview} alt="Voorbeeld van het CookieGate-paneel Voorkeuren" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Ingebouwd privacybeleidvenster \{#embedded-privacy-policy-modal}
+
+Klikken op **Privacybeleid** opent het gerenderde Markdown-beleid in een scrollbaar modaal venster met de `last_updated`-datum en een vaste **Sluiten**-knop in de kopbalk.
+
+<img src={policyModalPreview} alt="Voorbeeld van het CookieGate-venster voor ingebouwd Markdown-privacybeleid" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+## Lichte en donkere modus \{#light-and-dark-mode}
+
+CookieGate synchroniseert standaard met het actieve kleurschema van je website (`theme: "auto"` in `config.json`), of laat je een specifiek schema vastzetten, centraal of per hostsite:
+
+- **Automatische detectie (`theme: "auto"`)** — Controleert eerst `<html data-theme>`, `<html data-color-mode>` en `<html class="dark">` / `<html class="light">`, en valt daarna terug op `prefers-color-scheme`.
+- **Live synchronisatie met de host** — Een `MutationObserver` op `<html>` en een `matchMedia`-listener werken `data-cg-theme="light" | "dark"` in de Shadow DOM direct bij zodra een bezoeker van thema wisselt.
+- **Beheerdersstandaard of overschrijving door de hostsite** — Stel `theme` (`"auto"`, `"light"` of `"dark"`) in op de banner in `config.json`, overschrijf dit op een hostpagina via `window.CookieGateOptions.theme` of roep `window.CookieGate.setTheme('light' | 'dark' | 'auto')` tijdens runtime aan.
+
+## Stijlinjectie en eigen thema's \{#site-style-injection-and-custom-themes}
+
+Alle vier de ingebouwde ontwerpen werken direct in zowel lichte als donkere modus, en je kunt stijlen vanuit je eigen website aanvullen of volledig vervangen:
+
+- **CSS Custom Properties** — Stel variabelen in op `:root` of `#cookiegate-root` om ze over de Shadow DOM-grens heen door te geven: `--cg-bg`, `--cg-surface`, `--cg-fg`, `--cg-muted`, `--cg-accent`, `--cg-accent-fg`, `--cg-border`, `--cg-radius`, `--cg-shadow`, `--cg-font`, `--cg-mask-bg`, `--cg-glass-bg`, `--cg-btn-bg`, `--cg-btn-hover`, `--cg-btn-hover-border`, `--cg-btn-border`, `--cg-toggle-off-bg`, `--cg-toggle-knob`, `--cg-toggle-border`, `--cg-focus`, `--cg-focus-width` en `--cg-focus-offset`. Variabelen die je niet instelt, behouden het ingebouwde uiterlijk. Gebruik lengtes zoals `2px` voor `--cg-focus-width` en `--cg-focus-offset`; een ongeldige waarde verwijdert de focusring.
+- **Shadow Parts (`::part`)** — Style onderdelen rechtstreeks vanuit je site-CSS met `#cookiegate-root::part(...)`: `root`, `mask`, `card`, `header`, `title`, `description`, `location`, `links`, `actions`, `button`, `button-accept`, `button-reject`, `button-preferences`, `button-save`, `preferences`, `tag`, `toggle`, `policy-version`, `link` (elke link, plus `link-policy`, `link-privacy`, `link-terms` en `link-dismiss`), `modal`, `modal-header`, `modal-title`, `modal-body` en `modal-close`.
+- **Ontwerp- en positieattributen** — Het hostelement (`#cookiegate-root`) heeft de attributen `data-cg-design` (`docs-native`, `minimal-bar`, `floating-card` of `frosted-glass`) en `data-cg-position` (`bottom-right`, `bottom-left` of `bottom-bar`), die de hostoptie volgen, anders de beheerdersinstelling, anders `docs-native` en `bottom-right`, en die actueel blijven telkens wanneer de banner opnieuw wordt getekend of **Voorkeuren** wordt geopend. Richt je met een selector zoals `[id="cookiegate-root"][data-cg-design="frosted-glass"]::part(card)` op één specifiek ontwerp of één positie; die selector heeft een lagere specificiteit dan `#cookiegate-root`-regels, dus schrijf ook je algemene regels als `[id="cookiegate-root"]::part(…)`.
+- **Geïnjecteerde CSS en stylesheets** — Geef `customCss` (ingevoegd via `textContent`), `stylesheets` (array van stylesheet-URL's) en `styleMode` door via `window.CookieGateOptions`:
+  - `'extend'` (standaard) laadt eerst het ingebouwde thema van CookieGate en past daarna `stylesheets` en `customCss` eroverheen toe.
+  - `'replace'` laat de ingebouwde vormgeving weg (alleen `[hidden]` en `box-sizing: border-box` blijven staan), zodat je site een volledig eigen ontwerp kan leveren.
+  - Stylesheet-URL's worden fail-closed gevalideerd: alleen `https:`-URL's en same-origin of `localhost` / `127.0.0.1` `http:`-URL's worden gekoppeld; `javascript:`, `data:`, `blob:` en ongeldige URL's worden geweigerd.
+- **Hover en focus** — Hover- en focusstatussen lezen `--cg-btn-hover`, `--cg-btn-hover-border`, `--cg-focus`, `--cg-focus-width` en `--cg-focus-offset`. Stel kleuren in met deze variabelen, zodat hover en focus blijven werken. Een `::part(button)`-regel (bijvoorbeeld `background` of `color`) geldt ook bij hover of focus op de knop, omdat regels op de pagina winnen van de `:hover`- en `:focus-visible`-stijlen van de banner. Combineer die met je eigen `::part(button):hover`- en `::part(button):focus-visible`-regels.
+- **Welke regel wint** — Regels op je pagina die de banner rechtstreeks aanspreken (`#cookiegate-root { … }` en `#cookiegate-root::part(…)`) winnen van de ingebouwde stijlen, `stylesheets` en `customCss`. Variabelen die alleen op `:root` staan, worden gewoon doorgegeven aan de banner, dus een variabele die `customCss` op `:host` of binnen de banner instelt, wint daarvan. Wil je dat `customCss` de doorslag geeft, stel de variabelen dan in op `.cg-wrap, .cg-mask, .cg-modal-backdrop` binnen `customCss`, of markeer de `customCss`-declaratie met `!important`.
+
+```js
+window.CookieGateOptions = {
+  theme: 'auto', // 'auto' | 'light' | 'dark'
+  styleMode: 'extend', // 'extend' | 'replace'
+  stylesheets: ['/assets/cookiegate-theme.css'],
+  customCss: '.cg-card { border-radius: 16px; }',
+  onChange: function (state) {
+    window.setTagEnabled('google_analytics', state.choices['google_analytics'] === true);
+  },
+};
+```
+
+## Meertaligheid (i18n) en RTL \{#multi-language-i18n-and-rtl}
+
+CookieGate ondersteunt vertaalde banners, tags, juridische links en ingebouwde UI-teksten met automatische spiegeling voor talen van rechts naar links (RTL):
+
+- **Automatische taaldetectie (`locale: 'auto'`)** — Bepaalt de taal in deze volgorde: expliciete `CookieGateOptions.locale` / `window.CookieGate.setLocale(tag)` -> `<html lang="...">` van de site (live gevolgd via `MutationObserver`) -> `navigator.languages` / `navigator.language` -> `default_locale` van de banner (`"en"`).
+- **Fallback van exact naar hoofdtaal** — Zoekt eerst op de genormaliseerde volledige BCP-47-tag (bijvoorbeeld `fr-ca`), daarna op de hoofdtaal (`fr`) en valt ten slotte terug op de basistekst van de banner.
+- **Ingebouwde UI-teksten** — Bevat standaardlabels (Privacybeleid, Voorwaarden, Verbergen, Sluiten, Locatie, Beleidsversie, Noodzakelijk, GPC-/blokkeringsmeldingen, Laatst bijgewerkt) voor 34 talen in 36 landinstellingsbestanden (Portugees en Chinees hebben er elk twee: `pt-BR`/`pt-PT` en `zh-Hans`/`zh-Hant`): `ar`, `bg`, `bn`, `cs`, `da`, `de`, `en`, `es`, `et`, `fa`, `fil`, `fr`, `he`, `hi`, `hu`, `id`, `is`, `it`, `ja`, `ko`, `nb`, `nl`, `pl`, `pt-BR`, `pt-PT`, `ru`, `sl`, `sr`, `sv`, `tk`, `tr`, `uk`, `ur`, `vi`, `zh-Hans`, `zh-Hant`. Alle andere talen vallen terug op Engels.
+- **Overschrijvingen via config en host** — Definieer `default_locale` en `translations` per banner in `config.json`, of geef `CookieGateOptions.translations` mee vanuit je site (bijvoorbeeld Docusaurus i18n) om `banner`, `tags`, `privacy_policy_url`, `terms_url`, `embedded_privacy_policy` of `ui`-labels per taal te overschrijven.
+- **RTL-lay-outspiegeling** — Zet automatisch `lang` en `dir="rtl"` op de Shadow DOM-wrapper voor `ar`, `he`, `fa` en `ur`, zodat tekstrichting, lijsten en schakelaars netjes spiegelen.
+- **Privacyvriendelijke logging** — Payloads van `/v1/consent` blijven ongewijzigd en sturen nooit browsertaal of taalheaders naar Cloudflare KV.
+
+```js
+window.CookieGateOptions = {
+  locale: 'auto', // 'auto' of BCP-47-tag (bijv. 'nl', 'fr-CA', 'ar')
+  translations: {
+    nl: {
+      banner: {
+        title: 'Uw privacyvoorkeuren',
+        accept_all_label: 'Alles accepteren',
+        reject_all_label: 'Alles weigeren',
+      },
+      tags: {
+        google_analytics: { label: 'Google Analytics', description: 'Meet anonieme paginabezoeken.' },
+      },
+    },
+  },
+  onChange: function (state) {
+    window.setTagEnabled('google_analytics', state.choices['google_analytics'] === true);
+  },
+};
+```
+
+## Positie en gedrag van de banner \{#prompt-placement-and-behavior}
+
+Configureer positie- en interactieregels per banner via `config.json` of `npx cookiegate banner edit`:
+
+```bash
+npx cookiegate banner edit --id main-site \
+  --design docs-native \
+  --position bottom-right \
+  --no-dismissible \
+  --show-location \
+  --reject-all as-required
+```
+
+- **Positie (`position`)** — Plaats de banner op `bottom-bar`, `bottom-left` of `bottom-right` (standaard `bottom-right`).
+- **Sluitbaarheid en achtergrond (`dismissible`)** — Standaard `true` (zonder blokkerende achtergrond). Zet dit op `false` (`--no-dismissible`) om de banner in een native `<dialog>`-venster met gedimde achtergrond te openen, zodat bezoekers eerst een keuze moeten maken; de link naar het privacybeleid blijft klikbaar vóór toestemming.
+- **Weigerknop (`reject_all`)** — `"always"` (standaard, uit de preset `strict`) toont **Alles weigeren** overal op het eerste scherm, terwijl `"as-required"` (gebruikt door `balanced`) deze alleen op het eerste scherm toont wanneer `requires_opt_in` gelijk is aan `true`, en altijd binnen **Voorkeuren**. Gebruik `"preferences-only"` om de knop op het eerste scherm te verbergen maar binnen **Voorkeuren** te behouden. Voeg `reject_all_regions` toe om de knop op het eerste scherm bij `"as-required"` te beperken tot een deel van je opt-in-regio's.
+- **Locatieweergave (`show_location`)** — Standaard `false`. Wanneer dit op `true` staat, wordt de globale Cloudflare-land- en regiocode voor het verzoek getoond (alleen ter weergave).
+- **Overschrijvingen door de hostsite** — Pagina's kunnen `theme`, `design`, `position`, `dismissible` en `showLocation` overschrijven in `window.CookieGateOptions` zonder de compliance-instellingen in `config.json` te beïnvloeden.
+
+## Modi voor het privacybeleid \{#privacy-policy-modes}
+
+Elke banner vereist ten minste `privacy_policy_url` of `embedded_privacy_policy`.
+
+- **Externe URL (`privacy_policy_url`)** — Moet een `https://`-URL zijn. Een bezoek aan `/v1/banners/:id/privacy-policy` geeft een `302`-redirect naar die URL terug wanneer er geen ingebouwd beleid is ingesteld.
+- **Ingebouwde Markdown (`embedded_privacy_policy`)** — Geef `{ title, body, last_updated }` op met een kalenderdatum in `YYYY-MM-DD`-formaat. CookieGate rendert het beleid in het venster van de banner en levert een veilig ge-escapete HTML-pagina die zich aanpast aan de lichte en donkere modus op `/v1/banners/:id/privacy-policy`.
+
+:::tip
+Het bijwerken van `last_updated` ververst de weergegeven datum in het venster zonder opgeslagen keuzes te resetten. Pas `policy_version` aan wanneer terugkerende bezoekers opnieuw een keuze moeten maken.
+:::

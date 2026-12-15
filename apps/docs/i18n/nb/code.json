@@ -1,0 +1,154 @@
+{
+  "homepage.showcase.banners.label": {
+    "message": "Bannere",
+    "description": "Tab label for the Banners showcase workflow."
+  },
+  "homepage.showcase.banners.heading": {
+    "message": "Legg til et banner og skriv ut innbyggingskoden",
+    "description": "Heading for the Banners showcase workflow."
+  },
+  "homepage.showcase.banners.description": {
+    "message": "Konfigurer tillatte opprinnelser, design og personvernerklæringer per banner i {configFile}, og skriv deretter ut en ferdig hendelseslytter for nettstedet og en utsatt script-tagg med {snippetCmd}.",
+    "description": "Description of adding a banner and printing its embed snippet."
+  },
+  "homepage.showcase.banners.linkLabel": {
+    "message": "Koble til et nettsted",
+    "description": "Link label for the Connecting Sites documentation page."
+  },
+  "homepage.showcase.banners.alt": {
+    "message": "Legger til et CookieGate-banner og skriver ut innbyggingskoden",
+    "description": "Accessible label for the Banners CLI terminal frame."
+  },
+  "homepage.showcase.cli.label": {
+    "message": "CLI",
+    "description": "Tab label for the CLI showcase workflow."
+  },
+  "homepage.showcase.cli.heading": {
+    "message": "Én meny for hver Worker og hvert banner",
+    "description": "Heading for the interactive CLI showcase workflow."
+  },
+  "homepage.showcase.cli.description": {
+    "message": "Kjør {cliCmd} uten argumenter for å velge en Worker-mappe, redigere bannere, se 30-dagers samtykkeoversikter eller distribuere direkte til Cloudflare.",
+    "description": "Description of the interactive CookieGate CLI menu."
+  },
+  "homepage.showcase.cli.linkLabel": {
+    "message": "Les CLI-referansen",
+    "description": "Link label for the CLI Reference documentation page."
+  },
+  "homepage.showcase.cli.alt": {
+    "message": "Interaktiv CookieGate-terminalmeny",
+    "description": "Accessible label for the interactive CLI terminal frame."
+  },
+  "homepage.showcase.deploy.label": {
+    "message": "Distribuer",
+    "description": "Tab label for the Deploy showcase workflow."
+  },
+  "homepage.showcase.deploy.heading": {
+    "message": "Én kommando for å klargjøre og distribuere",
+    "description": "Heading for the Deploy showcase workflow."
+  },
+  "homepage.showcase.deploy.description": {
+    "message": "Distribusjonen verifiserer Cloudflare-tokenet og sonen din, oppretter KV-navnerommet {kvNamespace}, pakker konfigurasjonen inn i Workeren, kobler til ditt eget domene og synkroniserer {adminToken}.",
+    "description": "Description of provisioning and deploying CookieGate to Cloudflare Workers."
+  },
+  "homepage.showcase.deploy.linkLabel": {
+    "message": "Distribuer til Cloudflare",
+    "description": "Link label for the Deployment documentation page."
+  },
+  "homepage.showcase.deploy.alt": {
+    "message": "Distribuerer en CookieGate Worker til Cloudflare fra CLI-et",
+    "description": "Accessible label for the Deploy CLI terminal frame."
+  },
+  "homepage.meta.description": {
+    "message": "Selvhostet samtykkebanner på Cloudflare Workers for ethvert nettsted, med CIPA-skriptstyring, GPC-støtte og personvernvennlige KV-logger",
+    "description": "Homepage meta description for search engines and social previews."
+  },
+  "homepage.meta.title": {
+    "message": "CookieGate - Én Worker for hvert samtykkebanner",
+    "description": "Homepage browser title."
+  },
+  "homepage.hero.eyebrow": {
+    "message": "Selvhostet samtykke for informasjonskapsler",
+    "description": "Short eyebrow label above the homepage headline."
+  },
+  "homepage.hero.title": {
+    "message": "Én Worker for hvert samtykkebanner.",
+    "description": "Primary homepage headline."
+  },
+  "homepage.hero.tagline": {
+    "message": "Drift lette samtykkebannere for alle nettstedene dine på din egen Cloudflare-konto. Valgfrie skript er slått av som standard, Global Privacy Control fungerer automatisk, og personvernvennlige samtykkelogger lagres i ditt eget KV-navnerom uten tredjeparts SaaS-skript.",
+    "description": "Homepage summary explaining self-hosted CookieGate banners and privacy defaults."
+  },
+  "homepage.hero.getStarted": {
+    "message": "Kom i gang",
+    "description": "Primary call to action linking to the Quick Start guide."
+  },
+  "homepage.hero.learnMore": {
+    "message": "Les mer",
+    "description": "Secondary call to action linking to the Overview page."
+  },
+  "homepage.features.multiBanner.title": {
+    "message": "Drift av flere bannere",
+    "description": "Feature title for hosting multiple website banners from one Worker."
+  },
+  "homepage.features.multiBanner.description": {
+    "message": "Lever separate samtykkebannere for flere nettsteder fra én Worker-distribusjon, hvert med egne tillatte opprinnelser, tekster, design og retningslinjeversjon.",
+    "description": "Feature description for multi-banner hosting."
+  },
+  "homepage.features.zeroTracking.title": {
+    "message": "Nullsporing fra start og GPC",
+    "description": "Feature title for default-off tracking and Global Privacy Control."
+  },
+  "homepage.features.zeroTracking.description": {
+    "message": "Valgfrie tagger er slått av som standard. Opt-out-bannere som oppfyller kravene, kan starte dem tidligere samtidig som Global Privacy Control respekteres.",
+    "description": "Feature description for default-off tracking and GPC."
+  },
+  "homepage.features.isolatedDesigns.title": {
+    "message": "Fire isolerte design",
+    "description": "Feature title for the four Shadow DOM banner designs."
+  },
+  "homepage.features.isolatedDesigns.description": {
+    "message": "Velg minimal-bar, floating-card, frosted-glass eller docs-native i en Shadow DOM-beholder, slik at nettstedets CSS aldri ødelegger banneret.",
+    "description": "Feature description for the four Shadow DOM banner designs."
+  },
+  "homepage.features.embeddedPolicies.title": {
+    "message": "Innebygde Markdown-erklæringer",
+    "description": "Feature title for embedded Markdown privacy policies."
+  },
+  "homepage.features.embeddedPolicies.description": {
+    "message": "Lenk til en ekstern HTTPS-erklæring eller bygg inn Markdown med en last_updated-dato, som vises i Innstillinger-modalen og på /v1/banners/:id/privacy-policy.",
+    "description": "Feature description for embedded Markdown privacy policies."
+  },
+  "homepage.features.multiWorker.title": {
+    "message": "XDG-mapper for flere Workere",
+    "description": "Feature title for multi-worker XDG configuration folders."
+  },
+  "homepage.features.multiWorker.description": {
+    "message": "Administrer separate Workere for staging, produksjon eller kunder under ~/.config/cookiegate/<folder>/ med mappevise .env-overstyringer og delte tilgangsopplysninger som reserve.",
+    "description": "Feature description for multi-worker XDG configuration folders."
+  },
+  "homepage.features.oneCommandDeploy.title": {
+    "message": "Distribusjon med én kommando og KV-logger",
+    "description": "Feature title for one-command deployment and KV consent logs."
+  },
+  "homepage.features.oneCommandDeploy.description": {
+    "message": "Kjør npx cookiegate deploy for å klargjøre CONSENT_LOGS KV, koble til ditt eget domene og synkronisere ADMIN_TOKEN uten å redigere wrangler.toml manuelt, og eksporter deretter formelsikre CSV-logger.",
+    "description": "Feature description for one-command deployment and KV consent logs."
+  },
+  "homepage.showcase.heading": {
+    "message": "En nærmere titt",
+    "description": "Heading for the interactive CLI workflow showcase section."
+  },
+  "homepage.showcase.tabsLabel": {
+    "message": "CookieGate-arbeidsflyter",
+    "description": "Accessible label for the showcase workflow tabs."
+  },
+  "homepage.blog.heading": {
+    "message": "Fra bloggen",
+    "description": "Heading for the recent blog posts section on the homepage."
+  },
+  "homepage.blog.description": {
+    "message": "Utgivelsesnotater, distribusjonsveiledninger og artikler om selvhostet samtykke for informasjonskapsler.",
+    "description": "Subtitle for the recent blog posts section on the homepage."
+  }
+}

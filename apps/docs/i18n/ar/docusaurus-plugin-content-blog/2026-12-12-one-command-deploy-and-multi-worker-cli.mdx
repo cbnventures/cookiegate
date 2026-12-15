@@ -1,0 +1,44 @@
+---
+title: نشر بأمر واحد وواجهة CLI لعدة Workers
+description: انشر CookieGate دون تعديل wrangler.toml يدوياً باستخدام إعدادات Worker محزّمة وتهيئة تلقائية لـ KV ومجلدات Worker وفق XDG.
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cli
+  - npx cookiegate deploy
+  - multi-worker
+  - xdg
+  - wrangler
+tags:
+  - release
+  - cli
+  - deployment
+---
+
+نشر Cloudflare Worker يدوياً يعني عادةً التعامل مع `wrangler.toml` ونسخ معرّفات مساحات KV وتشغيل `wrangler secret put` والقلق من حد 5 KB لمتغيرات `[vars]` في Cloudflare كلما كبرت إعداداتك.
+
+تزيل واجهة CLI في CookieGate (`npx cookiegate` أو `cookiegate` / `cg` عند التثبيت العام) كل هذا العبء عبر النشر بأمر واحد ومجلدات XDG المعزولة لعدة Workers.
+
+{/* truncate */}
+
+## إعدادات محزّمة دون حد 5 KB لـ `[vars]` \{#bundled-config-without-the-5-kb-vars-cap}
+
+كانت إعدادات Cloudflare Worker السابقة تحشر نصوص JSON داخل `[vars]`، ما يتعطل فور استضافة عدة أشرطة أو تضمين سياسة خصوصية كاملة بصيغة Markdown.
+
+بدلاً من ذلك، يولّد الأمران `npx cookiegate generate` و`npx cookiegate deploy` الملفين `.wrangler/cookiegate/config.json` و`.wrangler/cookiegate/worker.js` مع استدعاء `createWorker(config)`. يحزم Wrangler تلك الوحدة مباشرة داخل Worker المرفوع، مع إبقاء `wrangler.toml` مستبعداً من Git وإزالة سقف 5 KB للمتغيرات بالكامل.
+
+## أمر واحد من التحقق إلى النطاق الحي \{#one-command-from-validation-to-live-domain}
+
+يتولى تشغيل `npx cookiegate deploy` دورة التهيئة كاملةً تلقائياً:
+
+1. يتحقق من `config.json` ويفحص `settings.base_domain`.
+2. يتحقق من `CLOUDFLARE_API_TOKEN`، ويحدد منطقة Cloudflare، ويفحص صلاحيات Workers Scripts وKV Storage وWorkers Routes.
+3. يعيد استخدام أو ينشئ مساحة `<worker_name>-consent-logs` في KV ويربطها باسم `CONSENT_LOGS`.
+4. يولّد `wrangler.toml`، وينشر عبر أداة Wrangler المدمجة، ويربط نطاقك المخصص، ويزامن `ADMIN_TOKEN`.
+
+## فصل Workers التجربة والإنتاج والعملاء \{#separate-staging-production-and-client-workers}
+
+باستخدام `npx cookiegate worker create <name>`، يحصل كل نشر على مجلده الخاص ضمن `~/.config/cookiegate/<name>/` بملف `config.json` وتجاوزات `.env` الاختيارية، مع الاعتماد الاحتياطي على الملف المشترك `~/.config/cookiegate/.env`.
+
+راجع [النشر](/docs/getting-started/deployment/) و[مجلدات Workers المتعددة](/docs/getting-started/multi-worker/) لإعداد أول مجلد Worker لك.

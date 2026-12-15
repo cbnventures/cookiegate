@@ -1,0 +1,79 @@
+---
+id: overview
+title: Tổng quan
+description: Lưu trữ các banner đồng ý cookie siêu nhẹ cho nhiều trang web từ một Cloudflare Worker tự lưu trữ duy nhất mà không cần script SaaS bên thứ ba.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - overview
+  - cookie banner
+  - consent management
+  - cloudflare workers
+  - gpc
+  - self-hosted
+tags:
+  - overview
+  - getting-started
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Lưu trữ banner đồng ý cookie siêu nhẹ cho mọi trang web bạn vận hành ngay trên tài khoản Cloudflare của riêng mình, không cần tải script đồng ý của bên thứ ba.
+
+## CookieGate là gì? \{#what-is-this}
+
+**CookieGate** chạy như một Cloudflare <Terminology title="Bản triển khai CookieGate của bạn chạy trên Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> tự lưu trữ, phục vụ một hoặc nhiều banner đồng ý cookie từ một tệp <Terminology title="Tệp JSON (được gitignore) chứa các thiết lập và danh sách banner của bạn" to="/docs/reference/terminology#cloudflare-and-deploy">cấu hình</Terminology> duy nhất.
+
+Các thẻ theo dõi tùy chọn mặc định bị tắt, <Terminology title="Header quyền riêng tư của trình duyệt báo hiệu không theo dõi hoặc bán dữ liệu" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> hoạt động tự động và các bản ghi đồng ý ẩn danh nằm ngay trong namespace <Terminology title="Kho lưu trữ key-value của Cloudflare chứa nhật ký đồng ý ẩn danh" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> của riêng bạn. Bạn có thể quản lý banner, xem báo cáo tóm tắt 30 ngày và triển khai bằng `npx cookiegate` mà không cần cài đặt gì.
+
+## Vì sao nên dùng CookieGate? \{#why-use-cookiegate}
+
+1. Lưu trữ banner cho nhiều trang web từ một bản triển khai Worker duy nhất để bạn quản lý origin, nội dung hiển thị và phiên bản chính sách tập trung tại một chỗ.
+2. Giữ các thẻ theo dõi tùy chọn (như Google Analytics và Microsoft Clarity) ở trạng thái tắt mặc định và áp dụng lựa chọn đã lưu theo từng thẻ.
+3. Tự động tôn trọng <Terminology title="Header quyền riêng tư của trình duyệt báo hiệu không theo dõi hoặc bán dữ liệu" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> (`Sec-GPC: 1`) mà không cần thêm script trình duyệt nào khác.
+4. Lưu trữ bản ghi đồng ý ẩn danh trong namespace <Terminology title="Kho lưu trữ key-value của Cloudflare chứa nhật ký đồng ý ẩn danh" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> của chính bạn mà không thu thập địa chỉ IP, email, user agent hay URL trang.
+5. Triển khai chỉ với một lệnh `npx cookiegate deploy` giúp tự động cấp phát KV, gắn tên miền tùy chỉnh (hoặc địa chỉ workers.dev miễn phí) và đồng bộ `ADMIN_TOKEN` mà không cần sửa tay `wrangler.toml`.
+
+## Tính năng nổi bật \{#key-capabilities}
+
+- **Lưu trữ nhiều banner** — Định nghĩa nhiều <Terminology title="Hộp thoại đồng ý, origin được phép và thiết lập chính sách của một trang web" to="/docs/reference/terminology#banners-and-consent">banner</Terminology> trong một tệp `config.json`, mỗi banner có `allowed_origins`, giao diện, thẻ theo dõi và `policy_version` riêng.
+- **Không theo dõi mặc định** — Theo mặc định, các thẻ tùy chọn bắt đầu ở trạng thái tắt trong cả hai chế độ. Đặt [`opt_out_default_on`](./features/consent-and-compliance.mdx) thành `true` cho từng banner opt-out chỉ áp dụng cho các lượt truy cập mới đủ điều kiện. Trạng thái mặc định không bao giờ được ghi nhận là sự chấp nhận.
+- **Bốn giao diện tách biệt** — Chọn `minimal-bar`, `floating-card`, `frosted-glass` hoặc `docs-native` nằm trong khung <Terminology title="Ranh giới cách ly của trình duyệt giúp CSS trang web không ảnh hưởng đến banner" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology> mà không phụ thuộc thư viện runtime nào.
+- **Chính sách Markdown nhúng sẵn** — Liên kết tới chính sách quyền riêng tư HTTPS bên ngoài hoặc nhúng nội dung Markdown hiển thị ngay trong hộp thoại Tùy chỉnh và tại `/v1/banners/:id/privacy-policy`.
+- **Thư mục XDG đa Worker** — Tách biệt các Worker cho production, staging hoặc từng khách hàng trong `~/.config/cookiegate/<folder>/` với tệp `.env` ghi đè theo từng thư mục.
+- **Nhật ký bảo vệ quyền riêng tư và CLI** — Lọc tóm tắt đồng ý 30 ngày và xuất tệp CSV chống chèn công thức từ menu tương tác hoặc lệnh CLI trực tiếp.
+
+## Cách hoạt động \{#how-it-works}
+
+```mermaid
+flowchart LR
+    Visitor[Khách truy cập] --> Site[Trang web của bạn]
+    Site -->|Tải /v1/banner.js| Worker[CookieGate Worker]
+    Worker -->|Trả về cấu hình banner + khu vực| Site
+    Visitor -->|Chấp nhận, từ chối hoặc tùy chỉnh| Site
+    Site -->|Bật hoặc tắt thẻ tùy chọn| Tags[Thẻ theo dõi]
+    Site -->|POST /v1/consent| Worker
+    Worker -->|Lưu bản ghi ẩn danh| KV[(CONSENT_LOGS KV)]
+```
+
+Khi khách truy cập mở trang của bạn, script `/v1/banner.js` (tải trì hoãn) sẽ lấy thiết lập công khai của banner và khu vực địa lý khái quát từ Cloudflare thông qua <Terminology title="Bản triển khai CookieGate của bạn chạy trên Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology>.
+
+Các thẻ tùy chọn vẫn ở trạng thái tắt cho đến khi CookieGate cấp phép qua `window.CookieGateOptions.onChange` hoặc `window.CookieGate.subscribe()`. Khi khách lưu lựa chọn, trình duyệt gửi quyết định ẩn danh tới `POST /v1/consent`, ghi một bản ghi bảo vệ quyền riêng tư vào <Terminology title="Kho lưu trữ key-value của Cloudflare chứa nhật ký đồng ý ẩn danh" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology>.
+
+:::info
+CookieGate lưu trữ banner đồng ý, đường dẫn chính sách và API nhật ký đồng ý của bạn. Trang web của bạn vẫn tự lưu trữ các trang như bình thường và bật hoặc tắt script tùy chọn dựa theo callback đồng ý của CookieGate.
+:::
+
+## Bạn cần chuẩn bị gì \{#what-you-will-need}
+
+- **Node.js** — Phiên bản v22, v24 hoặc v26.
+- **Tài khoản Cloudflare** — Gói miễn phí đủ dùng cho Workers và Workers KV đối với hầu hết các trang web.
+- **Một tên miền trên Cloudflare (không bắt buộc)** — Tên miền phụ như `consent.example.com` thuộc một zone trong tài khoản Cloudflare của bạn cho `settings.base_domain`. Nếu không có, CookieGate chạy trên một địa chỉ `workers.dev` miễn phí.
+- **Cloudflare API token** — Được cấp quyền cho Workers Scripts, Workers KV Storage và (khi dùng tên miền tùy chỉnh) Workers Routes (tạo trong bước [Triển khai](/docs/getting-started/deployment/)).
+
+## Bước tiếp theo \{#next-steps}
+
+- **[Bắt đầu nhanh](/docs/getting-started/quick-start/)** — Chạy CLI bằng `npx`, tạo banner đầu tiên, triển khai Worker và nhúng lên trang web.
+- **[Triển khai](/docs/getting-started/deployment/)** — Xem quyền Cloudflare API token cần thiết và những gì `npx cookiegate deploy` tự động cấp phát.
+- **[Thư mục đa Worker](/docs/getting-started/multi-worker/)** — Quản lý các Worker và thông tin xác thực tách biệt trong `~/.config/cookiegate/`.
+- **[Banner và Giao diện](/docs/features/banners-and-designs/)** — Xem trước cả bốn giao diện và cấu hình chính sách quyền riêng tư.

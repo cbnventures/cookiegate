@@ -26,6 +26,7 @@
     "./src/lib/wrangler.ts",
     "./src/types/lib/cloudflare.d.ts",
     "./src/types/lib/package-runtime.d.ts",
-    "./src/types/lib/wrangler.d.ts"
+    "./src/types/lib/wrangler.d.ts",
+    "./src/types/lib/wrangler.test.d.ts"
   ]
 }

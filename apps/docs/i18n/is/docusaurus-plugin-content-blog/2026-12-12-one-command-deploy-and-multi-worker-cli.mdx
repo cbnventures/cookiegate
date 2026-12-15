@@ -1,0 +1,44 @@
+---
+title: Dreifing með einni skipun og skipanalína fyrir marga Workers
+description: Dreifðu CookieGate án þess að handbreyta wrangler.toml með pökkuðum Worker-stillingum, sjálfvirkri KV-uppsetningu og XDG Worker-möppum.
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cli
+  - npx cookiegate deploy
+  - multi-worker
+  - xdg
+  - wrangler
+tags:
+  - release
+  - cli
+  - deployment
+---
+
+Að dreifa Cloudflare Worker handvirkt þýðir venjulega að halda utan um `wrangler.toml`, afrita KV-nafnrýmisauðkenni, keyra `wrangler secret put` og hafa áhyggjur af 5 KB `[vars]`-takmörkum Cloudflare þegar stillingarnar stækka.
+
+Skipanalína CookieGate (`npx cookiegate`, eða `cookiegate` / `cg` ef sett upp víðvært) fjarlægir alla þá handavinnu með dreifingu í einni skipun og einangruðum XDG-möppum fyrir marga Workers.
+
+{/* truncate */}
+
+## Pakkaðar stillingar án 5 KB `[vars]`-þaksins \{#bundled-config-without-the-5-kb-vars-cap}
+
+Eldri uppsetningar Cloudflare Workers troðu oft JSON-stillingastrengjum inn í `[vars]`, sem brotnar um leið og þú hýsir nokkra borða eða fellir inn fulla persónuverndarstefnu í Markdown.
+
+`npx cookiegate generate` og `npx cookiegate deploy` búa í staðinn til `.wrangler/cookiegate/config.json` og `.wrangler/cookiegate/worker.js` sem kalla á `createWorker(config)`. Wrangler pakkar þeirri einingu beint inn í útgefna Worker-inn, heldur `wrangler.toml` í `.gitignore` og fjarlægir 5 KB breytuþakið algerlega.
+
+## Ein skipun frá sannreyningu að virku léni \{#one-command-from-validation-to-live-domain}
+
+Að keyra `npx cookiegate deploy` sér um allt uppsetningarferlið sjálfkrafa:
+
+1. Sannreynir `config.json` og athugar `settings.base_domain`.
+2. Sannreynir `CLOUDFLARE_API_TOKEN`, finnur Cloudflare-lénsvæðið og athugar heimildir á Workers Scripts, KV Storage og Workers Routes.
+3. Endurnýtir eða býr til `<worker_name>-consent-logs` KV-nafnrýmið og bindur það sem `CONSENT_LOGS`.
+4. Býr til `wrangler.toml`, dreifir með innbyggðri Wrangler-keyrsluskrá, tengir sérsniðna lénið þitt og samstillir `ADMIN_TOKEN`.
+
+## Aðskildir prófunar-, framleiðslu- og viðskiptavina-Workers \{#separate-staging-production-and-client-workers}
+
+Með `npx cookiegate worker create <name>` fær hver dreifing sína eigin möppu undir `~/.config/cookiegate/<name>/` með eigin `config.json` og valfrjálsum `.env`-yfirskrifum, á meðan hún fellur aftur á sameiginlega `~/.config/cookiegate/.env`.
+
+Sjá [Dreifingu](/docs/getting-started/deployment/) og [Möppur fyrir marga Workers](/docs/getting-started/multi-worker/) til að setja upp fyrstu Worker-möppuna þína.

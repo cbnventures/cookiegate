@@ -1,0 +1,96 @@
+---
+id: consent-logs
+title: Nhật ký đồng ý
+description: Lưu bản ghi đồng ý ẩn danh trong Cloudflare KV không chứa PII, xem báo cáo tóm tắt 30 ngày, lọc bản ghi và xuất tệp CSV chống chèn công thức.
+sidebar_position: 4
+keywords:
+  - cookiegate
+  - consent logs
+  - cloudflare kv
+  - csv export
+  - admin token
+  - audit trail
+tags:
+  - features
+  - logs
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Lưu trữ <Terminology title="Bản ghi kiểm toán JSON ẩn danh được ghi vào CONSENT_LOGS KV" to="/docs/reference/terminology#banners-and-consent">bản ghi đồng ý</Terminology> ẩn danh trong namespace <Terminology title="Kho lưu trữ key-value của Cloudflare chứa nhật ký đồng ý ẩn danh" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> của chính bạn, xem tỷ lệ tóm tắt 30 ngày và xuất báo cáo CSV chống chèn công thức từ CLI hoặc menu tương tác.
+
+## Lược đồ KV bảo vệ quyền riêng tư \{#privacy-safe-kv-schema}
+
+Khi `CONSENT_LOGS` được gắn (do `npx cookiegate deploy` tự động cấp phát dưới tên `<worker_name>-consent-logs`), Worker lưu bản ghi theo từng banner dưới khóa `consent_bucket:<banner_id>` với thời hạn TTL khớp với `settings.log_retention_days` (mặc định `365` ngày). Mức này phù hợp với thời hạn 12 tháng thường dùng để lưu nhật ký đồng ý. Hãy tăng giá trị này nếu bạn cần lưu bằng chứng về sự đồng ý lâu hơn, chẳng hạn theo thời hiệu khởi kiện từ 2 đến 3 năm. Cấu hình đã tự đặt giá trị riêng sẽ được giữ nguyên.
+
+Khi một bucket vượt quá `settings.max_records` (mặc định `20000`), cơ chế cắt tỉa sẽ xóa các mục đã hết hạn trước rồi loại bỏ các dòng đã bị ghi đè trong khi vẫn giữ lại quyết định gần nhất của mỗi trình duyệt.
+
+| Trường           | Mô tả                                                                                                                           |
+|------------------|---------------------------------------------------------------------------------------------------------------------------------|
+| `id`             | UUID do máy chủ tạo cho từng dòng nhật ký.                                                                                      |
+| `banner_id`      | Slug của banner nhận quyết định.                                                                                                |
+| `consent_id`     | UUID v4 ẩn danh do trình duyệt tạo và lưu trong `localStorage` dưới khóa của banner.                                            |
+| `recorded_at`    | Mốc thời gian UTC chuẩn ISO-8601 (dùng giờ phía client nếu chênh trong vòng 24 giờ so với máy chủ, ngược lại dùng UTC máy chủ). |
+| `method`         | Một trong các giá trị: `accept-all`, `reject-all`, `custom` hoặc `default`.                                                     |
+| `reason`         | Chuỗi rỗng hoặc một trong: `region`, `gpc`, `new-choice-added`, `asked-again`, `not-all-accepted`.                              |
+| `policy_version` | Chuỗi `policy_version` đang áp dụng tại thời điểm quyết định.                                                                   |
+| `country`        | Mã quốc gia 2 chữ cái khái quát từ Cloudflare (rỗng nếu không có).                                                              |
+| `region`         | Mã khu vực địa lý khái quát từ Cloudflare (rỗng nếu không có).                                                                  |
+| `choices`        | Đối tượng ánh xạ các khóa thẻ đã cấu hình với giá trị `true`, `false` hoặc `null`.                                              |
+
+:::info
+`POST /v1/consent` từ chối mọi khóa dữ liệu không xác định. Địa chỉ IP, địa chỉ email, header user-agent và URL trang đã xem không bao giờ được thu thập hoặc ghi vào KV.
+:::
+
+## Xác thực bằng `ADMIN_TOKEN` \{#authentication-with-admin_token}
+
+`GET /v1/admin/consents` yêu cầu `Authorization: Bearer <token>` khớp với secret `ADMIN_TOKEN` của Worker.
+
+- `npx cookiegate deploy` tự động đồng bộ `COOKIEGATE_ADMIN_TOKEN` từ tệp `.env` đang dùng lên secret `ADMIN_TOKEN` của Worker.
+- `npx cookiegate logs` đọc `COOKIEGATE_ADMIN_TOKEN` từ tệp `.env` của thư mục worker đang dùng (hoặc `.env` gốc dùng chung) và mặc định `--endpoint` là `https://<settings.base_domain>` (hoặc, khi không có tên miền tùy chỉnh, URL workers.dev đã được lưu ở lần deploy gần nhất), nên bạn hiếm khi cần truyền `--token` hay `--endpoint` trên dòng lệnh.
+
+:::warning
+Tránh truyền trực tiếp `--token` trong lệnh shell để secret quản trị không lọt vào lịch sử shell. Thay vào đó, hãy lưu `COOKIEGATE_ADMIN_TOKEN` trong tệp `.env` với quyền `0600`.
+:::
+
+## Xem tóm tắt 30 ngày \{#viewing-30-day-summaries}
+
+Chạy `npx cookiegate logs summary` để tính số lượng và tỷ lệ phần trăm (làm tròn 1 chữ số thập phân) trong 30 ngày gần nhất trên các bản ghi đã lọc:
+
+```bash
+npx cookiegate logs summary --worker main --banner-id main-site
+```
+
+Bản tóm tắt chia quyết định thành ba nhóm:
+
+- **Chấp nhận tất cả (Accept all)** — Số lượng và tỷ lệ chấp nhận toàn bộ.
+- **Tắt tất cả (Everything off)** — Tổng số lượng và tỷ lệ, tách chi tiết thành **Từ chối tất cả (Reject all)**, mặc định theo **Khu vực (Region)** và mặc định theo **GPC**.
+- **Tự chọn (Own choices)** — Các lựa chọn tùy chỉnh theo từng thẻ.
+
+## Lọc và liệt kê bản ghi \{#filtering-and-listing-records}
+
+Cả ba lệnh con của `logs` (`summary`, `list` và `export`) đều nhận cùng một bộ cờ lọc:
+
+```bash
+npx cookiegate logs list --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --country US-CA \
+  --tag google_analytics \
+  --state on
+```
+
+Để kiểm tra bản sao lưu ngoại tuyến thay vì Worker đang chạy, hãy truyền `--file ./records.json`.
+
+## Xuất CSV chống chèn công thức \{#formula-safe-csv-export}
+
+Xuất các bản ghi đồng ý đã lọc ra stdout hoặc ra tệp:
+
+```bash
+npx cookiegate logs export --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --output consent-log.csv
+```
+
+Mọi ô bắt đầu bằng ký tự công thức bảng tính (`=`, `+`, `-`, `@`, tab hoặc xuống dòng) đều được thêm dấu nháy đơn phía trước khi trích dẫn theo chuẩn RFC 4180 để tệp xuất mở an toàn trong Excel, Numbers và Google Sheets.

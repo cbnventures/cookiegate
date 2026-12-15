@@ -1,0 +1,111 @@
+---
+id: deployment
+title: النشر
+description: اضبط صلاحيات رمز Cloudflare API وانشر CookieGate بأمر واحد يهيّئ KV ونطاقاً مخصصاً أو عنوان workers.dev مجانياً وأسرار Worker.
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - deployment
+  - cloudflare api token
+  - wrangler
+  - consent logs kv
+  - custom domain
+  - workers.dev
+tags:
+  - getting-started
+  - deployment
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+انشر CookieGate مباشرة من سطر الأوامر مع تهيئة تلقائية لـ Cloudflare KV وربط النطاق المخصص أو عنوان workers.dev مجاني ومزامنة الأسرار.
+
+## لماذا تستخدم `npx cookiegate deploy`؟ \{#why-use-npx-cookiegate-deploy}
+
+1. يلغي الحاجة إلى ملفات `wrangler.toml` اليدوية بحيث يولّد كل مجلد Worker إعداد النشر المعزول الخاص به عند الطلب.
+2. يحزم `config.json` مباشرة داخل Worker عبر `createWorker(config)` حتى لا تصطدم الإعدادات متعددة الأشرطة بحد 5 KB لمتغيرات `[vars]` في Cloudflare.
+3. يهيّئ ويعيد استخدام مساحة <Terminology title="مخزن مفاتيح وقيم في Cloudflare يحتفظ بسجلات الموافقة مجهولة الهوية" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> المسماة `CONSENT_LOGS` تلقائياً.
+4. يزامن `ADMIN_TOKEN` مع Worker المنشور حتى يعمل الأمر `npx cookiegate logs` فور انتهاء النشر.
+
+## صلاحيات رمز API \{#api-token-permissions}
+
+أنشئ <Terminology title="بيانات اعتماد Cloudflare محددة الصلاحيات يستخدمها npx cookiegate deploy" to="/docs/reference/terminology#cloudflare-and-deploy">رمز API</Terminology> مخصصاً في [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) بهذه الصلاحيات:
+
+| النطاق  | المورد             | الصلاحية | الغرض                                                                                                     |
+|---------|--------------------|----------|-----------------------------------------------------------------------------------------------------------|
+| Account | Workers Scripts    | Edit     | رفع سكربت Worker المحزّم ومزامنة سر `ADMIN_TOKEN`.                                                        |
+| Account | Workers KV Storage | Edit     | سرد مساحات التخزين الموجودة وإنشاء KV باسم `<worker_name>-consent-logs`.                                  |
+| Zone    | Workers Routes     | Edit     | للنطاق المخصص فقط: تحديد المنطقة الخاصة بـ `settings.base_domain` وربط النطاق. غير مطلوبة مع workers.dev. |
+
+يمكنك أيضاً استخدام رمز API على مستوى الحساب. في لوحة تحكم Cloudflare، انتقل إلى **Manage account > Account API tokens** وامنحه الصلاحيات نفسها.
+
+يستخدم `npm run tail` الرمز نفسه؛ فصلاحية Workers Scripts: Edit في رمز النشر تغطي بث السجلات أصلاً. أما الرمز المخصص للبث فقط فيحتاج إلى Account > Workers Tail > Read وحدها. ويشغّل `npm run tail` إصدار Wrangler المثبّت في المشروع، ولا يشغّل أبداً إصداراً منزَّلاً عبر `npx`.
+
+احفظ الرمز باسم `CLOUDFLARE_API_TOKEN` في ملف `.env` الموجود في المجلد نفسه الذي يحوي `config.json` (مثل `~/.config/cookiegate/<folder>/.env`). وأثناء النشر التفاعلي من `npx cookiegate`، يطلب CookieGate الرمز إذا كان مفقوداً ويحفظه بصلاحيات ملف `0600`.
+
+## نطاق مخصص أو workers.dev \{#custom-domain-or-workersdev}
+
+يحدد `settings.base_domain` المكان الذي يعمل فيه <Terminology title="نشر CookieGate الذي يعمل على Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology>:
+
+| `settings.base_domain`            | الرابط المباشر                                       | ما يفعله النشر                                                                                   |
+|-----------------------------------|------------------------------------------------------|--------------------------------------------------------------------------------------------------|
+| مضبوط (مثل `consent.example.com`) | `https://consent.example.com`                        | يحدد المنطقة ويفحص Workers Routes ويضيف مسار `custom_domain = true` ويكتب `workers_dev = false`. |
+| فارغ أو غير موجود                 | `https://<worker_name>.<your-subdomain>.workers.dev` | يحدد حسابك ويتخطى فحوص المنطقة ويفحص النطاق الفرعي workers.dev ويكتب `workers_dev = true`.       |
+
+عنوان workers.dev مجاني ولا يتطلب نطاقاً يخصك. لا تقبل عناوين الويب الشرطة السفلية، لذا استخدم الشرطات العادية في `settings.worker_name` (مثل `my-consent`). للتحويل من مجلد Worker موجود إلى workers.dev، امسح النطاق المخصص:
+
+```bash
+npx cookiegate settings edit --worker main --base-domain ""
+```
+
+يحتاج حسابك في Cloudflare إلى نطاق فرعي (subdomain) لـ workers.dev أولاً. تطلب منك Cloudflare اختياره عند فتح **Workers & Pages** في لوحة التحكم لأول مرة. وإذا لم يكن لحسابك نطاق فرعي بعد، يتوقف النشر قبل أن ينشئ أي شيء أو يرفعه، ويعرض الرابط الذي يمكنك منه تسجيل نطاق. شغّل النشر مرة أخرى بعد إنشاء النطاق الفرعي.
+
+من دون نطاق مخصص، يحدد النشر حسابك عبر رمز API. لاختيار الحساب بنفسك، أضف `CLOUDFLARE_ACCOUNT_ID=<account-id>` إلى ملف `.env` المجاور لملف `config.json` (معرّف الحساب هو الجزء المكوّن من 32 حرفاً الذي يلي `dash.cloudflare.com/` في عنوان لوحة التحكم). يقرأه النشر من ملف `.env` الخاص بالـ Worker نفسه أولاً، ثم من متغير الصدفة. وعند ضبطه يستخدم النشر هذا الحساب دائماً حتى لو كان الرمز يصل إلى حساب واحد فقط، ويتوقف إذا تعذّر على الرمز الوصول إليه. ومن دونه يستخدم النشر الحساب الوحيد الذي يصل إليه الرمز، أو يتيح لك اختيار حساب من قائمة في عمليات النشر التفاعلية من `npx cookiegate`. أما مع النطاق المخصص فيستخدم النشر الحساب الذي يملك منطقة النطاق ويتجاهل `CLOUDFLARE_ACCOUNT_ID`.
+
+مع النطاق المخصص يكتب النشر `workers_dev = false`، لذا فإن أي Worker كان يستجيب أيضاً على عنوان workers.dev الخاص به يتوقف عن ذلك بعد عملية النشر التالية. أما التحويل من نطاق مخصص إلى workers.dev فلا يفصل النطاق القديم. يذكّرك النشر بذلك، ويمكنك إزالته من لوحة تحكم Cloudflare عبر **Workers & Pages** > الـ Worker الخاص بك > **Settings** > **Domains & Routes** إذا لم تعد تريده.
+
+بعد كل عملية نشر، يعرض CookieGate الرابط المباشر ويحفظه في `.wrangler/cookiegate/deployment.json`. وعندما يكون `settings.base_domain` فارغاً، يستخدم الأمران `npx cookiegate snippet` و`npx cookiegate logs` رابط workers.dev المحفوظ هذا.
+
+## ماذا يفعل `npx cookiegate deploy`؟ \{#what-npx-cookiegate-deploy-does}
+
+```mermaid
+sequenceDiagram
+    participant CLI as cookiegate CLI
+    participant CF as Cloudflare API
+    participant W as Packaged Wrangler
+
+    CLI->>CLI: التحقق من config.json
+    CLI->>CF: التحقق من CLOUDFLARE_API_TOKEN
+    CLI->>CF: تحديد المنطقة (نطاق مخصص) أو الحساب (workers.dev) والتحقق من الصلاحيات
+    CLI->>CF: البحث عن النطاق الفرعي workers.dev (مع workers.dev فقط)
+    CLI->>CF: إيجاد أو إنشاء <worker_name>-consent-logs KV
+    CLI->>CLI: كتابة wrangler.toml و .wrangler/cookiegate/{worker.js, config.json}
+    CLI->>W: نشر Worker مع مسار custom_domain أو workers_dev
+    W->>CF: رفع سكربت Worker المحزّم
+    CLI->>CF: مزامنة سر ADMIN_TOKEN
+    CLI->>CLI: عرض الرابط المباشر وحفظه
+```
+
+تُنفَّذ كل خطوة تلقائياً بالترتيب:
+
+- **التحقق من الإعدادات** — يحلّل `config.json` وفق مخطط Zod الصارم.
+- **فحص الحساب والصلاحيات** — مع نطاق مخصص، يتتبع لاحقات النطاق في `settings.base_domain` للعثور على منطقة Cloudflare المطابقة ويتحقق من صلاحيات الرمز الثلاث. ومن دون نطاق مخصص، يحدد حسابك (أو يستخدم `CLOUDFLARE_ACCOUNT_ID`) ويتحقق من صلاحيتي Workers Scripts و Workers KV Storage، ويتوقف إذا لم يكن للحساب نطاق فرعي لـ workers.dev.
+- **تهيئة KV** — يسرد مساحات KV في الحساب ويعيد استخدام `<worker_name>-consent-logs` إن وُجدت، أو ينشئها تلقائياً.
+- **توليد الحزمة** — يكتب `wrangler.toml` المستبعد من Git بجانب `config.json` وينتج `.wrangler/cookiegate/worker.js` و`.wrangler/cookiegate/config.json` مع استيراد `createWorker(config)`.
+- **النشر عبر Wrangler** — يشغّل أداة `wrangler deploy --config` المدمجة لنشر Worker وربط `settings.base_domain` كمسار `custom_domain = true` مع `workers_dev = false`، أو تفعيل `workers_dev = true` عند عدم ضبط نطاق مخصص.
+- **مزامنة رمز المشرف** — يرفع `COOKIEGATE_ADMIN_TOKEN` كسر `ADMIN_TOKEN` في Worker. وفي الوضع التفاعلي، إذا لم يوجد `COOKIEGATE_ADMIN_TOKEN` ولا `ADMIN_TOKEN` عن بُعد، يولّد CookieGate رمزاً عشوائياً بطول 32 بايت بصيغة hex ويحفظه في ملف `.env` المجاور لملف `config.json`.
+- **الرابط المباشر** — يطبع `Worker URL:` مع الرابط المباشر (`https://<settings.base_domain>` أو `https://<worker_name>.<your-subdomain>.workers.dev`) ويحفظه في `.wrangler/cookiegate/deployment.json`.
+
+:::warning
+في تشغيل CLI غير التفاعلي (`npx cookiegate deploy`)، يجب أن يكون `CLOUDFLARE_API_TOKEN` مضبوطاً مسبقاً في ملف `.env` المجاور لملف `config.json` أو كمتغير في الصدفة (shell). وتكون الغلبة لملف `.env` المجاور لملف `config.json` النشط؛ ولا يُستخدم متغير الصدفة إلا إذا خلا ذلك الملف من المفتاح. وإذا لم يُضبط `COOKIEGATE_ADMIN_TOKEN` ولم يوجد `ADMIN_TOKEN` عن بُعد بعد، يصدر النشر غير التفاعلي تحذيراً ويتخطى رفع السر إلى أن تضبط `COOKIEGATE_ADMIN_TOKEN` أو تنشر تفاعلياً.
+:::
+
+## توليد الملفات دون نشر \{#generating-files-without-deploying}
+
+شغّل `npx cookiegate generate` لمعاينة `wrangler.toml` وحزمة `.wrangler/cookiegate/` المولّدة محلياً دون الاتصال بـ Cloudflare:
+
+```bash
+npx cookiegate generate --worker main
+```
+
+كل من `wrangler.toml` و`.wrangler/` مستبعد من Git ويُعاد توليدهما في كل تشغيل للأمر `npx cookiegate generate` أو `npx cookiegate deploy`. لا تعدّلهما يدوياً.

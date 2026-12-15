@@ -1,14 +1,32 @@
 import { z } from 'zod';
 
+import { PATTERN_CLOUDFLARE_ACCOUNT_ID, PATTERN_DNS_LABEL } from './regex.js';
+
 import type {
+  Lib_Schema_BannerPresets,
+  Lib_Schema_CollectBannerWarnings_Banner,
+  Lib_Schema_CollectBannerWarnings_Returns,
+  Lib_Schema_CollectBannerWarnings_Warnings,
+  Lib_Schema_CollectConfigWarnings_Config,
+  Lib_Schema_CollectConfigWarnings_RetentionDays,
+  Lib_Schema_CollectConfigWarnings_Returns,
+  Lib_Schema_CollectConfigWarnings_Warnings,
   Lib_Schema_CreateDefaultBanner_Overrides,
+  Lib_Schema_CreateDefaultBanner_Preset,
+  Lib_Schema_CreateDefaultBanner_PresetValues,
   Lib_Schema_CreateDefaultBanner_Returns,
   Lib_Schema_CreateDefaultConfig_Returns,
+  Lib_Schema_DefaultConsentMaxAgeDays,
   Lib_Schema_DefaultOptInRegions,
   Lib_Schema_DefaultTags,
   Lib_Schema_FindBannerById_BannerId,
   Lib_Schema_FindBannerById_Config,
   Lib_Schema_FindBannerById_Returns,
+  Lib_Schema_FindRegionsOutsideOptIn_Code,
+  Lib_Schema_FindRegionsOutsideOptIn_OptInRegions,
+  Lib_Schema_FindRegionsOutsideOptIn_OptInSet,
+  Lib_Schema_FindRegionsOutsideOptIn_RejectAllRegions,
+  Lib_Schema_FindRegionsOutsideOptIn_Returns,
   Lib_Schema_IsValidBannerId_Returns,
   Lib_Schema_IsValidBannerId_Value,
   Lib_Schema_IsValidBaseDomain_Labels,
@@ -36,6 +54,8 @@ import type {
   Lib_Schema_IsValidWorkerName_Value,
   Lib_Schema_ParseConfig_Input,
   Lib_Schema_ParseConfig_Returns,
+  Lib_Schema_PresetDefaults,
+  Lib_Schema_RejectAllRegionsIssueInput,
   Lib_Schema_RequiresOptIn_Banner,
   Lib_Schema_RequiresOptIn_CombinedCode,
   Lib_Schema_RequiresOptIn_Country,
@@ -44,7 +64,20 @@ import type {
   Lib_Schema_RequiresOptIn_OptInSet,
   Lib_Schema_RequiresOptIn_Region,
   Lib_Schema_RequiresOptIn_Returns,
+  Lib_Schema_RequiresRejectAll_Banner,
+  Lib_Schema_RequiresRejectAll_CombinedCode,
+  Lib_Schema_RequiresRejectAll_Country,
+  Lib_Schema_RequiresRejectAll_NormalizedCountry,
+  Lib_Schema_RequiresRejectAll_NormalizedRegion,
+  Lib_Schema_RequiresRejectAll_Region,
+  Lib_Schema_RequiresRejectAll_RegionSet,
+  Lib_Schema_RequiresRejectAll_RejectAllRegions,
+  Lib_Schema_RequiresRejectAll_Returns,
   Lib_Schema_StringSet,
+  Lib_Schema_StripLegacyBannerKeys_Banners,
+  Lib_Schema_StripLegacyBannerKeys_Input,
+  Lib_Schema_StripLegacyBannerKeys_RemovedMask,
+  Lib_Schema_StripLegacyBannerKeys_Returns,
 } from '../types/lib/schema.d.ts';
 
 /**
@@ -58,9 +91,19 @@ import type {
 export const countryCodes = 'AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW'.split(' ');
 
 /**
+ * Schema - Default Consent Max Age Days.
+ *
+ * Days a saved banner decision stays valid before the banner asks again,
+ * matching the common 12-month consent renewal period.
+ *
+ * @since 1.1.0
+ */
+export const defaultConsentMaxAgeDays: Lib_Schema_DefaultConsentMaxAgeDays = 365;
+
+/**
  * Schema - Default Opt In Regions.
  *
- * Lists the 30 EU and EEA country codes plus Great Britain and Quebec.
+ * Lists the 30 EU and EEA country codes plus Great Britain, Switzerland and Quebec.
  * Banners in opt-out mode still require prior opt-in for these regions.
  *
  * @since 1.0.0
@@ -97,6 +140,7 @@ export const defaultOptInRegions: Lib_Schema_DefaultOptInRegions = [
   'ES',
   'SE',
   'GB',
+  'CH',
   'CA-QC',
 ];
 
@@ -497,6 +541,35 @@ export function isValidLocaleTag(value: Lib_Schema_IsValidLocaleTag_Value): Lib_
 }
 
 /**
+ * Schema - Find Regions Outside Opt In.
+ *
+ * Lists reject_all_regions entries that opt_in_regions does not cover, so a
+ * banner cannot promise a first-screen Reject all outside its opt-in regions.
+ * A subdivision such as US-CA is covered by its country entry US.
+ *
+ * @param {Lib_Schema_FindRegionsOutsideOptIn_RejectAllRegions} rejectAllRegions - Reject all regions.
+ * @param {Lib_Schema_FindRegionsOutsideOptIn_OptInRegions}     optInRegions     - Opt in regions.
+ *
+ * @returns {Lib_Schema_FindRegionsOutsideOptIn_Returns}
+ *
+ * @since 1.1.0
+ */
+function findRegionsOutsideOptIn(
+  rejectAllRegions: Lib_Schema_FindRegionsOutsideOptIn_RejectAllRegions,
+  optInRegions: Lib_Schema_FindRegionsOutsideOptIn_OptInRegions,
+): Lib_Schema_FindRegionsOutsideOptIn_Returns {
+  const optInSet: Lib_Schema_FindRegionsOutsideOptIn_OptInSet = new Set(
+    optInRegions.map((entry) => entry.trim().toUpperCase()),
+  );
+
+  return rejectAllRegions.filter((entry) => {
+    const code: Lib_Schema_FindRegionsOutsideOptIn_Code = entry.trim().toUpperCase();
+
+    return optInSet.has(code) === false && optInSet.has(code.split('-')[0] ?? '') === false;
+  });
+}
+
+/**
  * Schema - Region Code Schema.
  *
  * Validates ISO country and country-region entries in opt_in_regions.
@@ -615,13 +688,57 @@ const bannerTranslationSchema = z.object({
     blocked_notice: z.string().min(1).optional(),
     required_label: z.string().min(1).optional(),
     last_updated_prefix: z.string().min(1).optional(),
+    privacy_modal_aria_label: z.string().min(1).optional(),
   }).strict().optional(),
 }).strict();
 
 /**
+ * Schema - Banner Presets.
+ *
+ * Maps each beginner-friendly privacy preset to its default consent settings.
+ * Explicit fields in config.json always override these preset defaults.
+ *
+ * @since 1.1.0
+ */
+export const bannerPresets: Lib_Schema_BannerPresets = {
+  strict: {
+    default_mode: 'opt-in',
+    opt_out_default_on: false,
+    reject_all: 'always',
+    honor_gpc: true,
+    unknown_region_mode: 'opt-in',
+    dismissible: true,
+  },
+  balanced: {
+    default_mode: 'opt-out',
+    opt_out_default_on: false,
+    reject_all: 'as-required',
+    honor_gpc: true,
+    unknown_region_mode: 'opt-in',
+    dismissible: true,
+  },
+  permissive: {
+    default_mode: 'opt-out',
+    opt_out_default_on: true,
+    reject_all: 'as-required',
+    honor_gpc: true,
+    unknown_region_mode: 'opt-in',
+    dismissible: true,
+  },
+  custom: {
+    default_mode: 'opt-in',
+    opt_out_default_on: false,
+    reject_all: 'always',
+    honor_gpc: true,
+    unknown_region_mode: 'opt-in',
+    dismissible: true,
+  },
+};
+
+/**
  * Schema - Banner Definition Schema.
  *
- * Validates one hosted banner configuration including its design preset,
+ * Validates one hosted banner configuration including its privacy preset,
  * origin allowlist, privacy policy source, and optional tracking tags.
  *
  * @since 1.0.0
@@ -637,20 +754,39 @@ export const bannerDefinitionSchema = z.object({
   terms_url: httpsUrlSchema.optional(),
   policy_version: z.string().min(1),
   allowed_origins: z.array(originSchema).min(1),
+  preset: z.enum([
+    'strict',
+    'balanced',
+    'permissive',
+    'custom',
+  ]).default('strict'),
   default_mode: z.enum([
     'opt-in',
     'opt-out',
-  ]).default('opt-in'),
+  ]).optional(),
   opt_in_regions: z.array(regionCodeSchema).default(() => [...defaultOptInRegions]),
-  mask: z.boolean().default(false),
-  dismissible: z.boolean().default(true),
+  unknown_region_mode: z.enum([
+    'opt-in',
+    'opt-out',
+  ]).optional(),
+  dismissible: z.boolean().optional(),
   show_location: z.boolean().default(false),
+  consent_max_age_days: z.number().int().positive().default(defaultConsentMaxAgeDays),
   reject_all: z.enum([
     'always',
     'as-required',
-  ]).default('always'),
-  opt_out_default_on: z.boolean().default(false),
-  honor_gpc: z.boolean().default(true),
+    'preferences-only',
+  ]).optional(),
+  reject_all_regions: z.array(regionCodeSchema).min(1, {
+    message: 'reject_all_regions needs at least one region. Leave it out to show Reject all in every opt-in region.',
+  }).optional(),
+  opt_out_default_on: z.boolean().optional(),
+  honor_gpc: z.boolean().optional(),
+  theme: z.enum([
+    'auto',
+    'light',
+    'dark',
+  ]).default('auto'),
   design: z.enum([
     'minimal-bar',
     'floating-card',
@@ -689,7 +825,29 @@ export const bannerDefinitionSchema = z.object({
     message: 'Tag keys must be unique within a banner.',
     path: ['tags'],
   },
-);
+).refine(
+  (banner) => findRegionsOutsideOptIn(banner['reject_all_regions'] ?? [], banner['opt_in_regions']).length === 0,
+  {
+    error: (issue) => {
+      const input: Lib_Schema_RejectAllRegionsIssueInput = issue['input'] as Lib_Schema_RejectAllRegionsIssueInput;
+
+      return `Every reject_all_regions code must also be in opt_in_regions. Missing from opt_in_regions: ${findRegionsOutsideOptIn(input['reject_all_regions'] ?? [], input['opt_in_regions']).join(', ')}.`;
+    },
+    path: ['reject_all_regions'],
+  },
+).transform((banner) => {
+  const defaults: Lib_Schema_PresetDefaults = bannerPresets[banner['preset']];
+
+  return {
+    ...banner,
+    default_mode: banner['default_mode'] ?? defaults['default_mode'],
+    unknown_region_mode: banner['unknown_region_mode'] ?? defaults['unknown_region_mode'],
+    dismissible: banner['dismissible'] ?? defaults['dismissible'],
+    reject_all: banner['reject_all'] ?? defaults['reject_all'],
+    opt_out_default_on: banner['opt_out_default_on'] ?? defaults['opt_out_default_on'],
+    honor_gpc: banner['honor_gpc'] ?? defaults['honor_gpc'],
+  };
+});
 
 /**
  * Schema - Is Valid Base Domain.
@@ -803,7 +961,7 @@ export const settingsSchema = z.object({
   base_domain: z.string().refine(isValidBaseDomain, {
     message: 'base_domain must be a valid lowercase domain name without protocol or path (for example, consent.example.com).',
   }).optional(),
-  log_retention_days: z.number().int().positive().default(1095),
+  log_retention_days: z.number().int().positive().default(365),
   max_records: z.number().int().positive().default(20000),
 }).strict();
 
@@ -819,7 +977,7 @@ export const cookieGateConfigSchema = z.object({
   settings: settingsSchema.default(() => ({
     worker_name: 'cookiegate',
     base_domain: 'consent.example.com',
-    log_retention_days: 1095,
+    log_retention_days: 365,
     max_records: 20000,
   })),
   banners: z.array(bannerDefinitionSchema).min(1),
@@ -862,7 +1020,20 @@ export const cloudflareEnvelopeSchema = z.object({
   result: z.unknown().optional(),
   result_info: z.object({
     cursor: z.string().optional(),
+    total_pages: z.number().int().optional(),
   }).passthrough().optional(),
+}).passthrough();
+
+/**
+ * Schema - Cloudflare Token Verify Schema.
+ *
+ * Validates the payload of GET /user/tokens/verify and
+ * GET /accounts/{account_id}/tokens/verify, which report the token status.
+ *
+ * @since 1.1.0
+ */
+export const cloudflareTokenVerifySchema = z.object({
+  status: z.string(),
 }).passthrough();
 
 /**
@@ -877,9 +1048,46 @@ export const cloudflareZonesSchema = z.array(z.object({
   id: z.string().min(1),
   name: z.string().min(1),
   account: z.object({
-    id: z.string().min(1),
+    id: z.string().regex(PATTERN_CLOUDFLARE_ACCOUNT_ID),
   }).passthrough(),
 }).passthrough());
+
+/**
+ * Schema - Cloudflare Accounts Schema.
+ *
+ * Validates the account list payload returned by GET /accounts.
+ * Deploy uses it to find the account when no custom domain zone is set.
+ *
+ * @since 1.1.0
+ */
+export const cloudflareAccountsSchema = z.array(z.object({
+  id: z.string().regex(PATTERN_CLOUDFLARE_ACCOUNT_ID),
+  name: z.string(),
+}).passthrough());
+
+/**
+ * Schema - Cloudflare Workers Subdomain Schema.
+ *
+ * Validates the payload of GET /accounts/{account_id}/workers/subdomain as one
+ * DNS label, since it forms the <worker>.<subdomain>.workers.dev live URL.
+ *
+ * @since 1.1.0
+ */
+export const cloudflareWorkersSubdomainSchema = z.object({
+  subdomain: z.string().regex(PATTERN_DNS_LABEL),
+}).passthrough();
+
+/**
+ * Schema - Deployment Record Schema.
+ *
+ * Validates the deployment.json file that deploy writes beside the bundle.
+ * Snippet and log commands read its URL when no base_domain is set.
+ *
+ * @since 1.1.0
+ */
+export const deploymentRecordSchema = z.object({
+  url: z.string(),
+}).passthrough();
 
 /**
  * Schema - Cloudflare Kv Namespace Schema.
@@ -942,6 +1150,10 @@ export const cloudflareWorkerDomainsSchema = z.array(z.object({
  * @since 1.0.0
  */
 export function createDefaultBanner(overrides: Lib_Schema_CreateDefaultBanner_Overrides = {}): Lib_Schema_CreateDefaultBanner_Returns {
+  const candidatePreset: Lib_Schema_CreateDefaultBanner_Preset = overrides['preset'] ?? 'strict';
+  const preset: Lib_Schema_CreateDefaultBanner_Preset = (Object.hasOwn(bannerPresets, candidatePreset) === true) ? candidatePreset : 'strict';
+  const presetValues: Lib_Schema_CreateDefaultBanner_PresetValues = bannerPresets[preset];
+
   return {
     id: 'main-site',
     name: 'Main Website',
@@ -950,14 +1162,17 @@ export function createDefaultBanner(overrides: Lib_Schema_CreateDefaultBanner_Ov
     terms_url: 'https://example.com/terms',
     policy_version: '2026-12-12',
     allowed_origins: ['https://example.com'],
-    default_mode: 'opt-in',
+    preset,
+    default_mode: presetValues['default_mode'],
     opt_in_regions: [...defaultOptInRegions],
-    mask: false,
-    dismissible: true,
+    unknown_region_mode: presetValues['unknown_region_mode'],
+    dismissible: presetValues['dismissible'],
     show_location: false,
-    reject_all: 'always',
-    opt_out_default_on: false,
-    honor_gpc: true,
+    consent_max_age_days: defaultConsentMaxAgeDays,
+    reject_all: presetValues['reject_all'],
+    opt_out_default_on: presetValues['opt_out_default_on'],
+    honor_gpc: presetValues['honor_gpc'],
+    theme: 'auto',
     design: 'docs-native',
     position: 'bottom-right',
     tags: defaultTags.map((tag) => ({ ...tag })),
@@ -971,6 +1186,83 @@ export function createDefaultBanner(overrides: Lib_Schema_CreateDefaultBanner_Ov
     },
     ...overrides,
   };
+}
+
+/**
+ * Schema - Collect Banner Warnings.
+ *
+ * Returns plain-language compliance warnings for risky banner configurations
+ * such as permissive default-on tracking, disabled GPC, or hidden Reject all.
+ *
+ * @param {Lib_Schema_CollectBannerWarnings_Banner} banner - Banner.
+ *
+ * @returns {Lib_Schema_CollectBannerWarnings_Returns}
+ *
+ * @since 1.1.0
+ */
+export function collectBannerWarnings(banner: Lib_Schema_CollectBannerWarnings_Banner): Lib_Schema_CollectBannerWarnings_Returns {
+  const warnings: Lib_Schema_CollectBannerWarnings_Warnings = [];
+
+  if (banner['preset'] === 'permissive' || banner['opt_out_default_on'] === true) {
+    warnings.push(
+      `Banner "${banner['id']}": opt_out_default_on is enabled (permissive). Starting tracking before a choice carries US CIPA, session-replay, and opt-out symmetry risks. Use the "strict" preset if your site runs Microsoft Clarity or ad pixels.`,
+    );
+  }
+
+  if (banner['honor_gpc'] === false) {
+    warnings.push(
+      `Banner "${banner['id']}": honor_gpc is disabled. Ignoring Global Privacy Control signals may violate CCPA/CPRA and other US state privacy laws.`,
+    );
+  }
+
+  if (
+    banner['reject_all'] === 'preferences-only'
+    && (
+      banner['dismissible'] === false
+      || banner['opt_in_regions'].length > 0
+      || banner['opt_out_default_on'] === true
+    )
+  ) {
+    warnings.push(
+      `Banner "${banner['id']}": reject_all is set to "preferences-only" alongside opt-in regions, non-dismissible blocking, or opt_out_default_on. Regulators in opt-in regions (such as EU/EEA/GB/CH/CA-QC) and US opt-out symmetry rules often expect an equal-prominence Reject all button on the first screen.`,
+    );
+  }
+
+  if (banner['reject_all_regions'] !== undefined && banner['reject_all'] !== 'as-required') {
+    warnings.push(
+      `Banner "${banner['id']}": reject_all_regions is ignored because reject_all is "${banner['reject_all']}". It only applies with "as-required".`,
+    );
+  }
+
+  return warnings;
+}
+
+/**
+ * Schema - Collect Config Warnings.
+ *
+ * Warns for each banner whose consent_max_age_days is longer than
+ * settings.log_retention_days, since its consent records can then be deleted
+ * before the consent they prove has expired.
+ *
+ * @param {Lib_Schema_CollectConfigWarnings_Config} config - Config.
+ *
+ * @returns {Lib_Schema_CollectConfigWarnings_Returns}
+ *
+ * @since 1.1.0
+ */
+export function collectConfigWarnings(config: Lib_Schema_CollectConfigWarnings_Config): Lib_Schema_CollectConfigWarnings_Returns {
+  const retentionDays: Lib_Schema_CollectConfigWarnings_RetentionDays = config['settings']['log_retention_days'];
+  const warnings: Lib_Schema_CollectConfigWarnings_Warnings = [];
+
+  for (const banner of config['banners']) {
+    if (retentionDays < banner['consent_max_age_days']) {
+      warnings.push(
+        `Banner "${banner['id']}": settings.log_retention_days (${retentionDays}) is shorter than consent_max_age_days (${banner['consent_max_age_days']}), so consent records can be deleted before the consent they prove has expired. Raise settings.log_retention_days if you need to show proof later, for example for a 2- to 3-year legal claims window.`,
+      );
+    }
+  }
+
+  return warnings;
 }
 
 /**
@@ -988,10 +1280,69 @@ export function createDefaultConfig(): Lib_Schema_CreateDefaultConfig_Returns {
     settings: {
       worker_name: 'cookiegate',
       base_domain: 'consent.example.com',
-      log_retention_days: 1095,
+      log_retention_days: 365,
       max_records: 20000,
     },
     banners: [createDefaultBanner()],
+  };
+}
+
+/**
+ * Schema - Strip Legacy Banner Keys.
+ *
+ * Returns a copy of raw config input without the removed banner "mask" key,
+ * so older config files still load while every other unknown key stays rejected.
+ * The input object is never changed.
+ *
+ * @param {Lib_Schema_StripLegacyBannerKeys_Input} input - Input.
+ *
+ * @returns {Lib_Schema_StripLegacyBannerKeys_Returns}
+ *
+ * @since 1.1.0
+ */
+export function stripLegacyBannerKeys(input: Lib_Schema_StripLegacyBannerKeys_Input): Lib_Schema_StripLegacyBannerKeys_Returns {
+  if (
+    typeof input !== 'object'
+    || input === null
+    || Array.isArray(input) === true
+  ) {
+    return {
+      config: input,
+      removedMask: false,
+    };
+  }
+
+  const banners: Lib_Schema_StripLegacyBannerKeys_Banners = Reflect.get(input, 'banners');
+
+  if (Array.isArray(banners) === false) {
+    return {
+      config: input,
+      removedMask: false,
+    };
+  }
+
+  let removedMask: Lib_Schema_StripLegacyBannerKeys_RemovedMask = false;
+
+  const nextBanners: Lib_Schema_StripLegacyBannerKeys_Banners = banners.map((banner: Lib_Schema_StripLegacyBannerKeys_Banners) => {
+    if (
+      typeof banner !== 'object'
+      || banner === null
+      || Object.hasOwn(banner, 'mask') === false
+    ) {
+      return banner;
+    }
+
+    removedMask = true;
+
+    return Object.fromEntries(Object.entries(banner).filter((entry) => entry[0] !== 'mask'));
+  });
+
+  return {
+    config: {
+      ...input,
+      banners: nextBanners,
+    },
+    removedMask,
   };
 }
 
@@ -1062,7 +1413,7 @@ export function requiresOptIn(
     || isValidRegionCode(normalizedCountry) === false
     || countryCodes.includes(normalizedCountry) === false
   ) {
-    return true;
+    return banner['unknown_region_mode'] !== 'opt-out';
   }
 
   const normalizedRegion: Lib_Schema_RequiresOptIn_NormalizedRegion = (region ?? '').trim().toUpperCase();
@@ -1078,8 +1429,63 @@ export function requiresOptIn(
     )
     && banner['opt_in_regions'].some((code) => code.toUpperCase().startsWith(`${normalizedCountry}-`)) === true
   ) {
-    return true;
+    return banner['unknown_region_mode'] !== 'opt-out';
   }
 
   return optInSet.has(combinedCode) || optInSet.has(normalizedCountry);
+}
+
+/**
+ * Schema - Requires Reject All.
+ *
+ * Decides whether a visitor's coarse location falls inside the banner's
+ * reject_all_regions, using the same country and subdivision matching as
+ * requiresOptIn. Without reject_all_regions it returns requiresOptIn.
+ *
+ * @param {Lib_Schema_RequiresRejectAll_Country} country - Country.
+ * @param {Lib_Schema_RequiresRejectAll_Region}  region  - Region.
+ * @param {Lib_Schema_RequiresRejectAll_Banner}  banner  - Banner.
+ *
+ * @returns {Lib_Schema_RequiresRejectAll_Returns}
+ *
+ * @since 1.1.0
+ */
+export function requiresRejectAll(
+  country: Lib_Schema_RequiresRejectAll_Country,
+  region: Lib_Schema_RequiresRejectAll_Region,
+  banner: Lib_Schema_RequiresRejectAll_Banner,
+): Lib_Schema_RequiresRejectAll_Returns {
+  const rejectAllRegions: Lib_Schema_RequiresRejectAll_RejectAllRegions = banner['reject_all_regions'];
+
+  if (rejectAllRegions === undefined) {
+    return requiresOptIn(country, region, banner);
+  }
+
+  const normalizedCountry: Lib_Schema_RequiresRejectAll_NormalizedCountry = (country ?? '').trim().toUpperCase();
+
+  if (
+    normalizedCountry.length !== 2
+    || isValidRegionCode(normalizedCountry) === false
+    || countryCodes.includes(normalizedCountry) === false
+  ) {
+    return true;
+  }
+
+  const normalizedRegion: Lib_Schema_RequiresRejectAll_NormalizedRegion = (region ?? '').trim().toUpperCase();
+  const combinedCode: Lib_Schema_RequiresRejectAll_CombinedCode = (normalizedRegion !== '') ? `${normalizedCountry}-${normalizedRegion}` : normalizedCountry;
+  const regionSet: Lib_Schema_RequiresRejectAll_RegionSet = new Set(
+    rejectAllRegions.map((entry) => entry.trim().toUpperCase()),
+  );
+
+  if (
+    (
+      normalizedRegion === ''
+      || isValidRegionCode(combinedCode) === false
+    )
+    && [...regionSet].some((code) => code.startsWith(`${normalizedCountry}-`)) === true
+  ) {
+    return true;
+  }
+
+  return regionSet.has(combinedCode) || regionSet.has(normalizedCountry);
 }

@@ -1,0 +1,134 @@
+---
+id: configuration
+title: Konfigurasi
+description: Referensi setiap kolom dalam skema config.json CookieGate, nilai default config.sample.json awal, dan variabel lingkungan .env.
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - config.json
+  - configuration
+  - settings
+  - banners
+  - env variables
+tags:
+  - reference
+  - configuration
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Atur pengaturan Worker global, perilaku per banner, origin, desain, dan kebijakan privasi di dalam file `config.json` yang di-gitignore.
+
+## Struktur Tingkat Atas \{#top-level-structure}
+
+Setiap `config.json` (didokumentasikan oleh `config.sample.json` di repositori) memiliki dua kunci tingkat atas:
+
+- **`settings`** — Nama Worker, domain dasar kustom, masa simpan KV dalam hari, dan batas catatan per banner.
+- **`banners`** — Array tidak kosong berisi definisi <Terminology title="Prompt persetujuan, origin, dan pengaturan kebijakan untuk satu situs" to="/docs/reference/terminology#banners-and-consent">banner</Terminology>, masing-masing dengan `id` huruf kecil yang unik.
+
+```json title="config.json"
+{
+  "settings": {
+    "worker_name": "cookiegate",
+    "base_domain": "consent.example.com",
+    "log_retention_days": 365,
+    "max_records": 20000
+  },
+  "banners": [
+    {
+      "id": "main-site",
+      "name": "Main Website",
+      "entity_name": "Example Organization",
+      "privacy_policy_url": "https://example.com/privacy",
+      "terms_url": "https://example.com/terms",
+      "policy_version": "2026-12-12",
+      "consent_max_age_days": 365,
+      "allowed_origins": ["https://example.com"],
+      "preset": "strict",
+      "default_mode": "opt-in",
+      "unknown_region_mode": "opt-in",
+      "reject_all": "always",
+      "opt_out_default_on": false,
+      "honor_gpc": true,
+      "theme": "auto",
+      "design": "docs-native",
+      "position": "bottom-right"
+    }
+  ]
+}
+```
+
+## Kolom `settings` \{#settings-fields}
+
+| Kolom                         | Tipe     | Default                 | Deskripsi                                                                                                                                                                                                        |
+|-------------------------------|----------|-------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `settings.worker_name`        | `string` | `"cookiegate"`          | Nama skrip Cloudflare Worker dan prefiks untuk KV `<worker_name>-consent-logs`.                                                                                                                                  |
+| `settings.base_domain`        | `string` | `"consent.example.com"` | Hostname kustom yang dipasang ke Worker saat `npx cookiegate deploy`. Hilangkan untuk melakukan deploy ke `https://<worker_name>.<your-subdomain>.workers.dev`.                                                  |
+| `settings.log_retention_days` | `number` | `365`                   | Jumlah hari penyimpanan catatan persetujuan di Cloudflare KV sebelum kedaluwarsa. Naikkan nilai ini jika Anda memerlukan bukti persetujuan lebih lama, misalnya untuk jangka waktu klaim hukum 2 hingga 3 tahun. |
+| `settings.max_records`        | `number` | `20000`                 | Jumlah maksimum catatan persetujuan yang disimpan per bucket banner sebelum dipangkas.                                                                                                                           |
+
+## Kolom `banners[]` \{#banners-fields}
+
+| Kolom                     | Tipe       | Default                                  | Deskripsi                                                                                                                                                                                                                                                 |
+|---------------------------|------------|------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `id`                      | `string`   | `"main-site"`                            | Slug huruf kecil (`a-z`, `0-9`, `_`, `-`, maks. 64 karakter) yang diteruskan ke `data-banner-id`.                                                                                                                                                         |
+| `name`                    | `string`   | `"Main Website"`                         | Nama tampilan internal yang muncul di CLI dan menu interaktif.                                                                                                                                                                                            |
+| `entity_name`             | `string`   | `"Example Organization"`                 | Nama organisasi yang ditampilkan di banner dan halaman kebijakan privasi yang dihosting.                                                                                                                                                                  |
+| `allowed_origins`         | `string[]` | `["https://example.com"]`                | Origin persis `https://` atau `http://localhost` yang diizinkan untuk CORS dan `POST /v1/consent`.                                                                                                                                                        |
+| `policy_version`          | `string`   | `"2026-12-12"`                           | String versi yang disimpan bersama keputusan; ubah untuk meminta pengunjung yang kembali memilih ulang.                                                                                                                                                   |
+| `consent_max_age_days`    | `number`   | `365`                                    | Jumlah hari pilihan yang tersimpan tetap berlaku. Setelah itu, banner meminta pilihan pengunjung lagi. Pilihan yang tersimpan tanpa tanggal akan ditanyakan lagi satu kali.                                                                               |
+| `preset`                  | `string`   | `"strict"`                               | Preset privasi awal: `"strict"`, `"balanced"`, `"permissive"`, atau `"custom"`. Kolom eksplisit di bawah selalu menimpa default preset.                                                                                                                   |
+| `default_mode`            | `string`   | `"opt-in"` (melalui `strict`)            | `"opt-in"` atau `"opt-out"`. Kedua mode memulai tag opsional dalam keadaan nonaktif kecuali `opt_out_default_on` bernilai `true`.                                                                                                                         |
+| `opt_out_default_on`      | `boolean`  | `false`                                  | Memulai tag dalam keadaan aktif hanya untuk kunjungan `opt-out` baru yang memenuhi syarat. Pilihan tersimpan, pengecualian, dan GPC yang dipatuhi tetap menjadi prioritas.                                                                                |
+| `opt_in_regions`          | `string[]` | 33 wilayah (UE/EEA, `GB`, `CH`, `CA-QC`) | Kode negara atau negara-wilayah ISO yang selalu mewajibkan `opt-in` meskipun berada dalam mode `opt-out`.                                                                                                                                                 |
+| `unknown_region_mode`     | `string`   | `"opt-in"`                               | Fallback saat lokasi atau provinsi Kanada tidak tersedia: `"opt-in"` (fail closed) atau `"opt-out"`.                                                                                                                                                      |
+| `honor_gpc`               | `boolean`  | `true`                                   | Saat `true`, sinyal Global Privacy Control yang aktif memblokir tag opsional.                                                                                                                                                                             |
+| `theme`                   | `string`   | `"auto"`                                 | Skema warna default: `"auto"`, `"light"`, atau `"dark"`.                                                                                                                                                                                                  |
+| `design`                  | `string`   | `"docs-native"`                          | Preset visual: `minimal-bar`, `floating-card`, `frosted-glass`, atau `docs-native`.                                                                                                                                                                       |
+| `position`                | `string`   | `"bottom-right"`                         | Penempatan di layar: `bottom-bar`, `bottom-left`, atau `bottom-right`.                                                                                                                                                                                    |
+| `dismissible`             | `boolean`  | `true`                                   | Mengizinkan menutup tanpa memilih; `false` membuka modal `<dialog>` pemblokir dengan latar gelap sambil menjaga tautan Kebijakan Privasi tetap dapat diklik.                                                                                              |
+| `reject_all`              | `string`   | `"always"` (melalui `strict`)            | `"always"` menampilkan Tolak semua di mana saja; `"as-required"` menampilkannya di layar pertama hanya saat `requires_opt_in` bernilai `true` (ditambah Preferensi); `"preferences-only"` hanya menampilkannya di dalam Preferensi.                       |
+| `reject_all_regions`      | `string[]` | —                                        | Opsional. Membatasi Tolak semua di layar pertama pada `"as-required"` ke kode-kode ini (setiap kode juga harus ada di `opt_in_regions`). Pengunjung dari lokasi yang tidak dikenal tetap melihatnya. Pengunjung lain bisa menolak semuanya di Preferensi. |
+| `show_location`           | `boolean`  | `false`                                  | Menampilkan kode negara dan wilayah kasar Cloudflare di prompt (hanya tampilan).                                                                                                                                                                          |
+| `privacy_policy_url`      | `string`   | `"https://example.com/privacy"`          | URL kebijakan privasi `https://` eksternal. Wajib kecuali `embedded_privacy_policy` diatur.                                                                                                                                                               |
+| `embedded_privacy_policy` | `object`   | —                                        | Objek sematan `{ title, body, last_updated }` (`YYYY-MM-DD`) yang dirender di modal dan rute Worker.                                                                                                                                                      |
+| `terms_url`               | `string`   | `"https://example.com/terms"`            | Tautan Ketentuan Penggunaan `https://` opsional.                                                                                                                                                                                                          |
+| `tags`                    | `array`    | `google_analytics`, `microsoft_clarity`  | Daftar datar tag pelacakan opsional yang ditampilkan di Preferensi (`{ key, label, description }`, kunci unik).                                                                                                                                           |
+| `banner`                  | `object`   | Teks netral standar                      | Label kustom untuk `title`, `description`, `accept_all_label`, `reject_all_label`, `preferences_label`, dan `save_label`.                                                                                                                                 |
+| `default_locale`          | `string`   | `"en"`                                   | Tag bahasa BCP-47 default yang digunakan saat deteksi otomatis tidak menemukan bahasa halaman atau browser.                                                                                                                                               |
+| `translations`            | `object`   | —                                        | Peta opsional dengan kunci tag bahasa BCP-47 untuk menimpa `banner`, `tags`, tautan hukum, `embedded_privacy_policy`, atau `ui`.                                                                                                                          |
+
+## Preset Privasi \{#privacy-presets}
+
+Pilih `preset` di `config.json` (atau saat menjalankan `npx cookiegate init`) untuk menerapkan seperangkat nilai default privasi yang konsisten tanpa mengatur setiap kolom secara manual. Kolom eksplisit di `config.json` selalu menimpa preset. Banner tanpa `preset` memakai `strict`; pilih `balanced`, `permissive`, atau `custom` secara eksplisit.
+
+| Preset       | `default_mode` | `opt_out_default_on` | `reject_all`    | `honor_gpc` | `unknown_region_mode` | `dismissible` |
+|--------------|----------------|----------------------|-----------------|-------------|-----------------------|---------------|
+| `strict`     | `"opt-in"`     | `false`              | `"always"`      | `true`      | `"opt-in"`            | `true`        |
+| `balanced`   | `"opt-out"`    | `false`              | `"as-required"` | `true`      | `"opt-in"`            | `true`        |
+| `permissive` | `"opt-out"`    | `true`               | `"as-required"` | `true`      | `"opt-in"`            | `true`        |
+| `custom`     | `"opt-in"`     | `false`              | `"always"`      | `true`      | `"opt-in"`            | `true`        |
+
+:::warning
+Preset `permissive` memulai pelacakan sebelum pilihan dibuat di luar wilayah ketat, yang membawa risiko US CIPA, session-replay, dan simetri opt-out. Gunakan `strict` jika situs Anda menjalankan Microsoft Clarity atau piksel iklan.
+:::
+
+:::info
+Semua preset mempertahankan `honor_gpc: true`. Hanya nonaktifkan `honor_gpc` secara manual jika tinjauan hukum Anda mengizinkannya, karena mengabaikan sinyal Global Privacy Control dapat melanggar CCPA/CPRA dan undang-undang privasi negara bagian AS lainnya.
+:::
+
+## Pengaturan Admin vs. Situs Host \{#admin-vs-host-site-settings}
+
+CookieGate memisahkan kebijakan kepatuhan terpusat dari tampilan per situs:
+
+- **Khusus admin (`config.json`)** — `allowed_origins`, `policy_version`, `consent_max_age_days`, `preset`, `default_mode`, `opt_in_regions`, `opt_out_default_on`, `reject_all`, `reject_all_regions`, `honor_gpc`, `unknown_region_mode`, `tags`, dan `entity_name` hanya dikendalikan oleh konfigurasi Worker Anda dan tidak dapat ditimpa oleh halaman host.
+- **Tampilan situs host (`window.CookieGateOptions`)** — Situs dapat menimpa `theme`, `design`, `position`, `dismissible`, dan `showLocation` bersama `locale`, `translations`, `policy`, `stylesheets`, `customCss`, `styleMode`, `disabledUrls`, `legacyScripts`, dan `onChange`.
+
+## Variabel Lingkungan (`.env`) \{#environment-variables-env}
+
+Simpan kredensial di `.env` yang berada di folder yang sama dengan `config.json` aktif (misalnya `~/.config/cookiegate/<folder>/.env`); lihat [File `.env` Per Folder](/docs/getting-started/multi-worker/#per-folder-env-files). Saat `deploy` dan `logs`: `.env` di samping `config.json` aktif diprioritaskan; variabel shell hanya dipakai jika `.env` tersebut tidak memiliki kuncinya. CookieGate menulis `.env` dan `config.json` dengan izin `0600` serta membuat folder Worker dengan `0700`, sehingga hanya pengguna Anda yang dapat membacanya. Tulis setiap baris sebagai `KEY=value`: baris `export KEY=value` dilewati, nilai dalam tanda kutip boleh berisi `#` dan diikuti `# komentar`, dan nilai tanpa tanda kutip dipakai persis seperti yang ditulis. Saat memuat `.env` Worker, CookieGate mengabaikan `NODE_OPTIONS` dan kunci `NODE_*` lainnya, dan menyebutkan kunci serta file yang dilewati.
+
+| Variabel                 | Wajib          | Sensitif | Tujuan                                                                                                        |
+|--------------------------|----------------|----------|---------------------------------------------------------------------------------------------------------------|
+| `CLOUDFLARE_API_TOKEN`   | Untuk `deploy` | Ya       | Token API Cloudflare untuk pencarian zona, penyediaan KV, unggah Worker, dan sinkronisasi secret.             |
+| `COOKIEGATE_ADMIN_TOKEN` | Untuk `logs`   | Ya       | Token Bearer yang diunggah sebagai `ADMIN_TOKEN` di Worker dan dibaca oleh subperintah `npx cookiegate logs`. |

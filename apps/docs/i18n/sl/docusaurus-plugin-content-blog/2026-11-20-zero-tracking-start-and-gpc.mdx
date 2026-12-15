@@ -1,0 +1,43 @@
+---
+title: Začetek brez sledenja, GPC in zasebnosti prijazni dnevniki KV
+description: Kako CookieGate ohranja izbirno sledenje izklopljeno ob prvih obiskih, samodejno upošteva Global Privacy Control in beleži soglasja brez osebnih podatkov.
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cipa
+  - gpc
+  - dnevniki soglasij
+  - cloudflare kv
+  - zasebnost
+tags:
+  - privacy
+  - compliance
+  - architecture
+---
+
+Pasica za soglasje, ki najprej naloži skripte za sledenje in šele nato vpraša za dovoljenje, izniči svoj namen. CookieGate je zasnovan okoli strožjega pravila: izbirno sledenje je privzeto izklopljeno, ne glede na to, ali je pasica v načinu `opt-in` ali `opt-out`.
+
+{/* truncate */}
+
+## Zakaj se prvi obiski privzeto začnejo brez sledenja \{#why-fresh-visits-start-off-by-default}
+
+Različica 1.0.0 dodaja izjemo za posamezno pasico pri ustreznih obiskih opt-out z `opt_out_default_on: true`. V nadaljevanju je opisana privzeta konfiguracija.
+
+Ob prvem obisku brez ujemajoče se shranjene izbire za aktivna `banner_id` in `policy_version` povratni klic `window.CookieGateOptions.onChange` vsako izbirno oznako za sledenje sporoči kot izklopljeno.
+
+Google Analytics, Microsoft Clarity in vse oznake za sledenje po meri se vklopijo šele, ko obiskovalec sprejme izrecno odločitev ali se vrne z ujemajočo se shranjeno izbiro. Če prek `disabledUrls` izključite občutljive strani, kot je `/checkout`, CookieGate izbirne oznake na teh poteh ohrani lokalno izklopljene, ne da bi obiskane URL-je kadar koli poslal Workerju.
+
+## Samodejni Global Privacy Control \{#automatic-global-privacy-control}
+
+Ko je `honor_gpc` omogočen, CookieGate preveri tako `navigator.globalPrivacyControl` v brskalniku kot `Sec-GPC: 1` v zahtevi.
+
+Če obiskovalčev brskalnik pošlje GPC, izbirne oznake ostanejo izklopljene, tudi kadar v `localStorage` obstaja starejši shranjeni sprejem. Nastali zapis soglasja zabeleži `method: "default"` in `reason: "gpc"`, tako da 30-dnevni povzetki natančno pokažejo, koliko obiskov je zaščitil GPC.
+
+## Revizijske sledi brez zbiranja osebnih podatkov \{#audit-trails-without-collecting-pii}
+
+Ekipe za skladnost pogosto potrebujejo dokaz o deležih soglasij, ne da bi shrambo dnevnikov spremenile v novo tveganje za osebne podatke.
+
+Ko je `CONSENT_LOGS` povezan v Cloudflare KV, `POST /v1/consent` strogo zavrne neznane ključe v vsebini in zapiše samo anonimni UUID (`consent_id`), časovni žig, metodo, razlog, `policy_version`, grobo kodo države/regije Cloudflare ter izbire po posameznih oznakah. Naslovi IP, e-poštni naslovi, uporabniški agenti in URL-ji strani se nikoli ne shranjujejo.
+
+Za celotno shemo in zastavice za izvoz CSV preberite [Soglasje in skladnost](/docs/features/consent-and-compliance/) ter [Dnevniki soglasij](/docs/features/consent-logs/).

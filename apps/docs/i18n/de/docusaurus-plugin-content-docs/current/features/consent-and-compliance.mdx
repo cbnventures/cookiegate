@@ -1,0 +1,82 @@
+---
+id: consent-and-compliance
+title: Einwilligung und Compliance
+description: Setze den Zero-Tracking-Start für CIPA, regionale Opt-in-Regeln für die DSGVO (GDPR), automatische Global-Privacy-Control-Verarbeitung und erneute Abfragen bei neuen Richtlinienversionen durch.
+sidebar_position: 3
+keywords:
+  - cookiegate
+  - cipa
+  - gdpr
+  - gpc
+  - opt-in-regionen
+  - tracking-tags
+tags:
+  - features
+  - compliance
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Halte optionales Tracking bei Erstbesuchen standardmäßig aus, setze regionale Opt-in-Vorgaben durch und respektiere Global Privacy Control automatisch für jedes Banner.
+
+## Datenschutz-Presets für den Start \{#starter-privacy-presets}
+
+Wähle pro Banner ein `preset`, damit du regionale Datenschutzregeln vor dem Start nicht auswendig lernen musst:
+
+- **`balanced` (Standard)** — Nutzt den Modus `opt-out` mit ausgeschalteten optionalen Tags bis zur Auswahl (`opt_out_default_on: false`), zeigt **Alle ablehnen** auf der ersten Ebene dort an, wo es erforderlich ist (`reject_all: "as-required"`), schaltet bei unbekannten Standorten sicherheitshalber auf Opt-in (`unknown_region_mode: "opt-in"`) und respektiert GPC.
+- **`strict`** — Verlangt überall eine ausdrückliche Einwilligung (`default_mode: "opt-in"`, `reject_all: "always"`). Empfohlen, wenn deine Website Microsoft Clarity, Session-Replay oder Werbepixel einsetzt.
+- **`permissive`** — Startet optionale Tags bei Erstbesuchen außerhalb von `opt_in_regions` direkt aktiviert (`opt_out_default_on: true`, `reject_all: "as-required"`). Birgt Risiken rund um US-CIPA, Session-Replay und Opt-out-Symmetrie.
+- **`custom`** — Startet mit Fail-Closed-Standardwerten, damit du jedes Feld explizit überschreiben kannst.
+
+## Zero-Tracking-Start (CIPA § 631) \{#zero-tracking-start-cipa--631}
+
+Standardmäßig startet CookieGate bei einem Erstbesuch ohne passende gespeicherte Entscheidung sowohl im `opt-in`- als auch im `opt-out`-Modus mit **ausgeschalteten** optionalen Tracking-Tags.
+
+- Mit diesem Standard bleiben optionale Tags wie Google Analytics, Microsoft Clarity und eigene Tracking-Tags blockiert, bis der Besucher sie ausdrücklich freigibt oder eine passende gespeicherte Entscheidung für die aktuelle `banner_id` und <Terminology title="Versionszeichenkette, die bei Änderung eine erneute Abfrage auslöst" to="/docs/reference/terminology#privacy-and-compliance">Richtlinienversion</Terminology> vorliegt.
+- Technisch unbedingt erforderlicher Speicher bleibt aktiv und erscheint nie als optionaler Schalter.
+
+### Optionaler Opt-out-Start \{#optional-opt-out-start}
+
+Setze `"preset": "permissive"` (oder `"default_mode": "opt-out"` mit `"opt_out_default_on": true`) an einem Banner, um optionale Tags bereits vor einer Entscheidung zu aktivieren. Verwende diese Einstellung nur, wenn deine rechtliche Prüfung eine Erfassung vor der Auswahl zulässt; nutze `strict`, wenn du Microsoft Clarity oder Werbepixel betreibst.
+
+- Der Worker muss für den Besuch `requires_opt_in: false` ermitteln. Mit dem Standard `unknown_region_mode: "opt-in"` qualifiziert sich ein Erstbesuch aus den USA, während Deutschland, Québec, ein kanadischer Besuch ohne Provinzangabe, unbekannte Standorte und fehlgeschlagene Konfigurationsabrufe ausgeschaltet bleiben.
+- Mit `unknown_region_mode: "opt-out"` qualifizieren sich auch Besuche ohne Standort-Metadaten, sofern `default_mode` auf `"opt-out"` steht. Ausgeschlossene Seiten, respektiertes GPC sowie gespeicherte Ablehnungen oder individuelle Auswahlen haben weiterhin Vorrang.
+- Bei `reject_all: "always"` erscheint **Alle ablehnen** auf der ersten Ebene; bei `reject_all: "as-required"` erscheint es unter **Einstellungen** (und in Opt-in-Regionen zusätzlich auf der ersten Ebene, bei gesetztem `reject_all_regions` nur in den dort gelisteten). Wirksame Auswahlen können `true` sein, während `decided` noch `false` ist – CookieGate protokolliert einen Standardstart niemals als Zustimmung.
+- Eine Ablehnung stoppt jedes verbundene Tag, und das Ausschalten eines einzelnen Tags stoppt es sofort auf der aktuellen Seite. [Verbinde Teardown-Handler](./connecting-sites.mdx), bevor du diese Einstellung aktivierst.
+
+## Regionale Opt-in-Regeln \{#regional-opt-in-rules}
+
+Jedes Banner definiert einen `default_mode` (`"opt-in"` oder `"opt-out"`), eine Liste `opt_in_regions` aus ISO-Länder- oder Länder-Regions-Codes sowie einen `unknown_region_mode` (`"opt-in"` oder `"opt-out"`).
+
+- Standardmäßig enthält `opt_in_regions` 33 Regionen für den EU/EWR-Raum, `GB` (Vereinigtes Königreich), `CH` (Schweiz) und `CA-QC` (Québec).
+- Wenn `/v1/banners/:id/config` auf Cloudflare läuft, liest der Worker Cloudflares grobe Länder- und Regions-Metadaten und liefert immer dann `requires_opt_in: true`, wenn `default_mode` auf `"opt-in"` steht oder die Region des Besuchers in `opt_in_regions` enthalten ist. Fehlen Standort oder kanadische Provinz, liefert der Worker unter `unknown_region_mode: "opt-in"` (Standard) `true` und unter `unknown_region_mode: "opt-out"` `false`.
+- `reject_all: "as-required"` zeigt **Alle ablehnen** nur dann auf der ersten Ebene an, wenn `requires_opt_in` `true` ist, und bietet es immer unter **Einstellungen** an.
+- `reject_all_regions` (optional) beschränkt `"as-required"` auf einen Teil deiner Opt-in-Regionen. Jeder Code muss auch in `opt_in_regions` stehen, und ein Ländercode wie `US` deckt auch `US-CA` ab. Der Worker liefert `requires_reject_all: true`, wenn der Länder- oder Länder-Regions-Code des Besuchers in der Liste steht oder der Standort fehlt bzw. unbekannt ist. **Alle ablehnen** erscheint nur dann auf der ersten Ebene, wenn sowohl `requires_opt_in` als auch `requires_reject_all` `true` sind. Andere Besucher, für die Opt-in gilt, sehen **Alle akzeptieren** und **Einstellungen** und können dort weiterhin alles ablehnen. Bei `default_mode: "opt-in"` betrifft das alle Besucher außerhalb der Liste. Lässt du das Feld weg, erscheint **Alle ablehnen** überall dort auf der ersten Ebene, wo `requires_opt_in` `true` ist.
+- `reject_all: "preferences-only"` blendet **Alle ablehnen** auf der ersten Ebene aus, belässt es aber unter **Einstellungen**. Kombiniere `"preferences-only"` nicht mit `opt_in_regions`, `dismissible: false` oder `opt_out_default_on: true`, sofern deine Compliance-Prüfung dem nicht ausdrücklich zustimmt, da Aufsichtsbehörden oft eine gleichwertige Ablehnungsoption auf der ersten Ebene verlangen.
+
+## Global Privacy Control (GPC) \{#global-privacy-control-gpc}
+
+Wenn `honor_gpc` auf `true` steht (Standard), prüft CookieGate sowohl das Browser-Signal `navigator.globalPrivacyControl` als auch den Anfrage-Header `Sec-GPC: 1`.
+
+- Ein aktives <Terminology title="Datenschutz-Header im Browser, der Tracking oder Datenverkauf ablehnt" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology>-Signal hält jedes optionale Tag aus – selbst dann, wenn im Browser eine frühere Zustimmung gespeichert ist.
+- Einwilligungsnachweise, die bei aktivem GPC geschrieben werden, tragen `method: "default"` und `reason: "gpc"`, damit Audits GPC-Blockierungen klar von manuellen Ablehnungen unterscheiden können.
+
+## Optionale Tracking-Tags \{#optional-tracking-tags}
+
+Standardmäßig legt jedes Starter-Banner zwei einzelne Tracking-Tags an:
+
+| Schlüssel           | Bezeichnung       | Standardbeschreibung                                                                                 |
+|---------------------|-------------------|------------------------------------------------------------------------------------------------------|
+| `google_analytics`  | Google Analytics  | Erfasst Seitenaufrufe und Besuchertrends auf dieser Website.                                         |
+| `microsoft_clarity` | Microsoft Clarity | Zeichnet anonymisierte Klicks und Scrollbewegungen auf, um die Benutzerfreundlichkeit zu verbessern. |
+
+Tag-Schlüssel müssen mit einem Kleinbuchstaben beginnen, dürfen nur Kleinbuchstaben, Ziffern, Unterstriche oder Bindestriche enthalten und müssen innerhalb eines Banners eindeutig sein. Aktualisiere die Tag-Schlüssel eines Banners über `config.json` oder `npx cookiegate banner edit --id <id> --tags google_analytics,microsoft_clarity,linkedin_insight`.
+
+## Richtlinienversionen und erneute Abfrage \{#policy-versions-and-re-prompting}
+
+Gespeicherte Besucherentscheidungen sind sowohl an `banner_id` als auch an `policy_version` gebunden.
+
+- Eine Änderung von `policy_version` (zum Beispiel von `"2026-12-12"` auf `"2027-01-15"`) macht frühere gespeicherte Entscheidungen ungültig und fragt wiederkehrende Besucher erneut ab.
+- Gespeicherte Auswahlen laufen außerdem nach `consent_max_age_days` ab (Standard: `365`, der übliche Erneuerungszeitraum von 12 Monaten), und das Banner fragt erneut. Auswahlen, die vor Einführung dieser Einstellung gespeichert wurden, haben kein Datum, daher werden diese Besucher einmalig erneut gefragt.
+- Ein neues Tag, das in einer gespeicherten Entscheidung fehlt, bleibt ausgeschaltet. Ändere `policy_version`, um erneut abzufragen.
+- Eine Änderung von `embedded_privacy_policy.last_updated` aktualisiert das angezeigte Datum im Richtlinien-Modal, ohne eine erneute Abfrage auszulösen.

@@ -1,0 +1,43 @@
+---
+title: Spårningsfri start, GPC och integritetsvänliga KV-loggar
+description: Hur CookieGate håller valfri spårning avstängd vid nya besök, respekterar Global Privacy Control automatiskt och loggar samtycke utan personuppgifter.
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cipa
+  - gpc
+  - samtyckesloggar
+  - cloudflare kv
+  - integritet
+tags:
+  - privacy
+  - compliance
+  - architecture
+---
+
+En samtyckesbanner som laddar spårningsskript först och frågar om lov efteråt motverkar sitt eget syfte. CookieGate utformades kring en striktare regel: valfri spårning är avstängd som standard, oavsett om bannern körs i `opt-in`- eller `opt-out`-läge.
+
+{/* truncate */}
+
+## Varför nya besök börjar avstängda som standard \{#why-fresh-visits-start-off-by-default}
+
+Version 1.0.0 lägger till ett undantag per banner för opt-out-besök som uppfyller kraven med `opt_out_default_on: true`. Nedanstående beskriver standardkonfigurationen.
+
+Vid ett första besök utan ett matchande sparat val för aktiv `banner_id` och `policy_version` rapporterar `window.CookieGateOptions.onChange` att varje valfri spårningstagg är avstängd.
+
+Google Analytics, Microsoft Clarity och eventuella anpassade spårningstaggar slås bara på när besökaren gör ett uttryckligt val eller återvänder med ett matchande sparat beslut. Om du exkluderar känsliga sidor som `/checkout` via `disabledUrls` håller CookieGate valfria taggar lokalt avstängda på de rutterna utan att någonsin skicka besökta URL:er till din Worker.
+
+## Automatisk Global Privacy Control \{#automatic-global-privacy-control}
+
+När `honor_gpc` är aktiverat kontrollerar CookieGate både `navigator.globalPrivacyControl` i webbläsaren och `Sec-GPC: 1` i förfrågan.
+
+Om besökarens webbläsare skickar GPC förblir valfria taggar avstängda även när ett äldre sparat godkännande finns i `localStorage`. Samtyckesposten loggar `method: "default"` och `reason: "gpc"` så att 30-dagars sammanfattningar visar exakt hur många besök som skyddades av GPC.
+
+## Revisionsspår utan att samla in personuppgifter \{#audit-trails-without-collecting-pii}
+
+Efterlevnadsteam behöver ofta bevis på samtyckesnivåer utan att förvandla logglagringen till ännu en personuppgiftsrisk.
+
+När `CONSENT_LOGS` är bundet i Cloudflare KV avvisar `POST /v1/consent` strikt okända fält i anropet och sparar enbart ett anonymt UUID (`consent_id`), tidsstämpel, metod, orsak, `policy_version`, grov Cloudflare-lands-/regionkod och val per tagg. IP-adresser, e-postadresser, användaragenter och sid-URL:er lagras aldrig.
+
+Läs [Samtycke och efterlevnad](/docs/features/consent-and-compliance/) och [Samtyckesloggar](/docs/features/consent-logs/) för fullständigt schema och flaggor för CSV-export.

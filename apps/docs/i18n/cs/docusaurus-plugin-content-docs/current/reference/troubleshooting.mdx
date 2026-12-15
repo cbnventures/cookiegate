@@ -1,0 +1,70 @@
+---
+id: troubleshooting
+title: Řešení potíží
+description: Vyřešte nejčastější potíže s nasazením CookieGate, Cloudflare API tokenem, CORS originy, ADMIN_TOKEN, přepsáním přes GPC a vyloučením tras ve SPA.
+sidebar_position: 5
+keywords:
+  - cookiegate
+  - řešení potíží
+  - chyby
+  - cors
+  - api token
+  - admin token
+tags:
+  - reference
+  - troubleshooting
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Diagnostikujte a opravte běžné chyby při nastavování, nasazení, seznamech povolených originů a protokolech souhlasů.
+
+## `This Cloudflare account has no workers.dev subdomain yet` \{#this-cloudflare-account-has-no-workersdev-subdomain-yet}
+
+Když je `settings.base_domain` prázdné, `npx cookiegate deploy` publikuje Worker na `https://<worker_name>.<your-subdomain>.workers.dev`, což vyžaduje subdoménu workers.dev na vašem účtu Cloudflare. Nasazení ji zkontroluje dřív, než cokoli vytvoří nebo nahraje, takže když se zde zastaví, ve vašem účtu se nic nezmění.
+
+- Otevřete odkaz ze zprávy (`https://dash.cloudflare.com/<account-id>/workers/onboarding`), zaregistrujte subdoménu a znovu spusťte `npx cookiegate deploy`.
+- Nebo nasaďte na vlastní doménu: nastavte název hostitele příkazem `npx cookiegate settings edit --base-domain consent.example.com` (nebo přímo v `config.json`) a ověřte, že kořenová doména (`example.com`) už existuje jako zóna ve vašem účtu Cloudflare.
+
+## `Your Cloudflare API token can access several accounts` \{#your-cloudflare-api-token-can-access-several-accounts}
+
+Bez vlastní domény najde nasazení váš účet pomocí API tokenu. Pokud token dosáhne na více než jeden účet, neinteraktivní nasazení nemůže odhadnout, který použít.
+
+- Přidejte `CLOUDFLARE_ACCOUNT_ID=<account-id>` do souboru `.env` vedle `config.json`. Chyba vypíše ID všech účtů, na které token dosáhne.
+- Nebo spusťte `npx cookiegate` a nasaďte z menu, kde účet vyberete ze seznamu.
+- Pokud nasazení hlásí, že `CLOUDFLARE_ACCOUNT_ID` není platné ID účtu, ověřte, že jde o 32znakové ID (pouze 0-9 a a-f) z adresy vašeho dashboardu.
+- Pokud nasazení hlásí, že `CLOUDFLARE_ACCOUNT_ID` není účet, na který tento API token dosáhne, opravte ID (zpráva ukazuje jeho poslední 4 znaky) nebo použijte token pro tento účet.
+- Pokud nasazení hlásí, že tento API token nedosáhne na žádný účet Cloudflare, `CLOUDFLARE_ACCOUNT_ID` nepomůže. Upravte token na stránce [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) a přidělte mu přístup k účtu, který má CookieGate spouštět.
+
+## Chybějící oprávnění Cloudflare API tokenu \{#missing-cloudflare-api-token-permissions}
+
+Pokud `npx cookiegate deploy` vypíše `Cloudflare API token needs these permissions:`, otevřete [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) a ověřte, že váš <Terminology title="Omezený přihlašovací údaj Cloudflare používaný příkazem npx cookiegate deploy" to="/docs/reference/terminology#cloudflare-and-deploy">API token</Terminology> má tyto rozsahy:
+
+- `Account > Workers Scripts > Edit`
+- `Account > Workers KV Storage > Edit`
+- `Zone > Workers Routes > Edit` (pouze vlastní doména, omezeno na zónu obsahující `settings.base_domain`)
+
+## Banner se nezobrazuje nebo selhává CORS \{#banner-does-not-appear-or-cors-fails}
+
+Endpointy `/v1/banners/:id/config` a `POST /v1/consent` povolují pouze originy uvedené v poli `allowed_origins` daného banneru.
+
+- Zkontrolujte, že protokol, název hostitele i port přesně odpovídají `window.location.origin` vašeho webu (například `https://docs.example.com` nebo `http://localhost:3000`, bez koncového lomítka).
+- Ověřte, že `data-banner-id` na vašem tagu `<script>` odpovídá některému `id` v `config.json`, a poté znovu spusťte `npx cookiegate deploy`.
+
+## `npx cookiegate logs` vrací `401 Unauthorized` \{#npx-cookiegate-logs-returns-401-unauthorized}
+
+Endpoint `GET /v1/admin/consents` porovnává `Authorization: Bearer <token>` s tajným klíčem `ADMIN_TOKEN` Workeru.
+
+- Ověřte, že `COOKIEGATE_ADMIN_TOKEN` je nastaven v souboru `.env` vedle aktivního `config.json` nebo jako proměnná shellu.
+- Znovu spusťte `npx cookiegate deploy`, aby tajný klíč `ADMIN_TOKEN` na Workeru odpovídal vašemu lokálnímu `COOKIEGATE_ADMIN_TOKEN`.
+
+## Volitelné tagy zůstávají vypnuté i po kliknutí na Přijmout vše \{#optional-tags-stay-off-after-clicking-accept-all}
+
+Dvě vestavěné ochrany soukromí záměrně přepisují uložený souhlas:
+
+- **Global Privacy Control** — Pokud prohlížeč posílá `navigator.globalPrivacyControl === true` nebo `Sec-GPC: 1` a `honor_gpc` je `true`, CookieGate ponechá volitelné tagy vypnuté.
+- **Vyloučené adresy URL** — Pokud aktuální trasa odpovídá položce v `window.CookieGateOptions.disabledUrls`, volitelné tagy zůstávají lokálně vypnuté, dokud návštěvník nepřejde na povolenou trasu.
+
+## Vlastní SPA router znovu nekontroluje `disabledUrls` \{#custom-spa-router-does-not-re-check-disabledurls}
+
+CookieGate automaticky zachytává `history.pushState`, `history.replaceState`, `popstate` i `hashchange`. Pokud vlastní router přepíná zobrazení bez použití History API, zavolejte po každé změně trasy `window.CookieGate.refresh()`.

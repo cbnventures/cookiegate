@@ -1,0 +1,96 @@
+---
+id: consent-logs
+title: Protokoly souhlasů
+description: Zaznamenávejte anonymní rozhodnutí o souhlasu v Cloudflare KV bez osobních údajů, prohlížejte 30denní přehledy, filtrujte záznamy a exportujte soubory CSV chráněné proti injekci vzorců.
+sidebar_position: 4
+keywords:
+  - cookiegate
+  - protokoly souhlasů
+  - cloudflare kv
+  - export csv
+  - admin token
+  - auditní stopa
+tags:
+  - features
+  - logs
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Ukládejte anonymní <Terminology title="Anonymní auditní záznam JSON zapsaný do KV CONSENT_LOGS" to="/docs/reference/terminology#banners-and-consent">záznamy souhlasů</Terminology> do vlastního jmenného prostoru <Terminology title="Úložiště klíč-hodnota Cloudflare pro anonymní protokoly souhlasů" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology>, prohlížejte 30denní procentuální přehledy a exportujte reporty CSV chráněné proti injekci vzorců z CLI nebo interaktivního menu.
+
+## Schéma KV šetrné k soukromí \{#privacy-safe-kv-schema}
+
+Když je připojen jmenný prostor `CONSENT_LOGS` (automaticky vytvořený příkazem `npx cookiegate deploy` jako `<worker_name>-consent-logs`), Worker ukládá záznamy pro každý banner pod klíčem `consent_bucket:<banner_id>` s dobou platnosti TTL odpovídající `settings.log_retention_days` (výchozí `365` dnů). To odpovídá běžné 12měsíční době uchovávání záznamů o souhlasech. Pokud potřebujete prokázat souhlas po delší dobu, například kvůli lhůtě pro uplatnění právních nároků v délce 2 až 3 let, hodnotu zvyšte. Konfigurace, která již má vlastní hodnotu, si ji ponechá.
+
+Když bucket překročí `settings.max_records` (výchozí `20000`), pročištění nejprve odstraní vypršelé záznamy a poté ořeže nahrazené řádky, přičemž pro každý prohlížeč zachová jeho nejnovější rozhodnutí.
+
+| Pole             | Popis                                                                                         |
+|------------------|-----------------------------------------------------------------------------------------------|
+| `id`             | UUID vygenerované serverem pro jednotlivý záznam v protokolu.                                 |
+| `banner_id`      | Slug banneru, který rozhodnutí přijal.                                                        |
+| `consent_id`     | Anonymní UUID v4 vygenerované prohlížečem a uložené v `localStorage` pod klíčem banneru.      |
+| `recorded_at`    | Časové razítko ISO-8601 UTC (klientský čas do 24 hodin od času serveru, jinak serverové UTC). |
+| `method`         | Jedna z hodnot `accept-all`, `reject-all`, `custom` nebo `default`.                           |
+| `reason`         | Prázdný řetězec nebo `region`, `gpc`, `new-choice-added`, `asked-again`, `not-all-accepted`.  |
+| `policy_version` | Aktivní řetězec `policy_version` v okamžiku rozhodnutí.                                       |
+| `country`        | Hrubý dvoupísmenný kód země Cloudflare (prázdný, pokud není dostupný).                        |
+| `region`         | Hrubý kód regionu Cloudflare (prázdný, pokud není dostupný).                                  |
+| `choices`        | Mapa nastavených klíčů tagů na hodnoty `true`, `false` nebo `null`.                           |
+
+:::info
+Endpoint `POST /v1/consent` odmítá neznámé klíče v těle požadavku. IP adresy, e-mailové adresy, hlavičky User-Agent ani navštívené URL stránek se nikdy neshromažďují ani nezapisují do KV.
+:::
+
+## Ověřování pomocí `ADMIN_TOKEN` \{#authentication-with-admin_token}
+
+Endpoint `GET /v1/admin/consents` vyžaduje hlavičku `Authorization: Bearer <token>` odpovídající tajnému klíči `ADMIN_TOKEN` Workeru.
+
+- Příkaz `npx cookiegate deploy` automaticky synchronizuje `COOKIEGATE_ADMIN_TOKEN` z vašeho aktivního souboru `.env` do tajného klíče `ADMIN_TOKEN` Workeru.
+- Příkaz `npx cookiegate logs` načítá `COOKIEGATE_ADMIN_TOKEN` z `.env` aktivní složky Workeru (nebo ze sdíleného kořenového `.env`) a jako výchozí `--endpoint` používá `https://<settings.base_domain>` (nebo bez vlastní domény adresu workers.dev uloženou posledním nasazením), takže `--token` ani `--endpoint` na příkazové řádce téměř nemusíte zadávat.
+
+:::warning
+Nepředávejte `--token` přímo v příkazech shellu, aby váš administrátorský klíč nezůstal v historii příkazů. Místo toho uložte `COOKIEGATE_ADMIN_TOKEN` do souboru `.env` s oprávněním `0600`.
+:::
+
+## Zobrazení 30denních přehledů \{#viewing-30-day-summaries}
+
+Spuštěním `npx cookiegate logs summary` spočítáte klouzavé 30denní počty a procenta na jedno desetinné místo napříč vyfiltrovanými záznamy:
+
+```bash
+npx cookiegate logs summary --worker main --banner-id main-site
+```
+
+Přehled rozděluje rozhodnutí do tří skupin:
+
+- **Přijmout vše** — Počet a procento úplných souhlasů.
+- **Vše vypnuto** — Souhrnný počet a procento rozdělené na **Odmítnout vše**, výchozí **Region** a výchozí **GPC**.
+- **Vlastní volby** — Individuální výběry po jednotlivých tagech.
+
+## Filtrování a výpis záznamů \{#filtering-and-listing-records}
+
+Všechny tři podpříkazy `logs` (`summary`, `list` i `export`) přijímají stejné filtrační přepínače:
+
+```bash
+npx cookiegate logs list --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --country US-CA \
+  --tag google_analytics \
+  --state on
+```
+
+Chcete-li místo živého Workeru zkontrolovat offline zálohu, předejte `--file ./records.json`.
+
+## Export CSV chráněný proti injekci vzorců \{#formula-safe-csv-export}
+
+Exportujte vyfiltrované záznamy souhlasů na standardní výstup nebo do souboru:
+
+```bash
+npx cookiegate logs export --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --output consent-log.csv
+```
+
+Každá buňka začínající znakem tabulkového vzorce (`=`, `+`, `-`, `@`, tabulátor nebo nový řádek) dostane před uzavřením do uvozovek podle RFC 4180 předponu v podobě jednoduché uvozovky, takže exportované soubory bezpečně otevřete v aplikacích Excel, Numbers i Tabulky Google.

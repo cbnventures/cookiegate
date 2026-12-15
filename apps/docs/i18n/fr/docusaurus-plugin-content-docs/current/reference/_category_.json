@@ -1,0 +1,9 @@
+{
+  "label": "Référence",
+  "position": 4,
+  "collapsible": true,
+  "collapsed": true,
+  "link": {
+    "type": "generated-index"
+  }
+}

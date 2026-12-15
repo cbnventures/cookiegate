@@ -1,0 +1,134 @@
+---
+id: configuration
+title: Configuration
+description: Référence complète de chaque champ du schéma config.json de CookieGate, des valeurs par défaut de config.sample.json et des variables d'environnement .env.
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - config.json
+  - configuration
+  - settings
+  - banners
+  - variables env
+tags:
+  - reference
+  - configuration
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Configurez les paramètres globaux du Worker, le comportement de chaque bannière, les origines, les designs et les politiques de confidentialité dans un fichier `config.json` ignoré par Git.
+
+## Structure de premier niveau \{#top-level-structure}
+
+Chaque `config.json` (documenté par le fichier `config.sample.json` du dépôt) comporte deux clés de premier niveau :
+
+- **`settings`** — Nom du Worker, domaine de base personnalisé, durée de conservation KV et plafond d'enregistrements par bannière.
+- **`banners`** — Tableau non vide de définitions de <Terminology title="L'invite de consentement, les origines et les paramètres de politique d'un site" to="/docs/reference/terminology#banners-and-consent">bannières</Terminology>, chacune dotée d'un `id` unique en minuscules.
+
+```json title="config.json"
+{
+  "settings": {
+    "worker_name": "cookiegate",
+    "base_domain": "consent.example.com",
+    "log_retention_days": 365,
+    "max_records": 20000
+  },
+  "banners": [
+    {
+      "id": "main-site",
+      "name": "Main Website",
+      "entity_name": "Example Organization",
+      "privacy_policy_url": "https://example.com/privacy",
+      "terms_url": "https://example.com/terms",
+      "policy_version": "2026-12-12",
+      "consent_max_age_days": 365,
+      "allowed_origins": ["https://example.com"],
+      "preset": "strict",
+      "default_mode": "opt-in",
+      "unknown_region_mode": "opt-in",
+      "reject_all": "always",
+      "opt_out_default_on": false,
+      "honor_gpc": true,
+      "theme": "auto",
+      "design": "docs-native",
+      "position": "bottom-right"
+    }
+  ]
+}
+```
+
+## Champs de `settings` \{#settings-fields}
+
+| Champ                         | Type     | Par défaut              | Description                                                                                                                                                                                                                                         |
+|-------------------------------|----------|-------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `settings.worker_name`        | `string` | `"cookiegate"`          | Nom du script Cloudflare Worker et préfixe du KV `<worker_name>-consent-logs`.                                                                                                                                                                      |
+| `settings.base_domain`        | `string` | `"consent.example.com"` | Nom d'hôte personnalisé associé au Worker lors de `npx cookiegate deploy`. Omettez-le pour déployer plutôt sur `https://<worker_name>.<your-subdomain>.workers.dev`.                                                                                |
+| `settings.log_retention_days` | `number` | `365`                   | Nombre de jours de conservation des enregistrements de consentement dans Cloudflare KV avant expiration. Augmentez-la si vous devez pouvoir prouver le consentement plus longtemps, par exemple pour couvrir un délai de prescription de 2 à 3 ans. |
+| `settings.max_records`        | `number` | `20000`                 | Nombre maximal d'enregistrements conservés par compartiment de bannière avant élagage.                                                                                                                                                              |
+
+## Champs de `banners[]` \{#banners-fields}
+
+| Champ                     | Type       | Par défaut                               | Description                                                                                                                                                                                                                                                              |
+|---------------------------|------------|------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `id`                      | `string`   | `"main-site"`                            | Identifiant en minuscules (`a-z`, `0-9`, `_`, `-`, 64 car. max) passé à `data-banner-id`.                                                                                                                                                                                |
+| `name`                    | `string`   | `"Main Website"`                         | Nom d'affichage interne visible dans la CLI et le menu interactif.                                                                                                                                                                                                       |
+| `entity_name`             | `string`   | `"Example Organization"`                 | Nom de l'organisation affiché dans la bannière et la page de politique de confidentialité hébergée.                                                                                                                                                                      |
+| `allowed_origins`         | `string[]` | `["https://example.com"]`                | Origines exactes `https://` ou `http://localhost` autorisées pour CORS et `POST /v1/consent`.                                                                                                                                                                            |
+| `policy_version`          | `string`   | `"2026-12-12"`                           | Chaîne de version stockée avec les décisions ; modifiez-la pour solliciter à nouveau les visiteurs récurrents.                                                                                                                                                           |
+| `consent_max_age_days`    | `number`   | `365`                                    | Nombre de jours pendant lesquels un choix enregistré reste valide. Passé ce délai, la bannière redemande son choix au visiteur. Les choix enregistrés sans date sont redemandés une seule fois.                                                                          |
+| `preset`                  | `string`   | `"strict"`                               | Préréglage de confidentialité de départ : `"strict"`, `"balanced"`, `"permissive"` ou `"custom"`. Les champs explicites ci-dessous l'emportent toujours sur le préréglage.                                                                                               |
+| `default_mode`            | `string`   | `"opt-in"` (via `strict`)                | `"opt-in"` ou `"opt-out"`. Les deux modes démarrent avec les balises facultatives désactivées sauf si `opt_out_default_on` vaut `true`.                                                                                                                                  |
+| `opt_out_default_on`      | `boolean`  | `false`                                  | Démarre les balises activées uniquement pour les nouvelles visites `opt-out` éligibles. Les choix enregistrés, exclusions et signaux GPC respectés restent prioritaires.                                                                                                 |
+| `opt_in_regions`          | `string[]` | 33 régions (UE/EEE, `GB`, `CH`, `CA-QC`) | Codes ISO pays ou pays-région exigeant toujours l'`opt-in`, même en mode `opt-out`.                                                                                                                                                                                      |
+| `unknown_region_mode`     | `string`   | `"opt-in"`                               | Repli lorsque la localisation ou la province canadienne est indisponible : `"opt-in"` (*fail-closed*) ou `"opt-out"`.                                                                                                                                                    |
+| `honor_gpc`               | `boolean`  | `true`                                   | Lorsqu'il vaut `true`, un signal Global Privacy Control actif bloque les balises facultatives.                                                                                                                                                                           |
+| `theme`                   | `string`   | `"auto"`                                 | Thème de couleur par défaut : `"auto"`, `"light"` ou `"dark"`.                                                                                                                                                                                                           |
+| `design`                  | `string`   | `"docs-native"`                          | Style visuel : `minimal-bar`, `floating-card`, `frosted-glass` ou `docs-native`.                                                                                                                                                                                         |
+| `position`                | `string`   | `"bottom-right"`                         | Emplacement à l'écran : `bottom-bar`, `bottom-left` ou `bottom-right`.                                                                                                                                                                                                   |
+| `dismissible`             | `boolean`  | `true`                                   | Autorise la fermeture sans choix ; `false` ouvre un `<dialog>` modal avec fond assombri bloquant tout en laissant le lien Politique de confidentialité cliquable.                                                                                                        |
+| `reject_all`              | `string`   | `"always"` (via `strict`)                | `"always"` affiche Tout refuser partout ; `"as-required"` l'affiche sur le premier écran uniquement quand `requires_opt_in` vaut `true` (et dans Préférences) ; `"preferences-only"` uniquement dans Préférences.                                                        |
+| `reject_all_regions`      | `string[]` | —                                        | Facultatif. Limite Tout refuser sur le premier écran avec `"as-required"` à ces codes (chacun doit aussi figurer dans `opt_in_regions`). Les visiteurs dont la localisation est inconnue le voient toujours. Les autres visiteurs peuvent tout refuser dans Préférences. |
+| `show_location`           | `boolean`  | `false`                                  | Affiche les codes pays et région Cloudflare approximatifs dans la bannière (affichage uniquement).                                                                                                                                                                       |
+| `privacy_policy_url`      | `string`   | `"https://example.com/privacy"`          | URL `https://` externe de la politique de confidentialité. Requise sauf si `embedded_privacy_policy` est défini.                                                                                                                                                         |
+| `embedded_privacy_policy` | `object`   | —                                        | Objet intégré `{ title, body, last_updated }` (`YYYY-MM-DD`) affiché dans la fenêtre modale et la route du Worker.                                                                                                                                                       |
+| `terms_url`               | `string`   | `"https://example.com/terms"`            | Lien `https://` facultatif vers les conditions d'utilisation.                                                                                                                                                                                                            |
+| `tags`                    | `array`    | `google_analytics`, `microsoft_clarity`  | Liste plate des balises de suivi facultatives affichées dans Préférences (`{ key, label, description }`, clés uniques).                                                                                                                                                  |
+| `banner`                  | `object`   | Textes neutres standards                 | Libellés personnalisés pour `title`, `description`, `accept_all_label`, `reject_all_label`, `preferences_label` et `save_label`.                                                                                                                                         |
+| `default_locale`          | `string`   | `"en"`                                   | Étiquette de langue BCP-47 par défaut utilisée quand la détection automatique ne trouve aucune langue de page ou de navigateur.                                                                                                                                          |
+| `translations`            | `object`   | —                                        | Table facultative indexée par étiquette BCP-47 permettant de surcharger `banner`, `tags`, les liens légaux, `embedded_privacy_policy` ou `ui`.                                                                                                                           |
+
+## Préréglages de confidentialité \{#privacy-presets}
+
+Choisissez un `preset` dans `config.json` (ou lors de `npx cookiegate init`) pour appliquer un ensemble cohérent de valeurs par défaut sans configurer chaque champ à la main. Les champs explicites dans `config.json` l'emportent toujours sur le préréglage. Une bannière sans `preset` utilise `strict` ; choisissez explicitement `balanced`, `permissive` ou `custom`.
+
+| Préréglage   | `default_mode` | `opt_out_default_on` | `reject_all`    | `honor_gpc` | `unknown_region_mode` | `dismissible` |
+|--------------|----------------|----------------------|-----------------|-------------|-----------------------|---------------|
+| `strict`     | `"opt-in"`     | `false`              | `"always"`      | `true`      | `"opt-in"`            | `true`        |
+| `balanced`   | `"opt-out"`    | `false`              | `"as-required"` | `true`      | `"opt-in"`            | `true`        |
+| `permissive` | `"opt-out"`    | `true`               | `"as-required"` | `true`      | `"opt-in"`            | `true`        |
+| `custom`     | `"opt-in"`     | `false`              | `"always"`      | `true`      | `"opt-in"`            | `true`        |
+
+:::warning
+Le préréglage `permissive` active le suivi avant le choix du visiteur en dehors des régions strictes, ce qui comporte des risques liés à la loi américaine CIPA, à l'enregistrement de session et à la symétrie de refus. Utilisez `strict` si votre site exécute Microsoft Clarity ou des pixels publicitaires.
+:::
+
+:::info
+Tous les préréglages conservent `honor_gpc: true`. Ne désactivez `honor_gpc` manuellement que si votre analyse juridique l'autorise, car ignorer les signaux Global Privacy Control peut enfreindre CCPA/CPRA et d'autres lois américaines sur la vie privée.
+:::
+
+## Paramètres administrateur et site hôte \{#admin-vs-host-site-settings}
+
+CookieGate sépare la politique de conformité centralisée de la présentation propre à chaque site :
+
+- **Réservé à l'administrateur (`config.json`)** — `allowed_origins`, `policy_version`, `consent_max_age_days`, `preset`, `default_mode`, `opt_in_regions`, `opt_out_default_on`, `reject_all`, `reject_all_regions`, `honor_gpc`, `unknown_region_mode`, `tags` et `entity_name` sont contrôlés uniquement par la configuration du Worker et ne peuvent pas être surchargés par les pages hôtes.
+- **Présentation côté site hôte (`window.CookieGateOptions`)** — Les sites peuvent surcharger `theme`, `design`, `position`, `dismissible` et `showLocation`, ainsi que `locale`, `translations`, `policy`, `stylesheets`, `customCss`, `styleMode`, `disabledUrls`, `legacyScripts` et `onChange`.
+
+## Variables d'environnement (`.env`) \{#environment-variables-env}
+
+Enregistrez vos identifiants dans le `.env` situé dans le même dossier que le `config.json` actif (par exemple `~/.config/cookiegate/<folder>/.env`) ; voir [Fichiers `.env` par dossier](/docs/getting-started/multi-worker/#per-folder-env-files). Lors de `deploy` et de `logs` : le `.env` situé à côté du `config.json` actif est prioritaire ; une variable d'environnement du shell n'est utilisée que si ce `.env` ne contient pas la clé. CookieGate écrit `.env` et `config.json` avec les permissions `0600` et crée les dossiers de Worker avec `0700`, de sorte que seul votre utilisateur peut les lire. Écrivez chaque ligne sous la forme `KEY=value` : les lignes `export KEY=value` sont ignorées, une valeur entre guillemets peut contenir `#` et être suivie d'un `# commentaire`, et une valeur sans guillemets est utilisée telle quelle. CookieGate ignore `NODE_OPTIONS` et les autres clés `NODE_*` d'un `.env` de Worker lors de son chargement, et indique la clé et le fichier ignorés.
+
+| Variable                 | Requis        | Sensible | Rôle                                                                                                                         |
+|--------------------------|---------------|----------|------------------------------------------------------------------------------------------------------------------------------|
+| `CLOUDFLARE_API_TOKEN`   | Pour `deploy` | Oui      | Jeton API Cloudflare pour la résolution de zone, le provisionnement KV, l'envoi du Worker et la synchronisation des secrets. |
+| `COOKIEGATE_ADMIN_TOKEN` | Pour `logs`   | Oui      | Jeton Bearer envoyé comme `ADMIN_TOKEN` sur le Worker et lu par les sous-commandes `npx cookiegate logs`.                    |

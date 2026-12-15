@@ -1,0 +1,60 @@
+---
+id: terminology
+title: Terminologiýa
+description: CookieGate resminamalarynda ulanylýan banner, Shadow DOM, Global Privacy Control, syýasat wersiýasy, Worker, Cloudflare KV we worker bukjasy düşünjeleriniň kesgitlemeleri.
+sidebar_position: 4
+keywords:
+  - cookiegate
+  - terminology
+  - glossary
+  - banner
+  - gpc
+  - shadow dom
+  - cloudflare kv
+tags:
+  - reference
+  - glossary
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+CookieGate resminamalarynda ulanylýan banner, laýyklyk, Cloudflare we CLI adalgalary üçin gysga, amaly kesgitlemeler.
+
+:::tip[Sözlük adalgalary]
+Resminamalaryň dowamynda nokatly aşagy çyzylan <Terminology title="Okaýan ýeriňizde gysgaça ýatlatma" to="/docs/reference/terminology">tapawutlandyrylan adalgalary</Terminology> görersiňiz. Olaryň manysyny gysgaça görmek üçin üstüne syçanjygy eltiň ýa-da doly kesgitlemä geçmek üçin basyň.
+:::
+
+## Bannerler we razylyk \{#banners-and-consent}
+
+| Adalga              | Beýleki ady           | Kesgitleme                                                                                                                                                                                  |
+|---------------------|-----------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **banner**          | razylyk bildirişi     | `config.json` faýlynyň `banners` massiwindäki bir ýazgy. Saýtyň `id`, `allowed_origins`, wizual dizaýn, hökmany däl yzarlama tegleri, tekst we gizlinlik syýasaty çeşmesini kesgitleýär.    |
+| **Shadow DOM**      | izolirlenen DOM düýbi | Sahypa stilleri razylyk interfeýsini bozmaz ýaly CookieGate-iň banner kody we stillerini host web saýtyň CSS stillerinden aýyrýan brauzer serhedi.                                          |
+| **goýma kody**      | host ýükleýji tegi    | Web saýty ýerleşdirilen banner ID-sine birikdirýän, `npx cookiegate snippet` tarapyndan çap edilýän `window.CookieGateOptions` gaýtargy blogy we gijikdirilen `<script>` tegi.              |
+| **razylyk ýazgysy** | audit žurnal ýazgysy  | `banner_id`, `consent_id`, `recorded_at`, `method`, `reason`, `policy_version`, umumy sebit we `choices` maglumatlaryny bellige alýan, `CONSENT_LOGS` içinde saklanýan anonim JSON obýekti. |
+
+## Gizlinlik we laýyklyk \{#privacy-and-compliance}
+
+| Adalga                     | Beýleki ady           | Kesgitleme                                                                                                                                                                                                    |
+|----------------------------|-----------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Global Privacy Control** | GPC                   | Hökmany däl yzarlamanyň öçürilen galmalydygyny görkezýän brauzer sazlamasy (`navigator.globalPrivacyControl` we `Sec-GPC: 1`). `honor_gpc` `true` bolanda awtomatik berjaý edilýär.                           |
+| **syýasat wersiýasy**      | wersiýa belligi       | Her myhman karary bilen bilelikde ýatda saklanýan `policy_version` setiri. Ony üýtgetmek gaýdyp gelýän myhmanlardan gaýtadan soralar ýaly öňki ýatda saklanan saýlawlary güýçsiz edýär.                       |
+| **opt-in sebiti**          | kadalaşdyrylýan zolak | Hatda `opt-out` tertibinde hem `requires_opt_in` bahasy elmydama `true` bolýan `opt_in_regions` sanawyndaky ISO ýurt ýa-da ýurt-sebit kody (başlangyçda 33 ÝB/ÝEG, `GB`, `CH` we `CA-QC`).                    |
+| **gizlinlik şablony**      | başlangyç profil      | `config.json` faýlynda başlangyç razylyk düzgünlerini belleýän dört başlangyç gizlinlik profilinden (`strict`, `balanced`, `permissive` ýa-da `custom`) biri; açyk meýdanlar elmydama şablondan üstün çykýar. |
+| **yzarlamasyz başlangyç**  | başlangyçda öçürilen  | Täze girişleriň myhman karar berýänçä hem `opt-in`, hem-de `opt-out` tertiplerinde her hökmany däl yzarlama tegi öçürilen başlaýan başlangyç hereketi (`opt_out_default_on` üçin laýyk bolmasa).              |
+
+## Cloudflare we ýerleşdiriş \{#cloudflare-and-deploy}
+
+| Adalga            | Beýleki ady       | Kesgitleme                                                                                                                                                                         |
+|-------------------|-------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Worker**        | Cloudflare Worker | `/v1/banner.js`, banner sazlamalaryny, gizlinlik syýasatlaryny we razylyk žurnaly nokatlaryny hödürleýän Cloudflare ulgamyndaky özbaşdak ýerleşdirilen CookieGate gurnamaňyz.      |
+| **Cloudflare KV** | `CONSENT_LOGS`    | Her banner toplumy boýunça anonim razylyk ýazgylaryny saklamak üçin `npx cookiegate deploy` tarapyndan awtomatik taýýarlanýan `<worker_name>-consent-logs` açar-baha giňişligi.    |
+| **API token**     | Cloudflare tokeni | Workers Scripts, Workers KV Storage we Workers Routes redaktirleme ygtyýarlyklary bolan, `CLOUDFLARE_API_TOKEN` hökmünde saklanýan çäklendirilen Cloudflare ygtyýarlygy.           |
+| **sazlama**       | `config.json`     | `settings` we `banners` saklaýan Git-de yzarlanmaýan JSON faýly. `npx cookiegate generate` we `npx cookiegate deploy` wagtynda `.wrangler/cookiegate/config.json` içine jemlenýär. |
+
+## Žurnallar we CLI \{#logs-and-cli}
+
+| Adalga             | Beýleki ady              | Kesgitleme                                                                                                                                                                                    |
+|--------------------|--------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **worker bukjasy** | XDG sazlama kiçi bukjasy | Izolirlenen Worker-iň `config.json` we islege görä `.env` faýlyny saklaýan, `npx cookiegate worker create <name>` bilen döredilýän `~/.config/cookiegate/<folder>/` atlandyrylan bukjasy.     |
+| **ADMIN_TOKEN**    | admin Bearer tokeni      | `npx cookiegate logs` tarapyndan iberilýän `GET /v1/admin/consents` talaplaryny tassyklaýan, `npx cookiegate deploy` wagtynda `COOKIEGATE_ADMIN_TOKEN`-den sinhronlanýan Worker gizlin açary. |

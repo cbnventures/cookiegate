@@ -1,0 +1,10 @@
+{
+  "layout.heading": {
+    "message": "ब्लॉग",
+    "description": "The blog list page heading"
+  },
+  "layout.description": {
+    "message": "रिलीज़ नोट्स और सेल्फ़-होस्टेड सहमति गाइड",
+    "description": "The blog list page description below the heading"
+  }
+}

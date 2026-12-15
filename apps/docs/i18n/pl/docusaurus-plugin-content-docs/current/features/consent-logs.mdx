@@ -1,0 +1,96 @@
+---
+id: consent-logs
+title: Logi zgód
+description: Zapisuj anonimowe decyzje o zgodach w Cloudflare KV bez danych osobowych (PII), przeglądaj 30-dniowe podsumowania, filtruj rekordy i eksportuj pliki CSV chronione przed wstrzykiwaniem formuł.
+sidebar_position: 4
+keywords:
+  - cookiegate
+  - logi zgód
+  - cloudflare kv
+  - eksport csv
+  - admin token
+  - ścieżka audytu
+tags:
+  - features
+  - logs
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Przechowuj anonimowe <Terminology title="Anonimowy wpis audytowy JSON zapisany w CONSENT_LOGS KV" to="/docs/reference/terminology#banners-and-consent">rekordy zgód</Terminology> we własnej przestrzeni nazw <Terminology title="Magazyn klucz-wartość Cloudflare przechowujący anonimowe logi zgód" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology>, sprawdzaj 30-dniowe podsumowania procentowe i eksportuj raporty CSV chronione przed wstrzykiwaniem formuł z CLI lub interaktywnego menu.
+
+## Schemat KV chroniący prywatność \{#privacy-safe-kv-schema}
+
+Gdy przestrzeń `CONSENT_LOGS` jest podpięta (tworzona automatycznie przez `npx cookiegate deploy` jako `<worker_name>-consent-logs`), Worker przechowuje rekordy osobno dla każdego banera pod kluczem `consent_bucket:<banner_id>` z czasem wygasania TTL odpowiadającym `settings.log_retention_days` (domyślnie `365` dni). Odpowiada to powszechnie przyjętemu 12-miesięcznemu okresowi przechowywania logów zgód. Zwiększ tę wartość, jeśli potrzebujesz dłużej przechowywać dowód zgody, na przykład na czas przedawnienia roszczeń wynoszący 2–3 lata. Konfiguracja, która ma już własną wartość, zachowuje ją.
+
+Gdy zasobnik przekroczy `settings.max_records` (domyślnie `20000`), czyszczenie najpierw usuwa wygasłe wpisy, a następnie przycina zastąpione wiersze, zachowując najnowszą decyzję każdej przeglądarki.
+
+| Pole             | Opis                                                                                                              |
+|------------------|-------------------------------------------------------------------------------------------------------------------|
+| `id`             | Wygenerowany przez serwer identyfikator UUID dla pojedynczego wpisu w logu.                                       |
+| `banner_id`      | Slug banera, który otrzymał decyzję.                                                                              |
+| `consent_id`     | Anonimowy UUID v4 wygenerowany w przeglądarce i zapisany w `localStorage` pod kluczem banera.                     |
+| `recorded_at`    | Znacznik czasu ISO-8601 UTC (czas klienta w zakresie 24 godzin od czasu serwera, w przeciwnym razie UTC serwera). |
+| `method`         | Jedna z wartości: `accept-all`, `reject-all`, `custom` lub `default`.                                             |
+| `reason`         | Pusty ciąg lub jedna z wartości: `region`, `gpc`, `new-choice-added`, `asked-again`, `not-all-accepted`.          |
+| `policy_version` | Aktywny ciąg `policy_version` w momencie podjęcia decyzji.                                                        |
+| `country`        | Ogólny dwuliterowy kod kraju Cloudflare (pusty, gdy niedostępny).                                                 |
+| `region`         | Ogólny kod regionu Cloudflare (pusty, gdy niedostępny).                                                           |
+| `choices`        | Mapa skonfigurowanych kluczy tagów na wartości `true`, `false` lub `null`.                                        |
+
+:::info
+Endpoint `POST /v1/consent` odrzuca nierozpoznane klucze w treści żądania. Adresy IP, adresy e-mail, nagłówki user-agent oraz odwiedzane adresy URL stron nigdy nie są zbierane ani zapisywane w KV.
+:::
+
+## Uwierzytelnianie za pomocą `ADMIN_TOKEN` \{#authentication-with-admin_token}
+
+Endpoint `GET /v1/admin/consents` wymaga nagłówka `Authorization: Bearer <token>` zgodnego z sekretem `ADMIN_TOKEN` Workera.
+
+- Polecenie `npx cookiegate deploy` automatycznie synchronizuje `COOKIEGATE_ADMIN_TOKEN` z aktywnego pliku `.env` do sekretu `ADMIN_TOKEN` Workera.
+- Polecenie `npx cookiegate logs` odczytuje `COOKIEGATE_ADMIN_TOKEN` z pliku `.env` aktywnego katalogu Workera (lub współdzielonego głównego `.env`) i domyślnie ustawia `--endpoint` na `https://<settings.base_domain>` (lub, bez własnej domeny, na adres workers.dev zapisany przy ostatnim wdrożeniu), więc rzadko musisz podawać `--token` lub `--endpoint` w wierszu poleceń.
+
+:::warning
+Unikaj przekazywania `--token` bezpośrednio w poleceniach powłoki, aby sekret administratora nie trafił do historii terminala. Zamiast tego zapisz `COOKIEGATE_ADMIN_TOKEN` w pliku `.env` z uprawnieniami `0600`.
+:::
+
+## Przeglądanie 30-dniowych podsumowań \{#viewing-30-day-summaries}
+
+Uruchom `npx cookiegate logs summary`, aby obliczyć kroczące 30-dniowe sumy i wartości procentowe z dokładnością do jednego miejsca po przecinku dla odfiltrowanych rekordów:
+
+```bash
+npx cookiegate logs summary --worker main --banner-id main-site
+```
+
+Podsumowanie dzieli decyzje na trzy grupy:
+
+- **Accept all** — Liczba i odsetek pełnych akceptacji.
+- **Everything off** — Łączna liczba i odsetek z podziałem na **Reject all**, domyślne dla **Region** oraz domyślne dla **GPC**.
+- **Own choices** — Indywidualne wybory dla poszczególnych tagów.
+
+## Filtrowanie i wyświetlanie rekordów \{#filtering-and-listing-records}
+
+Wszystkie trzy podpolecenia `logs` (`summary`, `list` oraz `export`) przyjmują identyczne flagi filtrowania:
+
+```bash
+npx cookiegate logs list --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --country US-CA \
+  --tag google_analytics \
+  --state on
+```
+
+Aby przeanalizować kopię zapasową offline zamiast działającego Workera, przekaż `--file ./records.json`.
+
+## Eksport CSV chroniony przed wstrzykiwaniem formuł \{#formula-safe-csv-export}
+
+Eksportuj odfiltrowane rekordy zgód na standardowe wyjście lub do pliku:
+
+```bash
+npx cookiegate logs export --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --output consent-log.csv
+```
+
+Każda komórka zaczynająca się od znaków formuł arkuszy kalkulacyjnych (`=`, `+`, `-`, `@`, tabulator lub znak nowej linii) otrzymuje przedrostek w postaci pojedynczego apostrofu przed ujęciem w cudzysłów zgodnie z RFC 4180, dzięki czemu wyeksportowane pliki bezpiecznie otwierają się w Excelu, Numbers i Arkuszach Google.

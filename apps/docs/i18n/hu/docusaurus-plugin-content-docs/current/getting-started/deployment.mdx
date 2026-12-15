@@ -1,0 +1,111 @@
+---
+id: deployment
+title: Telepítés
+description: Állítsd be a Cloudflare API-token jogosultságait, és telepítsd a CookieGate-et egyetlen paranccsal, amely kiépíti a KV-tárhelyet, beköti az egyéni domaint vagy az ingyenes workers.dev címet, és feltölti a Worker titkait.
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - deployment
+  - cloudflare api token
+  - wrangler
+  - consent logs kv
+  - custom domain
+  - workers.dev
+tags:
+  - getting-started
+  - deployment
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Telepítsd a CookieGate-et közvetlenül a CLI-ből automatikus Cloudflare KV kiépítéssel, egyéni domain útválasztással vagy ingyenes workers.dev címmel, valamint titokszinkronizálással.
+
+## Miért érdemes az `npx cookiegate deploy` parancsot használni? \{#why-use-npx-cookiegate-deploy}
+
+1. Kiváltja a kézi `wrangler.toml` fájlokat, így minden Worker-mappa szükség szerint generálja a saját, elszigetelt telepítési konfigurációját.
+2. A `config.json` fájlt közvetlenül a Workerbe fordítja a `createWorker(config)` segítségével, így a több bannert tartalmazó konfigurációk sosem ütköznek bele a Cloudflare 5 KB-os `[vars]` korlátjába.
+3. Automatikusan kiépíti és újrahasználja a `CONSENT_LOGS` <Terminology title="Cloudflare kulcs-érték tárhely, amely az anonim hozzájárulási naplókat tárolja" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> névteret.
+4. Szinkronizálja az `ADMIN_TOKEN` értékét a telepített Workerrel, így az `npx cookiegate logs` a telepítés után azonnal működik.
+
+## API-token jogosultságok \{#api-token-permissions}
+
+Hozz létre egy egyéni <Terminology title="Korlátozott jogosultságú Cloudflare hitelesítő adat, amelyet az npx cookiegate deploy használ" to="/docs/reference/terminology#cloudflare-and-deploy">API-tokent</Terminology> a [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) oldalon az alábbi jogosultságokkal:
+
+| Hatókör | Erőforrás          | Hozzáférés | Cél                                                                                                                      |
+|---------|--------------------|------------|--------------------------------------------------------------------------------------------------------------------------|
+| Account | Workers Scripts    | Edit       | A becsomagolt Worker-script feltöltése és az `ADMIN_TOKEN` titok szinkronizálása.                                        |
+| Account | Workers KV Storage | Edit       | A meglévő névterek listázása és a `<worker_name>-consent-logs` KV létrehozása.                                           |
+| Zone    | Workers Routes     | Edit       | Csak egyéni domainhez: a `settings.base_domain` zónájának feloldása és a domain bekötése. A workers.dev címhez nem kell. |
+
+Fiókszintű API-token is megfelel. A Cloudflare irányítópultján nyisd meg a **Manage account > Account API tokens** menüpontot, és add meg ugyanezeket a jogosultságokat.
+
+Az `npm run tail` ugyanezt a tokent használja; a telepítési token Workers Scripts: Edit jogosultsága már fedezi a naplók élő követését. A csak tailhez használt tokenhez elég az Account > Workers Tail > Read jogosultság. Az `npm run tail` a projektben telepített Wrangler-verziót futtatja, soha nem az `npx` által letöltöttet.
+
+Mentsd el a tokent `CLOUDFLARE_API_TOKEN` néven a `config.json` mappájában lévő `.env` fájlba (például `~/.config/cookiegate/<folder>/.env`). Az `npx cookiegate` interaktív telepítése során a CookieGate rákérdez a tokenre, ha hiányzik, és `0600` fájljogosultsággal menti el.
+
+## Egyéni domain vagy workers.dev \{#custom-domain-or-workersdev}
+
+A `settings.base_domain` dönti el, hol fut a <Terminology title="A Cloudflare Workers felületén futó CookieGate telepítésed" to="/docs/reference/terminology#cloudflare-and-deploy">Workered</Terminology>:
+
+| `settings.base_domain`                  | Élő URL                                              | Mit csinál a telepítés                                                                                                                                   |
+|-----------------------------------------|------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Megadva (például `consent.example.com`) | `https://consent.example.com`                        | Megkeresi a zónát, ellenőrzi a Workers Routes jogosultságot, hozzáad egy `custom_domain = true` útvonalat, és beírja a `workers_dev = false` beállítást. |
+| Üres vagy hiányzik                      | `https://<worker_name>.<your-subdomain>.workers.dev` | Megkeresi a fiókodat, kihagyja a zónaellenőrzést, ellenőrzi a workers.dev aldomaint, és beírja a `workers_dev = true` beállítást.                        |
+
+A workers.dev cím ingyenes, saját domain nélkül is használható. A webcímek nem tartalmazhatnak aláhúzásjelet, ezért a `settings.worker_name` értékében kötőjelet használj (például `my-consent`). Ha egy meglévő Worker-mappát workers.dev címre szeretnél átállítani, töröld az egyéni domaint:
+
+```bash
+npx cookiegate settings edit --worker main --base-domain ""
+```
+
+A Cloudflare-fiókodnak előbb kell egy workers.dev aldomain. A Cloudflare akkor kéri, hogy válassz egyet, amikor először megnyitod a **Workers & Pages** menüpontot az irányítópulton. Ha a fiókodnak még nincs ilyen, a telepítés leáll, mielőtt bármit létrehozna vagy feltöltene, és megmutatja a hivatkozást, ahol regisztrálhatsz egyet. Futtasd újra a telepítést, amint az aldomain létezik.
+
+Egyéni domain nélkül a telepítés az API-tokenen keresztül találja meg a fiókodat. Ha magad szeretnéd kiválasztani a fiókot, add hozzá a `CLOUDFLARE_ACCOUNT_ID=<account-id>` sort a `config.json` melletti `.env` fájlhoz (a fiókazonosító az irányítópult címében a `dash.cloudflare.com/` utáni 32 karakteres rész). A telepítés először a Worker saját `.env` fájljában keresi, utána a shell-változók között. Ha be van állítva, a telepítés mindig ezt a fiókot használja, még akkor is, ha a token csak egyhez fér hozzá, és leáll, ha a token nem éri el. Nélküle a telepítés azt az egyetlen fiókot használja, amelyet a token elér, vagy az `npx cookiegate` interaktív telepítésénél listából választhatod ki a fiókot. Egyéni domainnel a telepítés a domain zónáját birtokló fiókot használja, és figyelmen kívül hagyja a `CLOUDFLARE_ACCOUNT_ID` értékét.
+
+Egyéni domainnel a telepítés a `workers_dev = false` beállítást írja be, ezért az a Worker, amely korábban a workers.dev címén is válaszolt, a következő telepítés után már nem teszi. Ha egyéni domainről workers.dev címre váltasz, a régi domain nem válik le automatikusan. A telepítés emlékeztet erre, és ha már nincs rá szükséged, a Cloudflare irányítópulton eltávolíthatod: **Workers & Pages** > a Workered > **Settings** > **Domains & Routes**.
+
+Minden telepítés után a CookieGate kiírja az élő URL-t, és elmenti a `.wrangler/cookiegate/deployment.json` fájlba. Ha a `settings.base_domain` üres, az `npx cookiegate snippet` és az `npx cookiegate logs` ezt a mentett workers.dev URL-t használja.
+
+## Mit csinál az `npx cookiegate deploy`? \{#what-npx-cookiegate-deploy-does}
+
+```mermaid
+sequenceDiagram
+    participant CLI as cookiegate CLI
+    participant CF as Cloudflare API
+    participant W as Beépített Wrangler
+
+    CLI->>CLI: config.json ellenőrzése
+    CLI->>CF: CLOUDFLARE_API_TOKEN hitelesítése
+    CLI->>CF: Zóna (egyéni domain) vagy fiók (workers.dev) megkeresése és jogosultságok ellenőrzése
+    CLI->>CF: A workers.dev aldomain lekérdezése (csak workers.dev esetén)
+    CLI->>CF: <worker_name>-consent-logs KV megkeresése vagy létrehozása
+    CLI->>CLI: wrangler.toml és .wrangler/cookiegate/{worker.js, config.json} kiírása
+    CLI->>W: Worker + custom_domain útvonal vagy workers_dev telepítése
+    W->>CF: Becsomagolt Worker-script feltöltése
+    CLI->>CF: ADMIN_TOKEN titok szinkronizálása
+    CLI->>CLI: Az élő URL kiírása és mentése
+```
+
+Minden lépés automatikusan, sorrendben fut le:
+
+- **Konfiguráció ellenőrzése** – Ellenőrzi a `config.json` fájlt a szigorú Zod-séma alapján.
+- **Fiók és jogosultságok ellenőrzése** – Egyéni domainnel végigmegy a `settings.base_domain` domain-végződésein a megfelelő Cloudflare-zóna megkereséséhez, és ellenőrzi mindhárom tokenjogosultságot. Anélkül megkeresi a fiókodat (vagy a `CLOUDFLARE_ACCOUNT_ID` értékét használja), ellenőrzi a Workers Scripts és Workers KV Storage jogosultságot, és leáll, ha a fióknak nincs workers.dev aldomainje.
+- **KV kiépítése** – Kilistázza a fiók KV-névtereit, és újrahasználja a `<worker_name>-consent-logs` névteret, ha már létezik, különben automatikusan létrehozza.
+- **Csomag generálása** – Kiír egy Gitből kizárt `wrangler.toml` fájlt a `config.json` mellé, és létrehozza a `.wrangler/cookiegate/worker.js` és `.wrangler/cookiegate/config.json` fájlokat a `createWorker(config)` importálásával.
+- **Wrangler-telepítés** – Lefuttatja a beépített `wrangler deploy --config` binárist a Worker közzétételéhez, és `custom_domain = true` útvonalként, `workers_dev = false` mellett beköti a `settings.base_domain` domaint, vagy bekapcsolja a `workers_dev = true` beállítást, ha nincs egyéni domain megadva.
+- **Admin token szinkronizálása** – Feltölti a `COOKIEGATE_ADMIN_TOKEN` értéket a Worker `ADMIN_TOKEN` titkaként. Interaktív módban, ha sem `COOKIEGATE_ADMIN_TOKEN`, sem távoli `ADMIN_TOKEN` nem létezik, a CookieGate generál egy 32 bájtos véletlen hexadecimális tokent, és elmenti a `config.json` melletti `.env` fájlba.
+- **Élő URL** – Kiírja a `Worker URL:` sort az élő URL-lel (`https://<settings.base_domain>` vagy `https://<worker_name>.<your-subdomain>.workers.dev`), és elmenti a `.wrangler/cookiegate/deployment.json` fájlba.
+
+:::warning
+Nem interaktív CLI-futtatásoknál (`npx cookiegate deploy`) a `CLOUDFLARE_API_TOKEN` változónak már be kell lennie állítva a `config.json` melletti `.env` fájlban vagy shell-változóként. Az aktív `config.json` melletti `.env` az erősebb; shell-változót csak akkor használ, ha a `.env` nem tartalmazza a kulcsot. Ha a `COOKIEGATE_ADMIN_TOKEN` nincs beállítva, és még nincs távoli `ADMIN_TOKEN`, a nem interaktív telepítés figyelmeztetést ad, és kihagyja a titok feltöltését, amíg be nem állítod a `COOKIEGATE_ADMIN_TOKEN` értéket vagy nem telepítesz interaktívan.
+:::
+
+## Fájlok generálása telepítés nélkül \{#generating-files-without-deploying}
+
+Futtasd az `npx cookiegate generate` parancsot a generált `wrangler.toml` és `.wrangler/cookiegate/` csomag helyi megtekintéséhez a Cloudflare elérése nélkül:
+
+```bash
+npx cookiegate generate --worker main
+```
+
+Mind a `wrangler.toml`, mind a `.wrangler/` Gitből kizárt, és minden `npx cookiegate generate` vagy `npx cookiegate deploy` futtatáskor újragenerálódik. Ne szerkeszd őket kézzel.

@@ -1,0 +1,168 @@
+---
+id: banners-and-designs
+title: Banner'lar ve Tasarımlar
+description: Dört Shadow DOM banner tasarımından birini seçin, istem konumlandırmasını ve pencere davranışını yapılandırın, harici veya gömülü Markdown gizlilik politikaları ekleyin.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - banners
+  - designs
+  - shadow dom
+  - privacy policy
+  - preferences
+tags:
+  - features
+  - designs
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+import minimalBarPreview from './_assets_/banners-and-designs-1.png';
+import floatingCardPreview from './_assets_/banners-and-designs-2.png';
+import frostedGlassPreview from './_assets_/banners-and-designs-3.png';
+import docsNativePreview from './_assets_/banners-and-designs-4.png';
+import preferencesPreview from './_assets_/banners-and-designs-5.png';
+import policyModalPreview from './_assets_/banners-and-designs-6.png';
+
+Görsel bir ön ayar seçin, onay isteminin ekranda nasıl görüneceğini belirleyin ve her banner için harici bir HTTPS bağlantısı veya gömülü bir Markdown gizlilik politikası sağlayın.
+
+## Neden Yerleşik Shadow DOM Tasarımları Kullanmalısınız? \{#why-use-built-in-shadow-dom-designs}
+
+1. Banner stillerini bir <Terminology title="Site CSS'inin banner'ı etkilemesini önleyen tarayıcı izolasyon sınırı" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology> kapsayıcısı içinde izole eder; böylece sitenizin CSS kuralları düğme düzenini veya kontrastı bozmaz.
+2. Üçüncü taraf CSS çatıları olmadan açık ve koyu renk temalarına otomatik olarak uyum sağlar.
+3. `config.json` içindeki her <Terminology title="Tek bir sitenin onay istemi, kaynakları ve politika ayarları" to="/docs/reference/terminology#banners-and-consent">banner</Terminology> için tasarım, konum, metin ve pencere davranışını bağımsız olarak seçmenizi sağlar.
+
+## Dört Yerleşik Tasarım \{#four-built-in-designs}
+
+`config.json` dosyasında banner bazında `design` alanını ayarlayın veya `npx cookiegate banner edit --id <id> --design <name>` komutunu kullanın.
+
+### Minimal Çubuk (`minimal-bar`) \{#minimal-bar-minimal-bar}
+
+Kompakt yatay eylem düğmelerine sahip tam genişlikte bir alt çubuk.
+
+<img src={minimalBarPreview} alt="Minimal Bar çerez onay banner'ı önizlemesi" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Yüzen Kart (`floating-card`) \{#floating-card-floating-card}
+
+Ferah boşluklara ve hafif derinliğe sahip yükseltilmiş bir köşe kartı.
+
+<img src={floatingCardPreview} alt="Floating Card çerez onay banner'ı önizlemesi" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Buzlu Cam (`frosted-glass`) \{#frosted-glass-frosted-glass}
+
+Arkasındaki sayfa üzerinde arka plan bulanıklığı sunan yarı saydam bir yüzey.
+
+<img src={frostedGlassPreview} alt="Frosted Glass çerez onay banner'ı önizlemesi" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Belge Uyumlu (`docs-native`) \{#docs-native-docs-native}
+
+Teknik belgelerin yanında sade biçimde duracak şekilde tasarlanmış varsayılan kompakt kart.
+
+<img src={docsNativePreview} alt="Docs Native çerez onay banner'ı önizlemesi" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Tercihler Paneli \{#preferences-panel}
+
+**Tercihler** düğmesine tıklandığında, yapılandırılmış her izleme etiketi için tek tek açma/kapama anahtarları açılır ve `reject_all` ayarından bağımsız olarak her zaman reddetme kontrollerini içerir.
+
+<img src={preferencesPreview} alt="CookieGate Tercihler çekmecesi önizlemesi" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Gömülü Gizlilik Politikası Penceresi \{#embedded-privacy-policy-modal}
+
+**Gizlilik Politikası** bağlantısına tıklandığında, oluşturulan Markdown politikası `last_updated` tarihi ve sabit üst başlıktaki **Kapat** düğmesiyle kaydırılabilir bir pencerede açılır.
+
+<img src={policyModalPreview} alt="CookieGate gömülü Markdown gizlilik politikası penceresi önizlemesi" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+## Açık ve Koyu Mod \{#light-and-dark-mode}
+
+CookieGate varsayılan olarak sitenizin etkin renk moduyla eşitlenir (`config.json` içinde `theme: "auto"`) veya belirli bir temayı merkezi olarak ya da site bazında sabitlemenize olanak tanır:
+
+- **Otomatik çözümleme (`theme: "auto"`)** — Önce `<html data-theme>`, `<html data-color-mode>` ve `<html class="dark">` / `<html class="light">` değerlerini denetler, ardından `prefers-color-scheme` ayarına düşer.
+- **Canlı site eşitlemesi** — `<html>` üzerindeki bir `MutationObserver` ve bir `matchMedia` dinleyicisi, ziyaretçi sitenizin temasını değiştirdiği anda Shadow DOM içindeki `data-cg-theme="light" | "dark"` özniteliğini günceller.
+- **Yönetici varsayılanı veya site geçersiz kılması** — `config.json` içindeki banner'da `theme` (`"auto"`, `"light"` veya `"dark"`) ayarlayın, ana sayfada `window.CookieGateOptions.theme` ile geçersiz kılın veya çalışma zamanında `window.CookieGate.setTheme('light' | 'dark' | 'auto')` çağırın.
+
+## Site Stili Enjeksiyonu ve Özel Temalar \{#site-style-injection-and-custom-themes}
+
+Dört yerleşik tasarımın tamamı açık ve koyu modlarda ek ayar gerektirmeden çalışır; ayrıca ana sitenizden bu stillerin üzerine kendi stillerinizi ekleyebilir veya tamamen değiştirebilirsiniz:
+
+- **CSS Özel Özellikleri** — Shadow DOM sınırından miras alınması için `:root` veya `#cookiegate-root` üzerinde şu değişkenleri tanımlayın: `--cg-bg`, `--cg-surface`, `--cg-fg`, `--cg-muted`, `--cg-accent`, `--cg-accent-fg`, `--cg-border`, `--cg-radius`, `--cg-shadow`, `--cg-font`, `--cg-mask-bg`, `--cg-glass-bg`, `--cg-btn-bg`, `--cg-btn-hover`, `--cg-btn-hover-border`, `--cg-btn-border`, `--cg-toggle-off-bg`, `--cg-toggle-knob`, `--cg-toggle-border`, `--cg-focus`, `--cg-focus-width` ve `--cg-focus-offset`. Tanımlanmayan değişkenler yerleşik görünümü korur. `--cg-focus-width` ve `--cg-focus-offset` için `2px` gibi uzunluk değerleri kullanın; geçersiz bir değer odak halkasını kaldırır.
+- **Shadow Parçaları (`::part`)** — Ana site CSS'inden `#cookiegate-root::part(...)` kullanarak öğeleri doğrudan hedefleyin: `root`, `mask`, `card`, `header`, `title`, `description`, `location`, `links`, `actions`, `button`, `button-accept`, `button-reject`, `button-preferences`, `button-save`, `preferences`, `tag`, `toggle`, `policy-version`, `link` (tüm bağlantılar; ayrıca `link-policy`, `link-privacy`, `link-terms` ve `link-dismiss`), `modal`, `modal-header`, `modal-title`, `modal-body` ve `modal-close`.
+- **Tasarım ve konum öznitelikleri** — Ana öğe (`#cookiegate-root`), `data-cg-design` (`docs-native`, `minimal-bar`, `floating-card` veya `frosted-glass`) ve `data-cg-position` (`bottom-right`, `bottom-left` veya `bottom-bar`) özniteliklerini taşır; bunlar ana site seçeneğine, o yoksa yönetici ayarına, o da yoksa `docs-native` ve `bottom-right` değerlerine ayarlanır ve banner yeniden çizildiğinde veya **Tercihler** açıldığında her zaman güncel tutulur. Tek bir tasarımı veya konumu `[id="cookiegate-root"][data-cg-design="frosted-glass"]::part(card)` gibi bir seçiciyle hedefleyin; bu seçicinin özgüllüğü `#cookiegate-root` kurallarından düşük olduğundan genel kurallarınızı da `[id="cookiegate-root"]::part(…)` biçiminde yazın.
+- **Enjekte Edilen CSS ve Stil Sayfaları** — `window.CookieGateOptions` içinde `customCss` (`textContent` ile eklenir), `stylesheets` (stil sayfası URL'leri dizisi) ve `styleMode` geçirin:
+  - `'extend'` (varsayılan) önce CookieGate'in yerleşik temasını yükler, ardından `stylesheets` ve `customCss` stillerini üzerine uygular.
+  - `'replace'` yerleşik görsel temayı devre dışı bırakır (yalnızca `[hidden]` ve `box-sizing: border-box` kurallarını korur); böylece siteniz sıfırdan eksiksiz bir tasarım sağlayabilir.
+  - Stil sayfası URL'leri güvenli-kapalı (fail-closed) olarak doğrulanır: yalnızca `https:` URL'leri ve aynı kaynaklı veya `localhost` / `127.0.0.1` `http:` URL'leri eklenir; `javascript:`, `data:`, `blob:` ve geçersiz URL'ler reddedilir.
+- **Hover ve Odak** — Hover ve odak durumları `--cg-btn-hover`, `--cg-btn-hover-border`, `--cg-focus`, `--cg-focus-width` ve `--cg-focus-offset` değişkenlerini okur. Hover ve odak düzgün çalışmaya devam etsin diye renkleri bu değişkenlerle tanımlayın. Bir `::part(button)` kuralı (örneğin `background` veya `color`), düğmenin üzerine gelindiğinde veya düğme odaklandığında da uygulanır; çünkü sayfa kuralları banner'ın `:hover` ve `:focus-visible` stillerinin önüne geçer. Bunu kendi `::part(button):hover` ve `::part(button):focus-visible` kurallarınızla birlikte kullanın.
+- **Hangi Kural Kazanır** — Sayfanızda banner'ı doğrudan hedefleyen kurallar (`#cookiegate-root { … }` ve `#cookiegate-root::part(…)`) yerleşik stillerin, `stylesheets`'in ve `customCss`'in önüne geçer. Yalnızca `:root` üzerinde tanımlanan değişkenler banner'a miras olarak aktarılır; bu yüzden `customCss`'in `:host` üzerinde veya banner içinde tanımladığı bir değişken onların önüne geçer. Kararı `customCss`'e bırakmak için değişkenleri `customCss` içinde `.cg-wrap, .cg-mask, .cg-modal-backdrop` üzerinde tanımlayın veya `customCss` içindeki bildirimi `!important` ile işaretleyin.
+
+```js
+window.CookieGateOptions = {
+  theme: 'auto', // 'auto' | 'light' | 'dark'
+  styleMode: 'extend', // 'extend' | 'replace'
+  stylesheets: ['/assets/cookiegate-theme.css'],
+  customCss: '.cg-card { border-radius: 16px; }',
+  onChange: function (state) {
+    window.setTagEnabled('google_analytics', state.choices['google_analytics'] === true);
+  },
+};
+```
+
+## Çoklu Dil (i18n) ve RTL \{#multi-language-i18n-and-rtl}
+
+CookieGate, otomatik sağdan sola (RTL) yansıtma özelliğiyle yerelleştirilmiş banner'ları, etiketleri, yasal bağlantıları ve yerleşik arayüz metinlerini destekler:
+
+- **Otomatik dil algılama (`locale: 'auto'`)** — Şu öncelik sırasıyla çözümler: açık `CookieGateOptions.locale` / `window.CookieGate.setLocale(tag)` -> ana sayfa `<html lang="...">` (`MutationObserver` ile canlı izlenir) -> `navigator.languages` / `navigator.language` -> banner `default_locale` (`"en"`).
+- **Tam eşleşmeden ana dile geri dönüş** — Önce normalleştirilmiş tam BCP-47 etiketini (örneğin `fr-ca`), ardından birincil dil alt etiketini (`fr`) eşleştirir, eşleşme yoksa temel banner metnine döner.
+- **Yerleşik arayüz metinleri** — 36 yerel ayar dosyasında 34 dil için (Portekizce ve Çincenin her biri iki dosyaya sahiptir: `pt-BR`/`pt-PT` ve `zh-Hans`/`zh-Hant`) varsayılan etiketlerle (Gizlilik Politikası, Koşullar, Gizle, Kapat, Konum, Politika sürümü, Zorunlu, GPC/engellendi bildirimleri, Son güncelleme) birlikte gelir: `ar`, `bg`, `bn`, `cs`, `da`, `de`, `en`, `es`, `et`, `fa`, `fil`, `fr`, `he`, `hi`, `hu`, `id`, `is`, `it`, `ja`, `ko`, `nb`, `nl`, `pl`, `pt-BR`, `pt-PT`, `ru`, `sl`, `sr`, `sv`, `tk`, `tr`, `uk`, `ur`, `vi`, `zh-Hans`, `zh-Hant`. Bunların dışındaki diller İngilizceye döner.
+- **Yapılandırma ve site geçersiz kılmaları** — `config.json` içinde banner başına `default_locale` ve `translations` tanımlayın veya dil başına `banner`, `tags`, `privacy_policy_url`, `terms_url`, `embedded_privacy_policy` ya da `ui` etiketlerini geçersiz kılmak için sitenizden (örneğin Docusaurus i18n) `CookieGateOptions.translations` geçirin.
+- **RTL düzen yansıtma** — Metin akışının, listelerin ve açma/kapama anahtarlarının düzgün yansıtılması için `ar`, `he`, `fa` ve `ur` dillerinde Shadow DOM sarmalayıcısında `lang` ve `dir="rtl"` özniteliklerini otomatik ayarlar.
+- **Gizlilik dostu kayıt** — `/v1/consent` yükleri değişmeden kalır ve Cloudflare KV'ye asla tarayıcı dili veya dil üstbilgileri gönderilmez.
+
+```js
+window.CookieGateOptions = {
+  locale: 'auto', // 'auto' or BCP-47 tag (e.g. 'fr', 'fr-CA', 'ar')
+  translations: {
+    fr: {
+      banner: {
+        title: 'Vos choix de confidentialité',
+        accept_all_label: 'Tout accepter',
+        reject_all_label: 'Tout refuser',
+      },
+      tags: {
+        google_analytics: { label: 'Google Analytics', description: 'Mesure anonyme des visites.' },
+      },
+    },
+  },
+  onChange: function (state) {
+    window.setTagEnabled('google_analytics', state.choices['google_analytics'] === true);
+  },
+};
+```
+
+## İstem Konumlandırması ve Davranışı \{#prompt-placement-and-behavior}
+
+`config.json` veya `npx cookiegate banner edit` aracılığıyla banner bazında konum ve etkileşim kurallarını yapılandırın:
+
+```bash
+npx cookiegate banner edit --id main-site \
+  --design docs-native \
+  --position bottom-right \
+  --no-dismissible \
+  --show-location \
+  --reject-all as-required
+```
+
+- **Konum (`position`)** — İstemi `bottom-bar`, `bottom-left` veya `bottom-right` konumuna yerleştirin (varsayılan `bottom-right`).
+- **Kapatılabilirlik ve arka plan perdesi (`dismissible`)** — Varsayılan olarak `true` değerindedir (arka plan perdesi yoktur). Ziyaretçilerin sayfayı kullanmadan önce seçim yapmasını gerektiren karartılmış engelleyici arka planlı yerel bir `<dialog>` penceresi açmak için `false` (`--no-dismissible`) yapın; Gizlilik Politikası bağlantısı onay verilmeden önce de tıklanabilir kalır.
+- **Reddetme düğmesi (`reject_all`)** — `"always"` (varsayılan, `strict` ön ayarından) her yerde ilk ekranda **Tümünü reddet** düğmesini gösterir; `"as-required"` (`balanced` tarafından kullanılır) ise ilk ekranda yalnızca `requires_opt_in` değeri `true` olduğunda ve her zaman **Tercihler** içinde gösterir. İlk ekranda gizleyip yalnızca **Tercihler** içinde tutmak için `"preferences-only"` kullanın. `"as-required"` altında ilk ekrandaki düğmeyi opt-in bölgelerinizin yalnızca bir kısmında göstermek için `reject_all_regions` ekleyin.
+- **Konum gösterimi (`show_location`)** — Varsayılan olarak `false` değerindedir. `true` yapıldığında istek için algılanan kaba Cloudflare ülke ve bölge kodunu gösterir (yalnızca görüntüleme amaçlı).
+- **Ana site geçersiz kılmaları** — Sayfalar, `config.json` içindeki uyumluluk ayarlarını etkilemeden `window.CookieGateOptions` üzerinden `theme`, `design`, `position`, `dismissible` ve `showLocation` değerlerini geçersiz kılabilir.
+
+## Gizlilik Politikası Modları \{#privacy-policy-modes}
+
+Her banner için `privacy_policy_url` veya `embedded_privacy_policy` alanlarından en az biri zorunludur.
+
+- **Harici URL (`privacy_policy_url`)** — Bir `https://` URL'si olmalıdır. Gömülü politika tanımlı değilse `/v1/banners/:id/privacy-policy` adresini ziyaret etmek bu URL'ye `302` yönlendirmesi döndürür.
+- **Gömülü Markdown (`embedded_privacy_policy`)** — `YYYY-MM-DD` takvim tarihiyle `{ title, body, last_updated }` sağlayın. CookieGate politikayı banner penceresi içinde oluşturur ve `/v1/banners/:id/privacy-policy` adresinde güvenli biçimde kaçışlanmış, açık/koyu tema uyumlu bir HTML sayfası sunar.
+
+:::tip
+`last_updated` değerini güncellemek, kayıtlı seçimleri sıfırlamadan pencerede gösterilen tarihi yeniler. Geri dönen ziyaretçilerin yeniden karar vermesi gerektiğinde `policy_version` değerini değiştirin.
+:::

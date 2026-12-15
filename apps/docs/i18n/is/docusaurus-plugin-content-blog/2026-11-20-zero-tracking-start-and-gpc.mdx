@@ -1,0 +1,43 @@
+---
+title: Engin rakning í upphafi, GPC og persónuverndarvænir KV-annálar
+description: Hvernig CookieGate heldur valfrjálsri rakningu slökktri í nýjum heimsóknum, virðir Global Privacy Control sjálfkrafa og skráir samþykki án persónugreinanlegra gagna.
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cipa
+  - gpc
+  - consent logs
+  - cloudflare kv
+  - privacy
+tags:
+  - privacy
+  - compliance
+  - architecture
+---
+
+Samþykkisborði sem hleður inn rakningarskriftum fyrst og biður um leyfi á eftir vinnur gegn eigin tilgangi. CookieGate var hannað í kringum strangari reglu: sjálfgefið er slökkt á valfrjálsri rakningu í upphafi, óháð því hvort borðinn er í `opt-in` eða `opt-out` ham.
+
+{/* truncate */}
+
+## Hvers vegna nýjar heimsóknir byrja með slökkt sjálfgefið \{#why-fresh-visits-start-off-by-default}
+
+Útgáfa 1.0.0 bætir við undantekningu fyrir hvern borða í `opt-out`-heimsóknum þar sem slíkt er heimilt með `opt_out_default_on: true`. Hér á eftir er sjálfgefnu stillingunni lýst.
+
+Í fyrstu heimsókn án samsvarandi vistaðs vals fyrir virkt `banner_id` og `policy_version` tilkynnir `window.CookieGateOptions.onChange` að slökkt sé á öllum valfrjálsum rakningarmerkjum.
+
+Google Analytics, Microsoft Clarity og öll sérsniðin rakningarmerki kvikna aðeins þegar gesturinn tekur skýra ákvörðun eða kemur aftur með samsvarandi vistaða ákvörðun. Ef þú útilokar viðkvæmar síður eins og `/checkout` með `disabledUrls` heldur CookieGate valfrjálsum merkjum slökktum á þeim slóðum staðbundið án þess að senda heimsóttar slóðir nokkurn tíma til Worker-sins.
+
+## Sjálfvirkur Global Privacy Control-stuðningur \{#automatic-global-privacy-control}
+
+Þegar `honor_gpc` er virkt athugar CookieGate bæði `navigator.globalPrivacyControl` í vafranum og `Sec-GPC: 1` í beiðninni.
+
+Ef vafri gests sendir GPC haldast valfrjáls merki slökkt jafnvel þó eldra vistað samþykki sé til í `localStorage`. Samþykkisskráin sem verður til skráir `method: "default"` og `reason: "gpc"` svo 30 daga yfirlit sýni nákvæmlega hversu margar heimsóknir voru varðar af GPC.
+
+## Endurskoðunarslóðir án þess að safna persónugreinanlegum gögnum \{#audit-trails-without-collecting-pii}
+
+Regluverksteymi þurfa oft sönnun fyrir samþykkishlutföllum án þess að gera annálageymsluna að nýrri persónuverndaráhættu.
+
+Þegar `CONSENT_LOGS` er tengt í Cloudflare KV hafnar `POST /v1/consent` stranglega óþekktum lyklum í gagnapakkanum og skrifar aðeins nafnlaust UUID (`consent_id`), tímastimpil, aðferð, ástæðu, `policy_version`, grófan lands-/svæðiskóða Cloudflare og val á hvert merki. IP-tölur, netföng, vafrakennistrengir og síðuslóðir eru aldrei geymd.
+
+Lestu [Samþykki og regluverk](/docs/features/consent-and-compliance/) og [Samþykkisannála](/docs/features/consent-logs/) fyrir fullt skema og flögg fyrir CSV-útflutning.

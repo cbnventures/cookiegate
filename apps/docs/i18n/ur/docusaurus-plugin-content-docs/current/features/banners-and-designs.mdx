@@ -1,0 +1,168 @@
+---
+id: banners-and-designs
+title: بینرز اور ڈیزائنز
+description: چار Shadow DOM بینر ڈیزائنز میں سے انتخاب کریں، پرامپٹ کی جگہ اور موڈل کا طرزِ عمل سیٹ کریں، اور بیرونی یا ایمبیڈڈ Markdown رازداری کی پالیسیاں منسلک کریں۔
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - banners
+  - designs
+  - shadow dom
+  - privacy policy
+  - preferences
+tags:
+  - features
+  - designs
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+import minimalBarPreview from './_assets_/banners-and-designs-1.png';
+import floatingCardPreview from './_assets_/banners-and-designs-2.png';
+import frostedGlassPreview from './_assets_/banners-and-designs-3.png';
+import docsNativePreview from './_assets_/banners-and-designs-4.png';
+import preferencesPreview from './_assets_/banners-and-designs-5.png';
+import policyModalPreview from './_assets_/banners-and-designs-6.png';
+
+ایک بصری پری سیٹ منتخب کریں، کنٹرول کریں کہ اسکرین پر پرامپٹ کیسے ظاہر ہو، اور ہر بینر کے لیے ایک بیرونی HTTPS لنک یا ایمبیڈڈ Markdown رازداری کی پالیسی فراہم کریں۔
+
+## بلٹ ان Shadow DOM ڈیزائنز کیوں استعمال کریں؟ \{#why-use-built-in-shadow-dom-designs}
+
+1. بینر کے اسٹائلز کو ایک <Terminology title="براؤزر کی علیحدگی کی حد جو سائٹ کی CSS کو بینر پر اثر انداز ہونے سے روکتی ہے" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology> کنٹینر کے اندر الگ رکھتا ہے تاکہ ہوسٹ سائٹ کی CSS کبھی بٹنوں کے لے آؤٹ یا کنٹراسٹ کو خراب نہ کرے۔
+2. بغیر کسی تھرڈ پارٹی CSS فریم ورک کے لائٹ اور ڈارک کلر اسکیمز کے مطابق خودکار طور پر ڈھل جاتا ہے۔
+3. `config.json` میں ہر <Terminology title="کسی ایک سائٹ کا رضامندی پرامپٹ، origins اور پالیسی سیٹنگز" to="/docs/reference/terminology#banners-and-consent">بینر</Terminology> کو اپنا الگ ڈیزائن، مقام، متن اور موڈل طرزِ عمل منتخب کرنے کی اجازت دیتا ہے۔
+
+## چار بلٹ ان ڈیزائنز \{#four-built-in-designs}
+
+`config.json` میں ہر بینر کے لیے `design` سیٹ کریں یا `npx cookiegate banner edit --id <id> --design <name>` چلائیں۔
+
+### Minimal Bar (`minimal-bar`) \{#minimal-bar-minimal-bar}
+
+مکمل چوڑائی والی نچلی پٹی، جس میں مختصر افقی ایکشن بٹن ہوتے ہیں۔
+
+<img src={minimalBarPreview} alt="Minimal Bar کوکی رضامندی بینر کا پیش منظر" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Floating Card (`floating-card`) \{#floating-card-floating-card}
+
+واضح فاصلے اور ہلکی گہرائی والا ابھرا ہوا کونے کا کارڈ۔
+
+<img src={floatingCardPreview} alt="Floating Card کوکی رضامندی بینر کا پیش منظر" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Frosted Glass (`frosted-glass`) \{#frosted-glass-frosted-glass}
+
+نیم شفاف سطح جس کے پیچھے صفحے پر بیک ڈراپ بلر نظر آتا ہے۔
+
+<img src={frostedGlassPreview} alt="Frosted Glass کوکی رضامندی بینر کا پیش منظر" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Docs Native (`docs-native`) \{#docs-native-docs-native}
+
+ڈیفالٹ کمپیکٹ کارڈ جو تکنیکی دستاویزات کے ساتھ خوبصورتی سے ہم آہنگ ہونے کے لیے ڈیزائن کیا گیا ہے۔
+
+<img src={docsNativePreview} alt="Docs Native کوکی رضامندی بینر کا پیش منظر" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### ترجیحات کا پینل \{#preferences-panel}
+
+**ترجیحات** پر کلک کرنے سے ہر کنفیگر شدہ ٹریکنگ ٹیگ کے لیے الگ ٹوگلز کھل جاتے ہیں اور `reject_all` کی سیٹنگ سے قطع نظر انکار کے کنٹرولز ہمیشہ شامل رہتے ہیں۔
+
+<img src={preferencesPreview} alt="CookieGate ترجیحات کے ڈراور کا پیش منظر" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### ایمبیڈڈ رازداری کی پالیسی موڈل \{#embedded-privacy-policy-modal}
+
+**رازداری کی پالیسی** پر کلک کرنے سے رینڈر شدہ Markdown پالیسی ایک اسکرول ایبل موڈل کے اندر کھلتی ہے، جس میں اس کی `last_updated` تاریخ اور اوپری ہیڈر میں ایک مستقل **بند کریں** بٹن ہوتا ہے۔
+
+<img src={policyModalPreview} alt="CookieGate ایمبیڈڈ Markdown رازداری کی پالیسی موڈل کا پیش منظر" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+## لائٹ اور ڈارک موڈ \{#light-and-dark-mode}
+
+CookieGate ڈیفالٹ طور پر آپ کی سائٹ کے فعال کلر موڈ کے ساتھ سنک رہتا ہے (`config.json` میں `theme: "auto"`)، یا آپ مرکزی طور پر یا ہر ہوسٹ سائٹ پر ایک مخصوص اسکیم لاک کر سکتے ہیں:
+
+- **خودکار تعین (`theme: "auto"`)** — پہلے `<html data-theme>`، `<html data-color-mode>`، اور `<html class="dark">` / `<html class="light">` چیک کرتا ہے، پھر `prefers-color-scheme` پر فال بیک کرتا ہے۔
+- **لائیو ہوسٹ سنک** — `<html>` پر ایک `MutationObserver` اور `matchMedia` لسنر جیسے ہی صارف آپ کی سائٹ کا تھیم بدلتا ہے، فوراً Shadow DOM کے اندر `data-cg-theme="light" | "dark"` اپڈیٹ کر دیتے ہیں۔
+- **ایڈمن ڈیفالٹ یا ہوسٹ اوور رائیڈ** — `config.json` میں بینر پر `theme` (`"auto"`، `"light"`، یا `"dark"`) سیٹ کریں، ہوسٹ صفحے پر `window.CookieGateOptions.theme` کے ذریعے اوور رائیڈ کریں، یا رن ٹائم پر `window.CookieGate.setTheme('light' | 'dark' | 'auto')` کال کریں۔
+
+## سائٹ اسٹائل انجیکشن اور کسٹم تھیمز \{#site-style-injection-and-custom-themes}
+
+چاروں بلٹ ان ڈیزائنز لائٹ اور ڈارک موڈز میں فوراً کام کرتے ہیں، اور آپ اپنی ہوسٹ سائٹ سے اسٹائلز کی تہہ شامل کر سکتے ہیں یا انہیں مکمل طور پر بدل سکتے ہیں:
+
+- **CSS کسٹم پراپرٹیز** — Shadow DOM کی حد کے پار لاگو کرنے کے لیے `:root` یا `#cookiegate-root` پر ویری ایبلز سیٹ کریں: `--cg-bg`، `--cg-surface`، `--cg-fg`، `--cg-muted`، `--cg-accent`، `--cg-accent-fg`، `--cg-border`، `--cg-radius`، `--cg-shadow`، `--cg-font`، `--cg-mask-bg`، `--cg-glass-bg`، `--cg-btn-bg`، `--cg-btn-hover`، `--cg-btn-hover-border`، `--cg-btn-border`، `--cg-toggle-off-bg`، `--cg-toggle-knob`، `--cg-toggle-border`، `--cg-focus`، `--cg-focus-width`، اور `--cg-focus-offset`۔ جو ویری ایبلز سیٹ نہ ہوں، وہ بلٹ ان شکل برقرار رکھتے ہیں۔ `--cg-focus-width` اور `--cg-focus-offset` کے لیے `2px` جیسی لمبائی کی ویلیوز استعمال کریں؛ غلط ویلیو فوکس رِنگ ہٹا دیتی ہے۔
+- **Shadow Parts (`::part`)** — ہوسٹ CSS سے `#cookiegate-root::part(...)` استعمال کرتے ہوئے براہِ راست عناصر کو نشانہ بنائیں: `root`، `mask`، `card`، `header`، `title`، `description`، `location`، `links`، `actions`، `button`، `button-accept`، `button-reject`، `button-preferences`، `button-save`، `preferences`، `tag`، `toggle`، `policy-version`، `link` (ہر لنک، نیز `link-policy`، `link-privacy`، `link-terms`، اور `link-dismiss`)، `modal`، `modal-header`، `modal-title`، `modal-body`، اور `modal-close`۔
+- **ڈیزائن اور مقام کے ایٹری بیوٹس** — ہوسٹ عنصر (`#cookiegate-root`) پر `data-cg-design` (`docs-native`، `minimal-bar`، `floating-card`، یا `frosted-glass`) اور `data-cg-position` (`bottom-right`، `bottom-left`، یا `bottom-bar`) موجود ہوتے ہیں، جن کی قدر ہوسٹ آپشن سے، ورنہ ایڈمن سیٹنگ سے، ورنہ `docs-native` اور `bottom-right` سے لی جاتی ہے، اور بینر کے دوبارہ رینڈر ہونے یا **ترجیحات** کھلنے پر یہ ہمیشہ تازہ رہتی ہے۔ کسی ایک ڈیزائن یا مقام کو `[id="cookiegate-root"][data-cg-design="frosted-glass"]::part(card)` جیسے سلیکٹر سے نشانہ بنائیں؛ اس کا ترجیحی درجہ (specificity) `#cookiegate-root` والے رولز سے کم ہوتا ہے، اس لیے اپنے عمومی رولز بھی `[id="cookiegate-root"]::part(…)` کی شکل میں لکھیں۔
+- **انجیکٹ کردہ CSS اور اسٹائل شیٹس** — `window.CookieGateOptions` میں `customCss` (`textContent` کے ذریعے شامل)، `stylesheets` (اسٹائل شیٹ URLs کی array)، اور `styleMode` پاس کریں:
+  - `'extend'` (ڈیفالٹ) پہلے CookieGate کا بلٹ ان تھیم لوڈ کرتا ہے، پھر اوپر `stylesheets` اور `customCss` کی تہہ لگاتا ہے۔
+  - `'replace'` بلٹ ان بصری اسکن کو ہٹا دیتا ہے (صرف `[hidden]` اور `box-sizing: border-box` رکھتا ہے) تاکہ آپ کی سائٹ شروع سے مکمل ڈیزائن فراہم کر سکے۔
+  - اسٹائل شیٹ URLs کی تصدیق fail-closed اصول پر ہوتی ہے: صرف `https:` URLs اور same-origin یا `localhost` / `127.0.0.1` کے `http:` URLs منسلک کیے جاتے ہیں؛ `javascript:`، `data:`، `blob:` اور غلط URLs مسترد کر دیے جاتے ہیں۔
+- **ہوور اور فوکس** — ہوور اور فوکس اسٹیٹس `--cg-btn-hover`، `--cg-btn-hover-border`، `--cg-focus`، `--cg-focus-width`، اور `--cg-focus-offset` سے ویلیوز لیتی ہیں۔ رنگ انہی ویری ایبلز سے سیٹ کریں تاکہ ہوور اور فوکس ٹھیک کام کرتے رہیں۔ `::part(button)` رول (مثلاً `background` یا `color`) اس وقت بھی لاگو ہوتا ہے جب بٹن پر ہوور ہو یا وہ فوکس میں ہو، کیونکہ صفحے کے رولز بینر کے `:hover` اور `:focus-visible` اسٹائلز پر غالب رہتے ہیں۔ اس کے ساتھ اپنے `::part(button):hover` اور `::part(button):focus-visible` رولز بھی لکھیں۔
+- **کون سا رول غالب رہتا ہے** — آپ کے صفحے کے وہ رولز جو بینر کو براہِ راست نشانہ بناتے ہیں (`#cookiegate-root { … }` اور `#cookiegate-root::part(…)`) بلٹ ان اسٹائلز، `stylesheets`، اور `customCss` پر غالب رہتے ہیں۔ جو ویری ایبلز صرف `:root` پر سیٹ ہوں، وہ بس بینر تک منتقل ہوتے ہیں، اس لیے `customCss` کا `:host` پر یا بینر کے اندر سیٹ کیا گیا ویری ایبل ان پر غالب رہتا ہے۔ اگر آپ چاہتے ہیں کہ فیصلہ `customCss` کرے، تو `customCss` کے اندر ویری ایبلز کو `.cg-wrap, .cg-mask, .cg-modal-backdrop` پر سیٹ کریں، یا `customCss` کی ڈیکلریشن کے ساتھ `!important` لگائیں۔
+
+```js
+window.CookieGateOptions = {
+  theme: 'auto', // 'auto' | 'light' | 'dark'
+  styleMode: 'extend', // 'extend' | 'replace'
+  stylesheets: ['/assets/cookiegate-theme.css'],
+  customCss: '.cg-card { border-radius: 16px; }',
+  onChange: function (state) {
+    window.setTagEnabled('google_analytics', state.choices['google_analytics'] === true);
+  },
+};
+```
+
+## کثیر اللسانی سپورٹ (i18n) اور RTL \{#multi-language-i18n-and-rtl}
+
+CookieGate خودکار دائیں سے بائیں (RTL) مررنگ کے ساتھ مقامی زبانوں میں بینرز، ٹیگز، قانونی لنکس اور بلٹ ان UI کروم کی سہولت فراہم کرتا ہے:
+
+- **خودکار زبان کی شناخت (`locale: 'auto'`)** — ترجیحی ترتیب میں طے کرتا ہے: واضح `CookieGateOptions.locale` / `window.CookieGate.setLocale(tag)` -> ہوسٹ `<html lang="...">` (جو `MutationObserver` کے ذریعے لائیو مانیٹر ہوتا ہے) -> `navigator.languages` / `navigator.language` -> بینر کا `default_locale` (`"en"`)۔
+- **مکمل سے بنیادی ٹیگ پر فال بیک** — پہلے مکمل BCP-47 ٹیگ (مثلاً `fr-ca`) سے ملاپ کرتا ہے، پھر بنیادی زبان کے سب ٹیگ (`fr`) سے، اور آخر میں بنیادی بینر متن پر فال بیک کرتا ہے۔
+- **بلٹ ان UI کروم** — 34 زبانوں کے لیے 36 لوکیل فائلوں میں ڈیفالٹ لیبلز (رازداری کی پالیسی، شرائط، ہٹائیں، بند کریں، مقام، پالیسی ورژن، ضروری، GPC/بلاک نوٹس، آخری اپڈیٹ) فراہم کرتا ہے (پرتگالی اور چینی کی دو دو فائلیں ہیں: `pt-BR`/`pt-PT` اور `zh-Hans`/`zh-Hant`): `ar`, `bg`, `bn`, `cs`, `da`, `de`, `en`, `es`, `et`, `fa`, `fil`, `fr`, `he`, `hi`, `hu`, `id`, `is`, `it`, `ja`, `ko`, `nb`, `nl`, `pl`, `pt-BR`, `pt-PT`, `ru`, `sl`, `sr`, `sv`, `tk`, `tr`, `uk`, `ur`, `vi`, `zh-Hans`, `zh-Hant`۔ کوئی اور زبان انگریزی پر فال بیک کرتی ہے۔
+- **کنفیگ اور ہوسٹ اوور رائیڈز** — `config.json` میں ہر بینر کے لیے `default_locale` اور `translations` متعین کریں، یا اپنی سائٹ (مثلاً Docusaurus i18n) سے `CookieGateOptions.translations` پاس کریں تاکہ ہر زبان کے لیے `banner`، `tags`، `privacy_policy_url`، `terms_url`، `embedded_privacy_policy`، یا `ui` لیبلز کو اوور رائیڈ کیا جا سکے۔
+- **RTL لے آؤٹ مررنگ** — `ar`، `he`، `fa` اور `ur` کے لیے Shadow DOM ریپر پر خودکار طور پر `lang` اور `dir="rtl"` سیٹ کرتا ہے تاکہ متن کا بہاؤ، فہرستیں اور ٹوگل سوئچ صاف ستھرے انداز میں دائیں سے بائیں ہو جائیں۔
+- **رازداری کے لحاظ سے محفوظ لاگنگ** — `/v1/consent` کے پے لوڈز جوں کے توں رہتے ہیں اور کبھی بھی براؤزر کی زبان یا لینگویج ہیڈرز Cloudflare KV کو نہیں بھیجتے۔
+
+```js
+window.CookieGateOptions = {
+  locale: 'auto', // 'auto' or BCP-47 tag (e.g. 'fr', 'fr-CA', 'ar')
+  translations: {
+    fr: {
+      banner: {
+        title: 'Vos choix de confidentialité',
+        accept_all_label: 'Tout accepter',
+        reject_all_label: 'Tout refuser',
+      },
+      tags: {
+        google_analytics: { label: 'Google Analytics', description: 'Mesure anonyme des visites.' },
+      },
+    },
+  },
+  onChange: function (state) {
+    window.setTagEnabled('google_analytics', state.choices['google_analytics'] === true);
+  },
+};
+```
+
+## پرامپٹ کا مقام اور طرزِ عمل \{#prompt-placement-and-behavior}
+
+`config.json` یا `npx cookiegate banner edit` کے ذریعے ہر بینر کے لیے مقام اور تعامل کے اصول کنفیگر کریں:
+
+```bash
+npx cookiegate banner edit --id main-site \
+  --design docs-native \
+  --position bottom-right \
+  --no-dismissible \
+  --show-location \
+  --reject-all as-required
+```
+
+- **مقام (`position`)** — پرامپٹ کو `bottom-bar`، `bottom-left`، یا `bottom-right` (ڈیفالٹ `bottom-right`) پر رکھیں۔
+- **خارج کرنا اور بیک ڈراپ (`dismissible`)** — ڈیفالٹ طور پر `true` ہوتا ہے (کوئی بیک ڈراپ ماسک نہیں)۔ اسے `false` (`--no-dismissible`) سیٹ کرنے سے بینر ایک مقامی `<dialog>` موڈل میں مدھم بلاکنگ بیک ڈراپ کے ساتھ کھلتا ہے تاکہ صارفین صفحہ استعمال کرنے سے پہلے انتخاب کریں؛ رضامندی سے پہلے بھی رازداری کی پالیسی کا لنک کلک کے قابل رہتا ہے۔
+- **انکار کا بٹن (`reject_all`)** — `"always"` (ڈیفالٹ، `strict` پری سیٹ سے) ہر جگہ پہلی اسکرین پر **سب مسترد کریں** دکھاتا ہے، جبکہ `"as-required"` (`balanced` میں استعمال ہوتا ہے) اسے پہلی اسکرین پر صرف تب دکھاتا ہے جب `requires_opt_in` کی قدر `true` ہو، اور **ترجیحات** کے اندر بھی دکھاتا ہے۔ `"preferences-only"` سیٹ کرنے سے یہ پہلی اسکرین سے چھپ جاتا ہے جبکہ **ترجیحات** کے اندر موجود رہتا ہے۔ `"as-required"` کے تحت پہلی اسکرین والے بٹن کو اپنے کچھ opt-in خطوں تک محدود کرنے کے لیے `reject_all_regions` شامل کریں۔
+- **مقام کی نمائش (`show_location`)** — ڈیفالٹ `false` ہے۔ جب `true` ہو، تو درخواست کے لیے شناخت شدہ عمومی Cloudflare ملک اور خطے کا کوڈ دکھاتا ہے (صرف نمائش کے لیے)۔
+- **ہوسٹ سائٹ اوور رائیڈز** — صفحات `config.json` کی تعمیل (compliance) سیٹنگز کو متاثر کیے بغیر `window.CookieGateOptions` میں `theme`، `design`، `position`، `dismissible` اور `showLocation` اوور رائیڈ کر سکتے ہیں۔
+
+## رازداری کی پالیسی کے موڈز \{#privacy-policy-modes}
+
+ہر بینر کے لیے `privacy_policy_url` یا `embedded_privacy_policy` میں سے کم از کم ایک کا ہونا ضروری ہے۔
+
+- **بیرونی URL (`privacy_policy_url`)** — ایک `https://` URL ہونا ضروری ہے۔ جب کوئی ایمبیڈڈ پالیسی سیٹ نہ ہو، تو `/v1/banners/:id/privacy-policy` پر جانے سے اس URL پر `302` ری ڈائریکٹ ملتا ہے۔
+- **ایمبیڈڈ Markdown (`embedded_privacy_policy`)** — `YYYY-MM-DD` کیلنڈر تاریخ کے ساتھ `{ title, body, last_updated }` فراہم کریں۔ CookieGate پالیسی کو بینر موڈل کے اندر رینڈر کرتا ہے اور `/v1/banners/:id/privacy-policy` پر ایک محفوظ (escaped)، لائٹ/ڈارک موافق HTML صفحہ فراہم کرتا ہے۔
+
+:::tip
+`last_updated` کو اپڈیٹ کرنے سے موڈل میں دکھائی جانے والی تاریخ تازہ ہو جاتی ہے اور محفوظ کردہ اختیارات ری سیٹ نہیں ہوتے۔ جب واپس آنے والے صارفین سے دوبارہ فیصلہ لینا ضروری ہو تو `policy_version` تبدیل کریں۔
+:::

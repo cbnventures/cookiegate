@@ -1,0 +1,62 @@
+---
+id: architecture
+title: Kiến trúc
+description: Tìm hiểu cách CookieGate đóng gói config.json vào Worker mà không chạm giới hạn 5 KB của vars, và xem toàn bộ các HTTP endpoint của Worker.
+sidebar_position: 3
+keywords:
+  - cookiegate
+  - architecture
+  - createWorker
+  - endpoints
+  - wrangler
+  - cloudflare workers
+tags:
+  - reference
+  - architecture
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Tìm hiểu cách CookieGate xây dựng các gói Worker tự khép kín từ `config.json` và cung cấp các tuyến HTTP công khai cho banner cùng tuyến quản trị có xác thực.
+
+## Đóng gói cấu hình Worker (`createWorker`) \{#bundled-worker-config-createworker}
+
+Cloudflare Workers giới hạn 5 KB cho mỗi biến văn bản `[vars]` trong `wrangler.toml`, giới hạn này rất dễ bị vượt quá với các cấu hình nhiều banner kèm chính sách Markdown nhúng sẵn.
+
+Thay vì tuần tự hóa JSON vào `[vars]`, `npx cookiegate generate` và `npx cookiegate deploy` ghi hai tệp tự sinh vào `.wrangler/cookiegate/` ngay bên cạnh `config.json`:
+
+- **`.wrangler/cookiegate/config.json`** — Bản sao đã kiểm tra hợp lệ của cấu hình Worker.
+- **`.wrangler/cookiegate/worker.js`** — Mô-đun đầu vào tự sinh nhập `createWorker` từ gói `cookiegate` và xuất `createWorker(config)`.
+
+```mermaid
+flowchart LR
+    Config[config.json] -->|npx cookiegate generate / deploy| Bundle[.wrangler/cookiegate/worker.js + config.json]
+    Config -->|npx cookiegate generate / deploy| Toml[wrangler.toml]
+    Bundle --> Wrangler[Wrangler đi kèm]
+    Toml --> Wrangler
+    Wrangler -->|Triển khai gói + custom_domain| Edge[Cloudflare Edge Worker]
+    Edge -->|Đọc/Ghi| KV[(CONSENT_LOGS KV)]
+```
+
+Vì Wrangler đóng gói trực tiếp lệnh nhập JSON tĩnh vào script Worker, cấu hình của bạn đi kèm bên trong Worker mà không tốn chi phí phân tích JSON lúc chạy và không bị giới hạn `[vars]` 5 KB.
+
+## Các HTTP Endpoint của Worker \{#worker-http-endpoints}
+
+Mỗi CookieGate <Terminology title="Bản triển khai CookieGate của bạn chạy trên Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> đã triển khai cung cấp các tuyến banner công khai và một endpoint quản trị xác thực bằng Bearer token:
+
+| Phương thức | Đường dẫn                        | Mục đích                                                                                                                                     |
+|-------------|----------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------|
+| `GET`       | `/`                              | Phục vụ trang trạng thái tối giản của Worker (cũng hỗ trợ `HEAD`).                                                                           |
+| `GET`       | `/health`                        | Trả về `{ ok: true, service: "cookiegate", banner_count }` phục vụ kiểm tra uptime.                                                          |
+| `GET`       | `/v1/banner.js`                  | Phục vụ script banner Shadow DOM không phụ thuộc ngoài (`Cache-Control: public, max-age=300`).                                               |
+| `GET`       | `/v1/banners/:id/config`         | Trả về cấu hình banner công khai, quốc gia/khu vực địa lý khái quát từ Cloudflare, `requires_opt_in` và `requires_reject_all` với CORS chặt. |
+| `GET`       | `/v1/config?banner_id=:id`       | Bí danh dùng tham số truy vấn cho `/v1/banners/:id/config`.                                                                                  |
+| `GET`       | `/v1/banners/:id/privacy-policy` | Kết xuất trang HTML chính sách độc lập đã escape hoặc trả về chuyển hướng `302` tới `privacy_policy_url`.                                    |
+| `POST`      | `/v1/consent`                    | Kiểm tra origin, phiên bản chính sách, quy tắc GPC và payload rồi ghi `ConsentRecord` vào KV.                                                |
+| `GET`       | `/v1/admin/consents`             | Trả về tóm tắt JSON + bản ghi đã lọc hoặc CSV khi xác thực bằng `Authorization: Bearer <token>`.                                             |
+
+## Ranh giới Origin và Quyền riêng tư \{#origin-and-privacy-boundaries}
+
+- **Danh sách origin cho phép nghiêm ngặt** — `/v1/banners/:id/config` và `POST /v1/consent` đối chiếu header `Origin` với danh sách `allowed_origins` của banner (`https://` hoặc `http://localhost`).
+- **Không gửi URL trang trong yêu cầu** — Đặt `referrerpolicy="no-referrer"` trên thẻ `<script>` giúp URL đã truy cập không lọt vào nhật ký Worker, và `POST /v1/consent` từ chối mọi khóa JSON không mong đợi.
+- **Cách ly bằng Shadow DOM** — `/v1/banner.js` kết xuất bên trong một gốc <Terminology title="Ranh giới cách ly của trình duyệt giúp CSS trang web không ảnh hưởng đến banner" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology> tách biệt với thuộc tính `data-cg-theme` đồng bộ theo trang web, các biến CSS `--cg-*` kế thừa và hook `::part(...)` tường minh. Các URL `stylesheets` tùy chọn được kiểm tra theo cơ chế đóng mặc định (chỉ `https:` hoặc `http:` cùng origin/localhost), còn `customCss` chỉ được chèn qua `textContent`.

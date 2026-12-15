@@ -1,0 +1,62 @@
+---
+id: architecture
+title: البنية المعمارية
+description: افهم كيف يحزم CookieGate ملف config.json داخل Worker دون الاصطدام بحد 5 KB لمتغيرات vars، واستعرض كل نقاط نهاية HTTP في Worker.
+sidebar_position: 3
+keywords:
+  - cookiegate
+  - architecture
+  - createWorker
+  - endpoints
+  - wrangler
+  - cloudflare workers
+tags:
+  - reference
+  - architecture
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+استكشف كيف يبني CookieGate حزم Worker مستقلة من `config.json` وكيف يوفّر مسارات HTTP العامة للأشرطة ومسار المشرف المصادَق عليه.
+
+## إعداد Worker المحزّم (`createWorker`) \{#bundled-worker-config-createworker}
+
+تفرض Cloudflare Workers حداً قدره 5 KB لكل ربط نصي تحت `[vars]` في `wrangler.toml`، وهو حد سرعان ما تتجاوزه الإعدادات متعددة الأشرطة المزوّدة بسياسات Markdown مدمجة.
+
+بدلاً من تسلسل JSON داخل `[vars]`، يكتب الأمران `npx cookiegate generate` و`npx cookiegate deploy` ملفين مولّدين داخل `.wrangler/cookiegate/` بجانب ملف `config.json`:
+
+- **`.wrangler/cookiegate/config.json`** — النسخة المتحقَّق منها من إعدادات Worker.
+- **`.wrangler/cookiegate/worker.js`** — وحدة دخول مولّدة تستورد `createWorker` من حزمة `cookiegate` وتصدّر `createWorker(config)`.
+
+```mermaid
+flowchart LR
+    Config["config.json"] -->|"npx cookiegate generate / deploy"| Bundle[".wrangler/cookiegate/worker.js + config.json"]
+    Config -->|"npx cookiegate generate / deploy"| Toml["wrangler.toml"]
+    Bundle --> Wrangler["Packaged Wrangler"]
+    Toml --> Wrangler
+    Wrangler -->|"ينشر الحزمة + custom_domain"| Edge["Cloudflare Edge Worker"]
+    Edge -->|"يقرأ / يكتب"| KV[("CONSENT_LOGS KV")]
+```
+
+ولأن Wrangler يحزم استيراد JSON الثابت مباشرة داخل سكربت Worker، تُشحن إعداداتك داخل Worker دون أي عبء تحليل JSON وقت التشغيل ودون حد 5 KB لـ `[vars]`.
+
+## نقاط نهاية HTTP في Worker \{#worker-http-endpoints}
+
+يكشف كل <Terminology title="نشر CookieGate الخاص بك على Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> منشور لـ CookieGate عن مسارات أشرطة عامة ونقطة نهاية مشرف واحدة مصادَق عليها برمز Bearer:
+
+| الطريقة | المسار                           | الغرض                                                                                                                       |
+|---------|----------------------------------|-----------------------------------------------------------------------------------------------------------------------------|
+| `GET`   | `/`                              | تقديم صفحة حالة Worker المبسّطة (مع دعم `HEAD` أيضاً).                                                                      |
+| `GET`   | `/health`                        | إعادة `{ ok: true, service: "cookiegate", banner_count }` لفحوصات الجاهزية.                                                 |
+| `GET`   | `/v1/banner.js`                  | تقديم سكربت الشريط المعزول بـ Shadow DOM دون اعتماديات (`Cache-Control: public, max-age=300`).                              |
+| `GET`   | `/v1/banners/:id/config`         | إعادة إعدادات الشريط العامة والدولة/المنطقة التقريبية من Cloudflare و`requires_opt_in` و`requires_reject_all` مع CORS صارم. |
+| `GET`   | `/v1/config?banner_id=:id`       | اسم مستعار بمعامل استعلام للمسار `/v1/banners/:id/config`.                                                                  |
+| `GET`   | `/v1/banners/:id/privacy-policy` | تصيير صفحة HTML مستقلة ومُرمّزة بأمان للسياسة أو إعادة توجيه `302` إلى `privacy_policy_url`.                                |
+| `POST`  | `/v1/consent`                    | التحقق من الأصل وإصدار السياسة وقواعد GPC والحمولة، ثم كتابة `ConsentRecord` في KV.                                         |
+| `GET`   | `/v1/admin/consents`             | إعادة ملخص JSON مصفّى مع السجلات أو CSV عند التفويض عبر `Authorization: Bearer <token>`.                                    |
+
+## حدود الأصل والخصوصية \{#origin-and-privacy-boundaries}
+
+- **قوائم الأصول المسموح بها الصارمة** — يتحقق المساران `/v1/banners/:id/config` و`POST /v1/consent` من ترويسة `Origin` مقابل قائمة `allowed_origins` الخاصة بالشريط (`https://` أو `http://localhost`).
+- **لا روابط صفحات في الطلبات** — يحول ضبط `referrerpolicy="no-referrer"` على وسم `<script>` دون وصول روابط الصفحات التي زارها المستخدم إلى سجلات Worker، كما يرفض `POST /v1/consent` أي مفاتيح JSON غير متوقعة.
+- **عزل Shadow DOM** — يُصيَّر `/v1/banner.js` داخل جذر <Terminology title="حدود عزل في المتصفح تمنع أنماط CSS للموقع من التأثير على الشريط" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology> معزول مع سمات `data-cg-theme` المتزامنة مع المضيف ومتغيرات CSS الموروثة `--cg-*` وخطافات `::part(...)` الصريحة. ويُتحقق من روابط `stylesheets` الاختيارية بأسلوب الإغلاق الآمن (`https:` أو `http:` من نفس الأصل أو `localhost` فقط)، وتُدرج `customCss` حصراً عبر `textContent`.

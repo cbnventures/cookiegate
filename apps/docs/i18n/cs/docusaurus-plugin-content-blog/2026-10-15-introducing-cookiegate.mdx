@@ -1,0 +1,38 @@
+---
+title: Představujeme CookieGate
+description: Provozujte cookie bannery pro všechny své weby na jediném vlastním Cloudflare Workeru bez externích SaaS skriptů.
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - souhlas s cookies
+  - cloudflare workers
+  - self-hosted
+  - soukromí
+tags:
+  - release
+  - privacy
+  - cloudflare workers
+---
+
+Pokaždé, když jsme spouštěli nový dokumentační web nebo webovou aplikaci, narazili jsme na stejný problém: přidání cookie banneru znamenalo buď platit za každou doménu za těžkopádný skript třetí strany, nebo kopírovat křehké modální okno do každého repozitáře.
+
+Proto jsme vytvořili **CookieGate**, který tento postup nahrazuje jediným Cloudflare Workerem pod vaší plnou kontrolou.
+
+{/* truncate */}
+
+## Jeden Worker pro každý webový banner \{#one-worker-for-every-site-banner}
+
+Místo správy samostatných SaaS rozhraní nebo předplatného za každou doménu načítá CookieGate jediný soubor `config.json` a obsluhuje jednotlivé bannery podle `data-banner-id`.
+
+Každý banner má vlastní seznam povolených originů `allowed_origins`, vizuální styl, texty, volitelné sledovací tagy, regionální pravidla i zdroj zásad ochrany osobních údajů. Přidání nového webu znamená přidat jednu položku banneru, spustit `npx cookiegate deploy` a vložit malý odložený tag `<script>`.
+
+## Postaveno uvnitř Shadow DOM \{#built-inside-shadow-dom}
+
+Výzvy k souhlasu se často rozpadají, když styly hostitelského webu přepíší odsazení tlačítek, kontrast odkazů nebo pravidla `z-index`.
+
+CookieGate poskytuje `/v1/banner.js` bez jakýchkoli externích běhových závislostí a vykresluje všechny čtyři vestavěné vzhledy (`minimal-bar`, `floating-card`, `frosted-glass` a `docs-native`) uvnitř izolovaného kontejneru Shadow DOM, který se automaticky přizpůsobuje světlému i tmavému režimu.
+
+## Začněte jediným příkazem \{#start-with-one-command}
+
+Spusťte CLI přímo přes `npx cookiegate` (nebo si jej nainstalujte globálně, pokud chcete), vytvořte složku Workeru a podle průvodce [Rychlý start](/docs/getting-started/quick-start/) nasaďte svůj první banner během několika minut.

@@ -1,0 +1,178 @@
+---
+id: connecting-sites
+title: সাইট যুক্ত করা
+description: যেকোনো স্ট্যাটিক সাইট বা Docusaurus অ্যাপে CookieGate ব্যানার এম্বেড করুন, লাইভ সম্মতি পরিবর্তনে সাবস্ক্রাইব করুন এবং সংবেদনশীল রুট বাদ দিন।
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - embed snippet
+  - window.CookieGate
+  - docusaurus
+  - route exclusions
+  - tracking
+tags:
+  - features
+  - integration
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+যেকোনো ওয়েবসাইট বা Docusaurus অ্যাপকে আপনার CookieGate Worker-এর সাথে যুক্ত করুন, যাতে CookieGate প্রতিটি ট্র্যাকিং ট্যাগের অনুমতি না দেওয়া পর্যন্ত ঐচ্ছিক স্ক্রিপ্টগুলো বন্ধ থাকে।
+
+## এম্বেড স্নিপেট তৈরি করুন \{#generate-an-embed-snippet}
+
+নির্দিষ্ট <Terminology title="একটি সাইটের সম্মতি প্রম্পট, অরিজিন ও নীতি সেটিংস" to="/docs/reference/terminology#banners-and-consent">ব্যানারের</Terminology> `allowed_origins`-এ আপনার সাইটের সঠিক অরিজিন যুক্ত আছে কি না নিশ্চিত করুন, তারপর এম্বেড ট্যাগ প্রিন্ট করুন:
+
+```bash
+npx cookiegate snippet --banner-id main-site
+```
+
+ডিফল্টভাবে `npx cookiegate snippet` আপনার সক্রিয় `config.json` থেকে `https://<settings.base_domain>` ব্যবহার করে; `settings.base_domain` খালি থাকলে সর্বশেষ `npx cookiegate deploy`-এ সংরক্ষিত workers.dev URL ব্যবহার করে। URL ওভাররাইড করতে `--endpoint https://...` পাস করুন।
+
+```html
+<!-- Define setTagEnabled on your site. Keep optional tags off until granted. -->
+<script>
+  window.CookieGateOptions = {
+    // Optional presentation overrides: theme: 'auto', design: 'docs-native', position: 'bottom-right', dismissible: true, showLocation: false,
+    // Optional: locale: 'auto', // 'auto' or BCP-47 tag (for example, 'fr', 'de', 'ar')
+    // Optional: disabledUrls: ['/checkout', '/privacy'],
+    // Optional: policy: { markdown: '# Privacy Policy', lastUpdated: '2026-12-12' },
+    // Optional: styleMode: 'extend', stylesheets: ['/cookiegate.css'], customCss: ':host { --cg-accent: #2563eb; }',
+    onChange: function (state) {
+      window.setTagEnabled("google_analytics", state.choices["google_analytics"] === true);
+      window.setTagEnabled("microsoft_clarity", state.choices["microsoft_clarity"] === true);
+    }
+  };
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+<!-- For late listeners use window.CookieGate.subscribe(callback). -->
+```
+
+স্ট্যাটিক এবং ডায়নামিকভাবে যুক্ত করা উভয় স্ক্রিপ্ট ট্যাগেই `referrerpolicy="no-referrer"` রাখুন, যাতে প্রাথমিক রিকোয়েস্টে কখনোই ভিজিটরের পেজ URL Worker-এ না যায়।
+
+## হোস্ট-সাইট প্রদর্শনের ওভাররাইড \{#host-site-presentation-overrides}
+
+`window.CookieGateOptions`-এ `locale`, `translations`, `policy`, `stylesheets`, `customCss`, `styleMode`, `disabledUrls`, `legacyScripts` এবং `onChange`-এর পাশাপাশি প্রদর্শনের ওভাররাইড (`theme`, `design`, `position`, `dismissible` ও `showLocation`) দেওয়া যায়। অবৈধ মান দিলে তা ব্যানারের সার্ভার কনফিগারেশনে ফলব্যাক করে।
+
+কমপ্লায়েন্স ও নিরাপত্তা নিয়ম (`allowed_origins`, `policy_version`, `consent_max_age_days`, `preset`, `default_mode`, `opt_in_regions`, `opt_out_default_on`, `reject_all`, `reject_all_regions`, `honor_gpc`, `unknown_region_mode`, `tags`, এবং `entity_name`) কঠোরভাবে শুধুমাত্র `config.json`-এ অ্যাডমিন-নিয়ন্ত্রিত থাকে।
+
+## সম্মতি পরিবর্তন পরিচালনা \{#handling-consent-changes}
+
+প্রতিটি `onChange` এবং `subscribe()` কলব্যাক `{ status, choices, decided, blocked, gpc }` অবজেক্ট পায়। প্রাথমিক স্ট্যাটাস `pending` থাকে খালি `choices` সহ, এরপর আসে `ready` বা `error`; অনুপস্থিত বা `false` থাকা যেকোনো ট্যাগকে বন্ধ হিসেবে ধরুন।
+
+```js
+// Subscribe after the banner script loads. Late subscribers receive the current state immediately.
+const unsubscribe = window.CookieGate.subscribe(({ choices }) => {
+  window.setTagEnabled('google_analytics', choices['google_analytics'] === true);
+});
+
+// Call unsubscribe() when tearing down the listener.
+```
+
+`opt_out_default_on` চালু থাকলে সিদ্ধান্ত নেওয়ার আগেই কার্যকর পছন্দ `true` হতে পারে। এগুলোকে কখনোই রেকর্ডকৃত সম্মতি হিসেবে ধরবেন না। `setTagEnabled`-এর উভয় শাখাই (চালু ও বন্ধ) ইমপ্লিমেন্ট করুন এবং পরে পরিবর্তনের জন্য দৃশ্যমান "গোপনীয়তার পছন্দ" বাটন রাখুন।
+
+যে ইন্টিগ্রেশনে start এবং stop API আছে, সেখানে সিঙ্ক্রোনাসভাবে একটি ক্লিনআপ ফাংশন রিটার্ন করুন। নিচের উদাহরণে ধরে নেওয়া হয়েছে আপনার সাইটে `analytics` রয়েছে।
+
+```js
+window.CookieGate.onConsent('google_analytics', () => {
+  analytics.start();
+  return () => analytics.stop();
+});
+```
+
+অনুমতি শেষ হলেই ক্লিনআপ চলে—যেমন প্রত্যাখ্যান করলে, কোনো ট্যাগ বন্ধ করে সংরক্ষণ করলে বা বাদ দেওয়া রুটে ঢুকলে। অনুমতি ফিরে পেলে ইন্টিগ্রেশনটি আবার চালু হতে পারে। অপেক্ষমাণ লোড, টাইমার ও কিউ করা ইভেন্ট বাতিল করুন, প্রোভাইডার কালেকশন বন্ধ করুন এবং প্রয়োজনমতো ঐচ্ছিক স্টোরেজ মুছে দিন। স্ক্রিপ্ট ট্যাগ সরিয়ে ফেললে চলমান কোড আনলোড হয় না বা আগে পাঠানো ডেটা ফিরিয়ে আনা যায় না। লিগ্যাসি স্ক্রিপ্ট ইনজেকশন সংরক্ষিত বা স্পষ্ট অনুমতির অপেক্ষা করে এবং কোনো টিয়ারডাউন দেয় না। সক্রিয় ট্র্যাকিংয়ের জন্য রিভার্সিবল হ্যান্ডলার ব্যবহার করুন।
+
+### রানটাইম API মেথড \{#runtime-api-methods}
+
+| মেথড                                   | কাজ                                                                                                   |
+|----------------------------------------|-------------------------------------------------------------------------------------------------------|
+| `window.CookieGate.subscribe(fn)`      | লাইভ সম্মতি স্টেট আপডেটে সাবস্ক্রাইব করে; একটি `unsubscribe` ফাংশন রিটার্ন করে।                       |
+| `window.CookieGate.getState()`         | সম্পূর্ণ বর্তমান স্টেট অবজেক্ট (`{ status, choices, decided, blocked, gpc }`) পড়ে।                   |
+| `window.CookieGate.getConsent()`       | প্রতিটি ট্যাগের বর্তমান কার্যকর পছন্দের ম্যাপ পড়ে।                                                   |
+| `window.CookieGate.hasConsent(key)`    | সক্রিয় URL-এ নির্দিষ্ট ঐচ্ছিক ট্যাগ কার্যকরভাবে অনুমোদিত হলেই কেবল `true` রিটার্ন করে।               |
+| `window.CookieGate.onConsent(key, fn)` | চালু হলে শুরু করে। বাতিল ও পুনরায় চালুর জন্য ক্লিনআপ রিটার্ন করুন, নইলে একবারই চলে।                  |
+| `window.CookieGate.openPreferences()`  | প্রয়োজনে পছন্দসমূহ মোডাল খোলে (ফুটারে দৃশ্যমান "গোপনীয়তার পছন্দ" বাটনের সাথে যুক্ত করুন)।           |
+| `window.CookieGate.resetConsent()`     | ব্রাউজারে সংরক্ষিত সিদ্ধান্ত মুছে দেয় এবং ভিজিটরকে আবার প্রম্পট দেখায়।                              |
+| `window.CookieGate.refresh()`          | History API হুক এড়িয়ে যাওয়া কাস্টম রাউটারে নেভিগেশনের পর URL বাদ দেওয়ার নিয়ম পুনর্মূল্যায়ন করে। |
+| `window.CookieGate.setTheme(theme)`    | রানটাইমে ব্যানারের থিম পরিবর্তন করে (`'auto'`, `'light'` বা `'dark'`)।                                |
+| `window.CookieGate.setLocale(locale)`  | রানটাইমে ব্যানারের ভাষা পরিবর্তন করে (`'auto'` বা BCP-47 ট্যাগ যেমন `'fr'` বা `'ar'`)।                |
+
+:::warning
+প্রথম কলব্যাক আসার আগে—এমনকি স্ক্রিপ্ট লোড হতে ব্যর্থ হলেও—ট্যাগ ম্যানেজার, ট্র্যাকিং স্ক্রিপ্ট, স্বয়ংক্রিয় পেজ ভিউ এবং সেশন রিপ্লে বন্ধ রাখুন। প্রতিটি হ্যান্ডলারকে বারবার কল করার উপযোগী রাখুন, অ্যাসিঙ্ক লোডের পর অনুমতি আবার যাচাই করুন এবং কোনো ট্যাগ `false` হলে ডেটা সংগ্রহ বন্ধ করুন।
+:::
+
+## হোস্ট সাইট থেকে নীতি Markdown সরবরাহ করা \{#supplying-policy-markdown-from-the-host-site}
+
+আপনার সাইট বান্ডেল থেকেই সরাসরি Markdown রেন্ডার করতে `/v1/banner.js` লোড করার আগে `window.CookieGateOptions.policy` সেট করুন:
+
+- সমর্থিত সিনট্যাক্সের মধ্যে রয়েছে হেডিং, প্যারাগ্রাফ, বুলেট লিস্ট, বোল্ড লেখা এবং অ্যাবসোলিউট `https://` লিঙ্ক।
+- শুরুর YAML ফ্রন্ট ম্যাটার স্বয়ংক্রিয়ভাবে বাদ দেওয়া হয় এবং র HTML বা MDX ট্যাগ এস্কেপড প্লেইন টেক্সট হিসেবে রেন্ডার হয়।
+- একটি বৈধ `YYYY-MM-DD` `lastUpdated` তারিখ স্পষ্টভাবে দিন। অবৈধ তারিখ, খালি কন্টেন্ট বা অসম্পূর্ণ ফ্রন্ট ম্যাটার থাকলে ঐচ্ছিক ট্র্যাকিং বন্ধ থাকে।
+
+## Docusaurus ইন্টিগ্রেশন উদাহরণ \{#docusaurus-integration-example}
+
+বিল্ড টাইমে `docusaurus.config.js`-এ আপনার পাবলিক গোপনীয়তা নীতির ফাইল পড়ুন:
+
+```js title="docusaurus.config.js"
+import { readFileSync } from 'node:fs';
+
+const customFields = {
+  privacyMarkdown: readFileSync('docs/privacy.md', 'utf8'),
+  privacyUpdated: '2026-12-10',
+};
+```
+
+ডোমেইন, ব্যানার আইডি, বাদ দেওয়া পাথ এবং ট্র্যাকিং হ্যান্ডলার পরিবর্তন করে `src/theme/Root.js`-এ একবার ব্যানার লোড করুন:
+
+```jsx title="src/theme/Root.js"
+import React, { useEffect } from 'react';
+import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
+import { setGoogleAnalytics, setMicrosoftClarity } from '../tracking';
+
+export default function Root({ children }) {
+  const { siteConfig: { customFields } } = useDocusaurusContext();
+
+  useEffect(() => {
+    if (document.getElementById('cookiegate-loader')) return;
+
+    window.CookieGateOptions = {
+      disabledUrls: ['/checkout', '/docs/private', '/search?preview=1', '#sensitive'],
+      policy: {
+        markdown: customFields.privacyMarkdown,
+        lastUpdated: customFields.privacyUpdated,
+      },
+      onChange({ choices }) {
+        setGoogleAnalytics(choices['google_analytics'] === true);
+        setMicrosoftClarity(choices['microsoft_clarity'] === true);
+      },
+    };
+
+    const loader = document.createElement('script');
+    loader.id = 'cookiegate-loader';
+    loader.dataset.bannerId = 'main-site';
+    loader.referrerPolicy = 'no-referrer';
+    loader.src = 'https://consent.example.com/v1/banner.js';
+    document.head.appendChild(loader);
+  }, [customFields]);
+
+  return <>{children}</>;
+}
+```
+
+## সংবেদনশীল পেজ বাদ দেওয়া \{#excluding-sensitive-pages}
+
+`CookieGateOptions.disabledUrls`-এ রুট-রিলেটিভ পাথ (যেকোনো বেস পাথসহ) অথবা অ্যাবসোলিউট সেইম-অরিজিন URL দিন।
+
+- পাথ ম্যাচিংয়ে শেষের স্ল্যাশ (trailing slash) ধরা হয় না এবং ডিকোড করা পাথ হুবহু মেলাতে হয়, তাই চাইল্ড রুটগুলো আলাদাভাবে তালিকাভুক্ত করুন।
+- একটি পাথ রুল সেই পাথের সব কুয়েরি ও হ্যাশ কভার করে; কুয়েরি বা হ্যাশসহ রুল কেবল সেই নির্দিষ্ট কুয়েরি বা হ্যাশ মেলায়।
+- CookieGate ভিজিট করা URL কখনোই Worker-এ না পাঠিয়ে ব্রাউজারেই লোকালি ডাইরেক্ট লোড, `history.pushState`, `history.replaceState`, `popstate` এবং `hashchange` হুক করে।
+- বাদ দেওয়া রুটে ভিজিটর আগে সম্মতি দিয়ে থাকলেও ঐচ্ছিক ট্যাগগুলো লোকালি বন্ধ থাকে। অনুমোদিত রুটে ফিরে এলে তাদের সংরক্ষিত পছন্দ আবার চালু হয়।
+
+:::info
+লিগ্যাসি `<script type="text/plain">` ট্যাগ স্বয়ংক্রিয়ভাবে চালু করতে `disabledUrls` বা হোস্ট লিসেনার ছাড়াই `legacyScripts: true` সেট করতে হয়। স্ট্যাটিক স্ক্রিপ্ট ট্যাগ একবার চললে আনলোড করা যায় না বলে ঐচ্ছিক ট্যাগগুলো হোস্ট start/stop ফাংশনে স্থানান্তর করুন।
+:::

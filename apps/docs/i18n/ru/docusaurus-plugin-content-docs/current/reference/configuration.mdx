@@ -1,0 +1,134 @@
+---
+id: configuration
+title: Конфигурация
+description: Справочник всех полей схемы config.json в CookieGate, значений по умолчанию из config.sample.json и переменных окружения в .env.
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - config.json
+  - configuration
+  - settings
+  - banners
+  - env variables
+tags:
+  - reference
+  - configuration
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Настраивайте глобальные параметры Worker, поведение отдельных баннеров, разрешённые источники, оформление и политики конфиденциальности в файле `config.json` (добавлен в `.gitignore`).
+
+## Структура верхнего уровня \{#top-level-structure}
+
+Каждый файл `config.json` (пример которого приведён в `config.sample.json` в репозитории) содержит два ключа верхнего уровня:
+
+- **`settings`** — Имя Worker, пользовательский базовый домен, срок хранения в KV и лимит записей на баннер.
+- **`banners`** — Непустой массив описаний <Terminology title="Окно согласия одного сайта, его разрешённые источники и настройки политики" to="/docs/reference/terminology#banners-and-consent">баннеров</Terminology>, каждый с уникальным строчным `id`.
+
+```json title="config.json"
+{
+  "settings": {
+    "worker_name": "cookiegate",
+    "base_domain": "consent.example.com",
+    "log_retention_days": 365,
+    "max_records": 20000
+  },
+  "banners": [
+    {
+      "id": "main-site",
+      "name": "Main Website",
+      "entity_name": "Example Organization",
+      "privacy_policy_url": "https://example.com/privacy",
+      "terms_url": "https://example.com/terms",
+      "policy_version": "2026-12-12",
+      "consent_max_age_days": 365,
+      "allowed_origins": ["https://example.com"],
+      "preset": "strict",
+      "default_mode": "opt-in",
+      "unknown_region_mode": "opt-in",
+      "reject_all": "always",
+      "opt_out_default_on": false,
+      "honor_gpc": true,
+      "theme": "auto",
+      "design": "docs-native",
+      "position": "bottom-right"
+    }
+  ]
+}
+```
+
+## Поля `settings` \{#settings-fields}
+
+| Поле                          | Тип      | По умолчанию            | Описание                                                                                                                                                                                    |
+|-------------------------------|----------|-------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `settings.worker_name`        | `string` | `"cookiegate"`          | Имя скрипта Cloudflare Worker и префикс для KV `<worker_name>-consent-logs`.                                                                                                                |
+| `settings.base_domain`        | `string` | `"consent.example.com"` | Пользовательский домен, подключаемый к Worker во время `npx cookiegate deploy`. Если его не задавать, деплой выполнится на `https://<worker_name>.<your-subdomain>.workers.dev`.            |
+| `settings.log_retention_days` | `number` | `365`                   | Срок хранения записей согласий в Cloudflare KV в днях до истечения TTL. Увеличьте значение, если подтверждение согласия нужно хранить дольше, например на срок исковой давности в 2–3 года. |
+| `settings.max_records`        | `number` | `20000`                 | Максимальное количество записей согласий на бакет баннера до начала очистки.                                                                                                                |
+
+## Поля `banners[]` \{#banners-fields}
+
+| Поле                      | Тип        | По умолчанию                             | Описание                                                                                                                                                                                                                                                                     |
+|---------------------------|------------|------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `id`                      | `string`   | `"main-site"`                            | Строчный слаг (`a-z`, `0-9`, `_`, `-`, до 64 символов), передаваемый в `data-banner-id`.                                                                                                                                                                                     |
+| `name`                    | `string`   | `"Main Website"`                         | Внутреннее отображаемое название в CLI и интерактивном меню.                                                                                                                                                                                                                 |
+| `entity_name`             | `string`   | `"Example Organization"`                 | Название организации, отображаемое в баннере и на размещённой странице политики конфиденциальности.                                                                                                                                                                          |
+| `allowed_origins`         | `string[]` | `["https://example.com"]`                | Точные источники `https://` или `http://localhost`, разрешённые для CORS и `POST /v1/consent`.                                                                                                                                                                               |
+| `policy_version`          | `string`   | `"2026-12-12"`                           | Строка версии, сохраняемая с решениями; измените её, чтобы повторно показать баннер вернувшимся посетителям.                                                                                                                                                                 |
+| `consent_max_age_days`    | `number`   | `365`                                    | Сколько дней сохранённый выбор остаётся действительным. После этого баннер снова запрашивает согласие у посетителя. Выбор, сохранённый без даты, будет запрошен повторно один раз.                                                                                           |
+| `preset`                  | `string`   | `"strict"`                               | Стартовый пресет конфиденциальности: `"strict"`, `"balanced"`, `"permissive"` или `"custom"`. Явно заданные поля ниже всегда перекрывают значения пресета.                                                                                                                   |
+| `default_mode`            | `string`   | `"opt-in"` (из `strict`)                 | `"opt-in"` или `"opt-out"`. В обоих режимах необязательные теги выключены на старте, если не задано `opt_out_default_on: true`.                                                                                                                                              |
+| `opt_out_default_on`      | `boolean`  | `false`                                  | Включает теги только для подходящих первых opt-out-визитов. Сохранённые решения, исключения и активный GPC имеют приоритет.                                                                                                                                                  |
+| `opt_in_regions`          | `string[]` | 33 региона (ЕС/ЕЭЗ, `GB`, `CH`, `CA-QC`) | ISO-коды стран или стран-регионов, для которых всегда требуется opt-in даже в режиме `opt-out`.                                                                                                                                                                              |
+| `unknown_region_mode`     | `string`   | `"opt-in"`                               | Поведение при отсутствии данных о местоположении или провинции Канады: `"opt-in"` (безопасный режим, fail-closed) или `"opt-out"`.                                                                                                                                           |
+| `honor_gpc`               | `boolean`  | `true`                                   | Если `true`, активный сигнал Global Privacy Control блокирует необязательные теги.                                                                                                                                                                                           |
+| `theme`                   | `string`   | `"auto"`                                 | Цветовая схема по умолчанию: `"auto"`, `"light"` или `"dark"`.                                                                                                                                                                                                               |
+| `design`                  | `string`   | `"docs-native"`                          | Визуальный пресет: `minimal-bar`, `floating-card`, `frosted-glass` или `docs-native`.                                                                                                                                                                                        |
+| `position`                | `string`   | `"bottom-right"`                         | Расположение на экране: `bottom-bar`, `bottom-left` или `bottom-right`.                                                                                                                                                                                                      |
+| `dismissible`             | `boolean`  | `true`                                   | Разрешить закрытие без выбора; `false` открывает блокирующее модальное окно `<dialog>` с затемнённой подложкой, оставляя ссылку на политику конфиденциальности кликабельной.                                                                                                 |
+| `reject_all`              | `string`   | `"always"` (из `strict`)                 | `"always"` показывает «Отклонить все» везде; `"as-required"` — на первом экране только при `requires_opt_in: true` (и в Настройках); `"preferences-only"` — только внутри Настроек.                                                                                          |
+| `reject_all_regions`      | `string[]` | —                                        | Необязательно. Ограничивает показ «Отклонить все» на первом экране при `"as-required"` этими кодами (каждый также должен входить в `opt_in_regions`). При неизвестном местоположении кнопка по-прежнему показывается. Остальные посетители могут отклонить всё в Настройках. |
+| `show_location`           | `boolean`  | `false`                                  | Показывать приблизительные коды страны и региона Cloudflare в баннере (только для отображения).                                                                                                                                                                              |
+| `privacy_policy_url`      | `string`   | `"https://example.com/privacy"`          | Внешний `https://` URL политики конфиденциальности. Обязателен, если не задан `embedded_privacy_policy`.                                                                                                                                                                     |
+| `embedded_privacy_policy` | `object`   | —                                        | Встроенный объект `{ title, body, last_updated }` (`YYYY-MM-DD`), отображаемый в модальном окне и на маршруте Worker.                                                                                                                                                        |
+| `terms_url`               | `string`   | `"https://example.com/terms"`            | Необязательная `https://` ссылка на условия использования.                                                                                                                                                                                                                   |
+| `tags`                    | `array`    | `google_analytics`, `microsoft_clarity`  | Плоский список необязательных тегов отслеживания в Настройках (`{ key, label, description }`, уникальные ключи).                                                                                                                                                             |
+| `banner`                  | `object`   | Стандартные нейтральные тексты           | Пользовательские подписи для `title`, `description`, `accept_all_label`, `reject_all_label`, `preferences_label` и `save_label`.                                                                                                                                             |
+| `default_locale`          | `string`   | `"en"`                                   | Тег локали BCP-47 по умолчанию, используемый, когда автоопределение не находит язык страницы или браузера.                                                                                                                                                                   |
+| `translations`            | `object`   | —                                        | Необязательный объект с ключами BCP-47, переопределяющий `banner`, `tags`, юридические ссылки, `embedded_privacy_policy` или `ui`.                                                                                                                                           |
+
+## Пресеты конфиденциальности \{#privacy-presets}
+
+Выберите `preset` в `config.json` (или во время `npx cookiegate init`), чтобы применить согласованный набор настроек конфиденциальности по умолчанию без ручной настройки каждого поля. Явно указанные поля в `config.json` всегда перекрывают пресет. Баннер без `preset` использует `strict`; чтобы выбрать `balanced`, `permissive` или `custom`, укажите нужное значение явно.
+
+| Пресет       | `default_mode` | `opt_out_default_on` | `reject_all`    | `honor_gpc` | `unknown_region_mode` | `dismissible` |
+|--------------|----------------|----------------------|-----------------|-------------|-----------------------|---------------|
+| `strict`     | `"opt-in"`     | `false`              | `"always"`      | `true`      | `"opt-in"`            | `true`        |
+| `balanced`   | `"opt-out"`    | `false`              | `"as-required"` | `true`      | `"opt-in"`            | `true`        |
+| `permissive` | `"opt-out"`    | `true`               | `"as-required"` | `true`      | `"opt-in"`            | `true`        |
+| `custom`     | `"opt-in"`     | `false`              | `"always"`      | `true`      | `"opt-in"`            | `true`        |
+
+:::warning
+Пресет `permissive` запускает отслеживание до выбора за пределами строгих регионов, что несёт риски, связанные с законом США CIPA, записью сессий и требованием симметричного отказа. Используйте `strict`, если на сайте работают Microsoft Clarity или рекламные пиксели.
+:::
+
+:::info
+Все пресеты сохраняют `honor_gpc: true`. Отключайте `honor_gpc` вручную только если это допускает ваша юридическая проверка, так как игнорирование сигналов Global Privacy Control может нарушать CCPA/CPRA и другие законы штатов США о конфиденциальности.
+:::
+
+## Настройки администратора и настройки сайта \{#admin-vs-host-site-settings}
+
+CookieGate разделяет центральную политику соответствия требованиям и оформление на стороне сайта:
+
+- **Только для администратора (`config.json`)** — `allowed_origins`, `policy_version`, `consent_max_age_days`, `preset`, `default_mode`, `opt_in_regions`, `opt_out_default_on`, `reject_all`, `reject_all_regions`, `honor_gpc`, `unknown_region_mode`, `tags` и `entity_name` управляются исключительно конфигурацией Worker и не могут быть переопределены страницами сайта.
+- **Оформление со стороны сайта (`window.CookieGateOptions`)** — Сайты могут переопределять `theme`, `design`, `position`, `dismissible` и `showLocation` вместе с `locale`, `translations`, `policy`, `stylesheets`, `customCss`, `styleMode`, `disabledUrls`, `legacyScripts` и `onChange`.
+
+## Переменные окружения (`.env`) \{#environment-variables-env}
+
+Храните учётные данные в `.env` в той же папке, где находится активный `config.json` (например, `~/.config/cookiegate/<folder>/.env`); см. [Файлы `.env` в каждой папке](/docs/getting-started/multi-worker/#per-folder-env-files). При выполнении `deploy` и `logs` побеждает `.env` рядом с активным `config.json`, а переменная оболочки используется, только если в этом `.env` нет нужного ключа. CookieGate записывает `.env` и `config.json` с правами `0600`, а папки Worker создаёт с правами `0700`, поэтому прочитать их может только ваш пользователь. Записывайте каждую строку как `KEY=value`: строки вида `export KEY=value` пропускаются, значение в кавычках может содержать `#` и сопровождаться комментарием `# comment`, а значение без кавычек используется в точности как записано. При загрузке `.env` Worker CookieGate игнорирует `NODE_OPTIONS` и другие ключи `NODE_*` и сообщает, какой ключ и из какого файла он пропустил.
+
+| Переменная               | Обязательна  | Секретная | Назначение                                                                                             |
+|--------------------------|--------------|-----------|--------------------------------------------------------------------------------------------------------|
+| `CLOUDFLARE_API_TOKEN`   | Для `deploy` | Да        | API-токен Cloudflare для поиска зоны, создания KV, загрузки Worker и синхронизации секретов.           |
+| `COOKIEGATE_ADMIN_TOKEN` | Для `logs`   | Да        | Bearer-токен, загружаемый как `ADMIN_TOKEN` в Worker и считываемый подкомандами `npx cookiegate logs`. |

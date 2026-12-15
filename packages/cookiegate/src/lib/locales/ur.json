@@ -1,0 +1,33 @@
+{
+  "ui": {
+    "privacy_policy_link": "رازداری کی پالیسی",
+    "terms_link": "شرائط",
+    "dismiss_label": "ہٹائیں",
+    "close_label": "بند کریں",
+    "location_prefix": "مقام",
+    "policy_version_prefix": "پالیسی ورژن",
+    "gpc_notice": "ٹریکنگ بند ہے (Global Privacy Control)",
+    "blocked_notice": "اس صفحے پر ٹریکنگ بند ہے",
+    "required_label": "ضروری",
+    "last_updated_prefix": "آخری اپڈیٹ",
+    "privacy_modal_aria_label": "رازداری کے اختیارات"
+  },
+  "banner": {
+    "title": "آپ کی رازداری کے اختیارات",
+    "description": "دیکھیں کہ کون سی اختیاری کوکیز اور ملتی جلتی ٹیکنالوجیز فعال ہیں۔ آپ سب کو مسترد کر سکتے ہیں یا انفرادی سیٹنگز تبدیل کر سکتے ہیں۔",
+    "accept_all_label": "سب قبول کریں",
+    "reject_all_label": "سب مسترد کریں",
+    "preferences_label": "ترجیحات",
+    "save_label": "ترجیحات محفوظ کریں"
+  },
+  "tags": {
+    "google_analytics": {
+      "label": "Google Analytics",
+      "description": "اس سائٹ پر پیج ویوز اور ٹریفک کے رجحانات کی پیمائش کرتا ہے۔"
+    },
+    "microsoft_clarity": {
+      "label": "Microsoft Clarity",
+      "description": "سائٹ کے استعمال کے تجربے کو بہتر بنانے کے لیے گمنام کلکس اور اسکرولنگ ریکارڈ کرتا ہے۔"
+    }
+  }
+}

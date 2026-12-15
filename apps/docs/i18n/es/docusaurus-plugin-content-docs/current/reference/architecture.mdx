@@ -1,0 +1,62 @@
+---
+id: architecture
+title: Arquitectura
+description: Comprende cómo CookieGate empaqueta config.json dentro del Worker sin alcanzar el límite de 5 KB de vars, y revisa todos los endpoints HTTP del Worker.
+sidebar_position: 3
+keywords:
+  - cookiegate
+  - architecture
+  - createWorker
+  - endpoints
+  - wrangler
+  - cloudflare workers
+tags:
+  - reference
+  - architecture
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Examina cómo CookieGate construye paquetes de Worker autocontenidos a partir de `config.json` y expone sus rutas HTTP públicas de banner y de administración autenticada.
+
+## Configuración empaquetada del Worker (`createWorker`) \{#bundled-worker-config-createworker}
+
+Cloudflare Workers aplica un límite de 5 KB por cada enlace de texto en `[vars]` de `wrangler.toml`, que las configuraciones multibanner con políticas en Markdown integradas superan rápidamente.
+
+En lugar de serializar JSON dentro de `[vars]`, `npx cookiegate generate` y `npx cookiegate deploy` escriben dos archivos generados dentro de `.wrangler/cookiegate/` junto a tu `config.json`:
+
+- **`.wrangler/cookiegate/config.json`** — La copia validada de la configuración de tu Worker.
+- **`.wrangler/cookiegate/worker.js`** — Un módulo de entrada generado que importa `createWorker` del paquete `cookiegate` y exporta `createWorker(config)`.
+
+```mermaid
+flowchart LR
+    Config[config.json] -->|npx cookiegate generate / deploy| Bundle[.wrangler/cookiegate/worker.js + config.json]
+    Config -->|npx cookiegate generate / deploy| Toml[wrangler.toml]
+    Bundle --> Wrangler[Wrangler incluido]
+    Toml --> Wrangler
+    Wrangler -->|Despliega paquete + custom_domain| Edge[Worker en el edge de Cloudflare]
+    Edge -->|Lee/Escribe| KV[(CONSENT_LOGS KV)]
+```
+
+Como Wrangler empaqueta la importación JSON estática directamente dentro del script del Worker, tu configuración se incluye en el Worker sin costo de análisis JSON en tiempo de ejecución y sin el límite de 5 KB de `[vars]`.
+
+## Endpoints HTTP del Worker \{#worker-http-endpoints}
+
+Cada <Terminology title="Tu despliegue de CookieGate ejecutándose en Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> de CookieGate desplegado expone rutas públicas de banner y un endpoint de administración autenticado con Bearer:
+
+| Método | Ruta                             | Propósito                                                                                                                            |
+|--------|----------------------------------|--------------------------------------------------------------------------------------------------------------------------------------|
+| `GET`  | `/`                              | Sirve la página mínima de estado del Worker (también admite `HEAD`).                                                                 |
+| `GET`  | `/health`                        | Devuelve `{ ok: true, service: "cookiegate", banner_count }` para comprobaciones de disponibilidad.                                  |
+| `GET`  | `/v1/banner.js`                  | Sirve el script de banner en Shadow DOM sin dependencias (`Cache-Control: public, max-age=300`).                                     |
+| `GET`  | `/v1/banners/:id/config`         | Devuelve configuración pública del banner, país/región aproximado de Cloudflare, `requires_opt_in` y `requires_reject_all` con CORS. |
+| `GET`  | `/v1/config?banner_id=:id`       | Alias por parámetro de consulta para `/v1/banners/:id/config`.                                                                       |
+| `GET`  | `/v1/banners/:id/privacy-policy` | Renderiza una página HTML escapada de política o devuelve una redirección `302` a `privacy_policy_url`.                              |
+| `POST` | `/v1/consent`                    | Valida origen, versión de política, reglas GPC y carga útil, y escribe un `ConsentRecord` en KV.                                     |
+| `GET`  | `/v1/admin/consents`             | Devuelve resumen JSON + registros filtrados o CSV cuando se autoriza con `Authorization: Bearer <token>`.                            |
+
+## Límites de origen y privacidad \{#origin-and-privacy-boundaries}
+
+- **Listas estrictas de orígenes permitidos** — `/v1/banners/:id/config` y `POST /v1/consent` verifican la cabecera `Origin` contra la lista `allowed_origins` del banner (`https://` o `http://localhost`).
+- **Sin URLs de páginas en las solicitudes** — Mantener `referrerpolicy="no-referrer"` en la etiqueta `<script>` deja las URLs visitadas fuera de los registros del Worker, y `POST /v1/consent` rechaza cualquier clave JSON inesperada.
+- **Aislamiento con Shadow DOM** — `/v1/banner.js` se renderiza dentro de una raíz <Terminology title="Frontera de aislamiento del navegador que impide que el CSS del sitio afecte al banner" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology> aislada con atributos `data-cg-theme` sincronizados con el sitio, propiedades CSS personalizadas `--cg-*` heredadas y selectores explícitos `::part(...)`. Las URLs opcionales en `stylesheets` se validan con política de fallo cerrado (solo `https:` o `http:` del mismo origen/localhost), y `customCss` se inserta estrictamente mediante `textContent`.

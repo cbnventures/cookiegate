@@ -1,0 +1,96 @@
+---
+id: consent-logs
+title: Journaux de consentement
+description: Enregistrez des décisions de consentement anonymes dans Cloudflare KV sans données personnelles, consultez les résumés sur 30 jours, filtrez les entrées et exportez des fichiers CSV protégés contre les injections de formules.
+sidebar_position: 4
+keywords:
+  - cookiegate
+  - journaux de consentement
+  - cloudflare kv
+  - export csv
+  - admin token
+  - piste d'audit
+tags:
+  - features
+  - logs
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Stockez des <Terminology title="Entrée d'audit JSON anonyme écrite dans CONSENT_LOGS KV" to="/docs/reference/terminology#banners-and-consent">enregistrements de consentement</Terminology> anonymes dans votre propre espace de noms <Terminology title="Stockage clé-valeur Cloudflare hébergeant les journaux de consentement anonymes" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology>, consultez les pourcentages résumés sur 30 jours et exportez des rapports CSV protégés contre les injections de formules depuis la CLI ou le menu interactif.
+
+## Schéma KV respectueux de la vie privée \{#privacy-safe-kv-schema}
+
+Lorsque `CONSENT_LOGS` est lié (provisionné automatiquement par `npx cookiegate deploy` sous le nom `<worker_name>-consent-logs`), le Worker stocke les enregistrements par bannière sous `consent_bucket:<banner_id>` avec un délai d'expiration (TTL) correspondant à `settings.log_retention_days` (`365` jours par défaut). Cela correspond à la durée courante de 12 mois pour la conservation des journaux de consentement. Augmentez-la si vous devez pouvoir prouver le consentement plus longtemps, par exemple pour couvrir un délai de prescription de 2 à 3 ans. Une configuration qui définit déjà sa propre valeur la conserve.
+
+Lorsqu'un compartiment dépasse `settings.max_records` (`20000` par défaut), l'élagage supprime d'abord les entrées expirées puis retire les lignes remplacées tout en conservant la décision la plus récente de chaque navigateur.
+
+| Champ            | Description                                                                                         |
+|------------------|-----------------------------------------------------------------------------------------------------|
+| `id`             | UUID généré côté serveur pour l'entrée de journal individuelle.                                     |
+| `banner_id`      | Identifiant de la bannière ayant reçu la décision.                                                  |
+| `consent_id`     | UUID v4 anonyme généré par le navigateur et stocké dans `localStorage` sous la clé de la bannière.  |
+| `recorded_at`    | Horodatage ISO-8601 UTC (horodatage client à ±24 h de l'heure serveur, sinon UTC serveur).          |
+| `method`         | Valeur parmi `accept-all`, `reject-all`, `custom` ou `default`.                                     |
+| `reason`         | Chaîne vide ou valeur parmi `region`, `gpc`, `new-choice-added`, `asked-again`, `not-all-accepted`. |
+| `policy_version` | Chaîne `policy_version` active au moment de la décision.                                            |
+| `country`        | Code pays Cloudflare approximatif à deux lettres (vide si indisponible).                            |
+| `region`         | Code région Cloudflare approximatif (vide si indisponible).                                         |
+| `choices`        | Table associant chaque clé de balise configurée à `true`, `false` ou `null`.                        |
+
+:::info
+`POST /v1/consent` rejette tout champ inconnu dans le corps de la requête. Les adresses IP, adresses e-mail, en-têtes User-Agent et URL de pages visitées ne sont jamais collectés ni écrits dans KV.
+:::
+
+## Authentification avec `ADMIN_TOKEN` \{#authentication-with-admin_token}
+
+`GET /v1/admin/consents` exige un en-tête `Authorization: Bearer <token>` correspondant au secret `ADMIN_TOKEN` du Worker.
+
+- `npx cookiegate deploy` synchronise automatiquement `COOKIEGATE_ADMIN_TOKEN` depuis votre fichier `.env` actif vers le secret `ADMIN_TOKEN` du Worker.
+- `npx cookiegate logs` lit `COOKIEGATE_ADMIN_TOKEN` dans le fichier `.env` de votre dossier de Worker actif (ou dans le `.env` racine partagé) et utilise par défaut `https://<settings.base_domain>` pour `--endpoint` (ou, sans domaine personnalisé, l'URL workers.dev enregistrée par le dernier déploiement), de sorte que vous n'avez presque jamais besoin de passer `--token` ou `--endpoint` en ligne de commande.
+
+:::warning
+Évitez de passer `--token` directement dans les commandes shell afin que votre secret administrateur ne reste pas dans l'historique du terminal. Enregistrez plutôt `COOKIEGATE_ADMIN_TOKEN` dans `.env` avec les permissions `0600`.
+:::
+
+## Consulter les résumés sur 30 jours \{#viewing-30-day-summaries}
+
+Exécutez `npx cookiegate logs summary` pour calculer les totaux glissants sur 30 jours et les pourcentages à une décimale sur les enregistrements filtrés :
+
+```bash
+npx cookiegate logs summary --worker main --banner-id main-site
+```
+
+Le résumé répartit les décisions en trois groupes :
+
+- **Tout accepter** — Nombre et pourcentage d'acceptations complètes.
+- **Tout désactivé** — Nombre et pourcentage combinés, ventilés entre **Tout refuser**, défaut **Région** et défaut **GPC**.
+- **Choix personnalisés** — Sélections personnalisées balise par balise.
+
+## Filtrer et lister les enregistrements \{#filtering-and-listing-records}
+
+Les trois sous-commandes de `logs` (`summary`, `list` et `export`) acceptent exactement les mêmes options de filtrage :
+
+```bash
+npx cookiegate logs list --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --country US-CA \
+  --tag google_analytics \
+  --state on
+```
+
+Pour inspecter une sauvegarde hors ligne plutôt qu'un Worker déployé, passez `--file ./records.json`.
+
+## Export CSV protégé contre les injections de formules \{#formula-safe-csv-export}
+
+Exportez les enregistrements de consentement filtrés vers la sortie standard ou un fichier :
+
+```bash
+npx cookiegate logs export --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --output consent-log.csv
+```
+
+Toute cellule commençant par un caractère de formule de tableur (`=`, `+`, `-`, `@`, tabulation ou saut de ligne) est préfixée d'une apostrophe avant l'encodage RFC 4180 afin que les fichiers exportés s'ouvrent sans risque dans Excel, Numbers et Google Sheets.

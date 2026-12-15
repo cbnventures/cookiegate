@@ -1,0 +1,33 @@
+{
+  "ui": {
+    "privacy_policy_link": "Политика приватности",
+    "terms_link": "Услови коришћења",
+    "dismiss_label": "Одбаци",
+    "close_label": "Затвори",
+    "location_prefix": "Локација",
+    "policy_version_prefix": "Верзија политике",
+    "gpc_notice": "Праћење је искључено (Global Privacy Control)",
+    "blocked_notice": "Праћење је искључено на овој страници",
+    "required_label": "Обавезно",
+    "last_updated_prefix": "Последње ажурирање",
+    "privacy_modal_aria_label": "Подешавања приватности"
+  },
+  "banner": {
+    "title": "Ваш избор приватности",
+    "description": "Прегледајте који су опциони колачићи и сличне технологије активни. Можете да одбијете све или промените појединачна подешавања.",
+    "accept_all_label": "Прихвати све",
+    "reject_all_label": "Одбиј све",
+    "preferences_label": "Подешавања",
+    "save_label": "Сачувај подешавања"
+  },
+  "tags": {
+    "google_analytics": {
+      "label": "Google Analytics",
+      "description": "Мери прегледе страница и трендове посећености на овом сајту."
+    },
+    "microsoft_clarity": {
+      "label": "Microsoft Clarity",
+      "description": "Бележи анонимизоване кликове и скроловање ради побољшања употребљивости сајта."
+    }
+  }
+}

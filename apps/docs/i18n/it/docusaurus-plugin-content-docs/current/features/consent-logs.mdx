@@ -1,0 +1,96 @@
+---
+id: consent-logs
+title: Log del consenso
+description: Registra decisioni anonime del consenso in Cloudflare KV senza PII, consulta riepiloghi a 30 giorni, filtra i record ed esporta file CSV sicuri contro la formula injection.
+sidebar_position: 4
+keywords:
+  - cookiegate
+  - consent logs
+  - cloudflare kv
+  - csv export
+  - admin token
+  - audit trail
+tags:
+  - features
+  - logs
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Conserva <Terminology title="Voce JSON anonima di audit scritta nel KV CONSENT_LOGS" to="/docs/reference/terminology#banners-and-consent">record del consenso</Terminology> anonimi nel tuo namespace <Terminology title="Archivio chiave-valore di Cloudflare che ospita i log anonimi del consenso" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology>, consulta percentuali di riepilogo a 30 giorni ed esporta report CSV sicuri contro la formula injection dalla CLI o dal menu interattivo.
+
+## Schema KV rispettoso della privacy \{#privacy-safe-kv-schema}
+
+Quando `CONSENT_LOGS` è collegato (creato automaticamente da `npx cookiegate deploy` come `<worker_name>-consent-logs`), il Worker memorizza i record per singolo banner sotto `consent_bucket:<banner_id>` con un TTL di scadenza pari a `settings.log_retention_days` (predefinito `365` giorni). Corrisponde al periodo di 12 mesi comunemente adottato per conservare i registri del consenso. Aumentalo se ti serve conservare più a lungo la prova del consenso, ad esempio per coprire un periodo di tutela legale di 2-3 anni. Una configurazione che imposta già un proprio valore lo mantiene.
+
+Quando un bucket supera `settings.max_records` (predefinito `20000`), la pulizia rimuove prima le voci scadute e poi elimina le righe superate mantenendo la decisione più recente di ciascun browser.
+
+| Campo            | Descrizione                                                                                          |
+|------------------|------------------------------------------------------------------------------------------------------|
+| `id`             | UUID generato dal server per la singola voce di log.                                                 |
+| `banner_id`      | Slug del banner che ha ricevuto la decisione.                                                        |
+| `consent_id`     | UUID v4 anonimo generato dal browser e salvato in `localStorage` sotto la chiave del banner.         |
+| `recorded_at`    | Timestamp UTC ISO-8601 (timestamp client entro 24 ore dall'ora del server, altrimenti UTC server).   |
+| `method`         | Uno tra `accept-all`, `reject-all`, `custom` o `default`.                                            |
+| `reason`         | Stringa vuota oppure uno tra `region`, `gpc`, `new-choice-added`, `asked-again`, `not-all-accepted`. |
+| `policy_version` | Stringa `policy_version` attiva al momento della decisione.                                          |
+| `country`        | Codice paese Cloudflare approssimativo a due lettere (vuoto se non disponibile).                     |
+| `region`         | Codice regione Cloudflare approssimativo (vuoto se non disponibile).                                 |
+| `choices`        | Mappa delle chiavi dei tag configurati verso `true`, `false` o `null`.                               |
+
+:::info
+`POST /v1/consent` rifiuta le chiavi non riconosciute nel payload. Indirizzi IP, indirizzi email, header user-agent e URL delle pagine visitate non vengono mai raccolti né scritti su KV.
+:::
+
+## Autenticazione con `ADMIN_TOKEN` \{#authentication-with-admin_token}
+
+`GET /v1/admin/consents` richiede `Authorization: Bearer <token>` corrispondente al secret `ADMIN_TOKEN` del Worker.
+
+- `npx cookiegate deploy` sincronizza automaticamente `COOKIEGATE_ADMIN_TOKEN` dal file `.env` attivo al secret `ADMIN_TOKEN` del Worker.
+- `npx cookiegate logs` legge `COOKIEGATE_ADMIN_TOKEN` dal file `.env` della cartella Worker attiva (o dal `.env` radice condiviso) e usa per impostazione predefinita `https://<settings.base_domain>` come `--endpoint` (oppure, senza dominio personalizzato, l'URL workers.dev salvato dall'ultimo deploy), così raramente dovrai passare `--token` o `--endpoint` da riga di comando.
+
+:::warning
+Evita di passare `--token` direttamente nei comandi di shell per non salvare il secret admin nella cronologia. Archivia invece `COOKIEGATE_ADMIN_TOKEN` in `.env` con permessi `0600`.
+:::
+
+## Consultare i riepiloghi a 30 giorni \{#viewing-30-day-summaries}
+
+Esegui `npx cookiegate logs summary` per calcolare i conteggi su finestra mobile di 30 giorni e le percentuali a un decimale sui record filtrati:
+
+```bash
+npx cookiegate logs summary --worker main --banner-id main-site
+```
+
+Il riepilogo suddivide le decisioni in tre gruppi:
+
+- **Accetta tutti** — Conteggio e percentuale di accettazioni complete.
+- **Tutto disattivato** — Conteggio e percentuale combinati, suddivisi in **Rifiuta tutti**, predefinito **Regione** e predefinito **GPC**.
+- **Scelte personalizzate** — Selezioni personalizzate per singolo tag.
+
+## Filtrare ed elencare i record \{#filtering-and-listing-records}
+
+Tutti e tre i sottocomandi di `logs` (`summary`, `list` ed `export`) accettano gli stessi flag di filtro:
+
+```bash
+npx cookiegate logs list --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --country US-CA \
+  --tag google_analytics \
+  --state on
+```
+
+Per esaminare un backup offline anziché un Worker attivo, passa `--file ./records.json`.
+
+## Esportazione CSV sicura contro la formula injection \{#formula-safe-csv-export}
+
+Esporta i record del consenso filtrati su stdout o in un file:
+
+```bash
+npx cookiegate logs export --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --output consent-log.csv
+```
+
+Qualsiasi cella che inizia con caratteri tipici delle formule dei fogli di calcolo (`=`, `+`, `-`, `@`, tabulazione o a capo) viene preceduta da un apice singolo prima del quoting RFC 4180, così i file esportati si aprono in sicurezza in Excel, Numbers e Google Sheets.

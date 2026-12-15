@@ -1,0 +1,10 @@
+{
+  "layout.heading": {
+    "message": "ব্লগ",
+    "description": "The blog list page heading"
+  },
+  "layout.description": {
+    "message": "রিলিজ নোট ও সেল্ফ-হোস্টেড সম্মতি গাইড",
+    "description": "The blog list page description below the heading"
+  }
+}

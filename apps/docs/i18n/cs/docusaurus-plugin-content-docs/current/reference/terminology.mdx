@@ -1,0 +1,60 @@
+---
+id: terminology
+title: Terminologie
+description: Definice pojmů banner, Shadow DOM, Global Privacy Control, verze zásad, Worker, Cloudflare KV a složka Workeru v dokumentaci CookieGate.
+sidebar_position: 4
+keywords:
+  - cookiegate
+  - terminologie
+  - slovníček
+  - banner
+  - gpc
+  - shadow dom
+  - cloudflare kv
+tags:
+  - reference
+  - glossary
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Stručné a praktické definice pojmů souvisejících s bannery, souladem s předpisy, Cloudflare a CLI, které se používají v celé dokumentaci CookieGate.
+
+:::tip[Pojmy ze slovníčku]
+V dokumentaci narazíte na <Terminology title="Rychlé připomenutí přesně tam, kde čtete" to="/docs/reference/terminology">zvýrazněné pojmy</Terminology> s tečkovaným podtržením. Najeďte na kterýkoli z nich pro rychlé vysvětlení, nebo klikněte a přejděte na celou definici.
+:::
+
+## Bannery a souhlas \{#banners-and-consent}
+
+| Pojem               | Také známo jako     | Definice                                                                                                                                                                  |
+|---------------------|---------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **banner**          | výzva k souhlasu    | Jedna položka v poli `banners` v `config.json`. Určuje `id` webu, `allowed_origins`, vizuální styl, volitelné sledovací tagy, texty a zdroj zásad ochrany osobních údajů. |
+| **Shadow DOM**      | izolovaný kořen DOM | Hranice prohlížeče, která odděluje HTML a styly banneru CookieGate od CSS hostitelského webu, takže styly stránky nikdy nedeformují rozhraní souhlasu.                    |
+| **vkládací kód**    | embed snippet       | Blok callbacku `window.CookieGateOptions` a odložený tag `<script>` vypsaný příkazem `npx cookiegate snippet`, který propojí web s hostovaným ID banneru.                 |
+| **záznam souhlasu** | auditní záznam      | Anonymní objekt JSON uložený v `CONSENT_LOGS` zaznamenávající `banner_id`, `consent_id`, `recorded_at`, `method`, `reason`, `policy_version`, hrubý region a `choices`.   |
+
+## Soukromí a soulad s předpisy \{#privacy-and-compliance}
+
+| Pojem                      | Také známo jako   | Definice                                                                                                                                                                                                     |
+|----------------------------|-------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Global Privacy Control** | GPC               | Předvolba prohlížeče (`navigator.globalPrivacyControl` a `Sec-GPC: 1`) signalizující, že volitelné sledování musí zůstat vypnuté. Respektuje se automaticky, když je `honor_gpc` nastaveno na `true`.        |
+| **verze zásad**            | policy version    | Řetězec `policy_version` ukládaný spolu s každým rozhodnutím návštěvníka. Jeho změna zneplatní starší uložené volby, takže vracející se návštěvníci dostanou výzvu znovu.                                    |
+| **region opt-in**          | regulovaná oblast | Kód země nebo země-regionu dle ISO v `opt_in_regions` (ve výchozím stavu 33 regionů EU/EHP, `GB`, `CH` a `CA-QC`), kde je `requires_opt_in` vždy `true` i v režimu `opt-out`.                                |
+| **předvolba soukromí**     | výchozí profil    | Jeden ze čtyř výchozích profilů soukromí (`strict`, `balanced`, `permissive` nebo `custom`), který nastaví výchozí pravidla souhlasu v `config.json`; explicitní pole předvolbu vždy přepíší.                |
+| **start bez sledování**    | default-off       | Výchozí chování (pokud se neuplatní `opt_out_default_on`), při kterém první návštěvy začínají se všemi volitelnými sledovacími tagy vypnutými v režimu `opt-in` i `opt-out`, dokud se návštěvník nerozhodne. |
+
+## Cloudflare a nasazení \{#cloudflare-and-deploy}
+
+| Pojem             | Také známo jako   | Definice                                                                                                                                                                                   |
+|-------------------|-------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Worker**        | Cloudflare Worker | Vaše vlastní nasazení CookieGate v edge síti Cloudflare, které obsluhuje `/v1/banner.js`, konfigurace bannerů, zásady ochrany osobních údajů a endpointy protokolů souhlasů.               |
+| **Cloudflare KV** | `CONSENT_LOGS`    | Jmenný prostor klíč-hodnota pojmenovaný `<worker_name>-consent-logs`, který `npx cookiegate deploy` automaticky vytvoří pro uchovávání anonymních záznamů souhlasů pro jednotlivé bannery. |
+| **API token**     | Cloudflare token  | Omezený přihlašovací údaj Cloudflare uložený jako `CLOUDFLARE_API_TOKEN` s oprávněními Edit pro Workers Scripts, Workers KV Storage a Workers Routes.                                      |
+| **konfigurace**   | `config.json`     | Gitem ignorovaný soubor JSON obsahující `settings` a `banners`. Při `npx cookiegate generate` a `npx cookiegate deploy` se zabalí do `.wrangler/cookiegate/config.json`.                   |
+
+## Protokoly a CLI \{#logs-and-cli}
+
+| Pojem              | Také známo jako           | Definice                                                                                                                                                                            |
+|--------------------|---------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **složka Workeru** | podsložka konfigurace XDG | Pojmenovaný adresář `~/.config/cookiegate/<folder>/` vytvořený příkazem `npx cookiegate worker create <name>`, který obsahuje `config.json` a volitelný `.env` izolovaného Workeru. |
+| **ADMIN_TOKEN**    | administrátorský token    | Tajný klíč Workeru synchronizovaný z `COOKIEGATE_ADMIN_TOKEN` během `npx cookiegate deploy`, který ověřuje požadavky `GET /v1/admin/consents` z příkazu `npx cookiegate logs`.      |

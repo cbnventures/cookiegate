@@ -1,0 +1,111 @@
+---
+id: deployment
+title: Deploy
+description: Configura i permessi del token API Cloudflare ed effettua il deploy di CookieGate con un solo comando che crea il KV, collega un dominio personalizzato o un indirizzo workers.dev gratuito e sincronizza i secret del Worker.
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - deployment
+  - cloudflare api token
+  - wrangler
+  - consent logs kv
+  - custom domain
+  - workers.dev
+tags:
+  - getting-started
+  - deployment
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Effettua il deploy di CookieGate direttamente dalla CLI con creazione automatica di Cloudflare KV, routing del dominio personalizzato o indirizzo workers.dev gratuito e sincronizzazione dei secret.
+
+## Perché usare `npx cookiegate deploy`? \{#why-use-npx-cookiegate-deploy}
+
+1. Elimina i file `wrangler.toml` scritti a mano, così ogni cartella Worker genera su richiesta la propria configurazione di deploy isolata.
+2. Integra `config.json` direttamente nel Worker tramite `createWorker(config)`, evitando che configurazioni multi-banner superino il limite di 5 KB di `[vars]` su Cloudflare.
+3. Crea e riutilizza automaticamente il namespace <Terminology title="Archivio chiave-valore di Cloudflare che ospita i log anonimi del consenso" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> `CONSENT_LOGS`.
+4. Sincronizza `ADMIN_TOKEN` sul Worker pubblicato in modo che `npx cookiegate logs` funzioni subito dopo il deploy.
+
+## Permessi del token API \{#api-token-permissions}
+
+Crea un <Terminology title="Credenziale Cloudflare con permessi limitati usata da npx cookiegate deploy" to="/docs/reference/terminology#cloudflare-and-deploy">token API</Terminology> personalizzato su [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) con questi permessi:
+
+| Ambito  | Risorsa            | Accesso | Scopo                                                                                                                      |
+|---------|--------------------|---------|----------------------------------------------------------------------------------------------------------------------------|
+| Account | Workers Scripts    | Edit    | Carica lo script Worker integrato e sincronizza il secret `ADMIN_TOKEN`.                                                   |
+| Account | Workers KV Storage | Edit    | Elenca i namespace esistenti e crea il KV `<worker_name>-consent-logs`.                                                    |
+| Zone    | Workers Routes     | Edit    | Solo dominio personalizzato: individua la zona per `settings.base_domain` e collega il dominio. Non serve per workers.dev. |
+
+Funziona anche un token API dell'account. Nella dashboard di Cloudflare vai su **Manage account > Account API tokens** e assegnagli gli stessi permessi.
+
+`npm run tail` usa lo stesso token; il permesso Workers Scripts: Edit del token di deploy copre già lo streaming dei log. Un token solo per il tail richiede soltanto Account > Workers Tail > Read. `npm run tail` esegue la versione di Wrangler installata nel progetto, mai una scaricata da `npx`.
+
+Salva il token come `CLOUDFLARE_API_TOKEN` nel `.env` presente nella stessa cartella del tuo `config.json` (ad esempio `~/.config/cookiegate/<folder>/.env`). Durante un deploy interattivo da `npx cookiegate`, CookieGate richiede il token se manca e lo salva con permessi file `0600`.
+
+## Dominio personalizzato o workers.dev \{#custom-domain-or-workersdev}
+
+`settings.base_domain` decide dove viene eseguito il tuo <Terminology title="Il tuo deployment di CookieGate in esecuzione su Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology>:
+
+| `settings.base_domain`                       | URL pubblico                                         | Cosa fa il deploy                                                                                                            |
+|----------------------------------------------|------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------|
+| Impostato (ad esempio `consent.example.com`) | `https://consent.example.com`                        | Individua la zona, controlla Workers Routes, aggiunge una route `custom_domain = true` e scrive `workers_dev = false`.       |
+| Vuoto o assente                              | `https://<worker_name>.<your-subdomain>.workers.dev` | Individua il tuo account, salta i controlli sulla zona, controlla il sottodominio workers.dev e scrive `workers_dev = true`. |
+
+L'indirizzo workers.dev è gratuito e non richiede un dominio di tua proprietà. Gli indirizzi web non possono contenere trattini bassi, quindi usa i trattini in `settings.worker_name` (ad esempio `my-consent`). Per passare a workers.dev una cartella Worker esistente, svuota il dominio personalizzato:
+
+```bash
+npx cookiegate settings edit --worker main --base-domain ""
+```
+
+Il tuo account Cloudflare deve avere prima un sottodominio workers.dev. Cloudflare ti chiede di sceglierne uno la prima volta che apri **Workers & Pages** nella dashboard. Se il tuo account non ne ha ancora uno, il deploy si interrompe prima di creare o caricare qualsiasi cosa e mostra il link dove puoi registrarne uno. Esegui di nuovo il deploy quando il sottodominio esiste.
+
+Senza un dominio personalizzato, il deploy trova il tuo account tramite il token API. Per scegliere tu l'account, aggiungi `CLOUDFLARE_ACCOUNT_ID=<account-id>` al `.env` accanto a `config.json` (l'ID account è la parte di 32 caratteri dopo `dash.cloudflare.com/` nell'indirizzo della tua dashboard). Il deploy lo legge prima dal `.env` del Worker stesso, poi da una variabile di shell. Quando è impostato, il deploy usa sempre quell'account, anche se il token ne raggiunge uno solo, e si interrompe se il token non può raggiungerlo. Senza, il deploy usa l'unico account raggiunto dal token, oppure ti fa scegliere da un elenco nei deploy interattivi da `npx cookiegate`. Con un dominio personalizzato, il deploy usa l'account proprietario della zona del dominio e ignora `CLOUDFLARE_ACCOUNT_ID`.
+
+Con un dominio personalizzato, il deploy scrive `workers_dev = false`, quindi un Worker che rispondeva anche sul suo indirizzo workers.dev smette di farlo dopo il deploy successivo. Passare da un dominio personalizzato a workers.dev non scollega il vecchio dominio. Il deploy te lo ricorda e, se non ti serve più, puoi rimuoverlo dalla dashboard di Cloudflare in **Workers & Pages** > il tuo Worker > **Settings** > **Domains & Routes**.
+
+Dopo ogni deploy, CookieGate mostra l'URL pubblico e lo salva in `.wrangler/cookiegate/deployment.json`. Quando `settings.base_domain` è vuoto, `npx cookiegate snippet` e `npx cookiegate logs` usano l'URL workers.dev salvato.
+
+## Cosa fa `npx cookiegate deploy` \{#what-npx-cookiegate-deploy-does}
+
+```mermaid
+sequenceDiagram
+    participant CLI as cookiegate CLI
+    participant CF as Cloudflare API
+    participant W as Wrangler integrato
+
+    CLI->>CLI: Convalida config.json
+    CLI->>CF: Verifica CLOUDFLARE_API_TOKEN
+    CLI->>CF: Trova la zona (dominio personalizzato) o l'account (workers.dev) e controlla i permessi
+    CLI->>CF: Cerca il sottodominio workers.dev (solo workers.dev)
+    CLI->>CF: Trova o crea il KV <worker_name>-consent-logs
+    CLI->>CLI: Scrive wrangler.toml e .wrangler/cookiegate/{worker.js, config.json}
+    CLI->>W: Effettua il deploy del Worker + route custom_domain o workers_dev
+    W->>CF: Carica lo script Worker integrato
+    CLI->>CF: Sincronizza il secret ADMIN_TOKEN
+    CLI->>CLI: Mostra e salva l'URL pubblico
+```
+
+Ogni passaggio viene eseguito automaticamente in ordine:
+
+- **Convalida della configurazione** — Analizza `config.json` secondo lo schema Zod rigoroso.
+- **Controllo account e permessi** — Con un dominio personalizzato, scorre i suffissi di dominio di `settings.base_domain` per trovare la zona Cloudflare corrispondente e verifica tutti e tre i permessi del token. Senza dominio personalizzato, trova il tuo account (o usa `CLOUDFLARE_ACCOUNT_ID`), verifica i permessi Workers Scripts e Workers KV Storage e si interrompe se l'account non ha un sottodominio workers.dev.
+- **Provisioning KV** — Elenca i namespace KV dell'account e riutilizza `<worker_name>-consent-logs` se già presente, altrimenti lo crea automaticamente.
+- **Generazione del bundle** — Scrive un `wrangler.toml` ignorato da Git accanto a `config.json` e genera `.wrangler/cookiegate/worker.js` e `.wrangler/cookiegate/config.json` importando `createWorker(config)`.
+- **Deploy con Wrangler** — Esegue il binario integrato `wrangler deploy --config` per pubblicare il Worker e collegare `settings.base_domain` come route `custom_domain = true` con `workers_dev = false`, oppure attivare `workers_dev = true` quando non è impostato alcun dominio personalizzato.
+- **Sincronizzazione del token admin** — Carica `COOKIEGATE_ADMIN_TOKEN` come secret `ADMIN_TOKEN` del Worker. In modalità interattiva, se non esiste né `COOKIEGATE_ADMIN_TOKEN` né un `ADMIN_TOKEN` remoto, CookieGate genera un token esadecimale casuale da 32 byte e lo salva nel `.env` accanto a `config.json`.
+- **URL pubblico** — Mostra `Worker URL:` con l'URL pubblico (`https://<settings.base_domain>` oppure `https://<worker_name>.<your-subdomain>.workers.dev`) e lo salva in `.wrangler/cookiegate/deployment.json`.
+
+:::warning
+Nelle esecuzioni CLI non interattive (`npx cookiegate deploy`), `CLOUDFLARE_API_TOKEN` deve essere già impostato nel `.env` accanto a `config.json` o come variabile di shell. Prevale il `.env` accanto al `config.json` attivo; una variabile di shell viene usata solo se quel `.env` non contiene la chiave. Se `COOKIEGATE_ADMIN_TOKEN` non è impostato e non esiste ancora un `ADMIN_TOKEN` remoto, il deploy non interattivo mostra un avviso e salta il caricamento del secret finché non imposti `COOKIEGATE_ADMIN_TOKEN` o non esegui il deploy in modalità interattiva.
+:::
+
+## Generare i file senza effettuare il deploy \{#generating-files-without-deploying}
+
+Esegui `npx cookiegate generate` per esaminare in locale il file `wrangler.toml` generato e il bundle `.wrangler/cookiegate/` senza contattare Cloudflare:
+
+```bash
+npx cookiegate generate --worker main
+```
+
+Sia `wrangler.toml` sia `.wrangler/` sono ignorati da Git e vengono rigenerati a ogni esecuzione di `npx cookiegate generate` o `npx cookiegate deploy`. Non modificarli manualmente.

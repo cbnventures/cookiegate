@@ -1,0 +1,178 @@
+---
+id: connecting-sites
+title: Saýtlary birikdirmek
+description: Islendik statik saýta ýa-da Docusaurus programmasyna CookieGate bannerini goýuň, janly razylyk üýtgeşmelerine ýazylyň we duýgur ugurlary aýryň.
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - embed snippet
+  - window.CookieGate
+  - docusaurus
+  - route exclusions
+  - tracking
+tags:
+  - features
+  - integration
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+CookieGate her yzarlama tegi üçin rugsat habar berýänçä hökmany däl skriptler öçürilen galar ýaly islendik web saýty ýa-da Docusaurus programmasyny CookieGate Worker-iňize birikdiriň.
+
+## Goýma koduny döretmek \{#generate-an-embed-snippet}
+
+Saýtyňyzyň takyk çeşmesiniň nyşana alnan <Terminology title="Bir saýtyň razylyk bildirişi, çeşmeleri we syýasat sazlamalary" to="/docs/reference/terminology#banners-and-consent">banner</Terminology> üçin `allowed_origins` sanawynda bardygyna göz ýetiriň, soňra onuň goýma tegini çap ediň:
+
+```bash
+npx cookiegate snippet --banner-id main-site
+```
+
+Başlangyçda `npx cookiegate snippet` işjeň `config.json` faýlyňyzdan `https://<settings.base_domain>` salgysyny, `settings.base_domain` boş bolanda bolsa soňky `npx cookiegate deploy` tarapyndan saklanan workers.dev URL-ini ulanýar. URL-i üýtgetmek üçin `--endpoint https://...` geçiriň.
+
+```html
+<!-- Define setTagEnabled on your site. Keep optional tags off until granted. -->
+<script>
+  window.CookieGateOptions = {
+    // Optional presentation overrides: theme: 'auto', design: 'docs-native', position: 'bottom-right', dismissible: true, showLocation: false,
+    // Optional: locale: 'auto', // 'auto' or BCP-47 tag (for example, 'fr', 'de', 'ar')
+    // Optional: disabledUrls: ['/checkout', '/privacy'],
+    // Optional: policy: { markdown: '# Privacy Policy', lastUpdated: '2026-12-12' },
+    // Optional: styleMode: 'extend', stylesheets: ['/cookiegate.css'], customCss: ':host { --cg-accent: #2563eb; }',
+    onChange: function (state) {
+      window.setTagEnabled("google_analytics", state.choices["google_analytics"] === true);
+      window.setTagEnabled("microsoft_clarity", state.choices["microsoft_clarity"] === true);
+    }
+  };
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+<!-- For late listeners use window.CookieGate.subscribe(callback). -->
+```
+
+Ilkinji talap myhmanyň sahypa URL-ini hiç haçan Worker-e ibermez ýaly statik we dinamiki goşulan skript teglerinde `referrerpolicy="no-referrer"` atributyny saklaň.
+
+## Host saýt görnüş üýtgetmeleri \{#host-site-presentation-overrides}
+
+`window.CookieGateOptions` görnüş üýtgetmelerini (`theme`, `design`, `position`, `dismissible` we `showLocation`) hem-de `locale`, `translations`, `policy`, `stylesheets`, `customCss`, `styleMode`, `disabledUrls`, `legacyScripts` we `onChange` parametrlerini kabul edýär. Nädogry bahalar banneriň serwer sazlamasyna dolanýar.
+
+Laýyklyk we howpsuzlyk düzgünleri (`allowed_origins`, `policy_version`, `consent_max_age_days`, `preset`, `default_mode`, `opt_in_regions`, `opt_out_default_on`, `reject_all`, `reject_all_regions`, `honor_gpc`, `unknown_region_mode`, `tags` we `entity_name`) `config.json` faýlynda diňe administrator üçin bolup galýar.
+
+## Razylyk üýtgeşmelerini dolandyrmak \{#handling-consent-changes}
+
+Her `onChange` we `subscribe()` gaýtargy funksiýasy `{ status, choices, decided, blocked, gpc }` obýektini alýar. Başlangyç ýagdaý boş saýlawlar bilen `pending`, soňra `ready` ýa-da `error` bolýar; ýok ýa-da `false` bolan islendik tegi öçürilen hasaplaň.
+
+```js
+// Subscribe after the banner script loads. Late subscribers receive the current state immediately.
+const unsubscribe = window.CookieGate.subscribe(({ choices }) => {
+  window.setTagEnabled('google_analytics', choices['google_analytics'] === true);
+});
+
+// Call unsubscribe() when tearing down the listener.
+```
+
+`opt_out_default_on` işledilende, netijeli saýlawlar karar berilmezden öň `true` bolup biler. Bulary hiç haçan bellige alnan razylyk hökmünde kabul etmäň. `setTagEnabled` funksiýasynyň iki şahasyny hem ýerine ýetiriň we soňky üýtgeşmeler üçin görünýän Gizlinlik sazlamalary düwmesini goýuň.
+
+Başlatmak we duruzmak API-si bolan integrasiýa üçin sinhron görnüşde arassalaýyş funksiýasyny gaýtaryň. Bu mysal saýtyňyzyň `analytics` üpjün edýändigini göz öňünde tutýar.
+
+```js
+window.CookieGate.onConsent('google_analytics', () => {
+  analytics.start();
+  return () => analytics.stop();
+});
+```
+
+Arassalaýyş rugsat gutaranda, şol sanda ret edilende, öçürilen tegi ýatda saklanda ýa-da aýrylan ugra girende işleýär. Rugsat gaýdyp gelende integrasiýa täzeden başlap biler. Garaşýan ýüklemeleri, taýmerleri we nobatdaky wakalary ýatyryň, üpjün ediji tarapyndan ýygnamagy öçüriň we zerur bolsa hökmany däl ammary arassalaň. Skripti aýyrmak işleýän kody ýükden aýryp ýa-da eýýäm iberilen maglumatlary yzyna alyp bilmez. Köne skript goýmagy ýatda saklanan ýa-da açyk rugsada garaşýar we duruzma funksiýasyny bermeýär. Işjeň yzarlama üçin yzyna gaýtaryp bolýan dolandyryjy ulanyň.
+
+### Iş wagty API usullary \{#runtime-api-methods}
+
+| Usul                                   | Maksat                                                                                                     |
+|----------------------------------------|------------------------------------------------------------------------------------------------------------|
+| `window.CookieGate.subscribe(fn)`      | Janly razylyk ýagdaýy täzelenmelerine ýazylmak; `unsubscribe` funksiýasyny gaýtarýar.                      |
+| `window.CookieGate.getState()`         | Doly häzirki ýagdaý obýektini okamak (`{ status, choices, decided, blocked, gpc }`).                       |
+| `window.CookieGate.getConsent()`       | Häzirki netijeli her teg üçin saýlawlar kartasyny okamak.                                                  |
+| `window.CookieGate.hasConsent(key)`    | Diňe ady görkezilen hökmany däl teg işjeň URL-de netijeli rugsat berlen bolanda `true` gaýtarýar.          |
+| `window.CookieGate.onConsent(key, fn)` | Işledilende başlatmak. Ýatyrmak we täzeden başlatmak üçin arassalaýyş gaýtaryň, bolmasa bir gezek işleýär. |
+| `window.CookieGate.openPreferences()`  | Islege görä Sazlamalar penjiresini açmak (aşakdaky görünýän "Gizlinlik sazlamalary" düwmesine çatyň).      |
+| `window.CookieGate.resetConsent()`     | Ýatda saklanan brauzer kararyny arassalamak we myhmandan täzeden soramak.                                  |
+| `window.CookieGate.refresh()`          | History API çeňňeklerini aýlanyp geçýän ýörite ugur kesgitleýjilerde URL aýyrmalaryny täzeden barlamak.    |
+| `window.CookieGate.setTheme(theme)`    | Iş wagtynda banner temasyny çalyşmak (`'auto'`, `'light'` ýa-da `'dark'`).                                 |
+| `window.CookieGate.setLocale(locale)`  | Iş wagtynda banner dilini çalyşmak (`'auto'` ýa-da `'fr'`, `'ar'` ýaly BCP-47 tegi).                       |
+
+:::warning
+Skript ýüklenmese-de, ilkinji gaýtargy çagyryşyndan öň teg dolandyryjylaryny, yzarlama skriptlerini, awtomatik sahypa görülişlerini we sessiýa gaýtadan oýnatmalaryny öçürilen saklaň. Her dolandyryjyny gaýtadan çagyrmaga howpsuz ediň, asinhron ýüklemelerden soň rugsady täzeden barlaň we teg `false` bolanda ýygnamagy duruzyň.
+:::
+
+## Host saýtyndan syýasat Markdown-yny bermek \{#supplying-policy-markdown-from-the-host-site}
+
+Saýt toplamaňyzdan göni Markdown şekillendirmek üçin `/v1/banner.js` ýüklemezden öň `window.CookieGateOptions.policy` belläň:
+
+- Goldanylýan sintaksis sözbaşylary, abzaslary, bellikli sanawlary, goýy teksti we mutlak `https://` baglanyşyklaryny öz içine alýar.
+- Başlangyç YAML front matter awtomatik aýrylýar, çig HTML ýa-da MDX tegleri bolsa howpsuzlandyrylan ýönekeý tekst hökmünde görkezilýär.
+- Dogry `YYYY-MM-DD` `lastUpdated` senesini açyk geçiriň. Nädogry seneler, boş mazmun ýa-da ýapylmadyk front matter hökmany däl yzarlamany öçürilen saklaýar.
+
+## Docusaurus integrasiýa mysaly \{#docusaurus-integration-example}
+
+Gurluş wagtynda `docusaurus.config.js` faýlynda açyk gizlinlik syýasaty faýlyňyzy okaň:
+
+```js title="docusaurus.config.js"
+import { readFileSync } from 'node:fs';
+
+const customFields = {
+  privacyMarkdown: readFileSync('docs/privacy.md', 'utf8'),
+  privacyUpdated: '2026-12-10',
+};
+```
+
+Domeni, banner ID-sini, aýrylan ýollary we yzarlama dolandyryjylaryny çalşyp, `src/theme/Root.js` faýlynda banneri bir gezek ýükläň:
+
+```jsx title="src/theme/Root.js"
+import React, { useEffect } from 'react';
+import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
+import { setGoogleAnalytics, setMicrosoftClarity } from '../tracking';
+
+export default function Root({ children }) {
+  const { siteConfig: { customFields } } = useDocusaurusContext();
+
+  useEffect(() => {
+    if (document.getElementById('cookiegate-loader')) return;
+
+    window.CookieGateOptions = {
+      disabledUrls: ['/checkout', '/docs/private', '/search?preview=1', '#sensitive'],
+      policy: {
+        markdown: customFields.privacyMarkdown,
+        lastUpdated: customFields.privacyUpdated,
+      },
+      onChange({ choices }) {
+        setGoogleAnalytics(choices['google_analytics'] === true);
+        setMicrosoftClarity(choices['microsoft_clarity'] === true);
+      },
+    };
+
+    const loader = document.createElement('script');
+    loader.id = 'cookiegate-loader';
+    loader.dataset.bannerId = 'main-site';
+    loader.referrerPolicy = 'no-referrer';
+    loader.src = 'https://consent.example.com/v1/banner.js';
+    document.head.appendChild(loader);
+  }, [customFields]);
+
+  return <>{children}</>;
+}
+```
+
+## Duýgur sahypalary aýyrmak \{#excluding-sensitive-pages}
+
+`CookieGateOptions.disabledUrls` içinde düýbe görä ýollary (islendik esasy ýoly goşmak bilen) ýa-da şol bir çeşmedäki mutlak URL-leri geçiriň.
+
+- Gabat getirme yzky kesik çyzyklary hasaba almaýar we dekodlanan ýollary takyk deňeşdirýär, şonuň üçin aşaky ugurlary aýratyn görkeziň.
+- Ýol düzgüni şol ýoldaky her soragy we heşi öz içine alýar; sorag ýa-da heş saklaýan düzgün bolsa şol takyk soraga ýa-da heşe gabat gelýär.
+- CookieGate myhmanyň giren URL-lerini hiç haçan Worker-e ibermezden göni ýüklemeleri, `history.pushState`, `history.replaceState`, `popstate` we `hashchange` wakalaryny brauzerde ýerli derejede tutýar.
+- Aýrylan ugurda myhman öň kabul eden hem bolsa, hökmany däl tegler ýerli derejede öçürilen galýar. Rugsat berlen ugra gaýdyp gelmek olaryň ýatda saklanan saýlawyny dikeldýär.
+
+:::info
+Köne `<script type="text/plain">` tegleriniň awtomatik işledilmegi `disabledUrls` ýa-da host diňleýjileri bolmazdan `legacyScripts: true` bellemegi talap edýär. Statik skript tegleri işledilenden soň ýükden aýrylyp bilinmeýändigi sebäpli, hökmany däl tegleri host başlatmak/duruzmak funksiýalaryna geçiriň.
+:::

@@ -1,0 +1,10 @@
+{
+  "layout.heading": {
+    "message": "בלוג",
+    "description": "The blog list page heading"
+  },
+  "layout.description": {
+    "message": "הערות גרסה ומדריכים לניהול הסכמה באירוח עצמי",
+    "description": "The blog list page description below the heading"
+  }
+}

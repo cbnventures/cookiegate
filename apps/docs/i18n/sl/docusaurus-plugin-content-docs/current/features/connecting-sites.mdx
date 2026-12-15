@@ -1,0 +1,178 @@
+---
+id: connecting-sites
+title: Povezovanje spletnih mest
+description: Vdelajte pasico CookieGate na katero koli statično spletno mesto ali aplikacijo Docusaurus, naročite se na sprotne spremembe soglasja in izključite občutljive poti.
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - izsek za vdelavo
+  - window.CookieGate
+  - docusaurus
+  - izključitve poti
+  - sledenje
+tags:
+  - features
+  - integration
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Povežite katero koli spletno mesto ali aplikacijo Docusaurus s svojim CookieGate Workerjem, da izbirni skripti ostanejo izklopljeni, dokler CookieGate ne sporoči dovoljenja za posamezno oznako za sledenje.
+
+## Ustvarite izsek za vdelavo \{#generate-an-embed-snippet}
+
+Prepričajte se, da je točen izvor vašega spletnega mesta naveden v `allowed_origins` za ciljno <Terminology title="Pasica za soglasje, izvori in nastavitve politike za eno spletno mesto" to="/docs/reference/terminology#banners-and-consent">pasico</Terminology>, nato izpišite njeno kodo za vdelavo:
+
+```bash
+npx cookiegate snippet --banner-id main-site
+```
+
+Privzeto `npx cookiegate snippet` uporabi `https://<settings.base_domain>` iz vaše aktivne datoteke `config.json` ali URL workers.dev, shranjen ob zadnjem `npx cookiegate deploy`, kadar je `settings.base_domain` prazen. Podajte `--endpoint https://...`, če želite preglasiti URL.
+
+```html
+<!-- Define setTagEnabled on your site. Keep optional tags off until granted. -->
+<script>
+  window.CookieGateOptions = {
+    // Optional presentation overrides: theme: 'auto', design: 'docs-native', position: 'bottom-right', dismissible: true, showLocation: false,
+    // Optional: locale: 'auto', // 'auto' or BCP-47 tag (for example, 'fr', 'de', 'ar')
+    // Optional: disabledUrls: ['/checkout', '/privacy'],
+    // Optional: policy: { markdown: '# Privacy Policy', lastUpdated: '2026-12-12' },
+    // Optional: styleMode: 'extend', stylesheets: ['/cookiegate.css'], customCss: ':host { --cg-accent: #2563eb; }',
+    onChange: function (state) {
+      window.setTagEnabled("google_analytics", state.choices["google_analytics"] === true);
+      window.setTagEnabled("microsoft_clarity", state.choices["microsoft_clarity"] === true);
+    }
+  };
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+<!-- For late listeners use window.CookieGate.subscribe(callback). -->
+```
+
+Ohranite `referrerpolicy="no-referrer"` na statičnih in dinamično vstavljenih oznakah skriptov, da začetna zahteva Workerju nikoli ne pošlje URL-ja obiskovalčeve strani.
+
+## Preglasitve prikaza na gostiteljskem mestu \{#host-site-presentation-overrides}
+
+`window.CookieGateOptions` sprejema preglasitve prikaza (`theme`, `design`, `position`, `dismissible` in `showLocation`) poleg `locale`, `translations`, `policy`, `stylesheets`, `customCss`, `styleMode`, `disabledUrls`, `legacyScripts` in `onChange`. Neveljavne vrednosti se vrnejo na strežniško konfiguracijo vaše pasice.
+
+Pravila skladnosti in varnosti (`allowed_origins`, `policy_version`, `consent_max_age_days`, `preset`, `default_mode`, `opt_in_regions`, `opt_out_default_on`, `reject_all`, `reject_all_regions`, `honor_gpc`, `unknown_region_mode`, `tags` in `entity_name`) ostajajo izključno skrbniška v datoteki `config.json`.
+
+## Obravnava sprememb soglasja \{#handling-consent-changes}
+
+Vsak povratni klic `onChange` in `subscribe()` prejme `{ status, choices, decided, blocked, gpc }`. Začetno stanje je `pending` s praznimi izbirami, ki mu sledi `ready` ali `error`; vsako manjkajočo oznako ali vrednost `false` obravnavajte kot izklopljeno.
+
+```js
+// Subscribe after the banner script loads. Late subscribers receive the current state immediately.
+const unsubscribe = window.CookieGate.subscribe(({ choices }) => {
+  window.setTagEnabled('google_analytics', choices['google_analytics'] === true);
+});
+
+// Call unsubscribe() when tearing down the listener.
+```
+
+Ko je omogočeno `opt_out_default_on`, so lahko dejanske izbire `true` že pred odločitvijo. Teh nikoli ne obravnavajte kot zabeležen sprejem. Izvedite obe veji funkcije `setTagEnabled` in zagotovite viden gumb za nastavitve zasebnosti za poznejše spremembe.
+
+Za integracijo z API-jem za zagon in zaustavitev sinhrono vrnite čistilno funkcijo. Ta primer predpostavlja, da vaše spletno mesto zagotavlja objekt `analytics`.
+
+```js
+window.CookieGate.onConsent('google_analytics', () => {
+  analytics.start();
+  return () => analytics.stop();
+});
+```
+
+Čiščenje se izvede, ko dovoljenje preneha, vključno z zavrnitvijo, shranjevanjem onemogočene oznake ali vstopom na izključeno pot. Integracija se lahko znova zažene, ko se dovoljenje vrne. Prekličite čakajoča nalaganja, časovnike in čakalne vrste dogodkov, onemogočite zbiranje pri ponudniku in po potrebi počistite izbirno shrambo. Odstranitev skripta ne more odstraniti že zagnane kode iz pomnilnika ali preklicati že poslanih podatkov. Vstavljanje starejših skriptov (`legacyScripts`) čaka na shranjeno ali izrecno dovoljenje in ne zagotavlja čiščenja. Za aktivno sledenje uporabite reverzibilen obravnavalec.
+
+### Metode izvajalnega API-ja \{#runtime-api-methods}
+
+| Metoda                                 | Namen                                                                                                |
+|----------------------------------------|------------------------------------------------------------------------------------------------------|
+| `window.CookieGate.subscribe(fn)`      | Naroči se na sprotne posodobitve stanja soglasja; vrne funkcijo `unsubscribe`.                       |
+| `window.CookieGate.getState()`         | Prebere celoten trenutni objekt stanja (`{ status, choices, decided, blocked, gpc }`).               |
+| `window.CookieGate.getConsent()`       | Prebere trenutni preslikovalnik dejanskih izbir po oznakah.                                          |
+| `window.CookieGate.hasConsent(key)`    | Vrne `true` samo, kadar je navedena izbirna oznaka dejansko dovoljena na aktivnem URL-ju.            |
+| `window.CookieGate.onConsent(key, fn)` | Zažene ob omogočenju. Vrnite čiščenje za preklic in ponovni zagon, sicer se izvede enkrat.           |
+| `window.CookieGate.openPreferences()`  | Na zahtevo odpre okno Nastavitve (povežite z vidnim gumbom »Nastavitve zasebnosti« v nogi).          |
+| `window.CookieGate.resetConsent()`     | Počisti shranjeno odločitev brskalnika in obiskovalca znova pozove k izbiri.                         |
+| `window.CookieGate.refresh()`          | Ponovno oceni izključitve URL-jev po navigaciji v usmerjevalnikih po meri, ki zaobidejo History API. |
+| `window.CookieGate.setTheme(theme)`    | Med izvajanjem preklopi temo pasice (`'auto'`, `'light'` ali `'dark'`).                              |
+| `window.CookieGate.setLocale(locale)`  | Med izvajanjem preklopi jezik pasice (`'auto'` ali oznaka BCP-47, na primer `'fr'` ali `'ar'`).      |
+
+:::warning
+Upravitelje oznak, skripte za sledenje, samodejne oglede strani in snemanje sej pustite izklopljene pred prvim povratnim klicem, tudi če se skript ne naloži. Vsak obravnavalec naj bo varen za večkratno klicanje, po asinhronem nalaganju znova preveri dovoljenje in ustavi zbiranje, ko oznaka preklopi na `false`.
+:::
+
+## Posredovanje politike Markdown z gostiteljskega mesta \{#supplying-policy-markdown-from-the-host-site}
+
+Pred nalaganjem `/v1/banner.js` nastavite `window.CookieGateOptions.policy`, da Markdown izrišete neposredno iz paketa svojega spletnega mesta:
+
+- Podprta sintaksa vključuje naslove, odstavke, sezname s pikami, krepko besedilo in absolutne povezave `https://`.
+- Začetna glava YAML (front matter) se samodejno odstrani, neobdelane oznake HTML ali MDX pa se izrišejo kot varno navadno besedilo.
+- Izrecno podajte veljaven datum `lastUpdated` v obliki `YYYY-MM-DD`. Neveljavni datumi, prazna vsebina ali nezaprta glava front matter ohranijo izbirno sledenje izklopljeno.
+
+## Primer integracije z Docusaurusom \{#docusaurus-integration-example}
+
+Preberite svojo javno datoteko politike zasebnosti ob gradnji v `docusaurus.config.js`:
+
+```js title="docusaurus.config.js"
+import { readFileSync } from 'node:fs';
+
+const customFields = {
+  privacyMarkdown: readFileSync('docs/privacy.md', 'utf8'),
+  privacyUpdated: '2026-12-10',
+};
+```
+
+Enkrat naložite pasico v `src/theme/Root.js` ter zamenjajte domeno, ID pasice, izključene poti in obravnavalce sledenja:
+
+```jsx title="src/theme/Root.js"
+import React, { useEffect } from 'react';
+import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
+import { setGoogleAnalytics, setMicrosoftClarity } from '../tracking';
+
+export default function Root({ children }) {
+  const { siteConfig: { customFields } } = useDocusaurusContext();
+
+  useEffect(() => {
+    if (document.getElementById('cookiegate-loader')) return;
+
+    window.CookieGateOptions = {
+      disabledUrls: ['/checkout', '/docs/private', '/search?preview=1', '#sensitive'],
+      policy: {
+        markdown: customFields.privacyMarkdown,
+        lastUpdated: customFields.privacyUpdated,
+      },
+      onChange({ choices }) {
+        setGoogleAnalytics(choices['google_analytics'] === true);
+        setMicrosoftClarity(choices['microsoft_clarity'] === true);
+      },
+    };
+
+    const loader = document.createElement('script');
+    loader.id = 'cookiegate-loader';
+    loader.dataset.bannerId = 'main-site';
+    loader.referrerPolicy = 'no-referrer';
+    loader.src = 'https://consent.example.com/v1/banner.js';
+    document.head.appendChild(loader);
+  }, [customFields]);
+
+  return <>{children}</>;
+}
+```
+
+## Izključitev občutljivih strani \{#excluding-sensitive-pages}
+
+V `CookieGateOptions.disabledUrls` podajte poti glede na koren (vključno z morebitno osnovno potjo) ali absolutne URL-je istega izvora.
+
+- Ujemanje prezre končne poševnice in natančno primerja dekodirane poti, zato podrejene poti navedite izrecno.
+- Pravilo za pot zajema vse poizvedbene parametre in sidra na tej poti; pravilo s poizvedbo ali sidrom se ujema z natanko to poizvedbo ali sidrom.
+- CookieGate lokalno v brskalniku prestreže neposredna nalaganja, `history.pushState`, `history.replaceState`, `popstate` in `hashchange`, ne da bi obiskane URL-je kadar koli poslal Workerju.
+- Na izključeni poti ostanejo izbirne oznake lokalno izklopljene, tudi če je obiskovalec prej sprejel sledenje. Vrnitev na dovoljeno pot obnovi njegovo shranjeno izbiro.
+
+:::info
+Samodejna aktivacija starejših oznak `<script type="text/plain">` zahteva nastavitev `legacyScripts: true` brez `disabledUrls` ali gostiteljskih poslušalcev. Ker statičnih oznak skriptov po izvedbi ni mogoče ustaviti ali odstraniti iz pomnilnika, izbirne oznake prenesite na gostiteljske funkcije za zagon in zaustavitev.
+:::

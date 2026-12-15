@@ -1,0 +1,82 @@
+---
+id: consent-and-compliance
+title: Samtykke og compliance
+description: Håndhæv start uden sporing til CIPA, regionale opt-in-regler til GDPR, automatisk håndtering af Global Privacy Control og fornyet samtykke ved ny politikversion.
+sidebar_position: 3
+keywords:
+  - cookiegate
+  - cipa
+  - gdpr
+  - gpc
+  - opt-in regions
+  - tracking tags
+tags:
+  - features
+  - compliance
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Hold valgfri sporing slået fra som standard ved nye besøg, håndhæv regionale opt-in-krav og respektér Global Privacy Control automatisk på tværs af hvert banner.
+
+## Forudindstillinger for privatliv \{#starter-privacy-presets}
+
+Vælg en `preset` pr. banner, så du ikke behøver at huske regionale privatlivsregler udenad før lancering:
+
+- **`balanced` (standard)** — Bruger `opt-out`-tilstand med valgfrie tags slået fra, indtil der vælges (`opt_out_default_on: false`), viser **Afvis alle** på første skærm, hvor det er påkrævet (`reject_all: "as-required"`), fejler sikkert (fail-closed) ved ukendte placeringer (`unknown_region_mode: "opt-in"`), og respekterer GPC.
+- **`strict`** — Kræver eksplicit opt-in overalt (`default_mode: "opt-in"`, `reject_all: "always"`). Anbefales, hvis dit website bruger Microsoft Clarity, sessionsoptagelse eller annoncepixels.
+- **`permissive`** — Starter valgfrie tags som aktiverede ved nye besøg uden for `opt_in_regions` (`opt_out_default_on: true`, `reject_all: "as-required"`). Medfører risici i forhold til amerikansk CIPA, sessionsoptagelse og opt-out-symmetri.
+- **`custom`** — Starter fra fail-closed-standarder, så du kan tilsidesætte hvert felt eksplicit.
+
+## Start uden sporing (CIPA § 631) \{#zero-tracking-start-cipa--631}
+
+Som standard starter CookieGate ved et nyt besøg uden en matchende gemt beslutning med hvert valgfrit sporingstag slået **fra** i både `opt-in`- og `opt-out`-tilstand.
+
+- Med den standard forbliver valgfrie tags som Google Analytics, Microsoft Clarity og brugerdefinerede sporingstags blokeret, indtil den besøgende udtrykkeligt giver tilladelse, eller der findes en matchende gemt beslutning for den aktuelle `banner_id` og <Terminology title="Versionsstreng, der udløser fornyet forespørgsel ved ændring" to="/docs/reference/terminology#privacy-and-compliance">politikversion</Terminology>.
+- Strengt nødvendig lagring forbliver aktiv og vises aldrig som en valgfri skiftekontakt.
+
+### Valgfri opt-out-start \{#optional-opt-out-start}
+
+Sæt `"preset": "permissive"` (eller `"default_mode": "opt-out"` sammen med `"opt_out_default_on": true`) på et banner for at aktivere valgfrie tags før en beslutning. Brug kun denne indstilling, hvor din juridiske vurdering tillader indsamling før et valg; brug `strict`, hvis du kører Microsoft Clarity eller annoncepixels.
+
+- Din Worker skal afgøre `requires_opt_in: false` for besøget. Med standarden `unknown_region_mode: "opt-in"` opfylder et nyt besøg fra USA kravene, mens Tyskland, Quebec, et canadisk besøg uden provins, ukendte placeringer og fejlslagne konfigurationsindlæsninger forbliver slået fra.
+- Sættes `unknown_region_mode: "opt-out"`, kan besøg med ukendte placeringsdata også kvalificere sig, når `default_mode` er `"opt-out"`. Udelukkede sider, respekteret GPC samt gemte afvisninger eller egne valg har altid højere prioritet.
+- Med `reject_all: "always"` vises **Afvis alle** på første skærm; med `reject_all: "as-required"` vises den i **Indstillinger** (og på første skærm i opt-in-regioner eller kun i dem fra `reject_all_regions`, hvis feltet er sat). Effektive valg kan være `true`, mens `decided` er `false`, og CookieGate logger aldrig en standardstart som accept.
+- En afvisning stopper hvert forbundet tag, og slår man et tag fra, stopper det straks på den aktuelle side. [Forbind oprydningshåndteringer](./connecting-sites.mdx), før du aktiverer denne indstilling.
+
+## Regionale opt-in-regler \{#regional-opt-in-rules}
+
+Hvert banner angiver en `default_mode` (`"opt-in"` eller `"opt-out"`), en `opt_in_regions`-liste med ISO-lande- eller lande-regionskoder samt en `unknown_region_mode` (`"opt-in"` eller `"opt-out"`).
+
+- Som standard omfatter `opt_in_regions` 33 regioner, der dækker EU/EØS, `GB` (Storbritannien), `CH` (Schweiz) og `CA-QC` (Quebec).
+- Når `/v1/banners/:id/config` kører på Cloudflare, læser din Worker Cloudflares grove lande- og regionsdata og returnerer `requires_opt_in: true`, når `default_mode` er `"opt-in"`, eller når den besøgendes region matcher `opt_in_regions`. Når placering eller canadisk provins mangler, returnerer din Worker `true` under `unknown_region_mode: "opt-in"` (standard) og `false` under `unknown_region_mode: "opt-out"`.
+- `reject_all: "as-required"` viser kun **Afvis alle** på første skærm, når `requires_opt_in` er `true`, og viser den altid i **Indstillinger**.
+- `reject_all_regions` (valgfri) begrænser `"as-required"` til nogle af dine opt-in-regioner. Alle koder skal også stå i `opt_in_regions`, og en landekode som `US` dækker også `US-CA`. Din Worker returnerer `requires_reject_all: true`, når den besøgendes lande- eller lande-regionskode står på listen, eller når placeringen mangler eller er ukendt. **Afvis alle** vises kun på første skærm, når både `requires_opt_in` og `requires_reject_all` er `true`. Øvrige besøgende med krav om opt-in ser **Acceptér alle** og **Indstillinger**, hvor de stadig kan afvise alt. Med `default_mode: "opt-in"` gælder det alle besøgende uden for listen. Udelad feltet for at vise **Afvis alle** på første skærm overalt, hvor `requires_opt_in` er `true`.
+- `reject_all: "preferences-only"` skjuler **Afvis alle** på første skærm, mens den bevares i **Indstillinger**. Undgå at kombinere `"preferences-only"` med `opt_in_regions`, `dismissible: false` eller `opt_out_default_on: true`, medmindre din compliance-gennemgang godkender det, da tilsynsmyndigheder ofte kræver lige så fremtrædende afvisning på første skærm.
+
+## Global Privacy Control (GPC) \{#global-privacy-control-gpc}
+
+Når `honor_gpc` er `true` (standard), tjekker CookieGate både browserens `navigator.globalPrivacyControl`-signal og forespørgselsheaderen `Sec-GPC: 1`.
+
+- Et aktivt <Terminology title="Browserens privatlivsheader, der signalerer ingen sporing eller salg af data" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology>-signal holder hvert valgfrit tag slået fra, selvom browseren har en tidligere gemt accept.
+- Samtykkeregistreringer skrevet mens GPC er aktiv gemmer `method: "default"` og `reason: "gpc"`, så revisioner tydeligt kan skelne GPC-blokeringer fra manuelle afvisninger.
+
+## Valgfrie sporingstags \{#optional-tracking-tags}
+
+Som standard opretter hvert startbanner to individuelle sporingstags:
+
+| Nøgle               | Etiket            | Standardbeskrivelse                                                                        |
+|---------------------|-------------------|--------------------------------------------------------------------------------------------|
+| `google_analytics`  | Google Analytics  | Måler sidevisninger og trafikmønstre på dette website.                                     |
+| `microsoft_clarity` | Microsoft Clarity | Registrerer anonymiserede klik og scrolling for at forbedre brugervenligheden på websitet. |
+
+Tag-nøgler skal begynde med et lille bogstav, må kun indeholde små bogstaver, cifre, understregninger eller bindestreger og skal være unikke inden for hvert banner. Opdatér et banners tag-nøgler via `config.json` eller `npx cookiegate banner edit --id <id> --tags google_analytics,microsoft_clarity,linkedin_insight`.
+
+## Politikversioner og fornyet forespørgsel \{#policy-versions-and-re-prompting}
+
+Gemte besøgsbeslutninger er knyttet til både `banner_id` og `policy_version`.
+
+- Ændring af `policy_version` (for eksempel fra `"2026-12-12"` til `"2027-01-15"`) gør tidligere gemte valg ugyldige og beder tilbagevendende besøgende om at tage stilling igen.
+- Gemte valg udløber også efter `consent_max_age_days` (standard `365`, den gængse fornyelsesperiode på 12 måneder), og så spørger banneret igen. Valg, der blev gemt, før denne indstilling fandtes, har ingen dato, så disse besøgende spørges om igen én gang.
+- Et nyt tag, der mangler i en gemt beslutning, forbliver slået fra. Ændr `policy_version` for at spørge igen.
+- Ændring af `embedded_privacy_policy.last_updated` opdaterer den viste dato inde i politikmodalen uden at gennemtvinge en ny forespørgsel.

@@ -1,0 +1,178 @@
+---
+id: connecting-sites
+title: Tilslutning af websites
+description: Indlejr et CookieGate-banner på ethvert statisk website eller en Docusaurus-app, abonnér på live samtykkeændringer og udeluk følsomme ruter.
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - embed snippet
+  - window.CookieGate
+  - docusaurus
+  - route exclusions
+  - tracking
+tags:
+  - features
+  - integration
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Forbind ethvert website eller enhver Docusaurus-app til din CookieGate Worker, så valgfrie scripts forbliver slået fra, indtil CookieGate rapporterer tilladelse for hvert sporingstag.
+
+## Generér en indlejringskode \{#generate-an-embed-snippet}
+
+Sørg for, at dit websites nøjagtige oprindelse står i `allowed_origins` for det ønskede <Terminology title="Ét websites samtykkebanner, tilladte oprindelser og politikindstillinger" to="/docs/reference/terminology#banners-and-consent">banner</Terminology>, og udskriv derefter dets indlejringskode:
+
+```bash
+npx cookiegate snippet --banner-id main-site
+```
+
+Som standard bruger `npx cookiegate snippet` `https://<settings.base_domain>` fra din aktive `config.json`, eller den workers.dev-URL, som den seneste `npx cookiegate deploy` gemte, når `settings.base_domain` er tom. Angiv `--endpoint https://...` for at tilsidesætte URL'en.
+
+```html
+<!-- Define setTagEnabled on your site. Keep optional tags off until granted. -->
+<script>
+  window.CookieGateOptions = {
+    // Optional presentation overrides: theme: 'auto', design: 'docs-native', position: 'bottom-right', dismissible: true, showLocation: false,
+    // Optional: locale: 'auto', // 'auto' or BCP-47 tag (for example, 'fr', 'de', 'ar')
+    // Optional: disabledUrls: ['/checkout', '/privacy'],
+    // Optional: policy: { markdown: '# Privacy Policy', lastUpdated: '2026-12-12' },
+    // Optional: styleMode: 'extend', stylesheets: ['/cookiegate.css'], customCss: ':host { --cg-accent: #2563eb; }',
+    onChange: function (state) {
+      window.setTagEnabled("google_analytics", state.choices["google_analytics"] === true);
+      window.setTagEnabled("microsoft_clarity", state.choices["microsoft_clarity"] === true);
+    }
+  };
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+<!-- For late listeners use window.CookieGate.subscribe(callback). -->
+```
+
+Behold `referrerpolicy="no-referrer"` på både statiske og dynamisk indsatte script-tags, så den første forespørgsel aldrig sender den besøgendes side-URL til din Worker.
+
+## Præsentationstilsidesættelser fra værtswebsitet \{#host-site-presentation-overrides}
+
+`window.CookieGateOptions` accepterer præsentationstilsidesættelser (`theme`, `design`, `position`, `dismissible` og `showLocation`) sammen med `locale`, `translations`, `policy`, `stylesheets`, `customCss`, `styleMode`, `disabledUrls`, `legacyScripts` og `onChange`. Ugyldige værdier falder tilbage til dit banners serverkonfiguration.
+
+Compliance- og sikkerhedsregler (`allowed_origins`, `policy_version`, `consent_max_age_days`, `preset`, `default_mode`, `opt_in_regions`, `opt_out_default_on`, `reject_all`, `reject_all_regions`, `honor_gpc`, `unknown_region_mode`, `tags` og `entity_name`) er fortsat strengt forbeholdt administratorer i `config.json`.
+
+## Håndtering af samtykkeændringer \{#handling-consent-changes}
+
+Hver `onChange`- og `subscribe()`-callback modtager `{ status, choices, decided, blocked, gpc }`. Starttilstanden er `pending` med tomme valg efterfulgt af `ready` eller `error`; behandl ethvert manglende eller `false`-tag som slået fra.
+
+```js
+// Subscribe after the banner script loads. Late subscribers receive the current state immediately.
+const unsubscribe = window.CookieGate.subscribe(({ choices }) => {
+  window.setTagEnabled('google_analytics', choices['google_analytics'] === true);
+});
+
+// Call unsubscribe() when tearing down the listener.
+```
+
+Når `opt_out_default_on` er aktiveret, kan effektive valg være `true` før en beslutning. Behandl aldrig disse som registreret accept. Implementér begge grene af `setTagEnabled` og vis en tydelig knap til privatlivsindstillinger for senere ændringer.
+
+Til en integration med start- og stop-API returneres en oprydningsfunktion synkront. Dette eksempel forudsætter, at dit website stiller `analytics` til rådighed.
+
+```js
+window.CookieGate.onConsent('google_analytics', () => {
+  analytics.start();
+  return () => analytics.stop();
+});
+```
+
+Oprydningen kører, når tilladelsen ophører, herunder ved afvisning, lagring af et deaktiveret tag eller navigation til en udelukket rute. Integrationen kan genstarte, når tilladelsen vender tilbage. Annullér ventende indlæsninger, timere og køede hændelser, deaktivér udbyderens dataindsamling og ryd valgfrit lager efter behov. Fjernelse af et script kan ikke stoppe kode, der allerede kører, eller trække allerede sendte data tilbage. Injektion af ældre scripts afventer en gemt eller eksplicit tilladelse og tilbyder ingen nedlukning. Brug en reversibel håndtering til aktiv sporing.
+
+### Metoder i runtime-API'et \{#runtime-api-methods}
+
+| Metode                                 | Formål                                                                                                 |
+|----------------------------------------|--------------------------------------------------------------------------------------------------------|
+| `window.CookieGate.subscribe(fn)`      | Abonnér på live opdateringer af samtykketilstand; returnerer en `unsubscribe`-funktion.                |
+| `window.CookieGate.getState()`         | Læs hele det aktuelle tilstandsobjekt (`{ status, choices, decided, blocked, gpc }`).                  |
+| `window.CookieGate.getConsent()`       | Læs den aktuelle effektive oversigt over valg pr. tag.                                                 |
+| `window.CookieGate.hasConsent(key)`    | Returnér kun `true`, når det navngivne valgfrie tag er effektivt tilladt på den aktive URL.            |
+| `window.CookieGate.onConsent(key, fn)` | Start når aktiveret. Returnér oprydning til tilbagekaldelse og genstart, ellers kører den én gang.     |
+| `window.CookieGate.openPreferences()`  | Åbn indstillingsmodalen efter behov (forbind til en synlig "Privatlivsindstillinger"-knap i footeren). |
+| `window.CookieGate.resetConsent()`     | Ryd den gemte beslutning i browseren og spørg den besøgende igen.                                      |
+| `window.CookieGate.refresh()`          | Tjek URL-udelukkelser igen efter navigation i brugerdefinerede routere, der omgår History API-hooks.   |
+| `window.CookieGate.setTheme(theme)`    | Skift bannerets tema under kørsel (`'auto'`, `'light'` eller `'dark'`).                                |
+| `window.CookieGate.setLocale(locale)`  | Skift bannerets sprog under kørsel (`'auto'` eller et BCP-47-tag såsom `'fr'` eller `'ar'`).           |
+
+:::warning
+Hold tag-managere, sporingsscripts, automatiske sidevisninger og sessionsoptagelse slået fra før den første callback, også selvom scriptet ikke kan indlæses. Gør hver håndtering sikker at kalde gentagne gange, tjek tilladelsen igen efter asynkrone indlæsninger, og stop dataindsamlingen, når et tag bliver `false`.
+:::
+
+## Levering af politik-Markdown fra værtswebsitet \{#supplying-policy-markdown-from-the-host-site}
+
+Sæt `window.CookieGateOptions.policy` før indlæsning af `/v1/banner.js` for at gengive Markdown direkte fra dit websites bundle:
+
+- Understøttet syntaks omfatter overskrifter, afsnit, punktopstillinger, fed tekst og absolutte `https://`-links.
+- Indledende YAML front matter fjernes automatisk, og rå HTML- eller MDX-tags gengives som escaped ren tekst.
+- Angiv en gyldig `YYYY-MM-DD` `lastUpdated`-dato eksplicit. Ugyldige datoer, tomt indhold eller uafsluttet front matter holder valgfri sporing slået fra.
+
+## Eksempel på Docusaurus-integration \{#docusaurus-integration-example}
+
+Indlæs din offentlige privatlivspolitik ved build-tidspunktet i `docusaurus.config.js`:
+
+```js title="docusaurus.config.js"
+import { readFileSync } from 'node:fs';
+
+const customFields = {
+  privacyMarkdown: readFileSync('docs/privacy.md', 'utf8'),
+  privacyUpdated: '2026-12-10',
+};
+```
+
+Indlæs banneret én gang i `src/theme/Root.js`, og udskift domæne, banner-ID, udelukkede stier og sporingshåndteringer:
+
+```jsx title="src/theme/Root.js"
+import React, { useEffect } from 'react';
+import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
+import { setGoogleAnalytics, setMicrosoftClarity } from '../tracking';
+
+export default function Root({ children }) {
+  const { siteConfig: { customFields } } = useDocusaurusContext();
+
+  useEffect(() => {
+    if (document.getElementById('cookiegate-loader')) return;
+
+    window.CookieGateOptions = {
+      disabledUrls: ['/checkout', '/docs/private', '/search?preview=1', '#sensitive'],
+      policy: {
+        markdown: customFields.privacyMarkdown,
+        lastUpdated: customFields.privacyUpdated,
+      },
+      onChange({ choices }) {
+        setGoogleAnalytics(choices['google_analytics'] === true);
+        setMicrosoftClarity(choices['microsoft_clarity'] === true);
+      },
+    };
+
+    const loader = document.createElement('script');
+    loader.id = 'cookiegate-loader';
+    loader.dataset.bannerId = 'main-site';
+    loader.referrerPolicy = 'no-referrer';
+    loader.src = 'https://consent.example.com/v1/banner.js';
+    document.head.appendChild(loader);
+  }, [customFields]);
+
+  return <>{children}</>;
+}
+```
+
+## Udelukkelse af følsomme sider \{#excluding-sensitive-pages}
+
+Angiv rodrelative stier (inklusive eventuel basissti) eller absolutte same-origin URL'er i `CookieGateOptions.disabledUrls`.
+
+- Matchning ignorerer afsluttende skråstreger og sammenligner afkodede stier nøjagtigt, så anfør underruter eksplicit.
+- En stiregel dækker alle query-parametre og hashes på den pågældende sti; en regel med query eller hash matcher nøjagtigt den query eller hash.
+- CookieGate opsnapper direkte sideindlæsninger, `history.pushState`, `history.replaceState`, `popstate` og `hashchange` lokalt i browseren uden nogensinde at sende besøgte URL'er til din Worker.
+- På en udelukket rute forbliver valgfrie tags slået fra lokalt, selvom den besøgende tidligere har accepteret. Når brugeren vender tilbage til en tilladt rute, gendannes det gemte valg.
+
+:::info
+Automatisk aktivering af ældre `<script type="text/plain">`-tags kræver, at `legacyScripts: true` er sat uden `disabledUrls` eller host-lyttere. Da statiske script-tags ikke kan stoppes igen, når de først er kørt, bør du migrere valgfrie tags til host-funktioner med start og stop.
+:::

@@ -1,0 +1,144 @@
+---
+id: quick-start
+title: Gyors kezdés
+description: Futtasd a CookieGate CLI-t npx-szel, hozz létre egy Worker-mappát, szabd testre az első hozzájárulási banneredet, telepítsd a Cloudflare-re, és ágyazd be a script taget.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - quick start
+  - npx
+  - deploy
+  - snippet
+  - cloudflare workers
+tags:
+  - getting-started
+  - quickstart
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Futtasd a CLI-t `npx`-szel, hozz létre egy kiinduló bannerkonfigurációt, telepítsd a Workeredet a Cloudflare-re, majd illeszd be a beágyazó kódot a webhelyedre.
+
+## 1. A CLI futtatása \{#1-run-the-cli}
+
+Futtasd a CookieGate-et közvetlenül `npx`-szel, telepítés nélkül. Ha inkább globálisan telepítenéd, az `npm install -g cookiegate` paranccsal a `cookiegate` és a rövid `cg` parancs is közvetlenül elérhetővé válik.
+
+<Tabs groupId="install-state">
+  <TabItem value="npx" label="npx (telepítés nélkül)" default>
+
+    ```bash
+    npx cookiegate --version
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="Opcionális globális telepítés (cookiegate / cg)">
+
+    ```bash
+    npm install -g cookiegate
+    ```
+
+  </TabItem>
+</Tabs>
+
+## 2. Konfigurációs fájl létrehozása \{#2-create-a-config-file}
+
+Hozz létre egy saját nevű <Terminology title="Elszigetelt XDG konfigurációs mappa a ~/.config/cookiegate/ alatt" to="/docs/reference/terminology#logs-and-cli">Worker-mappát</Terminology> a `~/.config/cookiegate/` alatt, vagy futtasd az `npx cookiegate init` parancsot egy kiinduló adatvédelmi sablon (`balanced`, `strict`, `permissive` vagy `custom`) kiválasztásához az aktuális könyvtárban.
+
+<Tabs groupId="install-state">
+  <TabItem value="npx" label="npx (telepítés nélkül)" default>
+
+    ```bash
+    # Saját nevű XDG Worker-mappa létrehozása (~/.config/cookiegate/main/config.json)
+    npx cookiegate worker create main
+
+    # Vagy config.json létrehozása az aktuális könyvtárban
+    npx cookiegate init
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="Opcionális globális telepítés (cookiegate / cg)">
+
+    ```bash
+    # Saját nevű XDG Worker-mappa létrehozása (~/.config/cookiegate/main/config.json)
+    cg worker create main
+
+    # Vagy config.json létrehozása az aktuális könyvtárban
+    cg init
+    ```
+
+  </TabItem>
+</Tabs>
+
+## 3. Domain és banner beállítása \{#3-configure-your-domain-and-banner}
+
+Állítsd be a `settings.base_domain` értékét arra a hostnévre, ahol a <Terminology title="A Cloudflare Workers felületén futó CookieGate telepítésed" to="/docs/reference/terminology#cloudflare-and-deploy">Workered</Terminology> futni fog (például `consent.example.com`), vagy töröld a `--base-domain ""` kapcsolóval, hogy az ingyenes workers.dev címedet használd, majd frissítsd a kiinduló `main-site` bannert a szervezeted nevével, az engedélyezett eredettel és az adatvédelmi tájékoztató URL-jével.
+
+```bash
+npx cookiegate settings edit --worker main --base-domain consent.example.com
+
+npx cookiegate banner edit --worker main \
+  --id main-site \
+  --name "Main Website" \
+  --entity-name "Acme Inc." \
+  --privacy-url https://example.com/privacy \
+  --add-origin https://example.com
+```
+
+:::tip
+Futtasd az `npx cookiegate` parancsot argumentumok nélkül az interaktív menü megnyitásához, ahol irányított kérdésekkel szerkesztheted a beállításokat, bannereket és dizájnokat. Ha globálisan telepítetted a csomagot, közvetlenül futtathatod a `cookiegate` vagy a `cg` parancsot.
+:::
+
+Telepítés előtt ellenőrizd a konfigurációt:
+
+```bash
+npx cookiegate validate --worker main
+```
+
+## 4. Telepítés Cloudflare-re \{#4-deploy-to-cloudflare}
+
+Futtasd az `npx cookiegate deploy` parancsot interaktívan (a menüből), vagy miután beállítottad a `CLOUDFLARE_API_TOKEN` változót a `.env` fájlodban.
+
+```bash
+npx cookiegate deploy --worker main
+```
+
+Az `npx cookiegate deploy` ellenőrzi a Cloudflare-tokenedet és zónádat (workers.dev esetén a fiókodat), létrehozza vagy újrahasználja a `<worker_name>-consent-logs` <Terminology title="Cloudflare kulcs-érték tárhely, amely az anonim hozzájárulási naplókat tárolja" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> névteret, generál egy Gitből kizárt `wrangler.toml` fájlt és becsomagolt konfigurációt a `config.json` mellé, telepít a beépített Wranglerrel, beköti a `settings.base_domain` domaint (vagy bekapcsolja a workers.dev címet), szinkronizálja az `ADMIN_TOKEN` titkot, és kiírja az élő URL-t.
+
+A pontos Cloudflare API-token jogosultságokért lásd a [Telepítés](/docs/getting-started/deployment/) oldalt.
+
+## 5. A banner beágyazása a webhelyedre \{#5-embed-the-banner-on-your-site}
+
+Generáld le a bannerhez tartozó, azonnal beilleszthető oldaloldali eseményfigyelőt és késleltetett script taget:
+
+```bash
+npx cookiegate snippet --worker main --banner-id main-site
+```
+
+Illeszd be a kódrészletet a webhelyed `<head>` szakaszába, és kösd be az egyes tagek betöltőit az `onChange` függvénybe:
+
+```html
+<script>
+  window.CookieGateOptions = {
+    onChange: function (state) {
+      window.setTagEnabled("google_analytics", state.choices["google_analytics"] === true);
+      window.setTagEnabled("microsoft_clarity", state.choices["microsoft_clarity"] === true);
+    },
+  };
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+```
+
+Hagyd meg a `referrerpolicy="no-referrer"` attribútumot a script tagen, hogy a kezdeti kérés soha ne küldje el a látogató oldalának URL-jét a Workernek.
+
+## Következő lépések \{#next-steps}
+
+- **[Telepítés](/docs/getting-started/deployment/)** – Állítsd be a Cloudflare-token jogosultságait és az `ADMIN_TOKEN` titok szinkronizálását.
+- **[Bannerek és dizájnok](/docs/features/banners-and-designs/)** – Válassz vizuális sablont, és ágyazz be Markdown adatvédelmi tájékoztatót.
+- **[Webhelyek csatlakoztatása](/docs/features/connecting-sites/)** – Zárj ki érzékeny URL-eket, és kösd be Docusaurus vagy SPA routerekbe.

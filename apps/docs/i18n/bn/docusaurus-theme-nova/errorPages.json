@@ -1,0 +1,26 @@
+{
+  "notFound.title": {
+    "message": "এই রুটে কোনো ব্যানার নেই।",
+    "description": "The 404 page heading set by the consumer in themeConfig.errorPages.notFound.title"
+  },
+  "notFound.description": {
+    "message": "CookieGate হ্যান্ডবুকে এই পেজটি পাওয়া যায়নি। চালিয়ে যেতে ডকুমেন্টেশন পরিচিতিতে ফিরে যান।",
+    "description": "The 404 page description set by the consumer in themeConfig.errorPages.notFound.description"
+  },
+  "notFound.backHomeLabel": {
+    "message": "ডকুমেন্টেশনে ফিরুন",
+    "description": "The 404 page \"Back to home\" CTA label set by the consumer in themeConfig.errorPages.notFound.backHomeLabel"
+  },
+  "errorPageContent.title": {
+    "message": "এই সম্মতি যাচাইয়ে একটি সমস্যা হয়েছে।",
+    "description": "The per-page crash heading set by the consumer in themeConfig.errorPages.errorPageContent.title"
+  },
+  "errorPageContent.retryLabel": {
+    "message": "আবার চেষ্টা করুন",
+    "description": "The per-page crash retry button label set by the consumer in themeConfig.errorPages.errorPageContent.retryLabel"
+  },
+  "error.retryLabel": {
+    "message": "পেজ রিলোড করুন",
+    "description": "The top-level error boundary retry button label set by the consumer in themeConfig.errorPages.error.retryLabel"
+  }
+}

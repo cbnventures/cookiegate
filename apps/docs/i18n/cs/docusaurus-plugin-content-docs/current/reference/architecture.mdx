@@ -1,0 +1,62 @@
+---
+id: architecture
+title: Architektura
+description: Zjistěte, jak CookieGate balí config.json do Workeru bez překročení limitu 5 KB pro vars, a projděte si všechny HTTP endpointy Workeru.
+sidebar_position: 3
+keywords:
+  - cookiegate
+  - architektura
+  - createWorker
+  - endpointy
+  - wrangler
+  - cloudflare workers
+tags:
+  - reference
+  - architecture
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Prohlédněte si, jak CookieGate vytváří samostatné balíčky Workeru z `config.json` a jaké veřejné trasy banneru i ověřený administrátorský HTTP endpoint zpřístupňuje.
+
+## Zabalená konfigurace Workeru (`createWorker`) \{#bundled-worker-config-createworker}
+
+Cloudflare Workers uplatňují limit 5 KB na jednu textovou vazbu `[vars]` v `wrangler.toml`, který konfigurace s více bannery a vloženými zásadami v Markdownu rychle překročí.
+
+Místo serializace JSONu do `[vars]` zapíší příkazy `npx cookiegate generate` a `npx cookiegate deploy` dva vygenerované soubory do `.wrangler/cookiegate/` vedle vašeho `config.json`:
+
+- **`.wrangler/cookiegate/config.json`** — Ověřená kopie konfigurace vašeho Workeru.
+- **`.wrangler/cookiegate/worker.js`** — Vygenerovaný vstupní modul, který importuje `createWorker` z balíčku `cookiegate` a exportuje `createWorker(config)`.
+
+```mermaid
+flowchart LR
+    Config[config.json] -->|npx cookiegate generate / deploy| Bundle[.wrangler/cookiegate/worker.js + config.json]
+    Config -->|npx cookiegate generate / deploy| Toml[wrangler.toml]
+    Bundle --> Wrangler[Přibalený Wrangler]
+    Toml --> Wrangler
+    Wrangler -->|Nasazení balíčku + custom_domain| Edge[Cloudflare Edge Worker]
+    Edge -->|Čtení/Zápis| KV[(CONSENT_LOGS KV)]
+```
+
+Protože Wrangler zabalí statický import JSON přímo do skriptu Workeru, vaše konfigurace se doručí uvnitř Workeru bez jakékoli běhové režie parsování JSON a bez limitu 5 KB pro `[vars]`.
+
+## HTTP endpointy Workeru \{#worker-http-endpoints}
+
+Každý nasazený CookieGate <Terminology title="Vaše nasazení CookieGate běžící na Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> zpřístupňuje veřejné trasy banneru a jeden administrátorský endpoint ověřený Bearer tokenem:
+
+| Metoda | Cesta                            | Účel                                                                                                                         |
+|--------|----------------------------------|------------------------------------------------------------------------------------------------------------------------------|
+| `GET`  | `/`                              | Vrátí minimalistickou stavovou úvodní stránku Workeru (podporuje také `HEAD`).                                               |
+| `GET`  | `/health`                        | Vrátí `{ ok: true, service: "cookiegate", banner_count }` pro kontroly dostupnosti.                                          |
+| `GET`  | `/v1/banner.js`                  | Vrátí skript banneru v Shadow DOM bez závislostí (`Cache-Control: public, max-age=300`).                                     |
+| `GET`  | `/v1/banners/:id/config`         | Vrátí veřejnou konfiguraci banneru, hrubou zemi/region Cloudflare, `requires_opt_in` a `requires_reject_all` s přísným CORS. |
+| `GET`  | `/v1/config?banner_id=:id`       | Alias s query parametrem pro `/v1/banners/:id/config`.                                                                       |
+| `GET`  | `/v1/banners/:id/privacy-policy` | Vykreslí escapovanou samostatnou HTML stránku zásad nebo vrátí přesměrování `302` na `privacy_policy_url`.                   |
+| `POST` | `/v1/consent`                    | Ověří origin, verzi zásad, pravidla GPC i tělo požadavku a zapíše `ConsentRecord` do KV.                                     |
+| `GET`  | `/v1/admin/consents`             | Vrátí filtrovaný JSON přehled + záznamy nebo CSV při ověření hlavičkou `Authorization: Bearer <token>`.                      |
+
+## Hranice originu a soukromí \{#origin-and-privacy-boundaries}
+
+- **Přísné seznamy povolených originů** — Endpointy `/v1/banners/:id/config` a `POST /v1/consent` kontrolují hlavičku `Origin` vůči seznamu `allowed_origins` daného banneru (`https://` nebo `http://localhost`).
+- **Žádné adresy stránek v požadavcích** — Nastavení `referrerpolicy="no-referrer"` na tagu `<script>` zabrání ukládání navštívených adres URL do protokolů Workeru a `POST /v1/consent` odmítne jakékoli neočekávané klíče JSON.
+- **Izolace v Shadow DOM** — `/v1/banner.js` se vykresluje uvnitř izolovaného kořene <Terminology title="Izolační hranice prohlížeče chránící banner před styly CSS webu" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology> s atributy `data-cg-theme` synchronizovanými s hostitelem, děděnými vlastními proměnnými CSS `--cg-*` a explicitními hooky `::part(...)`. Volitelné adresy URL v `stylesheets` se ověřují v režimu fail-closed (pouze `https:` nebo `http:` ze stejného originu či `localhost`) a `customCss` se vkládá výhradně přes `textContent`.

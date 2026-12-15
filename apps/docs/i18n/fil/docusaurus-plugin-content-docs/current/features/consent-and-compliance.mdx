@@ -1,0 +1,82 @@
+---
+id: consent-and-compliance
+title: Pahintulot at Pagsunod
+description: Ipatupad ang zero-tracking start para sa CIPA, mga panuntunan sa rehiyonal na opt-in para sa GDPR, awtomatikong suporta sa Global Privacy Control, at muling pagtatanong kapag nagbago ang bersyon ng patakaran.
+sidebar_position: 3
+keywords:
+  - cookiegate
+  - cipa
+  - gdpr
+  - gpc
+  - opt-in regions
+  - tracking tags
+tags:
+  - features
+  - compliance
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Panatilihing naka-off bilang default ang opsyonal na pagsubaybay sa mga bagong pagbisita, ipatupad ang mga kinakailangan sa rehiyonal na opt-in, at awtomatikong igalang ang Global Privacy Control sa bawat banner.
+
+## Mga Panimulang Privacy Preset \{#starter-privacy-presets}
+
+Pumili ng `preset` sa bawat banner para hindi mo kailangang kabisaduhin ang mga panuntunan sa privacy ng bawat rehiyon bago maglunsad:
+
+- **`balanced` (default)** — Gumagamit ng `opt-out` mode na naka-off ang mga opsyonal na tag hanggang sa piliin (`opt_out_default_on: false`), ipinapakita ang **Tanggihan lahat** sa unang screen kung saan kinakailangan (`reject_all: "as-required"`), nagfe-fail closed sa mga hindi kilalang lokasyon (`unknown_region_mode: "opt-in"`), at iginagalang ang GPC.
+- **`strict`** — Nangangailangan ng tahasang opt-in kahit saan (`default_mode: "opt-in"`, `reject_all: "always"`). Inirerekomenda kung gumagamit ang iyong site ng Microsoft Clarity, session replay, o mga ad pixel.
+- **`permissive`** — Sinisimulang naka-on ang mga opsyonal na tag para sa mga bagong pagbisita sa labas ng `opt_in_regions` (`opt_out_default_on: true`, `reject_all: "as-required"`). May dalang panganib sa US CIPA, session-replay, at opt-out symmetry.
+- **`custom`** — Nagsisimula mula sa mga fail-closed na default para tahasan mong ma-override ang bawat field.
+
+## Zero-Tracking Start (CIPA § 631) \{#zero-tracking-start-cipa--631}
+
+Bilang default, sa isang bagong pagbisita na walang katugmang naka-save na desisyon, nagsisimula ang CookieGate nang naka-**off** ang bawat opsyonal na tracking tag sa parehong `opt-in` at `opt-out` mode.
+
+- Sa default na iyon, nananatiling naka-block ang mga opsyonal na tag tulad ng Google Analytics, Microsoft Clarity, at anumang custom tracking tag hanggang sa tahasang pahintulutan ito ng bisita o may katugmang naka-save na desisyon para sa kasalukuyang `banner_id` at <Terminology title="Version string na nagpapalitaw ng muling pagtatanong kapag binago" to="/docs/reference/terminology#privacy-and-compliance">bersyon ng patakaran</Terminology>.
+- Nananatiling aktibo ang mahigpit na kinakailangang storage at hindi kailanman inililista bilang opsyonal na toggle.
+
+### Opsyonal na opt-out start \{#optional-opt-out-start}
+
+Itakda ang `"preset": "permissive"` (o `"default_mode": "opt-out"` kasama ang `"opt_out_default_on": true`) sa isang banner para i-enable ang mga opsyonal na tag bago magdesisyon. Gamitin lamang ang setting na ito kung pinapayagan ng iyong legal na pagsusuri ang pangongolekta bago pumili; gamitin ang `strict` kung nagpapatakbo ka ng Microsoft Clarity o mga ad pixel.
+
+- Dapat i-resolve ng Worker ang `requires_opt_in: false` para sa pagbisita. Sa default na `unknown_region_mode: "opt-in"`, kwalipikado ang isang bagong pagbisita mula sa US habang nananatiling naka-off ang Germany, Quebec, pagbisita mula sa Canada na walang probinsya, hindi kilalang lokasyon, at bigong pag-load ng configuration.
+- Ang pagtatakda ng `unknown_region_mode: "opt-out"` ay nagpapahintulot din sa mga pagbisitang may hindi kilalang metadata ng lokasyon na maging kwalipikado kapag `"opt-out"` ang `default_mode`. Mas mataas pa rin ang priyoridad ng mga nakabukod na pahina, iginagalang na GPC, at mga naka-save na pagtanggi o custom na pinili.
+- Sa `reject_all: "always"`, lumilitaw ang **Tanggihan lahat** sa unang screen; sa `reject_all: "as-required"`, lumilitaw ito sa loob ng **Mga kagustuhan** (at sa unang screen sa mga opt-in na rehiyon, o sa mga nasa `reject_all_regions` lang kapag nakatakda ito). Maaaring maging `true` ang mga epektibong pinili habang `false` ang `decided`, at hindi kailanman nila-log ng CookieGate ang default na pagsisimula bilang pagtanggap.
+- Ang pagtanggi ay nagpapatigil sa bawat nakakonektang tag, at ang pag-off ng isang tag ay agad na nagpapatigil dito sa kasalukuyang pahina. [Ikonekta ang mga teardown handler](./connecting-sites.mdx) bago i-enable ang setting na ito.
+
+## Mga Panuntunan sa Rehiyonal na Opt-In \{#regional-opt-in-rules}
+
+Nagdedeklara ang bawat banner ng `default_mode` (`"opt-in"` o `"opt-out"`), isang listahan ng `opt_in_regions` ng mga ISO country o country-region code, at isang `unknown_region_mode` (`"opt-in"` o `"opt-out"`).
+
+- Bilang default, kasama sa `opt_in_regions` ang 33 rehiyon na sumasaklaw sa EU/EEA, `GB` (United Kingdom), `CH` (Switzerland), at `CA-QC` (Quebec).
+- Kapag tumakbo ang `/v1/banners/:id/config` sa Cloudflare, binabasa ng Worker ang pangkalahatang metadata ng bansa at rehiyon mula sa Cloudflare at nagbabalik ng `requires_opt_in: true` tuwing `"opt-in"` ang `default_mode` o tumutugma ang rehiyon ng bisita sa `opt_in_regions`. Kapag kulang ang lokasyon o probinsya sa Canada, nagbabalik ang Worker ng `true` sa ilalim ng `unknown_region_mode: "opt-in"` (default) at `false` sa ilalim ng `unknown_region_mode: "opt-out"`.
+- Ipinapakita ng `reject_all: "as-required"` ang **Tanggihan lahat** sa unang screen kapag `true` lang ang `requires_opt_in`, at palaging isinasama ito sa loob ng **Mga kagustuhan**.
+- Nililimitahan ng `reject_all_regions` (opsyonal) ang `"as-required"` sa ilan lang sa iyong mga opt-in na rehiyon. Dapat ding nasa `opt_in_regions` ang bawat code, at saklaw rin ng isang country code gaya ng `US` ang `US-CA`. Nagbabalik ang Worker ng `requires_reject_all: true` kapag tumutugma sa listahan ang country o country-region code ng bisita, o kapag kulang o hindi alam ang lokasyon. Lumilitaw lang ang **Tanggihan lahat** sa unang screen kapag `true` ang parehong `requires_opt_in` at `requires_reject_all`. Nakikita ng ibang bisitang nangangailangan ng opt-in ang **Tanggapin lahat** at **Mga kagustuhan**, kung saan maaari pa rin nilang tanggihan ang lahat. Sa `default_mode: "opt-in"`, kasama rito ang bawat bisitang wala sa listahan. Kapag hindi isinama ang field, lumilitaw ang **Tanggihan lahat** sa unang screen saanman `true` ang `requires_opt_in`.
+- Itinatago ng `reject_all: "preferences-only"` ang **Tanggihan lahat** sa unang screen habang pinananatili ito sa loob ng **Mga kagustuhan**. Iwasang ipares ang `"preferences-only"` sa `opt_in_regions`, `dismissible: false`, o `opt_out_default_on: true` maliban kung inaprubahan ng iyong compliance review, dahil madalas na hinihingi ng mga regulator ang pantay na pagpapakita ng pagtanggi sa unang screen.
+
+## Global Privacy Control (GPC) \{#global-privacy-control-gpc}
+
+Kapag `true` ang `honor_gpc` (ang default), sinusuri ng CookieGate ang parehong signal na `navigator.globalPrivacyControl` ng browser at ang `Sec-GPC: 1` request header.
+
+- Pinananatiling naka-off ng aktibong signal ng <Terminology title="Browser privacy header na nagpapahiwatig ng walang pagsubaybay o pagbebenta ng data" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> ang bawat opsyonal na tag, kahit na may naunang naka-save na pagtanggap ang browser.
+- Ang mga tala ng pahintulot na isinulat habang aktibo ang GPC ay nagtatala ng `method: "default"` at `reason: "gpc"` para malinaw na mapag-iba sa mga audit ang mga pag-block ng GPC mula sa mga mano-manong pagtanggi.
+
+## Mga Opsyonal na Tracking Tag \{#optional-tracking-tags}
+
+Bilang default, gumagawa ang bawat panimulang banner ng dalawang indibidwal na tracking tag:
+
+| Key                 | Label             | Default na Paglalarawan                                                                                     |
+|---------------------|-------------------|-------------------------------------------------------------------------------------------------------------|
+| `google_analytics`  | Google Analytics  | Sumusukat ng mga page view at trend ng trapiko sa site na ito.                                              |
+| `microsoft_clarity` | Microsoft Clarity | Nagre-record ng mga anonymized na pag-click at pag-scroll para makatulong na mapabuti ang paggamit ng site. |
+
+Dapat magsimula ang mga tag key sa maliit na titik, maglaman lamang ng maliliit na titik, numero, underscore, o gitling, at maging natatangi sa loob ng bawat banner. I-update ang mga tag key ng isang banner sa pamamagitan ng `config.json` o `npx cookiegate banner edit --id <id> --tags google_analytics,microsoft_clarity,linkedin_insight`.
+
+## Mga Bersyon ng Patakaran at Muling Pagtatanong \{#policy-versions-and-re-prompting}
+
+Nakaugnay ang mga naka-save na desisyon ng bisita sa parehong `banner_id` at `policy_version`.
+
+- Ang pagbabago sa `policy_version` (halimbawa mula `"2026-12-12"` patungong `"2027-01-15"`) ay nagpapawalang-bisa sa mga naunang naka-save na pinili at nagtatanong muli sa mga bumabalik na bisita para magdesisyon ulit.
+- Nag-e-expire rin ang mga naka-save na pagpili pagkalipas ng `consent_max_age_days` (default `365`, ang karaniwang 12-buwang panahon ng pag-renew), at muling magtatanong ang banner. Walang petsa ang mga pagpiling na-save bago umiral ang setting na ito, kaya itatanong muli nang isang beses sa mga bisitang iyon.
+- Mananatiling naka-off ang bagong tag na wala sa isang naka-save na desisyon. Baguhin ang `policy_version` para magtanong muli.
+- Ang pagbabago sa `embedded_privacy_policy.last_updated` ay nag-a-update ng petsang ipinapakita sa loob ng policy modal nang hindi pumipilit ng muling pagtatanong.

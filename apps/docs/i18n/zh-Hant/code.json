@@ -1,0 +1,154 @@
+{
+  "homepage.showcase.banners.label": {
+    "message": "橫幅",
+    "description": "Tab label for the Banners showcase workflow."
+  },
+  "homepage.showcase.banners.heading": {
+    "message": "新增橫幅並輸出嵌入標籤",
+    "description": "Heading for the Banners showcase workflow."
+  },
+  "homepage.showcase.banners.description": {
+    "message": "在 {configFile} 中為每個橫幅設定允許來源、版型設計與隱私權政策，接著執行 {snippetCmd} 即可輸出可直接貼上的主機監聽指令碼與延遲載入標籤。",
+    "description": "Description of adding a banner and printing its embed snippet."
+  },
+  "homepage.showcase.banners.linkLabel": {
+    "message": "連接網站",
+    "description": "Link label for the Connecting Sites documentation page."
+  },
+  "homepage.showcase.banners.alt": {
+    "message": "新增 CookieGate 橫幅並輸出嵌入程式碼片段",
+    "description": "Accessible label for the Banners CLI terminal frame."
+  },
+  "homepage.showcase.cli.label": {
+    "message": "CLI",
+    "description": "Tab label for the CLI showcase workflow."
+  },
+  "homepage.showcase.cli.heading": {
+    "message": "單一選單管理所有 Worker 與橫幅",
+    "description": "Heading for the interactive CLI showcase workflow."
+  },
+  "homepage.showcase.cli.description": {
+    "message": "不加任何參數直接執行 {cliCmd}，即可選擇 Worker 資料夾、編輯橫幅、檢視 30 天同意摘要，或直接部署至 Cloudflare。",
+    "description": "Description of the interactive CookieGate CLI menu."
+  },
+  "homepage.showcase.cli.linkLabel": {
+    "message": "閱讀 CLI 參考手冊",
+    "description": "Link label for the CLI Reference documentation page."
+  },
+  "homepage.showcase.cli.alt": {
+    "message": "CookieGate 互動式終端機選單",
+    "description": "Accessible label for the interactive CLI terminal frame."
+  },
+  "homepage.showcase.deploy.label": {
+    "message": "部署",
+    "description": "Tab label for the Deploy showcase workflow."
+  },
+  "homepage.showcase.deploy.heading": {
+    "message": "一道指令完成建置與部署",
+    "description": "Heading for the Deploy showcase workflow."
+  },
+  "homepage.showcase.deploy.description": {
+    "message": "部署指令會驗證您的 Cloudflare 權杖與網域區域、建立 {kvNamespace} KV 命名空間、將設定打包至 Worker、綁定自訂網域並同步 {adminToken}。",
+    "description": "Description of provisioning and deploying CookieGate to Cloudflare Workers."
+  },
+  "homepage.showcase.deploy.linkLabel": {
+    "message": "部署至 Cloudflare",
+    "description": "Link label for the Deployment documentation page."
+  },
+  "homepage.showcase.deploy.alt": {
+    "message": "透過 CLI 將 CookieGate Worker 部署至 Cloudflare",
+    "description": "Accessible label for the Deploy CLI terminal frame."
+  },
+  "homepage.meta.description": {
+    "message": "適用於任何網站的自架 Cloudflare Workers Cookie 與同意橫幅，支援 CIPA 指令碼閘道控制、GPC 處理與隱私安全的 KV 記錄",
+    "description": "Homepage meta description for search engines and social previews."
+  },
+  "homepage.meta.title": {
+    "message": "CookieGate - 用單一 Worker 管理所有同意橫幅",
+    "description": "Homepage browser title."
+  },
+  "homepage.hero.eyebrow": {
+    "message": "自架 Cookie 同意管理工具",
+    "description": "Short eyebrow label above the homepage headline."
+  },
+  "homepage.hero.title": {
+    "message": "用單一 Worker 管理所有同意橫幅。",
+    "description": "Primary homepage headline."
+  },
+  "homepage.hero.tagline": {
+    "message": "在您自己的 Cloudflare 帳號中為所有網站託管輕量同意橫幅。選用指令碼預設關閉、自動支援 Global Privacy Control，且重視隱私的同意記錄直接存放在您的 KV 命名空間中，完全不依賴第三方 SaaS 指令碼。",
+    "description": "Homepage summary explaining self-hosted CookieGate banners and privacy defaults."
+  },
+  "homepage.hero.getStarted": {
+    "message": "快速開始",
+    "description": "Primary call to action linking to the Quick Start guide."
+  },
+  "homepage.hero.learnMore": {
+    "message": "深入了解",
+    "description": "Secondary call to action linking to the Overview page."
+  },
+  "homepage.features.multiBanner.title": {
+    "message": "多橫幅託管",
+    "description": "Feature title for hosting multiple website banners from one Worker."
+  },
+  "homepage.features.multiBanner.description": {
+    "message": "透過單一 Worker 部署同時為多個網站提供獨立的 Cookie 橫幅，各自擁有專屬的允許來源、文案、設計樣式與政策版本。",
+    "description": "Feature description for multi-banner hosting."
+  },
+  "homepage.features.zeroTracking.title": {
+    "message": "零追蹤起始與 GPC",
+    "description": "Feature title for default-off tracking and Global Privacy Control."
+  },
+  "homepage.features.zeroTracking.description": {
+    "message": "選用標籤預設為關閉。符合條件的 opt-out 橫幅可提前載入標籤，同時自動遵循 Global Privacy Control 訊號。",
+    "description": "Feature description for default-off tracking and GPC."
+  },
+  "homepage.features.isolatedDesigns.title": {
+    "message": "四款隔離式版型設計",
+    "description": "Feature title for the four Shadow DOM banner designs."
+  },
+  "homepage.features.isolatedDesigns.description": {
+    "message": "在 Shadow DOM 容器中自由選擇 minimal-bar、floating-card、frosted-glass 或 docs-native，確保網站 CSS 絕不干擾提示介面。",
+    "description": "Feature description for the four Shadow DOM banner designs."
+  },
+  "homepage.features.embeddedPolicies.title": {
+    "message": "內嵌 Markdown 隱私權政策",
+    "description": "Feature title for embedded Markdown privacy policies."
+  },
+  "homepage.features.embeddedPolicies.description": {
+    "message": "可連結外部 HTTPS 政策頁面，或內嵌含 last_updated 日期的 Markdown 內容，直接呈現於偏好設定視窗及 /v1/banners/:id/privacy-policy。",
+    "description": "Feature description for embedded Markdown privacy policies."
+  },
+  "homepage.features.multiWorker.title": {
+    "message": "多 Worker XDG 資料夾",
+    "description": "Feature title for multi-worker XDG configuration folders."
+  },
+  "homepage.features.multiWorker.description": {
+    "message": "在 ~/.config/cookiegate/<folder>/ 下管理不同的測試、正式環境或客戶 Worker，支援各資料夾專屬的 .env 覆寫與共用的備用憑證。",
+    "description": "Feature description for multi-worker XDG configuration folders."
+  },
+  "homepage.features.oneCommandDeploy.title": {
+    "message": "單一指令部署與 KV 記錄",
+    "description": "Feature title for one-command deployment and KV consent logs."
+  },
+  "homepage.features.oneCommandDeploy.description": {
+    "message": "執行 npx cookiegate deploy 即可自動建立 CONSENT_LOGS KV、綁定自訂網域並同步 ADMIN_TOKEN，不必手動編輯 wrangler.toml，並可匯出具備公式注入防護的 CSV 記錄。",
+    "description": "Feature description for one-command deployment and KV consent logs."
+  },
+  "homepage.showcase.heading": {
+    "message": "深入了解",
+    "description": "Heading for the interactive CLI workflow showcase section."
+  },
+  "homepage.showcase.tabsLabel": {
+    "message": "CookieGate 工作流程",
+    "description": "Accessible label for the showcase workflow tabs."
+  },
+  "homepage.blog.heading": {
+    "message": "最新部落格文章",
+    "description": "Heading for the recent blog posts section on the homepage."
+  },
+  "homepage.blog.description": {
+    "message": "版本更新說明、部署指南與自架 Cookie 同意管理筆記。",
+    "description": "Subtitle for the recent blog posts section on the homepage."
+  }
+}

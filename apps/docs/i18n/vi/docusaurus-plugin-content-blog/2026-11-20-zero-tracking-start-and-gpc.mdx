@@ -1,0 +1,43 @@
+---
+title: Khởi đầu không theo dõi, GPC và Nhật ký KV bảo vệ quyền riêng tư
+description: Cách CookieGate giữ các thẻ theo dõi tùy chọn tắt ở lượt truy cập mới, tự động tôn trọng Global Privacy Control và ghi nhận đồng ý không thu thập PII.
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cipa
+  - gpc
+  - consent logs
+  - cloudflare kv
+  - privacy
+tags:
+  - privacy
+  - compliance
+  - architecture
+---
+
+Một banner đồng ý tải sẵn script theo dõi trước rồi mới hỏi ý kiến sau sẽ làm mất đi chính mục đích của nó. CookieGate được thiết kế xoay quanh một nguyên tắc chặt chẽ hơn: theo dõi tùy chọn mặc định bắt đầu ở trạng thái tắt, bất kể banner đang ở chế độ `opt-in` hay `opt-out`.
+
+{/* truncate */}
+
+## Vì sao lượt truy cập mới mặc định tắt theo dõi \{#why-fresh-visits-start-off-by-default}
+
+Phiên bản 1.0.0 bổ sung ngoại lệ theo từng banner cho các lượt truy cập opt-out đủ điều kiện bằng `opt_out_default_on: true`. Phần dưới đây mô tả cấu hình mặc định.
+
+Ở lượt truy cập đầu tiên khi chưa có lựa chọn đã lưu khớp với `banner_id` và `policy_version` hiện tại, `window.CookieGateOptions.onChange` báo toàn bộ thẻ theo dõi tùy chọn đang ở trạng thái tắt.
+
+Google Analytics, Microsoft Clarity và mọi thẻ theo dõi tùy chỉnh chỉ bật lên sau khi khách truy cập đưa ra lựa chọn rõ ràng hoặc quay lại với quyết định đã lưu còn hiệu lực. Nếu bạn loại trừ các trang nhạy cảm như `/checkout` qua `disabledUrls`, CookieGate giữ các thẻ tùy chọn tắt cục bộ trên các đường dẫn đó mà không bao giờ gửi URL đã xem về Worker.
+
+## Tự động tôn trọng Global Privacy Control \{#automatic-global-privacy-control}
+
+Khi bật `honor_gpc`, CookieGate kiểm tra cả `navigator.globalPrivacyControl` trên trình duyệt lẫn header `Sec-GPC: 1` của yêu cầu.
+
+Nếu trình duyệt của khách gửi tín hiệu GPC, các thẻ tùy chọn vẫn giữ ở trạng thái tắt ngay cả khi `localStorage` đang lưu lựa chọn chấp nhận cũ. Bản ghi đồng ý tạo ra sẽ ghi `method: "default"` và `reason: "gpc"` để báo cáo tóm tắt 30 ngày cho thấy chính xác có bao nhiêu lượt truy cập được GPC bảo vệ.
+
+## Nhật ký kiểm toán không thu thập PII \{#audit-trails-without-collecting-pii}
+
+Đội ngũ tuân thủ thường cần bằng chứng về tỷ lệ đồng ý mà không muốn kho nhật ký trở thành một gánh nặng dữ liệu cá nhân khác.
+
+Khi `CONSENT_LOGS` được gắn trong Cloudflare KV, `POST /v1/consent` từ chối nghiêm ngặt mọi khóa payload không xác định và chỉ lưu UUID ẩn danh (`consent_id`), mốc thời gian, phương thức, lý do, `policy_version`, mã quốc gia/khu vực địa lý khái quát từ Cloudflare và lựa chọn theo từng thẻ. Địa chỉ IP, email, user agent và URL trang không bao giờ được lưu trữ.
+
+Xem [Đồng ý và Tuân thủ](/docs/features/consent-and-compliance/) và [Nhật ký đồng ý](/docs/features/consent-logs/) để biết đầy đủ lược đồ và các cờ xuất CSV.

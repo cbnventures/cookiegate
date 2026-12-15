@@ -1,0 +1,38 @@
+---
+title: Giới thiệu CookieGate
+description: Lưu trữ các thông báo đồng ý cookie nhiều banner cho toàn bộ trang web trên một Cloudflare Worker tự lưu trữ duy nhất mà không cần script SaaS bên thứ ba.
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cookie consent
+  - cloudflare workers
+  - self-hosted
+  - privacy
+tags:
+  - release
+  - privacy
+  - cloudflare workers
+---
+
+Mỗi lần ra mắt một trang tài liệu hoặc ứng dụng web mới, chúng tôi lại gặp cùng một trở ngại: thêm banner đồng ý cookie nghĩa là hoặc phải trả phí theo từng tên miền cho một script bên thứ ba nặng nề, hoặc phải sao chép-dán một hộp thoại dễ lỗi vào từng kho mã nguồn.
+
+Chúng tôi xây dựng **CookieGate** để thay thế cách làm đó bằng một Cloudflare Worker duy nhất do chính bạn sở hữu.
+
+{/* truncate */}
+
+## Một Worker cho mọi banner trang web \{#one-worker-for-every-site-banner}
+
+Thay vì quản lý nhiều bảng điều khiển SaaS riêng lẻ hay các gói thuê bao theo từng tên miền, CookieGate đọc một tệp `config.json` duy nhất và phục vụ từng banner riêng biệt theo `data-banner-id`.
+
+Mỗi banner có danh sách `allowed_origins`, giao diện hiển thị, nội dung hiển thị, thẻ theo dõi tùy chọn, quy tắc khu vực và nguồn chính sách quyền riêng tư riêng. Thêm một trang web mới chỉ đơn giản là thêm một mục banner, chạy `npx cookiegate deploy` và dán một thẻ `<script>` tải trì hoãn gọn nhẹ.
+
+## Xây dựng bên trong Shadow DOM \{#built-inside-shadow-dom}
+
+Thông báo đồng ý rất hay bị vỡ giao diện khi stylesheet của trang web ghi đè lên khoảng đệm nút bấm, độ tương phản liên kết hoặc quy tắc z-index.
+
+CookieGate phục vụ `/v1/banner.js` không có phụ thuộc runtime bên thứ ba và kết xuất cả bốn giao diện tích hợp (`minimal-bar`, `floating-card`, `frosted-glass` và `docs-native`) bên trong một khung Shadow DOM cách ly, tự động thích ứng với chế độ sáng và tối.
+
+## Bắt đầu chỉ với một lệnh \{#start-with-one-command}
+
+Chạy CLI trực tiếp với `npx cookiegate` (hoặc cài đặt toàn cục nếu muốn), tạo một thư mục worker và làm theo hướng dẫn [Bắt đầu nhanh](/docs/getting-started/quick-start/) để triển khai banner đầu tiên chỉ trong vài phút.

@@ -1,0 +1,168 @@
+---
+id: banners-and-designs
+title: Bännerid ja kujundused
+description: Vali nelja Shadow DOM bännerikujunduse hulgast, seadista akna paigutus ja käitumine ning lisa väline või manustatud Markdown-privaatsuspoliitika.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - banners
+  - designs
+  - shadow dom
+  - privacy policy
+  - preferences
+tags:
+  - features
+  - designs
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+import minimalBarPreview from './_assets_/banners-and-designs-1.png';
+import floatingCardPreview from './_assets_/banners-and-designs-2.png';
+import frostedGlassPreview from './_assets_/banners-and-designs-3.png';
+import docsNativePreview from './_assets_/banners-and-designs-4.png';
+import preferencesPreview from './_assets_/banners-and-designs-5.png';
+import policyModalPreview from './_assets_/banners-and-designs-6.png';
+
+Vali visuaalne eelseadistus, määra kuidas nõusolekuaken ekraanil kuvatakse, ning lisa igale bännerile väline HTTPS-link või manustatud Markdown-privaatsuspoliitika.
+
+## Miks kasutada sisseehitatud Shadow DOM kujundusi? \{#why-use-built-in-shadow-dom-designs}
+
+1. Eraldab bänneri stiilid <Terminology title="Brauseri isolatsioonipiir, mis hoiab saidi CSS-i bännerist eemal" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology> konteinerisse, et sinu saidi CSS ei lõhuks kunagi nuppude paigutust ega kontrastsust.
+2. Kohandub automaatselt heleda ja tumeda värviskeemiga ilma ühegi kolmanda osapoole CSS-raamistikuta.
+3. Võimaldab igal `config.json` failis oleval <Terminology title="Ühe saidi nõusolekuaken, päritolud ja poliitikaseaded" to="/docs/reference/terminology#banners-and-consent">bänneril</Terminology> valida sõltumatult oma kujunduse, paigutuse, tekstid ja modaalakna käitumise.
+
+## Neli sisseehitatud kujundust \{#four-built-in-designs}
+
+Määra `design` bänneripõhiselt failis `config.json` või käsuga `npx cookiegate banner edit --id <id> --design <name>`.
+
+### Minimalistlik riba (`minimal-bar`) \{#minimal-bar-minimal-bar}
+
+Täislaiuses alumine riba kompaktsete horisontaalsete tegevusnuppudega.
+
+<img src={minimalBarPreview} alt="Minimal Bar küpsisenõusoleku bänneri eelvaade" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Hõljuv kaart (`floating-card`) \{#floating-card-floating-card}
+
+Tõstetud nurgakaart selge vahe ja kerge sügavusega.
+
+<img src={floatingCardPreview} alt="Floating Card küpsisenõusoleku bänneri eelvaade" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Mattklaas (`frosted-glass`) \{#frosted-glass-frosted-glass}
+
+Poolläbipaistev taustahäguga pind lehe sisu kohal.
+
+<img src={frostedGlassPreview} alt="Frosted Glass küpsisenõusoleku bänneri eelvaade" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Dokumentatsioonistiilis (`docs-native`) \{#docs-native-docs-native}
+
+Vaikimisi kompaktne kaart, mis on kujundatud puhtalt tehnilise dokumentatsiooni kõrvale sobituma.
+
+<img src={docsNativePreview} alt="Docs Native küpsisenõusoleku bänneri eelvaade" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Eelistuste paneel \{#preferences-panel}
+
+Nupul **Eelistused** klõpsamine avab iga seadistatud jälgimismärgendi jaoks eraldi lülitid ja sisaldab alati keeldumisnuppe sõltumata `reject_all` seadest.
+
+<img src={preferencesPreview} alt="CookieGate Eelistuste paneeli eelvaade" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Manustatud privaatsuspoliitika modaalaken \{#embedded-privacy-policy-modal}
+
+Lingil **Privaatsuspoliitika** klõpsamine avab vormindatud Markdown-poliitika keritavas modaalaknas koos `last_updated` kuupäeva ja fikseeritud päises oleva nupuga **Sulge**.
+
+<img src={policyModalPreview} alt="CookieGate manustatud Markdown-privaatsuspoliitika modaalakna eelvaade" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+## Hele ja tume režiim \{#light-and-dark-mode}
+
+CookieGate sünkroonib vaikimisi sinu saidi aktiivse värvirežiimiga (`theme: "auto"` failis `config.json`) või laseb sul kindla skeemi keskselt või host-saidi kaudu lukustada:
+
+- **Automaatne tuvastus (`theme: "auto"`)** — Kontrollib esmalt `<html data-theme>`, `<html data-color-mode>` ja `<html class="dark">` / `<html class="light">` väärtusi, seejärel kasutab varuvariandina `prefers-color-scheme` seadet.
+- **Reaalajas sünkroonimine host-saidiga** — `MutationObserver` elemendil `<html>` ja `matchMedia` kuulaja uuendavad Shadow DOM-is `data-cg-theme="light" | "dark"` atribuuti kohe, kui külastaja saidi teemat vahetab.
+- **Administraatori vaikeväärtus või host-saidi ülekirjutus** — Määra `theme` (`"auto"`, `"light"` või `"dark"`) bänneril failis `config.json`, kirjuta see host-lehel üle valikuga `window.CookieGateOptions.theme` või kutsu käitusajal välja `window.CookieGate.setTheme('light' | 'dark' | 'auto')`.
+
+## Saidi stiilide süstimine ja kohandatud teemad \{#site-style-injection-and-custom-themes}
+
+Kõik neli sisseehitatud kujundust töötavad kohe nii heledas kui ka tumedas režiimis ning saad stiile oma host-saidilt täiendada või asendada:
+
+- **CSS-i kohandatud omadused** — Määra muutujad selektoril `:root` või `#cookiegate-root`, et need päritaks üle Shadow DOM-i piiri: `--cg-bg`, `--cg-surface`, `--cg-fg`, `--cg-muted`, `--cg-accent`, `--cg-accent-fg`, `--cg-border`, `--cg-radius`, `--cg-shadow`, `--cg-font`, `--cg-mask-bg`, `--cg-glass-bg`, `--cg-btn-bg`, `--cg-btn-hover`, `--cg-btn-hover-border`, `--cg-btn-border`, `--cg-toggle-off-bg`, `--cg-toggle-knob`, `--cg-toggle-border`, `--cg-focus`, `--cg-focus-width` ja `--cg-focus-offset`. Määramata muutujad säilitavad sisseehitatud välimuse. Kasuta muutujate `--cg-focus-width` ja `--cg-focus-offset` jaoks pikkusi, näiteks `2px`; vigane väärtus eemaldab fookusrõnga.
+- **Shadow-osad (`::part`)** — Sihi elemente otse host-CSS-ist kujul `#cookiegate-root::part(...)`: `root`, `mask`, `card`, `header`, `title`, `description`, `location`, `links`, `actions`, `button`, `button-accept`, `button-reject`, `button-preferences`, `button-save`, `preferences`, `tag`, `toggle`, `policy-version`, `link` (iga link, lisaks `link-policy`, `link-privacy`, `link-terms` ja `link-dismiss`), `modal`, `modal-header`, `modal-title`, `modal-body` ja `modal-close`.
+- **Kujunduse ja asukoha atribuudid** — Host-elemendil (`#cookiegate-root`) on atribuudid `data-cg-design` (`docs-native`, `minimal-bar`, `floating-card` või `frosted-glass`) ja `data-cg-position` (`bottom-right`, `bottom-left` või `bottom-bar`), mille väärtus tuleb host-saidi valikust, selle puudumisel administraatori seadest ja muidu vaikeväärtustest `docs-native` ja `bottom-right`, ning mis püsivad ajakohased iga kord, kui bänner uuesti renderdatakse või **Eelistuste** vaade avaneb. Sihi üht kujundust või asukohta näiteks selektoriga `[id="cookiegate-root"][data-cg-design="frosted-glass"]::part(card)`; selle spetsiifilisus on väiksem kui `#cookiegate-root` reeglitel, seega kirjuta ka oma üldised reeglid kujul `[id="cookiegate-root"]::part(…)`.
+- **Süstitud CSS ja laadilehed** — Edasta `customCss` (lisatakse `textContent` kaudu), `stylesheets` (laadilehtede URL-ide massiiv) ja `styleMode` objektis `window.CookieGateOptions`:
+  - `'extend'` (vaikimisi) laadib esmalt CookieGate'i sisseehitatud teema ning rakendab selle peale `stylesheets` ja `customCss`.
+  - `'replace'` jätab sisseehitatud visuaalse kujunduse ära (säilitades ainult `[hidden]` ja `box-sizing: border-box`), et sinu sait saaks pakkuda täielikult nullist loodud kujunduse.
+  - Laadilehtede URL-e kontrollitakse turvaliselt (fail-closed): lubatakse ainult `https:` URL-id ning sama päritoluga või `localhost` / `127.0.0.1` `http:` URL-id; `javascript:`, `data:`, `blob:` ja vigased URL-id lükatakse tagasi.
+- **Hõljumine ja fookus** — Hõljumis- ja fookusolekud kasutavad muutujaid `--cg-btn-hover`, `--cg-btn-hover-border`, `--cg-focus`, `--cg-focus-width` ja `--cg-focus-offset`. Määra värvid nende muutujatega, et hõljumine ja fookus töötaksid edasi. `::part(button)` reegel (näiteks `background` või `color`) kehtib ka siis, kui kursor on nupu kohal või nupp on fookuses, sest lehe reeglid on tugevamad kui bänneri `:hover` ja `:focus-visible` stiilid. Lisa sellele oma `::part(button):hover` ja `::part(button):focus-visible` reeglid.
+- **Milline reegel võidab** — Sinu lehe reeglid, mis sihivad bännerit otse (`#cookiegate-root { … }` ja `#cookiegate-root::part(…)`), on tugevamad kui sisseehitatud stiilid, `stylesheets` ja `customCss`. Ainult selektoril `:root` määratud muutujad lihtsalt päranduvad bännerisse, seega on muutuja, mille `customCss` määrab selektoril `:host` või bänneri sees, neist tugevam. Kui soovid, et otsustaks `customCss`, määra muutujad `customCss`-i sees selektoritel `.cg-wrap, .cg-mask, .cg-modal-backdrop` või märgi `customCss`-i deklaratsioon kui `!important`.
+
+```js
+window.CookieGateOptions = {
+  theme: 'auto', // 'auto' | 'light' | 'dark'
+  styleMode: 'extend', // 'extend' | 'replace'
+  stylesheets: ['/assets/cookiegate-theme.css'],
+  customCss: '.cg-card { border-radius: 16px; }',
+  onChange: function (state) {
+    window.setTagEnabled('google_analytics', state.choices['google_analytics'] === true);
+  },
+};
+```
+
+## Mitmekeelsus (i18n) ja RTL \{#multi-language-i18n-and-rtl}
+
+CookieGate toetab lokaliseeritud bännereid, märgendeid, õiguslinke ja sisseehitatud kasutajaliidese tekste koos automaatse paremalt vasakule (RTL) peegeldusega:
+
+- **Automaatne keele tuvastus (`locale: 'auto'`)** — Lahendatakse tähtsuse järjekorras: selgesõnaline `CookieGateOptions.locale` / `window.CookieGate.setLocale(tag)` -> host-lehe `<html lang="...">` (jälgitakse reaalajas `MutationObserver` abil) -> `navigator.languages` / `navigator.language` -> bänneri `default_locale` (`"en"`).
+- **Täpsest keelest põhikeelele varuvariant** — Esmalt otsitakse normaliseeritud täielikku BCP-47 märgendit (näiteks `fr-ca`), seejärel põhikeele alamkoodi (`fr`) ja lõpuks kasutatakse bänneri põhitekste.
+- **Sisseehitatud kasutajaliidese tekstid** — Kaasas on vaikimisi sildid (Privaatsuspoliitika, Tingimused, Peida, Sulge, Asukoht, Poliitika versioon, Vajalik, GPC/blokeerimisteated, Viimati uuendatud) 34 keelele 36 keelefailis (portugali ja hiina keelel on kummalgi kaks: `pt-BR`/`pt-PT` ja `zh-Hans`/`zh-Hant`): `ar`, `bg`, `bn`, `cs`, `da`, `de`, `en`, `es`, `et`, `fa`, `fil`, `fr`, `he`, `hi`, `hu`, `id`, `is`, `it`, `ja`, `ko`, `nb`, `nl`, `pl`, `pt-BR`, `pt-PT`, `ru`, `sl`, `sr`, `sv`, `tk`, `tr`, `uk`, `ur`, `vi`, `zh-Hans`, `zh-Hant`. Kõigi muude keelte puhul kasutatakse varuvariandina inglise keelt.
+- **Seadistuse ja hosti ülekirjutused** — Määratle `default_locale` ja `translations` bänneri kohta failis `config.json` või edasta `CookieGateOptions.translations` oma saidilt (näiteks Docusauruse i18n-ist), et kirjutada keelepõhiselt üle `banner`, `tags`, `privacy_policy_url`, `terms_url`, `embedded_privacy_policy` või `ui` sildid.
+- **RTL-paigutuse peegeldamine** — Määrab Shadow DOM ümbrisele automaatselt `lang` ja `dir="rtl"` keelte `ar`, `he`, `fa` ja `ur` puhul, et tekstivoog, loendid ja lülitid peegelduksid puhtalt.
+- **Privaatsust hoidvad logid** — `/v1/consent` päringute sisu jääb muutumatuks ning brauseri keelt ega keelepäiseid ei saadeta kunagi Cloudflare KV-sse.
+
+```js
+window.CookieGateOptions = {
+  locale: 'auto', // 'auto' või BCP-47 märgend (nt 'fr', 'fr-CA', 'ar')
+  translations: {
+    fr: {
+      banner: {
+        title: 'Vos choix de confidentialité',
+        accept_all_label: 'Tout accepter',
+        reject_all_label: 'Tout refuser',
+      },
+      tags: {
+        google_analytics: { label: 'Google Analytics', description: 'Mesure anonyme des visites.' },
+      },
+    },
+  },
+  onChange: function (state) {
+    window.setTagEnabled('google_analytics', state.choices['google_analytics'] === true);
+  },
+};
+```
+
+## Akna paigutus ja käitumine \{#prompt-placement-and-behavior}
+
+Seadista paigutus- ja käitumisreeglid bänneripõhiselt failis `config.json` või käsuga `npx cookiegate banner edit`:
+
+```bash
+npx cookiegate banner edit --id main-site \
+  --design docs-native \
+  --position bottom-right \
+  --no-dismissible \
+  --show-location \
+  --reject-all as-required
+```
+
+- **Asukoht (`position`)** — Paiguta aken asukohta `bottom-bar`, `bottom-left` või `bottom-right` (vaikimisi `bottom-right`).
+- **Sulgemine ja taustamask (`dismissible`)** — Vaikimisi `true` (ilma taustamaskita). Määra `false` (`--no-dismissible`), et avada bänner brauseri `<dialog>` modaalaknas tumendatud blokeeriva taustaga, nii et külastaja peab enne lehe kasutamist valiku tegema; privaatsuspoliitika link jääb klõpsatavaks ka enne nõusoleku andmist.
+- **Keeldumisnupp (`reject_all`)** — `"always"` (vaikimisi, eelseadistusest `strict`) kuvab nupu **Keeldu kõigist** esimesel ekraanil kõikjal, samas kui `"as-required"` (kasutusel eelseadistuses `balanced`) kuvab seda esimesel ekraanil ainult siis, kui `requires_opt_in` on `true`, ning alati **Eelistuste** vaates. Määra `"preferences-only"`, et peita see esimeselt ekraanilt, jättes selle alles **Eelistuste** vaatesse. Välja `reject_all_regions` abil saad seadega `"as-required"` piirata esimese ekraani nuppu ainult mõne sinu opt-in piirkonnaga.
+- **Asukoha kuvamine (`show_location`)** — Vaikimisi `false`. Kui väärtus on `true`, kuvatakse päringu jaoks tuvastatud Cloudflare'i ligikaudne riigi- ja piirkonnakood (ainult kuvamiseks).
+- **Host-saidi ülekirjutused** — Lehed saavad objektis `window.CookieGateOptions` üle kirjutada väärtused `theme`, `design`, `position`, `dismissible` ja `showLocation`, mõjutamata failis `config.json` olevaid vastavusreegleid.
+
+## Privaatsuspoliitika režiimid \{#privacy-policy-modes}
+
+Iga bänner nõuab vähemalt ühte väljadest `privacy_policy_url` või `embedded_privacy_policy`.
+
+- **Väline URL (`privacy_policy_url`)** — Peab olema `https://` aadress. Aadressi `/v1/banners/:id/privacy-policy` külastamine tagastab `302` ümbersuunamise sellele URL-ile, kui manustatud poliitikat pole määratud.
+- **Manustatud Markdown (`embedded_privacy_policy`)** — Esita `{ title, body, last_updated }` kuupäevaga vormingus `YYYY-MM-DD`. CookieGate kuvab poliitika bänneri modaalaknas ja pakub turvaliselt kodeeritud, heleda/tumeda režiimiga kohanduvat HTML-lehte aadressil `/v1/banners/:id/privacy-policy`.
+
+:::tip
+Välja `last_updated` uuendamine värskendab modaalaknas kuvatavat kuupäeva ilma salvestatud valikuid lähtestamata. Muuda välja `policy_version` siis, kui naasvad külastajad peavad uuesti otsustama.
+:::

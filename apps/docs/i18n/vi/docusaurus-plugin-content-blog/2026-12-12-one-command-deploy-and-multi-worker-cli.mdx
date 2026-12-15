@@ -1,0 +1,44 @@
+---
+title: Triển khai một lệnh và CLI đa Worker
+description: Triển khai CookieGate mà không cần sửa tay wrangler.toml nhờ cấu hình Worker đóng gói sẵn, tự động cấp phát KV và thư mục worker XDG.
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cli
+  - npx cookiegate deploy
+  - multi-worker
+  - xdg
+  - wrangler
+tags:
+  - release
+  - cli
+  - deployment
+---
+
+Triển khai Cloudflare Worker thủ công thường kéo theo việc xoay xở với `wrangler.toml`, sao chép mã KV namespace, chạy `wrangler secret put` và lo lắng về giới hạn `[vars]` 5 KB của Cloudflare khi cấu hình phình to.
+
+CLI của CookieGate (`npx cookiegate`, hoặc `cookiegate` / `cg` nếu cài đặt toàn cục) loại bỏ toàn bộ các bước rườm rà đó với khả năng triển khai một lệnh và thư mục XDG đa Worker tách biệt.
+
+{/* truncate */}
+
+## Đóng gói cấu hình không bị giới hạn 5 KB của `[vars]` \{#bundled-config-without-the-5-kb-vars-cap}
+
+Các thiết lập Cloudflare Worker trước đây thường nhồi chuỗi JSON cấu hình vào `[vars]`, cách này sẽ hỏng ngay khi bạn lưu trữ nhiều banner hoặc nhúng một chính sách quyền riêng tư Markdown đầy đủ.
+
+Thay vào đó, `npx cookiegate generate` và `npx cookiegate deploy` xuất ra `.wrangler/cookiegate/config.json` và `.wrangler/cookiegate/worker.js` gọi `createWorker(config)`. Wrangler đóng gói mô-đun đó trực tiếp vào Worker được tải lên, giữ `wrangler.toml` trong gitignore và xóa bỏ hoàn toàn giới hạn biến 5 KB.
+
+## Một lệnh từ kiểm tra cấu hình đến tên miền chạy thật \{#one-command-from-validation-to-live-domain}
+
+Chạy `npx cookiegate deploy` sẽ tự động xử lý trọn vòng đời cấp phát:
+
+1. Kiểm tra `config.json` và xác nhận `settings.base_domain`.
+2. Xác minh `CLOUDFLARE_API_TOKEN`, tìm Cloudflare zone và kiểm tra quyền Workers Scripts, KV Storage và Workers Routes.
+3. Tái sử dụng hoặc tạo mới KV namespace `<worker_name>-consent-logs` và gắn dưới tên `CONSENT_LOGS`.
+4. Sinh tệp `wrangler.toml`, triển khai qua bản nhị phân Wrangler đi kèm, gắn tên miền tùy chỉnh và đồng bộ `ADMIN_TOKEN`.
+
+## Tách biệt Worker cho Staging, Production và Khách hàng \{#separate-staging-production-and-client-workers}
+
+Với `npx cookiegate worker create <name>`, mỗi bản triển khai có thư mục riêng trong `~/.config/cookiegate/<name>/` với `config.json` và tệp `.env` ghi đè tùy chọn riêng, đồng thời vẫn kế thừa từ tệp `~/.config/cookiegate/.env` dùng chung.
+
+Xem [Triển khai](/docs/getting-started/deployment/) và [Thư mục đa Worker](/docs/getting-started/multi-worker/) để thiết lập thư mục worker đầu tiên của bạn.

@@ -1,0 +1,154 @@
+{
+  "homepage.showcase.banners.label": {
+    "message": "Bannerek",
+    "description": "Tab label for the Banners showcase workflow."
+  },
+  "homepage.showcase.banners.heading": {
+    "message": "Adj hozzá egy bannert, és kérd le a beágyazó kódot",
+    "description": "Heading for the Banners showcase workflow."
+  },
+  "homepage.showcase.banners.description": {
+    "message": "Állítsd be bannerenként az engedélyezett eredeteket, a dizájnt és az adatvédelmi tájékoztatót a(z) {configFile} fájlban, majd generálj egy azonnal beilleszthető oldaloldali eseményfigyelőt és késleltetett script taget a(z) {snippetCmd} paranccsal.",
+    "description": "Description of adding a banner and printing its embed snippet."
+  },
+  "homepage.showcase.banners.linkLabel": {
+    "message": "Webhely csatlakoztatása",
+    "description": "Link label for the Connecting Sites documentation page."
+  },
+  "homepage.showcase.banners.alt": {
+    "message": "CookieGate banner hozzáadása és beágyazó kód megjelenítése",
+    "description": "Accessible label for the Banners CLI terminal frame."
+  },
+  "homepage.showcase.cli.label": {
+    "message": "CLI",
+    "description": "Tab label for the CLI showcase workflow."
+  },
+  "homepage.showcase.cli.heading": {
+    "message": "Egyetlen menü minden Workerhez és bannerhez",
+    "description": "Heading for the interactive CLI showcase workflow."
+  },
+  "homepage.showcase.cli.description": {
+    "message": "Futtasd a(z) {cliCmd} parancsot argumentumok nélkül: válassz Worker-mappát, szerkeszd a bannereket, nézd meg a 30 napos hozzájárulási összesítőket, vagy telepíts közvetlenül a Cloudflare-re.",
+    "description": "Description of the interactive CookieGate CLI menu."
+  },
+  "homepage.showcase.cli.linkLabel": {
+    "message": "CLI-referencia megtekintése",
+    "description": "Link label for the CLI Reference documentation page."
+  },
+  "homepage.showcase.cli.alt": {
+    "message": "CookieGate interaktív terminálmenü",
+    "description": "Accessible label for the interactive CLI terminal frame."
+  },
+  "homepage.showcase.deploy.label": {
+    "message": "Telepítés",
+    "description": "Tab label for the Deploy showcase workflow."
+  },
+  "homepage.showcase.deploy.heading": {
+    "message": "Egyetlen parancs a kiépítéshez és telepítéshez",
+    "description": "Heading for the Deploy showcase workflow."
+  },
+  "homepage.showcase.deploy.description": {
+    "message": "A telepítés ellenőrzi a Cloudflare-tokenedet és zónádat, létrehozza a(z) {kvNamespace} KV-névteret, belefordítja a konfigurációdat a Workerbe, beköti az egyéni domainedet, és szinkronizálja a(z) {adminToken} értékét.",
+    "description": "Description of provisioning and deploying CookieGate to Cloudflare Workers."
+  },
+  "homepage.showcase.deploy.linkLabel": {
+    "message": "Telepítés Cloudflare-re",
+    "description": "Link label for the Deployment documentation page."
+  },
+  "homepage.showcase.deploy.alt": {
+    "message": "CookieGate Worker telepítése Cloudflare-re a CLI-ből",
+    "description": "Accessible label for the Deploy CLI terminal frame."
+  },
+  "homepage.meta.description": {
+    "message": "Saját üzemeltetésű Cloudflare Workers süti- és hozzájárulási banner bármely webhelyhez, CIPA szerinti scriptvezérléssel, GPC-kezeléssel és adatvédelembarát KV-naplókkal",
+    "description": "Homepage meta description for search engines and social previews."
+  },
+  "homepage.meta.title": {
+    "message": "CookieGate – Egy Worker minden hozzájárulási bannerhez",
+    "description": "Homepage browser title."
+  },
+  "homepage.hero.eyebrow": {
+    "message": "Saját üzemeltetésű sütihozzájárulás",
+    "description": "Short eyebrow label above the homepage headline."
+  },
+  "homepage.hero.title": {
+    "message": "Egy Worker minden hozzájárulási bannerhez.",
+    "description": "Primary homepage headline."
+  },
+  "homepage.hero.tagline": {
+    "message": "Üzemeltess kis méretű, gyors hozzájárulási bannereket az összes webhelyedhez saját Cloudflare-fiókodon. Az opcionális scriptek alapértelmezetten kikapcsolva indulnak, a Global Privacy Control automatikusan működik, az adatvédelembarát hozzájárulási naplók pedig a saját KV-névteredben maradnak, külső SaaS-scriptek nélkül.",
+    "description": "Homepage summary explaining self-hosted CookieGate banners and privacy defaults."
+  },
+  "homepage.hero.getStarted": {
+    "message": "Kezdés",
+    "description": "Primary call to action linking to the Quick Start guide."
+  },
+  "homepage.hero.learnMore": {
+    "message": "További információ",
+    "description": "Secondary call to action linking to the Overview page."
+  },
+  "homepage.features.multiBanner.title": {
+    "message": "Több banner egy helyről",
+    "description": "Feature title for hosting multiple website banners from one Worker."
+  },
+  "homepage.features.multiBanner.description": {
+    "message": "Jeleníts meg külön sütibannereket több webhelyen egyetlen Workerből, mindegyiket saját engedélyezett eredetekkel, szövegezéssel, dizájnnal és szabályzatverzióval.",
+    "description": "Feature description for multi-banner hosting."
+  },
+  "homepage.features.zeroTracking.title": {
+    "message": "Követésmentes indulás és GPC",
+    "description": "Feature title for default-off tracking and Global Privacy Control."
+  },
+  "homepage.features.zeroTracking.description": {
+    "message": "Az opcionális tagek alapértelmezetten kikapcsolva indulnak. A jogosult opt-out bannerek elindíthatják őket korábban is, miközben tiszteletben tartják a Global Privacy Control jelzést.",
+    "description": "Feature description for default-off tracking and GPC."
+  },
+  "homepage.features.isolatedDesigns.title": {
+    "message": "Négy elszigetelt dizájn",
+    "description": "Feature title for the four Shadow DOM banner designs."
+  },
+  "homepage.features.isolatedDesigns.description": {
+    "message": "Válassz a minimal-bar, floating-card, frosted-glass vagy docs-native dizájnok közül egy Shadow DOM konténerben, hogy az oldalad CSS-e soha ne törje szét a bannert.",
+    "description": "Feature description for the four Shadow DOM banner designs."
+  },
+  "homepage.features.embeddedPolicies.title": {
+    "message": "Beágyazott Markdown-szabályzatok",
+    "description": "Feature title for embedded Markdown privacy policies."
+  },
+  "homepage.features.embeddedPolicies.description": {
+    "message": "Linkelj külső HTTPS-szabályzatot, vagy ágyazz be Markdown-szöveget last_updated dátummal, amely a Beállítások ablakban és a /v1/banners/:id/privacy-policy útvonalon is megjelenik.",
+    "description": "Feature description for embedded Markdown privacy policies."
+  },
+  "homepage.features.multiWorker.title": {
+    "message": "Többworkeres XDG-mappák",
+    "description": "Feature title for multi-worker XDG configuration folders."
+  },
+  "homepage.features.multiWorker.description": {
+    "message": "Kezelj külön staging, éles vagy ügyfél-Workereket a ~/.config/cookiegate/<folder>/ alatt, mappánkénti .env-felülírásokkal és megosztott tartalék hitelesítő adatokkal.",
+    "description": "Feature description for multi-worker XDG configuration folders."
+  },
+  "homepage.features.oneCommandDeploy.title": {
+    "message": "Egyparancsos telepítés és KV-naplók",
+    "description": "Feature title for one-command deployment and KV consent logs."
+  },
+  "homepage.features.oneCommandDeploy.description": {
+    "message": "Futtasd az npx cookiegate deploy parancsot a CONSENT_LOGS KV létrehozásához, az egyéni domain bekötéséhez és az ADMIN_TOKEN szinkronizálásához a wrangler.toml kézi szerkesztése nélkül, majd exportálj képletinjekció ellen védett CSV-naplókat.",
+    "description": "Feature description for one-command deployment and KV consent logs."
+  },
+  "homepage.showcase.heading": {
+    "message": "Közelebbről",
+    "description": "Heading for the interactive CLI workflow showcase section."
+  },
+  "homepage.showcase.tabsLabel": {
+    "message": "CookieGate munkafolyamatok",
+    "description": "Accessible label for the showcase workflow tabs."
+  },
+  "homepage.blog.heading": {
+    "message": "A blogról",
+    "description": "Heading for the recent blog posts section on the homepage."
+  },
+  "homepage.blog.description": {
+    "message": "Kiadási megjegyzések, telepítési útmutatók és cikkek a saját üzemeltetésű sütihozzájárulásról.",
+    "description": "Subtitle for the recent blog posts section on the homepage."
+  }
+}

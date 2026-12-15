@@ -1,0 +1,168 @@
+---
+id: banners-and-designs
+title: Banner và Giao diện
+description: Chọn trong bốn giao diện Shadow DOM có sẵn, cấu hình vị trí hiển thị cùng hành vi hộp thoại, và gắn chính sách quyền riêng tư bên ngoài hoặc Markdown nhúng sẵn.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - banners
+  - designs
+  - shadow dom
+  - privacy policy
+  - preferences
+tags:
+  - features
+  - designs
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+import minimalBarPreview from './_assets_/banners-and-designs-1.png';
+import floatingCardPreview from './_assets_/banners-and-designs-2.png';
+import frostedGlassPreview from './_assets_/banners-and-designs-3.png';
+import docsNativePreview from './_assets_/banners-and-designs-4.png';
+import preferencesPreview from './_assets_/banners-and-designs-5.png';
+import policyModalPreview from './_assets_/banners-and-designs-6.png';
+
+Chọn một mẫu giao diện hiển thị, kiểm soát cách thông báo xuất hiện trên màn hình và cung cấp liên kết HTTPS bên ngoài hoặc chính sách quyền riêng tư bằng Markdown nhúng sẵn cho từng banner.
+
+## Vì sao nên dùng giao diện Shadow DOM có sẵn? \{#why-use-built-in-shadow-dom-designs}
+
+1. Cách ly hoàn toàn CSS của banner bên trong khung <Terminology title="Ranh giới cách ly của trình duyệt giúp CSS trang web không ảnh hưởng đến banner" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology> để CSS của trang web không bao giờ làm lệch bố cục nút bấm hoặc độ tương phản.
+2. Tự động thích ứng với chế độ sáng và tối mà không cần bất kỳ thư viện CSS bên thứ ba nào.
+3. Cho phép từng <Terminology title="Hộp thoại đồng ý, origin được phép và thiết lập chính sách của một trang web" to="/docs/reference/terminology#banners-and-consent">banner</Terminology> trong `config.json` tự chọn giao diện, vị trí, nội dung hiển thị và hành vi hộp thoại độc lập.
+
+## Bốn giao diện tích hợp sẵn \{#four-built-in-designs}
+
+Đặt `design` cho từng banner trong `config.json` hoặc bằng lệnh `npx cookiegate banner edit --id <id> --design <name>`.
+
+### Thanh tối giản (`minimal-bar`) \{#minimal-bar-minimal-bar}
+
+Thanh ngang toàn chiều rộng ở cuối trang với các nút hành động gọn gàng nằm trên một hàng.
+
+<img src={minimalBarPreview} alt="Xem trước banner đồng ý cookie kiểu Minimal Bar" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Thẻ nổi (`floating-card`) \{#floating-card-floating-card}
+
+Thẻ đặt ở góc màn hình có đổ bóng nhẹ, khoảng cách thoáng và độ nổi rõ ràng.
+
+<img src={floatingCardPreview} alt="Xem trước banner đồng ý cookie kiểu Floating Card" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Kính mờ (`frosted-glass`) \{#frosted-glass-frosted-glass}
+
+Bề mặt bán trong suốt với hiệu ứng làm mờ nền phía sau trang web.
+
+<img src={frostedGlassPreview} alt="Xem trước banner đồng ý cookie kiểu Frosted Glass" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Giao diện tài liệu (`docs-native`) \{#docs-native-docs-native}
+
+Thẻ gọn gàng mặc định, được thiết kế hài hòa khi đặt cạnh các trang tài liệu kỹ thuật.
+
+<img src={docsNativePreview} alt="Xem trước banner đồng ý cookie kiểu Docs Native" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Bảng Tùy chỉnh \{#preferences-panel}
+
+Nhấn **Tùy chỉnh** sẽ mở rộng danh sách công tắc riêng cho từng thẻ theo dõi đã cấu hình và luôn có tùy chọn từ chối bất kể thiết lập `reject_all`.
+
+<img src={preferencesPreview} alt="Xem trước bảng Tùy chỉnh của CookieGate" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Hộp thoại Chính sách quyền riêng tư nhúng sẵn \{#embedded-privacy-policy-modal}
+
+Nhấn **Chính sách quyền riêng tư** sẽ mở nội dung Markdown đã kết xuất trong hộp thoại có thanh cuộn, hiển thị ngày `last_updated` và nút **Đóng** cố định ở đầu hộp thoại.
+
+<img src={policyModalPreview} alt="Xem trước hộp thoại chính sách quyền riêng tư Markdown nhúng sẵn của CookieGate" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+## Chế độ Sáng và Tối \{#light-and-dark-mode}
+
+CookieGate mặc định đồng bộ theo chế độ màu hiện tại của trang web (`theme: "auto"` trong `config.json`) hoặc cho phép bạn khóa cố định một chế độ màu ở cấu hình trung tâm hoặc trên từng trang web:
+
+- **Tự động nhận diện (`theme: "auto"`)** — Kiểm tra `<html data-theme>`, `<html data-color-mode>` và `<html class="dark">` / `<html class="light">` trước, sau đó mới dự phòng sang `prefers-color-scheme`.
+- **Đồng bộ trực tiếp với trang web** — Một `MutationObserver` trên `<html>` và trình lắng nghe `matchMedia` sẽ cập nhật `data-cg-theme="light" | "dark"` bên trong Shadow DOM ngay khi khách truy cập chuyển giao diện trang web của bạn.
+- **Mặc định từ quản trị hoặc ghi đè phía trang web** — Đặt `theme` (`"auto"`, `"light"` hoặc `"dark"`) trên banner trong `config.json`, ghi đè trên trang web qua `window.CookieGateOptions.theme`, hoặc gọi `window.CookieGate.setTheme('light' | 'dark' | 'auto')` lúc chạy.
+
+## Chèn CSS từ trang web và Giao diện tùy chỉnh \{#site-style-injection-and-custom-themes}
+
+Cả bốn giao diện tích hợp đều hoạt động ngay ở chế độ sáng lẫn tối, đồng thời bạn có thể chồng thêm hoặc thay thế hoàn toàn style từ trang web của mình:
+
+- **Biến CSS (CSS Custom Properties)** — Khai báo biến trên `:root` hoặc `#cookiegate-root` để kế thừa xuyên qua ranh giới Shadow DOM: `--cg-bg`, `--cg-surface`, `--cg-fg`, `--cg-muted`, `--cg-accent`, `--cg-accent-fg`, `--cg-border`, `--cg-radius`, `--cg-shadow`, `--cg-font`, `--cg-mask-bg`, `--cg-glass-bg`, `--cg-btn-bg`, `--cg-btn-hover`, `--cg-btn-hover-border`, `--cg-btn-border`, `--cg-toggle-off-bg`, `--cg-toggle-knob`, `--cg-toggle-border`, `--cg-focus`, `--cg-focus-width` và `--cg-focus-offset`. Biến nào không khai báo sẽ giữ nguyên giao diện có sẵn. Dùng giá trị độ dài như `2px` cho `--cg-focus-width` và `--cg-focus-offset`; giá trị không hợp lệ sẽ làm mất viền focus.
+- **Shadow Parts (`::part`)** — Trỏ trực tiếp tới từng phần tử từ CSS của trang web bằng `#cookiegate-root::part(...)`: `root`, `mask`, `card`, `header`, `title`, `description`, `location`, `links`, `actions`, `button`, `button-accept`, `button-reject`, `button-preferences`, `button-save`, `preferences`, `tag`, `toggle`, `policy-version`, `link` (mọi liên kết, kèm theo `link-policy`, `link-privacy`, `link-terms` và `link-dismiss`), `modal`, `modal-header`, `modal-title`, `modal-body` và `modal-close`.
+- **Thuộc tính giao diện và vị trí** — Phần tử host (`#cookiegate-root`) mang thuộc tính `data-cg-design` (`docs-native`, `minimal-bar`, `floating-card` hoặc `frosted-glass`) và `data-cg-position` (`bottom-right`, `bottom-left` hoặc `bottom-bar`), nhận giá trị từ tùy chọn phía trang web, nếu không có thì từ thiết lập quản trị, nếu vẫn không có thì là `docs-native` và `bottom-right`, đồng thời luôn được cập nhật mỗi khi banner vẽ lại hoặc khi mở **Tùy chỉnh**. Nhắm riêng một giao diện hoặc vị trí bằng selector như `[id="cookiegate-root"][data-cg-design="frosted-glass"]::part(card)`; selector này có độ ưu tiên (specificity) thấp hơn các quy tắc `#cookiegate-root`, nên hãy viết cả các quy tắc chung dưới dạng `[id="cookiegate-root"]::part(…)`.
+- **CSS và Stylesheet chèn thêm** — Truyền `customCss` (chèn qua `textContent`), `stylesheets` (mảng các URL stylesheet) và `styleMode` trong `window.CookieGateOptions`:
+  - `'extend'` (mặc định) tải giao diện có sẵn của CookieGate trước, rồi chồng `stylesheets` và `customCss` lên trên.
+  - `'replace'` bỏ qua lớp giao diện có sẵn (chỉ giữ lại `[hidden]` và `box-sizing: border-box`) để trang web của bạn tự xây dựng giao diện từ đầu.
+  - URL stylesheet được kiểm tra theo cơ chế đóng mặc định (fail-closed): chỉ chấp nhận URL `https:` và URL `http:` cùng origin hoặc `localhost` / `127.0.0.1`; các URL `javascript:`, `data:`, `blob:` và URL không hợp lệ đều bị từ chối.
+- **Hover và focus** — Trạng thái hover và focus lấy giá trị từ `--cg-btn-hover`, `--cg-btn-hover-border`, `--cg-focus`, `--cg-focus-width` và `--cg-focus-offset`. Hãy đặt màu bằng các biến này để hover và focus vẫn hoạt động đúng. Quy tắc `::part(button)` (ví dụ `background` hoặc `color`) cũng áp dụng khi nút đang được hover hoặc focus, vì quy tắc của trang được ưu tiên hơn style `:hover` và `:focus-visible` của banner. Hãy viết kèm các quy tắc `::part(button):hover` và `::part(button):focus-visible` của riêng bạn.
+- **Quy tắc nào được ưu tiên** — Các quy tắc trên trang của bạn nhắm trực tiếp vào banner (`#cookiegate-root { … }` và `#cookiegate-root::part(…)`) được ưu tiên hơn style có sẵn, `stylesheets` và `customCss`. Biến chỉ khai báo trên `:root` đơn thuần được kế thừa vào banner, nên biến mà `customCss` khai báo trên `:host` hoặc bên trong banner sẽ được ưu tiên hơn. Để `customCss` quyết định, hãy khai báo biến trên `.cg-wrap, .cg-mask, .cg-modal-backdrop` bên trong `customCss`, hoặc đánh dấu khai báo trong `customCss` là `!important`.
+
+```js
+window.CookieGateOptions = {
+  theme: 'auto', // 'auto' | 'light' | 'dark'
+  styleMode: 'extend', // 'extend' | 'replace'
+  stylesheets: ['/assets/cookiegate-theme.css'],
+  customCss: '.cg-card { border-radius: 16px; }',
+  onChange: function (state) {
+    window.setTagEnabled('google_analytics', state.choices['google_analytics'] === true);
+  },
+};
+```
+
+## Đa ngôn ngữ (i18n) và RTL \{#multi-language-i18n-and-rtl}
+
+CookieGate hỗ trợ bản địa hóa banner, thẻ theo dõi, liên kết pháp lý và các nhãn giao diện có sẵn kèm khả năng tự động đảo bố cục phải-sang-trái (RTL):
+
+- **Tự động phát hiện ngôn ngữ (`locale: 'auto'`)** — Xác định theo thứ tự ưu tiên: `CookieGateOptions.locale` / `window.CookieGate.setLocale(tag)` chỉ định rõ -> thẻ `<html lang="...">` của trang web (theo dõi trực tiếp qua `MutationObserver`) -> `navigator.languages` / `navigator.language` -> `default_locale` của banner (`"en"`).
+- **Dự phòng từ chính xác sang ngôn ngữ gốc** — Khớp mã BCP-47 đầy đủ đã chuẩn hóa trước (ví dụ `fr-ca`), sau đó tới mã ngôn ngữ chính (`fr`), rồi mới quay về nội dung gốc của banner.
+- **Nhãn giao diện tích hợp sẵn** — Đi kèm sẵn nhãn mặc định (Chính sách quyền riêng tư, Điều khoản, Bỏ qua, Đóng, Vị trí, Phiên bản chính sách, Bắt buộc, thông báo GPC/bị chặn, Cập nhật lần cuối) cho 34 ngôn ngữ trong 36 tệp locale (tiếng Bồ Đào Nha và tiếng Trung mỗi thứ có hai: `pt-BR`/`pt-PT` và `zh-Hans`/`zh-Hant`): `ar`, `bg`, `bn`, `cs`, `da`, `de`, `en`, `es`, `et`, `fa`, `fil`, `fr`, `he`, `hi`, `hu`, `id`, `is`, `it`, `ja`, `ko`, `nb`, `nl`, `pl`, `pt-BR`, `pt-PT`, `ru`, `sl`, `sr`, `sv`, `tk`, `tr`, `uk`, `ur`, `vi`, `zh-Hans`, `zh-Hant`. Các ngôn ngữ khác dự phòng sang tiếng Anh.
+- **Ghi đè từ cấu hình và trang web** — Khai báo `default_locale` và `translations` theo từng banner trong `config.json`, hoặc truyền `CookieGateOptions.translations` từ trang web (ví dụ Docusaurus i18n) để ghi đè `banner`, `tags`, `privacy_policy_url`, `terms_url`, `embedded_privacy_policy` hoặc các nhãn `ui` theo từng ngôn ngữ.
+- **Đảo bố cục RTL** — Tự động đặt `lang` và `dir="rtl"` trên khung Shadow DOM cho `ar`, `he`, `fa` và `ur` để chiều văn bản, danh sách và công tắc đảo chiều mượt mà.
+- **Ghi nhật ký bảo vệ quyền riêng tư** — Dữ liệu gửi lên `/v1/consent` không thay đổi và không bao giờ gửi thông tin ngôn ngữ trình duyệt lên Cloudflare KV.
+
+```js
+window.CookieGateOptions = {
+  locale: 'auto', // 'auto' hoặc mã BCP-47 (ví dụ: 'fr', 'fr-CA', 'ar')
+  translations: {
+    fr: {
+      banner: {
+        title: 'Vos choix de confidentialité',
+        accept_all_label: 'Tout accepter',
+        reject_all_label: 'Tout refuser',
+      },
+      tags: {
+        google_analytics: { label: 'Google Analytics', description: 'Mesure anonyme des visites.' },
+      },
+    },
+  },
+  onChange: function (state) {
+    window.setTagEnabled('google_analytics', state.choices['google_analytics'] === true);
+  },
+};
+```
+
+## Vị trí và hành vi thông báo \{#prompt-placement-and-behavior}
+
+Cấu hình vị trí và quy tắc tương tác cho từng banner trong `config.json` hoặc bằng `npx cookiegate banner edit`:
+
+```bash
+npx cookiegate banner edit --id main-site \
+  --design docs-native \
+  --position bottom-right \
+  --no-dismissible \
+  --show-location \
+  --reject-all as-required
+```
+
+- **Vị trí (`position`)** — Đặt thông báo ở `bottom-bar`, `bottom-left` hoặc `bottom-right` (mặc định `bottom-right`).
+- **Đóng tạm và lớp nền mờ (`dismissible`)** — Mặc định là `true` (không có lớp phủ nền). Đặt `false` (`--no-dismissible`) để mở banner trong phần tử `<dialog>` gốc kèm nền tối chặn tương tác, yêu cầu khách chọn trước khi dùng trang; liên kết Chính sách quyền riêng tư vẫn bấm xem được trước khi đồng ý.
+- **Nút từ chối (`reject_all`)** — `"always"` (mặc định, từ preset `strict`) hiển thị **Từ chối tất cả** ngay màn hình đầu ở mọi nơi, trong khi `"as-required"` (dùng trong `balanced`) chỉ hiển thị ở màn hình đầu khi `requires_opt_in` là `true` và luôn có trong **Tùy chỉnh**. Đặt `"preferences-only"` để ẩn ở màn hình đầu nhưng vẫn giữ trong **Tùy chỉnh**. Thêm `reject_all_regions` để chỉ hiển thị nút này ở màn hình đầu với `"as-required"` tại một số khu vực opt-in của bạn.
+- **Hiển thị vị trí (`show_location`)** — Mặc định là `false`. Khi bật `true`, hiển thị mã quốc gia và khu vực địa lý khái quát mà Cloudflare nhận diện cho yêu cầu (chỉ để hiển thị).
+- **Ghi đè phía trang web** — Các trang có thể ghi đè `theme`, `design`, `position`, `dismissible` và `showLocation` trong `window.CookieGateOptions` mà không ảnh hưởng đến thiết lập tuân thủ trong `config.json`.
+
+## Các chế độ Chính sách quyền riêng tư \{#privacy-policy-modes}
+
+Mỗi banner bắt buộc có ít nhất một trong hai trường `privacy_policy_url` hoặc `embedded_privacy_policy`.
+
+- **URL bên ngoài (`privacy_policy_url`)** — Phải là URL `https://`. Khi không đặt chính sách nhúng, truy cập `/v1/banners/:id/privacy-policy` sẽ trả về chuyển hướng `302` tới URL này.
+- **Markdown nhúng sẵn (`embedded_privacy_policy`)** — Cung cấp `{ title, body, last_updated }` với định dạng ngày `YYYY-MM-DD`. CookieGate sẽ kết xuất chính sách ngay trong hộp thoại banner và phục vụ trang HTML đã escape, tự thích ứng sáng/tối tại `/v1/banners/:id/privacy-policy`.
+
+:::tip
+Cập nhật `last_updated` sẽ làm mới ngày hiển thị trong hộp thoại mà không xóa các lựa chọn đã lưu. Hãy đổi `policy_version` khi bạn cần nhắc khách truy cập chọn lại.
+:::

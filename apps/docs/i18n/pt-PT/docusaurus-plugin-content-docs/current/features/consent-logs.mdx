@@ -1,0 +1,96 @@
+---
+id: consent-logs
+title: Registos de consentimento
+description: Registe decisões anónimas de consentimento no Cloudflare KV sem dados pessoais (PII), consulte resumos de 30 dias, filtre registos e exporte ficheiros CSV protegidos contra fórmulas.
+sidebar_position: 4
+keywords:
+  - cookiegate
+  - consent logs
+  - cloudflare kv
+  - csv export
+  - admin token
+  - audit trail
+tags:
+  - features
+  - logs
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Guarde <Terminology title="Entrada JSON de auditoria anónima gravada no KV CONSENT_LOGS" to="/docs/reference/terminology#banners-and-consent">registos de consentimento</Terminology> anónimos no seu próprio namespace <Terminology title="Armazenamento chave-valor da Cloudflare onde ficam os registos anónimos de consentimento" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology>, consulte percentagens resumidas de 30 dias e exporte relatórios CSV protegidos contra fórmulas a partir da CLI ou do menu interativo.
+
+## Esquema KV seguro para a privacidade \{#privacy-safe-kv-schema}
+
+Quando `CONSENT_LOGS` está associado (aprovisionado automaticamente por `npx cookiegate deploy` como `<worker_name>-consent-logs`), o Worker guarda os registos por banner em `consent_bucket:<banner_id>` com um TTL de expiração correspondente a `settings.log_retention_days` (predefinição `365` dias). Corresponde ao período habitual de 12 meses para conservar registos de consentimento. Aumente este valor se precisar de comprovativo do consentimento durante mais tempo, por exemplo para cobrir um prazo de 2 a 3 anos para eventuais ações judiciais. Uma configuração que já defina o seu próprio valor mantém-no.
+
+Quando um bucket excede `settings.max_records` (predefinição `20000`), a limpeza elimina primeiro as entradas expiradas e depois remove linhas substituídas, mantendo a decisão mais recente de cada navegador.
+
+| Campo            | Descrição                                                                                                       |
+|------------------|-----------------------------------------------------------------------------------------------------------------|
+| `id`             | UUID gerado pelo servidor para cada entrada individual do registo.                                              |
+| `banner_id`      | Slug do banner que recebeu a decisão.                                                                           |
+| `consent_id`     | UUID v4 anónimo gerado pelo navegador e guardado em `localStorage` sob a chave do banner.                       |
+| `recorded_at`    | Carimbo temporal UTC ISO-8601 (hora do cliente se estiver a 24 h do servidor; caso contrário, UTC do servidor). |
+| `method`         | Um de `accept-all`, `reject-all`, `custom` ou `default`.                                                        |
+| `reason`         | String vazia ou um de `region`, `gpc`, `new-choice-added`, `asked-again`, `not-all-accepted`.                   |
+| `policy_version` | String `policy_version` ativa no momento da decisão.                                                            |
+| `country`        | Código aproximado de país Cloudflare de duas letras (vazio quando indisponível).                                |
+| `region`         | Código aproximado de região Cloudflare (vazio quando indisponível).                                             |
+| `choices`        | Mapa das chaves de etiquetas configuradas para `true`, `false` ou `null`.                                       |
+
+:::info
+`POST /v1/consent` rejeita chaves de payload não reconhecidas. Endereços IP, endereços de email, cabeçalhos user-agent e URLs de páginas visitadas nunca são recolhidos nem gravados no KV.
+:::
+
+## Autenticação com `ADMIN_TOKEN` \{#authentication-with-admin_token}
+
+`GET /v1/admin/consents` exige `Authorization: Bearer <token>` correspondente ao segredo `ADMIN_TOKEN` do Worker.
+
+- `npx cookiegate deploy` sincroniza automaticamente `COOKIEGATE_ADMIN_TOKEN` do seu ficheiro `.env` ativo com o segredo `ADMIN_TOKEN` do Worker.
+- `npx cookiegate logs` lê `COOKIEGATE_ADMIN_TOKEN` do `.env` da pasta de worker ativa (ou do `.env` na raiz partilhada) e usa por predefinição `--endpoint` igual a `https://<settings.base_domain>` (ou, sem domínio personalizado, o URL workers.dev guardado pela última implementação), pelo que raramente precisa de passar `--token` ou `--endpoint` na linha de comandos.
+
+:::warning
+Evite passar `--token` diretamente em comandos de shell para manter o seu segredo de administração fora do histórico da shell. Em vez disso, guarde `COOKIEGATE_ADMIN_TOKEN` em `.env` com permissões `0600`.
+:::
+
+## Consultar resumos de 30 dias \{#viewing-30-day-summaries}
+
+Execute `npx cookiegate logs summary` para calcular contagens móveis de 30 dias e percentagens com uma casa decimal nos registos filtrados:
+
+```bash
+npx cookiegate logs summary --worker main --banner-id main-site
+```
+
+O resumo divide as decisões em três grupos:
+
+- **Aceitar todos** — Contagem e percentagem de aceitação total.
+- **Tudo desativado** — Contagem e percentagem combinadas, divididas em **Rejeitar todos**, predefinição de **Região** e predefinição de **GPC**.
+- **Escolhas próprias** — Seleções personalizadas por etiqueta.
+
+## Filtrar e listar registos \{#filtering-and-listing-records}
+
+Os três subcomandos de `logs` (`summary`, `list` e `export`) aceitam exatamente os mesmos argumentos de filtragem:
+
+```bash
+npx cookiegate logs list --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --country US-CA \
+  --tag google_analytics \
+  --state on
+```
+
+Para inspecionar uma cópia de segurança offline em vez de um Worker ativo, passe `--file ./records.json`.
+
+## Exportação CSV protegida contra fórmulas \{#formula-safe-csv-export}
+
+Exporte registos de consentimento filtrados para stdout ou para um ficheiro:
+
+```bash
+npx cookiegate logs export --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --output consent-log.csv
+```
+
+Qualquer célula que comece por carateres de fórmula de folha de cálculo (`=`, `+`, `-`, `@`, tabulação ou quebra de linha) recebe uma plica como prefixo antes de ser delimitada segundo a norma RFC 4180 para que os ficheiros exportados abram em segurança no Excel, Numbers e Google Sheets.

@@ -1,0 +1,9 @@
+{
+  "label": "Kom godt i gang",
+  "position": 2,
+  "collapsible": true,
+  "collapsed": true,
+  "link": {
+    "type": "generated-index"
+  }
+}

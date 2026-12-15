@@ -1,0 +1,178 @@
+---
+id: connecting-sites
+title: Site Bağlama
+description: Herhangi bir statik siteye veya Docusaurus uygulamasına CookieGate banner'ı yerleştirin, canlı onay değişikliklerine abone olun ve hassas rotaları hariç tutun.
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - embed snippet
+  - window.CookieGate
+  - docusaurus
+  - route exclusions
+  - tracking
+tags:
+  - features
+  - integration
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+CookieGate her izleme etiketi için izin bildirene kadar isteğe bağlı betiklerin kapalı kalması için herhangi bir web sitesini veya Docusaurus uygulamasını CookieGate Worker'ınıza bağlayın.
+
+## Yerleştirme Kodu Oluşturma \{#generate-an-embed-snippet}
+
+Sitenizin tam kaynağının (origin) hedef <Terminology title="Tek bir sitenin onay istemi, kaynakları ve politika ayarları" to="/docs/reference/terminology#banners-and-consent">banner</Terminology> için `allowed_origins` listesinde yer aldığından emin olun, ardından yerleştirme etiketini yazdırın:
+
+```bash
+npx cookiegate snippet --banner-id main-site
+```
+
+Varsayılan olarak `npx cookiegate snippet` etkin `config.json` dosyanızdaki `https://<settings.base_domain>` adresini, `settings.base_domain` boşsa son `npx cookiegate deploy` ile kaydedilen workers.dev URL'sini kullanır. URL'yi geçersiz kılmak için `--endpoint https://...` geçirin.
+
+```html
+<!-- Define setTagEnabled on your site. Keep optional tags off until granted. -->
+<script>
+  window.CookieGateOptions = {
+    // Optional presentation overrides: theme: 'auto', design: 'docs-native', position: 'bottom-right', dismissible: true, showLocation: false,
+    // Optional: locale: 'auto', // 'auto' or BCP-47 tag (for example, 'fr', 'de', 'ar')
+    // Optional: disabledUrls: ['/checkout', '/privacy'],
+    // Optional: policy: { markdown: '# Privacy Policy', lastUpdated: '2026-12-12' },
+    // Optional: styleMode: 'extend', stylesheets: ['/cookiegate.css'], customCss: ':host { --cg-accent: #2563eb; }',
+    onChange: function (state) {
+      window.setTagEnabled("google_analytics", state.choices["google_analytics"] === true);
+      window.setTagEnabled("microsoft_clarity", state.choices["microsoft_clarity"] === true);
+    }
+  };
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+<!-- For late listeners use window.CookieGate.subscribe(callback). -->
+```
+
+İlk isteğin ziyaretçinin sayfa URL'sini Worker'a göndermemesi için hem statik hem dinamik olarak eklenen script etiketlerinde `referrerpolicy="no-referrer"` özniteliğini koruyun.
+
+## Ana Site Görünüm Geçersiz Kılmaları \{#host-site-presentation-overrides}
+
+`window.CookieGateOptions`, `locale`, `translations`, `policy`, `stylesheets`, `customCss`, `styleMode`, `disabledUrls`, `legacyScripts` ve `onChange` seçeneklerinin yanında görünüm geçersiz kılmalarını (`theme`, `design`, `position`, `dismissible` ve `showLocation`) da kabul eder. Geçersiz değerler banner'ın sunucu yapılandırmasına geri döner.
+
+Uyumluluk ve güvenlik kuralları (`allowed_origins`, `policy_version`, `consent_max_age_days`, `preset`, `default_mode`, `opt_in_regions`, `opt_out_default_on`, `reject_all`, `reject_all_regions`, `honor_gpc`, `unknown_region_mode`, `tags` ve `entity_name`) kesinlikle yalnızca yöneticiye özel olarak `config.json` içinde kalır.
+
+## Onay Değişikliklerini Yönetme \{#handling-consent-changes}
+
+Her `onChange` ve `subscribe()` geri çağrısı (callback) `{ status, choices, decided, blocked, gpc }` nesnesini alır. Başlangıç durumu boş seçimlerle `pending` olur, ardından `ready` veya `error` gelir; eksik veya `false` olan her etiketi kapalı kabul edin.
+
+```js
+// Subscribe after the banner script loads. Late subscribers receive the current state immediately.
+const unsubscribe = window.CookieGate.subscribe(({ choices }) => {
+  window.setTagEnabled('google_analytics', choices['google_analytics'] === true);
+});
+
+// Call unsubscribe() when tearing down the listener.
+```
+
+`opt_out_default_on` etkinleştirildiğinde, geçerli seçimler bir karar verilmeden önce `true` olabilir. Bunları hiçbir zaman kaydedilmiş kabul olarak değerlendirmeyin. `setTagEnabled` işlevinin her iki dalını da uygulayın ve sonraki değişiklikler için görünür bir Gizlilik Tercihleri düğmesi sunun.
+
+Başlatma ve durdurma API'sine sahip bir entegrasyon için eşzamanlı olarak bir temizleme (cleanup) işlevi döndürün. Aşağıdaki örnek, sitenizin `analytics` sağladığını varsayar.
+
+```js
+window.CookieGate.onConsent('google_analytics', () => {
+  analytics.start();
+  return () => analytics.stop();
+});
+```
+
+Temizleme işlevi; reddetme, devre dışı bırakılmış bir etiketi kaydetme veya hariç tutulan bir rotaya girme dahil izin sona erdiğinde çalışır. İzin geri döndüğünde entegrasyon yeniden başlayabilir. Bekleyen yüklemeleri, zamanlayıcıları ve kuyruktaki olayları iptal edin; sağlayıcı veri toplamasını kapatın ve uygun olduğu ölçüde isteğe bağlı depolamayı temizleyin. Bir script etiketini kaldırmak çalışan kodu bellekten çıkaramaz veya gönderilmiş veriyi geri alamaz. Eski (legacy) script enjeksiyonu kaydedilmiş veya açık bir onay bekler ve temizleme sağlamaz. Aktif izleme için geri alınabilir bir işleyici kullanın.
+
+### Çalışma Zamanı API Yöntemleri \{#runtime-api-methods}
+
+| Yöntem                                 | Amaç                                                                                                                              |
+|----------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------|
+| `window.CookieGate.subscribe(fn)`      | Canlı onay durumu güncellemelerine abone olur; bir `unsubscribe` işlevi döndürür.                                                 |
+| `window.CookieGate.getState()`         | Tam mevcut durum nesnesini (`{ status, choices, decided, blocked, gpc }`) okur.                                                   |
+| `window.CookieGate.getConsent()`       | Etiket bazında mevcut geçerli seçimler haritasını okur.                                                                           |
+| `window.CookieGate.hasConsent(key)`    | Yalnızca adı verilen isteğe bağlı etiket etkin URL'de geçerli olarak onaylıysa `true` döndürür.                                   |
+| `window.CookieGate.onConsent(key, fn)` | Etkinleştirildiğinde başlatır. İptal ve yeniden başlatma için bir temizleme işlevi döndürün; aksi hâlde yalnızca bir kez çalışır. |
+| `window.CookieGate.openPreferences()`  | Tercihler penceresini isteğe bağlı olarak açar (altbilgideki görünür bir "Gizlilik Tercihleri" düğmesine bağlayın).               |
+| `window.CookieGate.resetConsent()`     | Kaydedilen tarayıcı kararını temizler ve ziyaretçiye yeniden sorar.                                                               |
+| `window.CookieGate.refresh()`          | History API kancalarını atlayan özel yönlendiricilerde gezinme sonrası URL hariç tutmalarını yeniden değerlendirir.               |
+| `window.CookieGate.setTheme(theme)`    | Çalışma zamanında banner temasını değiştirir (`'auto'`, `'light'` veya `'dark'`).                                                 |
+| `window.CookieGate.setLocale(locale)`  | Çalışma zamanında banner dilini değiştirir (`'auto'` veya `'fr'`, `'ar'` gibi bir BCP-47 etiketi).                                |
+
+:::warning
+Betik yüklenemese bile ilk geri çağrıdan (callback) önce etiket yöneticilerini, izleme betiklerini, otomatik sayfa görüntülemelerini ve oturum kaydını kapalı tutun. Her işleyiciyi tekrar tekrar çağrılmaya güvenli hâle getirin, eşzamansız yüklemelerden sonra izni yeniden denetleyin ve bir etiket `false` olduğunda veri toplamayı durdurun.
+:::
+
+## Ana Siteden Politika Markdown'ı Sağlama \{#supplying-policy-markdown-from-the-host-site}
+
+Markdown içeriğini doğrudan site paketinizden işlemek için `/v1/banner.js` yüklenmeden önce `window.CookieGateOptions.policy` ayarını yapın:
+
+- Desteklenen sözdizimi başlıkları, paragrafları, madde listelerini, kalın metni ve mutlak `https://` bağlantılarını içerir.
+- Baştaki YAML front matter otomatik olarak temizlenir; ham HTML veya MDX etiketleri kaçışlanmış düz metin olarak işlenir.
+- Geçerli bir `YYYY-MM-DD` `lastUpdated` tarihini açıkça geçirin. Geçersiz tarihler, boş içerik veya kapatılmamış front matter isteğe bağlı izlemeyi kapalı tutar.
+
+## Docusaurus Entegrasyon Örneği \{#docusaurus-integration-example}
+
+Derleme zamanında `docusaurus.config.js` içinde genel gizlilik politikası dosyanızı okuyun:
+
+```js title="docusaurus.config.js"
+import { readFileSync } from 'node:fs';
+
+const customFields = {
+  privacyMarkdown: readFileSync('docs/privacy.md', 'utf8'),
+  privacyUpdated: '2026-12-10',
+};
+```
+
+Alan adını, banner kimliğini, hariç tutulan yolları ve izleme işleyicilerini kendi değerlerinizle değiştirerek banner'ı `src/theme/Root.js` içinde bir kez yükleyin:
+
+```jsx title="src/theme/Root.js"
+import React, { useEffect } from 'react';
+import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
+import { setGoogleAnalytics, setMicrosoftClarity } from '../tracking';
+
+export default function Root({ children }) {
+  const { siteConfig: { customFields } } = useDocusaurusContext();
+
+  useEffect(() => {
+    if (document.getElementById('cookiegate-loader')) return;
+
+    window.CookieGateOptions = {
+      disabledUrls: ['/checkout', '/docs/private', '/search?preview=1', '#sensitive'],
+      policy: {
+        markdown: customFields.privacyMarkdown,
+        lastUpdated: customFields.privacyUpdated,
+      },
+      onChange({ choices }) {
+        setGoogleAnalytics(choices['google_analytics'] === true);
+        setMicrosoftClarity(choices['microsoft_clarity'] === true);
+      },
+    };
+
+    const loader = document.createElement('script');
+    loader.id = 'cookiegate-loader';
+    loader.dataset.bannerId = 'main-site';
+    loader.referrerPolicy = 'no-referrer';
+    loader.src = 'https://consent.example.com/v1/banner.js';
+    document.head.appendChild(loader);
+  }, [customFields]);
+
+  return <>{children}</>;
+}
+```
+
+## Hassas Sayfaları Hariç Tutma \{#excluding-sensitive-pages}
+
+`CookieGateOptions.disabledUrls` içine köke göre yolları (varsa temel yol dahil) veya mutlak aynı kaynaklı URL'leri geçirin.
+
+- Eşleştirme sondaki eğik çizgileri yok sayar ve kodu çözülmüş yolları birebir karşılaştırır; bu nedenle alt rotaları açıkça listeleyin.
+- Bir yol kuralı o yoldaki tüm sorgu ve hash değerlerini kapsar; sorgu veya hash içeren bir kural yalnızca o tam sorgu veya hash ile eşleşir.
+- CookieGate, ziyaret edilen URL'leri asla Worker'a göndermeden doğrudan yüklemeleri, `history.pushState`, `history.replaceState`, `popstate` ve `hashchange` olaylarını tarayıcıda yerel olarak izler.
+- Hariç tutulan bir rotada, ziyaretçi daha önce kabul etmiş olsa bile isteğe bağlı etiketler yerel olarak kapalı kalır. İzin verilen bir rotaya dönüldüğünde kayıtlı tercih geri yüklenir.
+
+:::info
+Eski `<script type="text/plain">` etiketlerinin otomatik etkinleştirilmesi, `disabledUrls` veya ana site dinleyicileri olmadan `legacyScripts: true` ayarlanmasını gerektirir. Statik script etiketleri çalıştırıldıktan sonra bellekten çıkarılamayacağı için isteğe bağlı etiketleri ana site başlat/durdur işlevlerine taşıyın.
+:::

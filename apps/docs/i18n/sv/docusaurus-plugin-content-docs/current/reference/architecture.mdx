@@ -1,0 +1,62 @@
+---
+id: architecture
+title: Arkitektur
+description: Förstå hur CookieGate paketerar config.json i Workern utan att nå vars-gränsen på 5 KB och gå igenom varje HTTP-slutpunkt i Workern.
+sidebar_position: 3
+keywords:
+  - cookiegate
+  - arkitektur
+  - createWorker
+  - slutpunkter
+  - wrangler
+  - cloudflare workers
+tags:
+  - reference
+  - architecture
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Granska hur CookieGate bygger fristående Worker-paket från `config.json` och exponerar sina publika bannerrutter och autentiserade administratörsrutter över HTTP.
+
+## Paketerad Worker-konfiguration (`createWorker`) \{#bundled-worker-config-createworker}
+
+Cloudflare Workers har en gräns på 5 KB per `[vars]`-textbindning i `wrangler.toml`, något som konfigurationer med flera bannrar och inbäddade Markdown-policyer snabbt överskrider.
+
+I stället för att serialisera JSON in i `[vars]` skriver `npx cookiegate generate` och `npx cookiegate deploy` två genererade filer i `.wrangler/cookiegate/` bredvid din `config.json`:
+
+- **`.wrangler/cookiegate/config.json`** – Den validerade kopian av din Worker-konfiguration.
+- **`.wrangler/cookiegate/worker.js`** – En genererad startmodul som importerar `createWorker` från paketet `cookiegate` och exporterar `createWorker(config)`.
+
+```mermaid
+flowchart LR
+    Config[config.json] -->|npx cookiegate generate / deploy| Bundle[.wrangler/cookiegate/worker.js + config.json]
+    Config -->|npx cookiegate generate / deploy| Toml[wrangler.toml]
+    Bundle --> Wrangler[Paketerad Wrangler]
+    Toml --> Wrangler
+    Wrangler -->|Driftsätter paket + custom_domain| Edge[Cloudflare Edge Worker]
+    Edge -->|Läser/Skriver| KV[(CONSENT_LOGS KV)]
+```
+
+Eftersom Wrangler paketerar den statiska JSON-importen direkt i Worker-skriptet följer din konfiguration med inuti Workern utan extra JSON-tolkning vid körning och utan `[vars]`-gränsen på 5 KB.
+
+## Workerns HTTP-slutpunkter \{#worker-http-endpoints}
+
+Varje driftsatt CookieGate <Terminology title="Din CookieGate-driftsättning som körs på Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> exponerar publika bannerrutter och en Bearer-autentiserad administratörsslutpunkt:
+
+| Metod  | Sökväg                           | Syfte                                                                                                                             |
+|--------|----------------------------------|-----------------------------------------------------------------------------------------------------------------------------------|
+| `GET`  | `/`                              | Visar den minimala statussidan för Workern (`HEAD` stöds också).                                                                  |
+| `GET`  | `/health`                        | Returnerar `{ ok: true, service: "cookiegate", banner_count }` för drifttidskontroller.                                           |
+| `GET`  | `/v1/banner.js`                  | Levererar det beroendefria Shadow DOM-bannerskriptet (`Cache-Control: public, max-age=300`).                                      |
+| `GET`  | `/v1/banners/:id/config`         | Returnerar publik bannerkonfiguration, grovt Cloudflare-land/region, `requires_opt_in` och `requires_reject_all` med strikt CORS. |
+| `GET`  | `/v1/config?banner_id=:id`       | Alias med frågeparameter för `/v1/banners/:id/config`.                                                                            |
+| `GET`  | `/v1/banners/:id/privacy-policy` | Renderar en HTML-escapad fristående policysida eller returnerar en `302`-omdirigering till `privacy_policy_url`.                  |
+| `POST` | `/v1/consent`                    | Validerar ursprung, policyversion, GPC-regler och anropsdata och skriver sedan en `ConsentRecord` till KV.                        |
+| `GET`  | `/v1/admin/consents`             | Returnerar filtrerad JSON-sammanfattning + poster eller CSV vid auktorisering med `Authorization: Bearer <token>`.                |
+
+## Ursprungs- och integritetsgränser \{#origin-and-privacy-boundaries}
+
+- **Strikta listor över tillåtna ursprung** – `/v1/banners/:id/config` och `POST /v1/consent` kontrollerar `Origin`-huvudet mot bannerns lista `allowed_origins` (`https://` eller `http://localhost`).
+- **Inga sid-URL:er i förfrågningar** – Att sätta `referrerpolicy="no-referrer"` på `<script>`-taggen håller besökta URL:er borta från Worker-loggar, och `POST /v1/consent` avvisar alla oväntade JSON-nycklar.
+- **Shadow DOM-isolering** – `/v1/banner.js` renderas i en isolerad <Terminology title="Isoleringsgräns i webbläsaren som hindrar webbplatsens CSS från att påverka bannern" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology>-rot med värdsynkade `data-cg-theme`-attribut, ärvda `--cg-*` CSS-variabler och explicita `::part(...)`-krokar. Valfria `stylesheets`-URL:er valideras med fail-closed-principen (endast `https:` eller samma ursprung/localhost över `http:`), och `customCss` infogas strikt via `textContent`.

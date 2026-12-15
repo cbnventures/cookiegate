@@ -1,4 +1,5 @@
 import {
+  mkdir,
   mkdtemp,
   readFile,
   rm,
@@ -7,6 +8,8 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { Logger } from '@cbnventures/nova/toolkit';
+import prompts from 'prompts';
 import {
   afterEach,
   describe,
@@ -15,8 +18,10 @@ import {
   vi,
 } from 'vitest';
 
+import { createDefaultConfig } from '../lib/schema.js';
 import {
   formatConsentTable,
+  loadConfigFile,
   runBannerAdd,
   runBannerEdit,
   runBannerList,
@@ -33,15 +38,20 @@ import {
 
 import type {
   Cli_CommandsTest_Boolean,
+  Cli_CommandsTest_Config,
+  Cli_CommandsTest_FetchMock,
   Cli_CommandsTest_OptionalBanner,
   Cli_CommandsTest_OptionalBanners,
   Cli_CommandsTest_OptionalConfig,
   Cli_CommandsTest_OptionalRecords,
   Cli_CommandsTest_OptionalString,
   Cli_CommandsTest_OptionalSummary,
+  Cli_CommandsTest_Preset,
   Cli_CommandsTest_Records,
   Cli_CommandsTest_String,
   Cli_CommandsTest_StringList,
+  Cli_CommandsTest_Unknown,
+  Cli_CommandsTest_WarnSpy,
 } from '../types/cli/commands.test.d.ts';
 
 describe('CookieGate CLI commands', () => {
@@ -80,10 +90,12 @@ describe('CookieGate CLI commands', () => {
       id: 'docs-site',
       name: 'Docs Site',
       entityName: 'Example Organization',
-      mask: true,
+      preset: 'strict',
       dismissible: false,
       showLocation: true,
       rejectAll: 'as-required',
+      unknownRegionMode: 'opt-out',
+      theme: 'dark',
       embeddedPolicyUpdated: '2026-12-10',
       embeddedPolicyTitle: 'Docs Privacy',
       embeddedPolicyBody: 'We store only anonymous consent records.',
@@ -91,12 +103,18 @@ describe('CookieGate CLI commands', () => {
       origin: ['https://docs.example.com'],
       design: 'frosted-glass',
       position: 'bottom-left',
+      consentMaxAgeDays: 180,
     });
 
     expect(added).toBeDefined();
 
     if (added !== undefined) {
       expect(added['banners']).toHaveLength(2);
+
+      expect(added['banners'].map((banner) => banner['consent_max_age_days'])).toEqual([
+        365,
+        180,
+      ]);
     }
 
     const listed: Cli_CommandsTest_OptionalBanners = await runBannerList({ config: configPath });
@@ -107,10 +125,14 @@ describe('CookieGate CLI commands', () => {
       config: configPath,
       id: 'docs-site',
       design: 'minimal-bar',
+      theme: 'light',
+      rejectAll: 'preferences-only',
+      unknownRegionMode: 'opt-in',
       optOutDefaultOn: true,
       honorGpc: false,
       tags: 'google_analytics, linkedin_insight',
       addOrigin: ['http://localhost:3000'],
+      consentMaxAgeDays: 90,
     });
 
     expect(edited).toBeDefined();
@@ -123,17 +145,23 @@ describe('CookieGate CLI commands', () => {
       if (updatedDocs !== undefined) {
         expect(updatedDocs['design']).toBe('minimal-bar');
 
+        expect(updatedDocs['theme']).toBe('light');
+
         expect(updatedDocs['opt_out_default_on']).toBe(true);
 
         expect(updatedDocs['honor_gpc']).toBe(false);
 
         expect(updatedDocs).toMatchObject({
-          mask: true,
+          preset: 'strict',
           dismissible: false,
           show_location: true,
-          reject_all: 'as-required',
+          consent_max_age_days: 90,
+          reject_all: 'preferences-only',
+          unknown_region_mode: 'opt-in',
           embedded_privacy_policy: { last_updated: '2026-12-10' },
         });
+
+        expect('mask' in updatedDocs).toBe(false);
 
         expect(updatedDocs['tags'].map((tag) => tag['key'])).toEqual([
           'google_analytics',
@@ -208,6 +236,230 @@ describe('CookieGate CLI commands', () => {
     if (removed !== undefined) {
       expect(removed['banners']).toHaveLength(1);
     }
+
+    return;
+  });
+
+  it('warns during validate only when log_retention_days is shorter than consent_max_age_days', async () => {
+    const dir: Cli_CommandsTest_String = await mkdtemp(join(tmpdir(), 'cookiegate-cli-retention-'));
+
+    tempDirs.push(dir);
+
+    const configPath: Cli_CommandsTest_String = join(dir, 'config.json');
+
+    await runInit({ output: configPath });
+
+    const warnSpy: Cli_CommandsTest_WarnSpy = vi.spyOn(Logger, 'warn');
+
+    expect(await runValidate({ config: configPath })).toBe(true);
+
+    expect(warnSpy).not.toHaveBeenCalledWith(expect.stringContaining('log_retention_days'));
+
+    await runSettingsEdit({
+      config: configPath,
+      logRetentionDays: 100,
+    });
+
+    warnSpy.mockClear();
+
+    expect(await runValidate({ config: configPath })).toBe(true);
+
+    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('settings.log_retention_days (100) is shorter than consent_max_age_days (365)'));
+
+    return;
+  });
+
+  it('sets, clears, validates, and warns about reject_all_regions through banner add and edit', async () => {
+    const dir: Cli_CommandsTest_String = await mkdtemp(join(tmpdir(), 'cookiegate-cli-reject-regions-'));
+
+    tempDirs.push(dir);
+
+    const configPath: Cli_CommandsTest_String = join(dir, 'config.json');
+
+    await runInit({ output: configPath });
+
+    const warnSpy: Cli_CommandsTest_WarnSpy = vi.spyOn(Logger, 'warn');
+    const edited: Cli_CommandsTest_OptionalConfig = await runBannerEdit({
+      config: configPath,
+      id: 'main-site',
+      rejectAll: 'as-required',
+      rejectAllRegions: 'DE, CA-QC,',
+    });
+
+    expect(edited).toMatchObject({
+      banners: [{
+        reject_all_regions: [
+          'DE',
+          'CA-QC',
+        ],
+      }],
+    });
+
+    expect(warnSpy).not.toHaveBeenCalledWith(expect.stringContaining('reject_all_regions'));
+
+    const savedLimited: Cli_CommandsTest_Config = JSON.parse(await readFile(configPath, 'utf8')) as Cli_CommandsTest_Config;
+
+    expect(savedLimited).toMatchObject({
+      banners: [{
+        reject_all_regions: [
+          'DE',
+          'CA-QC',
+        ],
+      }],
+    });
+
+    const untouched: Cli_CommandsTest_OptionalConfig = await runBannerEdit({
+      config: configPath,
+      id: 'main-site',
+      name: 'Renamed',
+    });
+
+    expect(untouched).toMatchObject({
+      banners: [{
+        name: 'Renamed',
+        reject_all_regions: [
+          'DE',
+          'CA-QC',
+        ],
+      }],
+    });
+
+    const outside: Cli_CommandsTest_OptionalConfig = await runBannerEdit({
+      config: configPath,
+      id: 'main-site',
+      rejectAllRegions: 'US',
+    });
+
+    expect(outside).toBeUndefined();
+
+    expect(process.exitCode).toBe(1);
+
+    process.exitCode = undefined;
+
+    const cleared: Cli_CommandsTest_OptionalConfig = await runBannerEdit({
+      config: configPath,
+      id: 'main-site',
+      rejectAllRegions: '',
+    });
+
+    expect(cleared).toHaveProperty([
+      'banners',
+      0,
+      'id',
+    ], 'main-site');
+
+    expect(cleared).not.toHaveProperty([
+      'banners',
+      0,
+      'reject_all_regions',
+    ]);
+
+    const added: Cli_CommandsTest_OptionalConfig = await runBannerAdd({
+      config: configPath,
+      id: 'eu-only',
+      name: 'EU Only',
+      entityName: 'Example Organization',
+      rejectAll: 'always',
+      rejectAllRegions: 'DE',
+    });
+
+    expect(added).toHaveProperty([
+      'banners',
+      1,
+      'reject_all_regions',
+    ], ['DE']);
+
+    expect(warnSpy).toHaveBeenCalledWith('Banner "eu-only": reject_all_regions is ignored because reject_all is "always". It only applies with "as-required".');
+
+    return;
+  });
+
+  it('writes the strict preset from runInit when no preset is given', async () => {
+    const dir: Cli_CommandsTest_String = await mkdtemp(join(tmpdir(), 'cookiegate-init-default-preset-'));
+
+    tempDirs.push(dir);
+
+    const defaultPath: Cli_CommandsTest_String = join(dir, 'default.json');
+    const defaultOk: Cli_CommandsTest_Boolean = await runInit({ output: defaultPath });
+
+    expect(defaultOk).toBe(true);
+
+    const defaultRaw: Cli_CommandsTest_String = await readFile(defaultPath, 'utf8');
+
+    expect(defaultRaw).toContain('"preset": "strict"');
+
+    expect(defaultRaw).toContain('"default_mode": "opt-in"');
+
+    expect(defaultRaw).toContain('"reject_all": "always"');
+
+    return;
+  });
+
+  it('supports preset flag and interactive beginner wizard in runInit with compliance warnings', async () => {
+    const dir: Cli_CommandsTest_String = await mkdtemp(join(tmpdir(), 'cookiegate-init-preset-'));
+
+    tempDirs.push(dir);
+
+    const warnSpy: Cli_CommandsTest_WarnSpy = vi.spyOn(Logger, 'warn');
+    const strictPath: Cli_CommandsTest_String = join(dir, 'strict.json');
+    const strictOk: Cli_CommandsTest_Boolean = await runInit({
+      output: strictPath,
+      preset: 'strict',
+    });
+
+    expect(strictOk).toBe(true);
+
+    const strictRaw: Cli_CommandsTest_String = await readFile(strictPath, 'utf8');
+
+    expect(strictRaw).toContain('"preset": "strict"');
+
+    expect(strictRaw).toContain('"default_mode": "opt-in"');
+
+    expect(strictRaw).not.toContain('"mask"');
+
+    expect(warnSpy).not.toHaveBeenCalled();
+
+    const interactivePath: Cli_CommandsTest_String = join(dir, 'interactive.json');
+
+    prompts.inject([
+      'permissive',
+      false,
+    ]);
+
+    const interactiveOk: Cli_CommandsTest_Boolean = await runInit({
+      output: interactivePath,
+      interactive: true,
+    });
+
+    expect(interactiveOk).toBe(true);
+
+    const interactiveRaw: Cli_CommandsTest_String = await readFile(interactivePath, 'utf8');
+
+    expect(interactiveRaw).toContain('"preset": "permissive"');
+
+    expect(interactiveRaw).toContain('"opt_out_default_on": true');
+
+    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('CIPA'));
+
+    const cancelledPath: Cli_CommandsTest_String = join(dir, 'cancelled.json');
+
+    prompts.inject([new Error('cancelled')]);
+
+    const cancelledOk: Cli_CommandsTest_Boolean = await runInit({
+      output: cancelledPath,
+      interactive: true,
+    });
+
+    expect(cancelledOk).toBe(false);
+
+    await expect(readFile(cancelledPath, 'utf8')).rejects.toThrow();
+
+    const invalidPresetOk: Cli_CommandsTest_Boolean = await runInit({
+      output: join(dir, 'invalid-preset.json'),
+      preset: ('constructor' as Cli_CommandsTest_Unknown) as Cli_CommandsTest_Preset,
+    });
+
+    expect(invalidPresetOk).toBe(false);
 
     return;
   });
@@ -389,6 +641,256 @@ describe('CookieGate CLI commands', () => {
     });
 
     expect(partialEdit).toBeUndefined();
+
+    return;
+  });
+
+  it('uses the recorded workers.dev URL for snippets and logs when settings.base_domain is cleared', async () => {
+    const dir: Cli_CommandsTest_String = await mkdtemp(join(tmpdir(), 'cookiegate-workers-dev-'));
+
+    tempDirs.push(dir);
+
+    const configPath: Cli_CommandsTest_String = join(dir, 'config.json');
+    const fetchMock: Cli_CommandsTest_FetchMock = vi.fn(async () => new Response(JSON.stringify({ records: [] }), { status: 200 }));
+
+    await runInit({ output: configPath });
+
+    const cleared: Cli_CommandsTest_OptionalConfig = await runSettingsEdit({
+      config: configPath,
+      baseDomain: '',
+    });
+
+    expect(cleared).toBeDefined();
+
+    if (cleared !== undefined) {
+      expect(cleared['settings']['base_domain']).toBeUndefined();
+    }
+
+    expect(JSON.parse(await readFile(configPath, 'utf8'))['settings']).not.toHaveProperty('base_domain');
+
+    const errorSpy: Cli_CommandsTest_WarnSpy = vi.spyOn(Logger, 'error');
+    const missingSnippet: Cli_CommandsTest_OptionalString = await runSnippet({
+      bannerId: 'main-site',
+      config: configPath,
+    });
+
+    expect(missingSnippet).toBeUndefined();
+
+    expect(errorSpy).toHaveBeenCalledWith('No Worker URL found. Run "npx cookiegate deploy" first to use your workers.dev URL, pass --endpoint <url>, or set settings.base_domain.');
+
+    process.exitCode = undefined;
+
+    await mkdir(join(dir, '.wrangler', 'cookiegate'), { recursive: true });
+
+    await writeFile(join(dir, '.wrangler', 'cookiegate', 'deployment.json'), '{"url":"https://cookiegate.acme.workers.dev"}\n', 'utf8');
+
+    const snippet: Cli_CommandsTest_OptionalString = await runSnippet({
+      bannerId: 'main-site',
+      config: configPath,
+    });
+
+    expect(snippet).toContain('https://cookiegate.acme.workers.dev/v1/banner.js');
+
+    try {
+      vi.stubGlobal('fetch', fetchMock);
+
+      await runLogsSummary({
+        config: configPath,
+        token: 'flag-admin',
+      });
+
+      expect(fetchMock).toHaveBeenLastCalledWith('https://cookiegate.acme.workers.dev/v1/admin/consents', {
+        headers: {
+          Authorization: 'Bearer flag-admin',
+        },
+      });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+
+    return;
+  });
+
+  it('reads COOKIEGATE_ADMIN_TOKEN for logs from the worker .env before a shell variable', async () => {
+    const dir: Cli_CommandsTest_String = await mkdtemp(join(tmpdir(), 'cookiegate-admin-token-'));
+
+    tempDirs.push(dir);
+
+    const originalXdg: Cli_CommandsTest_OptionalString = process.env['XDG_CONFIG_HOME'];
+    const originalAppData: Cli_CommandsTest_OptionalString = process.env['APPDATA'];
+    const originalAdminToken: Cli_CommandsTest_OptionalString = process.env['COOKIEGATE_ADMIN_TOKEN'];
+    const originalCwd: Cli_CommandsTest_String = process.cwd();
+    const xdgDir: Cli_CommandsTest_String = join(dir, 'xdg');
+    const workDir: Cli_CommandsTest_String = join(dir, 'work');
+    const workerDir: Cli_CommandsTest_String = join(xdgDir, 'cookiegate', 'client-logs');
+    const fetchMock: Cli_CommandsTest_FetchMock = vi.fn(async () => new Response(JSON.stringify({ records: [] }), { status: 200 }));
+
+    await mkdir(workerDir, { recursive: true });
+
+    await mkdir(workDir, { recursive: true });
+
+    try {
+      Reflect.set(process.env, 'XDG_CONFIG_HOME', xdgDir);
+      Reflect.set(process.env, 'APPDATA', xdgDir);
+      Reflect.set(process.env, 'COOKIEGATE_ADMIN_TOKEN', 'shell-admin');
+
+      process.chdir(workDir);
+
+      vi.stubGlobal('fetch', fetchMock);
+
+      const configPath: Cli_CommandsTest_String = join(workerDir, 'config.json');
+
+      await runInit({ output: configPath });
+
+      await writeFile(join(workerDir, '.env'), 'COOKIEGATE_ADMIN_TOKEN=worker-admin\n', 'utf8');
+
+      await runLogsSummary({
+        config: configPath,
+        endpoint: 'https://consent.example.com',
+      });
+
+      expect(fetchMock).toHaveBeenLastCalledWith('https://consent.example.com/v1/admin/consents', {
+        headers: {
+          Authorization: 'Bearer worker-admin',
+        },
+      });
+
+      await runLogsSummary({
+        config: configPath,
+        endpoint: 'https://consent.example.com',
+        token: 'flag-admin',
+      });
+
+      expect(fetchMock).toHaveBeenLastCalledWith('https://consent.example.com/v1/admin/consents', {
+        headers: {
+          Authorization: 'Bearer flag-admin',
+        },
+      });
+    } finally {
+      process.chdir(originalCwd);
+
+      vi.unstubAllGlobals();
+
+      if (originalXdg === undefined) {
+        Reflect.deleteProperty(process.env, 'XDG_CONFIG_HOME');
+      } else {
+        Reflect.set(process.env, 'XDG_CONFIG_HOME', originalXdg);
+      }
+
+      if (originalAppData === undefined) {
+        Reflect.deleteProperty(process.env, 'APPDATA');
+      } else {
+        Reflect.set(process.env, 'APPDATA', originalAppData);
+      }
+
+      if (originalAdminToken === undefined) {
+        Reflect.deleteProperty(process.env, 'COOKIEGATE_ADMIN_TOKEN');
+      } else {
+        Reflect.set(process.env, 'COOKIEGATE_ADMIN_TOKEN', originalAdminToken);
+      }
+    }
+
+    return;
+  });
+
+  it('reads COOKIEGATE_ADMIN_TOKEN for logs without a config folder only from the shell, never a shared .env', async () => {
+    const dir: Cli_CommandsTest_String = await mkdtemp(join(tmpdir(), 'cookiegate-admin-token-shared-'));
+
+    tempDirs.push(dir);
+
+    const originalXdg: Cli_CommandsTest_OptionalString = process.env['XDG_CONFIG_HOME'];
+    const originalAppData: Cli_CommandsTest_OptionalString = process.env['APPDATA'];
+    const originalAdminToken: Cli_CommandsTest_OptionalString = process.env['COOKIEGATE_ADMIN_TOKEN'];
+    const originalCwd: Cli_CommandsTest_String = process.cwd();
+    const xdgDir: Cli_CommandsTest_String = join(dir, 'xdg');
+    const workDir: Cli_CommandsTest_String = join(dir, 'work');
+    const fetchMock: Cli_CommandsTest_FetchMock = vi.fn(async () => new Response(JSON.stringify({ records: [] }), { status: 200 }));
+
+    await mkdir(join(xdgDir, 'cookiegate'), { recursive: true });
+
+    await mkdir(workDir, { recursive: true });
+
+    try {
+      Reflect.set(process.env, 'XDG_CONFIG_HOME', xdgDir);
+      Reflect.set(process.env, 'APPDATA', xdgDir);
+      Reflect.set(process.env, 'COOKIEGATE_ADMIN_TOKEN', 'shell-admin');
+
+      process.chdir(workDir);
+
+      vi.stubGlobal('fetch', fetchMock);
+
+      await runLogsSummary({ endpoint: 'https://consent.example.com' });
+
+      expect(fetchMock).toHaveBeenLastCalledWith('https://consent.example.com/v1/admin/consents', {
+        headers: {
+          Authorization: 'Bearer shell-admin',
+        },
+      });
+
+      await writeFile(join(xdgDir, 'cookiegate', '.env'), 'COOKIEGATE_ADMIN_TOKEN=shared-admin\n', 'utf8');
+      await writeFile(join(workDir, '.env'), 'COOKIEGATE_ADMIN_TOKEN=cwd-admin\n', 'utf8');
+
+      await runLogsSummary({ endpoint: 'https://consent.example.com' });
+
+      expect(fetchMock).toHaveBeenLastCalledWith('https://consent.example.com/v1/admin/consents', {
+        headers: {
+          Authorization: 'Bearer shell-admin',
+        },
+      });
+    } finally {
+      process.chdir(originalCwd);
+
+      vi.unstubAllGlobals();
+
+      if (originalXdg === undefined) {
+        Reflect.deleteProperty(process.env, 'XDG_CONFIG_HOME');
+      } else {
+        Reflect.set(process.env, 'XDG_CONFIG_HOME', originalXdg);
+      }
+
+      if (originalAppData === undefined) {
+        Reflect.deleteProperty(process.env, 'APPDATA');
+      } else {
+        Reflect.set(process.env, 'APPDATA', originalAppData);
+      }
+
+      if (originalAdminToken === undefined) {
+        Reflect.deleteProperty(process.env, 'COOKIEGATE_ADMIN_TOKEN');
+      } else {
+        Reflect.set(process.env, 'COOKIEGATE_ADMIN_TOKEN', originalAdminToken);
+      }
+    }
+
+    return;
+  });
+
+  it('loads a legacy config with mask through loadConfigFile and prints the notice once', async () => {
+    const dir: Cli_CommandsTest_String = await mkdtemp(join(tmpdir(), 'cookiegate-legacy-mask-'));
+
+    tempDirs.push(dir);
+
+    const legacyPath: Cli_CommandsTest_String = join(dir, 'config.json');
+    const base: Cli_CommandsTest_Config = createDefaultConfig();
+    const legacyRaw: Cli_CommandsTest_String = `${JSON.stringify({
+      settings: base['settings'],
+      banners: [{
+        ...base['banners'][0],
+        mask: true,
+      }],
+    }, null, 2)}\n`;
+    const warnSpy: Cli_CommandsTest_WarnSpy = vi.spyOn(Logger, 'warn');
+
+    await writeFile(legacyPath, legacyRaw, 'utf8');
+
+    const loaded: Cli_CommandsTest_Config = await loadConfigFile(legacyPath);
+
+    expect(Object.hasOwn(loaded['banners'][0] ?? {}, 'mask')).toBe(false);
+
+    expect(warnSpy).toHaveBeenCalledTimes(1);
+
+    expect(warnSpy).toHaveBeenCalledWith('The "mask" setting is no longer used and was ignored. The dimmed backdrop now follows "dismissible". You can remove "mask" from config.json.');
+
+    expect(await readFile(legacyPath, 'utf8')).toBe(legacyRaw);
 
     return;
   });

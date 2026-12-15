@@ -1,0 +1,134 @@
+---
+id: configuration
+title: הגדרות ותצורה
+description: פירוט כל שדה בסכמת config.json של CookieGate, ברירות המחדל של config.sample.json ומשתני הסביבה בקובץ .env.
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - config.json
+  - configuration
+  - settings
+  - banners
+  - env variables
+tags:
+  - reference
+  - configuration
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+הגדירו תצורה גלובלית ל-Worker, התנהגות לכל באנר, מקורות מורשים (origins), עיצובים ומדיניות פרטיות בתוך קובץ `config.json` שמוחרג מ-Git.
+
+## מבנה עליון \{#top-level-structure}
+
+לכל קובץ `config.json` (המתועד ב-`config.sample.json` שבמאגר) יש שני מפתחות ברמה העליונה:
+
+- **`settings`** — שם ה-Worker, דומיין בסיס מותאם, ימי שמירה ב-KV ומגבלת רשומות לכל באנר.
+- **`banners`** — מערך לא ריק של הגדרות <Terminology title="חלונית ההסכמה, המקורות המורשים והגדרות המדיניות של אתר אחד" to="/docs/reference/terminology#banners-and-consent">באנרים</Terminology>, כל אחד עם `id` ייחודי באותיות קטנות.
+
+```json title="config.json"
+{
+  "settings": {
+    "worker_name": "cookiegate",
+    "base_domain": "consent.example.com",
+    "log_retention_days": 365,
+    "max_records": 20000
+  },
+  "banners": [
+    {
+      "id": "main-site",
+      "name": "Main Website",
+      "entity_name": "Example Organization",
+      "privacy_policy_url": "https://example.com/privacy",
+      "terms_url": "https://example.com/terms",
+      "policy_version": "2026-12-12",
+      "consent_max_age_days": 365,
+      "allowed_origins": ["https://example.com"],
+      "preset": "strict",
+      "default_mode": "opt-in",
+      "unknown_region_mode": "opt-in",
+      "reject_all": "always",
+      "opt_out_default_on": false,
+      "honor_gpc": true,
+      "theme": "auto",
+      "design": "docs-native",
+      "position": "bottom-right"
+    }
+  ]
+}
+```
+
+## שדות `settings` \{#settings-fields}
+
+| שדה                           | סוג      | ברירת מחדל              | תיאור                                                                                                                                                                              |
+|-------------------------------|----------|-------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `settings.worker_name`        | `string` | `"cookiegate"`          | שם סקריפט ה-Cloudflare Worker וקידומת מרחב השמות `<worker_name>-consent-logs` ב-KV.                                                                                                |
+| `settings.base_domain`        | `string` | `"consent.example.com"` | שם מארח מותאם אישית שמחובר ל-Worker במהלך `npx cookiegate deploy`. השמטה שלו פורסת אל `https://<worker_name>.<your-subdomain>.workers.dev` במקום.                                  |
+| `settings.log_retention_days` | `number` | `365`                   | מספר ימים לשמירת רשומות הסכמה ב-Cloudflare KV לפני תפוגה. אם נדרשת לכם הוכחת הסכמה לתקופה ארוכה יותר, למשל בשל תקופת התיישנות של 2 עד 3 שנים לתביעות משפטיות, אפשר להגדיל את הערך. |
+| `settings.max_records`        | `number` | `20000`                 | מספר רשומות ההסכמה המרבי הנשמר לכל מאגר (bucket) של באנר לפני ניקוי.                                                                                                               |
+
+## שדות `banners[]` \{#banners-fields}
+
+| שדה                       | סוג        | ברירת מחדל                              | תיאור                                                                                                                                                                                                   |
+|---------------------------|------------|-----------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `id`                      | `string`   | `"main-site"`                           | מזהה באותיות קטנות (`a-z`, `0-9`, `_`, `-`, עד 64 תווים) שמועבר אל `data-banner-id`.                                                                                                                    |
+| `name`                    | `string`   | `"Main Website"`                        | שם תצוגה פנימי המופיע ב-CLI ובתפריט האינטראקטיבי.                                                                                                                                                       |
+| `entity_name`             | `string`   | `"Example Organization"`                | שם הארגון המוצג בבאנר ובעמוד מדיניות הפרטיות המאורח.                                                                                                                                                    |
+| `allowed_origins`         | `string[]` | `["https://example.com"]`               | מקורות מדויקים של `https://` או `http://localhost` המורשים ל-CORS ול-`POST /v1/consent`.                                                                                                                |
+| `policy_version`          | `string`   | `"2026-12-12"`                          | מחרוזת גרסה הנשמרת עם החלטות; שנו אותה כדי להציג את הבאנר שוב למבקרים חוזרים.                                                                                                                           |
+| `consent_max_age_days`    | `number`   | `365`                                   | מספר הימים שבהם בחירה שמורה נשארת בתוקף. לאחר מכן הבאנר שואל את המבקר שוב. בחירות שנשמרו ללא תאריך יידרשו לאישור מחדש פעם אחת.                                                                          |
+| `preset`                  | `string`   | `"strict"`                              | תבנית פרטיות התחלתית: `"strict"`, `"balanced"`, `"permissive"` או `"custom"`. שדות מפורשים למטה תמיד גוברים על ברירות המחדל של התבנית.                                                                  |
+| `default_mode`            | `string`   | `"opt-in"` (דרך `strict`)               | `"opt-in"` או `"opt-out"`. שני המצבים מתחילים עם תגים אופציונליים כבויים אלא אם `opt_out_default_on` הוא `true`.                                                                                        |
+| `opt_out_default_on`      | `boolean`  | `false`                                 | מפעיל תגים מראש רק עבור ביקורי opt-out חדשים ומתאימים. בחירות שמורות, החרגות ואות GPC מכובד מקבלים עדיפות.                                                                                              |
+| `opt_in_regions`          | `string[]` | 33 אזורים (EU/EEA, `GB`, `CH`, `CA-QC`) | קודי מדינה או מדינה-אזור בתקן ISO שדורשים תמיד opt-in גם במצב `opt-out`.                                                                                                                                |
+| `unknown_region_mode`     | `string`   | `"opt-in"`                              | ברירת מחדל כשמיקום או מחוז קנדי אינם זמינים: `"opt-in"` (fail closed) או `"opt-out"`.                                                                                                                   |
+| `honor_gpc`               | `boolean`  | `true`                                  | כאשר `true`, אות Global Privacy Control פעיל חוסם תגים אופציונליים.                                                                                                                                     |
+| `theme`                   | `string`   | `"auto"`                                | ערכת צבעים ברירת מחדל: `"auto"`, `"light"` או `"dark"`.                                                                                                                                                 |
+| `design`                  | `string`   | `"docs-native"`                         | תבנית עיצוב: `minimal-bar`, `floating-card`, `frosted-glass` או `docs-native`.                                                                                                                          |
+| `position`                | `string`   | `"bottom-right"`                        | מיקום על המסך: `bottom-bar`, `bottom-left` או `bottom-right`.                                                                                                                                           |
+| `dismissible`             | `boolean`  | `true`                                  | מאפשר סגירה ללא החלטה; `false` פותח מודאל `<dialog>` חוסם עם רקע מעומעם תוך השארת הקישור למדיניות הפרטיות לחיץ.                                                                                         |
+| `reject_all`              | `string`   | `"always"` (דרך `strict`)               | `"always"` מציג דחיית הכול בכל מקום; `"as-required"` מציג במסך הראשון רק כש-`requires_opt_in` הוא `true` (ובנוסף בהעדפות); `"preferences-only"` מציג רק בתוך העדפות.                                    |
+| `reject_all_regions`      | `string[]` | —                                       | אופציונלי. מגביל את דחיית הכול במסך הראשון תחת `"as-required"` לקודים האלה (כל קוד חייב להופיע גם ב-`opt_in_regions`). מבקרים שמיקומם לא ידוע עדיין רואים אותו. מבקרים אחרים יכולים לדחות הכול בהעדפות. |
+| `show_location`           | `boolean`  | `false`                                 | מציג קודי מדינה ואזור כלליים מ-Cloudflare בתוך החלונית (לתצוגה בלבד).                                                                                                                                   |
+| `privacy_policy_url`      | `string`   | `"https://example.com/privacy"`         | כתובת `https://` חיצונית של מדיניות הפרטיות. נדרשת אלא אם `embedded_privacy_policy` מוגדר.                                                                                                              |
+| `embedded_privacy_policy` | `object`   | —                                       | אובייקט מוטמע `{ title, body, last_updated }` (`YYYY-MM-DD`) המוצג במודאל ובנתיב ה-Worker.                                                                                                              |
+| `terms_url`               | `string`   | `"https://example.com/terms"`           | קישור `https://` אופציונלי לתנאי השימוש.                                                                                                                                                                |
+| `tags`                    | `array`    | `google_analytics`, `microsoft_clarity` | רשימה שטוחה של תגי מעקב אופציונליים המוצגים בהעדפות (`{ key, label, description }`, מפתחות ייחודיים).                                                                                                   |
+| `banner`                  | `object`   | נוסח נייטרלי סטנדרטי                    | תוויות מותאמות עבור `title`, `description`, `accept_all_label`, `reject_all_label`, `preferences_label` ו-`save_label`.                                                                                 |
+| `default_locale`          | `string`   | `"en"`                                  | תג שפה BCP-47 ברירת מחדל כאשר זיהוי אוטומטי לא מוצא שפת עמוד או דפדפן.                                                                                                                                  |
+| `translations`            | `object`   | —                                       | מיפוי אופציונלי לפי תג שפה BCP-47 לעקיפת `banner`, `tags`, קישורים משפטיים, `embedded_privacy_policy` או `ui`.                                                                                          |
+
+## תבניות פרטיות \{#privacy-presets}
+
+בחרו `preset` בקובץ `config.json` (או במהלך `npx cookiegate init`) כדי להחיל סט עקבי של ברירות מחדל לפרטיות בלי להגדיר כל שדה ידנית. שדות מפורשים ב-`config.json` תמיד גוברים על התבנית. באנר ללא `preset` משתמש ב-`strict`; בחרו `balanced`, `permissive` או `custom` במפורש.
+
+| תבנית        | `default_mode` | `opt_out_default_on` | `reject_all`    | `honor_gpc` | `unknown_region_mode` | `dismissible` |
+|--------------|----------------|----------------------|-----------------|-------------|-----------------------|---------------|
+| `strict`     | `"opt-in"`     | `false`              | `"always"`      | `true`      | `"opt-in"`            | `true`        |
+| `balanced`   | `"opt-out"`    | `false`              | `"as-required"` | `true`      | `"opt-in"`            | `true`        |
+| `permissive` | `"opt-out"`    | `true`               | `"as-required"` | `true`      | `"opt-in"`            | `true`        |
+| `custom`     | `"opt-in"`     | `false`              | `"always"`      | `true`      | `"opt-in"`            | `true`        |
+
+:::warning
+התבנית `permissive` מתחילה מעקב לפני בחירה מחוץ לאזורים מחמירים, מה שנושא סיכוני CIPA בארה״ב, הקלטות סשן וסימטריית opt-out. השתמשו ב-`strict` אם האתר שלכם מפעיל Microsoft Clarity או פיקסלים של פרסום.
+:::
+
+:::info
+כל התבניות שומרות על `honor_gpc: true`. השביתו את `honor_gpc` ידנית רק אם הבדיקה המשפטית שלכם מתירה זאת, מאחר שהתעלמות מאותות Global Privacy Control עלולה להפר את CCPA/CPRA וחוקי פרטיות מדינתיים נוספים בארה״ב.
+:::
+
+## הגדרות מנהל מול הגדרות האתר המארח \{#admin-vs-host-site-settings}
+
+CookieGate מפריד בין מדיניות ציות מרכזית לבין תצוגה ברמת האתר:
+
+- **מנהל בלבד (`config.json`)** — `allowed_origins`, `policy_version`, `consent_max_age_days`, `preset`, `default_mode`, `opt_in_regions`, `opt_out_default_on`, `reject_all`, `reject_all_regions`, `honor_gpc`, `unknown_region_mode`, `tags` ו-`entity_name` נשלטים רק מהגדרות ה-Worker ואינם ניתנים לעקיפה מתוך עמודי האתר.
+- **תצוגת האתר המארח (`window.CookieGateOptions`)** — אתרים יכולים לעקוף את `theme`, `design`, `position`, `dismissible` ו-`showLocation` לצד `locale`, `translations`, `policy`, `stylesheets`, `customCss`, `styleMode`, `disabledUrls`, `legacyScripts` ו-`onChange`.
+
+## משתני סביבה (`.env`) \{#environment-variables-env}
+
+שמרו פרטי גישה בקובץ `.env` שנמצא באותה תיקייה כמו ה-`config.json` הפעיל (למשל `~/.config/cookiegate/<folder>/.env`); ראו [קובצי `.env` לכל תיקייה](/docs/getting-started/multi-worker/#per-folder-env-files). במהלך `deploy` ו-`logs`: קובץ ה-`.env` שלצד ה-`config.json` הפעיל גובר; משתנה מה-shell משמש רק כשאין בקובץ ה-`.env` את המפתח. CookieGate כותב את `.env` ו-`config.json` עם הרשאות `0600` ויוצר תיקיות Worker עם הרשאות `0700`, כך שרק המשתמש שלכם יכול לקרוא אותם. כתבו כל שורה בפורמט `KEY=value`: שורות מהצורה `export KEY=value` מדולגות, ערך במירכאות יכול להכיל `#` ולהיות מלווה בהערה `# comment`, וערך ללא מירכאות משמש בדיוק כפי שנכתב. בטעינת `.env` של Worker, CookieGate מתעלם מ-`NODE_OPTIONS` ומכל מפתח `NODE_*` אחר, ומדווח על שם המפתח ועל הקובץ שדולג.
+
+| משתנה                    | נדרש          | רגיש | מטרה                                                                                          |
+|--------------------------|---------------|------|-----------------------------------------------------------------------------------------------|
+| `CLOUDFLARE_API_TOKEN`   | עבור `deploy` | כן   | טוקן API של Cloudflare לאיתור zone, הקמת KV, העלאת Worker וסנכרון סודות.                      |
+| `COOKIEGATE_ADMIN_TOKEN` | עבור `logs`   | כן   | טוקן Bearer שמועלה כ-`ADMIN_TOKEN` ל-Worker ונקרא על ידי תת-הפקודות של `npx cookiegate logs`. |

@@ -1,0 +1,96 @@
+---
+id: consent-logs
+title: Dnevniki soglasij
+description: Beležite anonimne odločitve o soglasju v Cloudflare KV brez osebnih podatkov, pregledujte 30-dnevne povzetke, filtrirajte zapise in izvažajte datoteke CSV, varne pred formulami.
+sidebar_position: 4
+keywords:
+  - cookiegate
+  - dnevniki soglasij
+  - cloudflare kv
+  - izvoz csv
+  - admin token
+  - revizijska sled
+tags:
+  - features
+  - logs
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Shranjujte anonimne <Terminology title="Anonimni revizijski zapis JSON, zapisan v CONSENT_LOGS KV" to="/docs/reference/terminology#banners-and-consent">zapise soglasij</Terminology> v lastnem imenskem prostoru <Terminology title="Shramba ključ-vrednost Cloudflare za anonimne dnevnike soglasij" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology>, pregledujte 30-dnevne odstotkovne povzetke ter izvažajte poročila CSV, varna pred formulami, iz ukazne vrstice ali interaktivnega menija.
+
+## Zasebnosti prijazna shema KV \{#privacy-safe-kv-schema}
+
+Ko je `CONSENT_LOGS` povezan (samodejno ga pripravi `npx cookiegate deploy` kot `<worker_name>-consent-logs`), Worker shranjuje zapise po posamezni pasici pod ključem `consent_bucket:<banner_id>` s časom poteka (TTL), ki ustreza `settings.log_retention_days` (privzeto `365` dni). To ustreza običajnemu 12-mesečnemu obdobju hrambe zapisov soglasij. Vrednost povečajte, če morate dokaz o soglasju hraniti dlje, na primer zaradi morebitnih pravnih zahtevkov v 2- do 3-letnem zastaralnem roku. Konfiguracija, ki že določa lastno vrednost, jo obdrži.
+
+Ko vedro preseže `settings.max_records` (privzeto `20000`), čiščenje najprej odstrani potekle vnose, nato pa skrajša presežene vrstice, pri čemer ohrani najnovejšo odločitev vsakega brskalnika.
+
+| Polje            | Opis                                                                                                    |
+|------------------|---------------------------------------------------------------------------------------------------------|
+| `id`             | Strežniško ustvarjen UUID za posamezen vnos v dnevnik.                                                  |
+| `banner_id`      | Kratek identifikator pasice, ki je prejela odločitev.                                                   |
+| `consent_id`     | Anonimni UUID v4, ki ga ustvari brskalnik in shrani v `localStorage` pod ključem pasice.                |
+| `recorded_at`    | Časovni žig ISO-8601 UTC (čas odjemalca znotraj 24 ur od strežniškega časa, sicer strežniški UTC).      |
+| `method`         | Ena od vrednosti `accept-all`, `reject-all`, `custom` ali `default`.                                    |
+| `reason`         | Prazen niz ali ena od vrednosti `region`, `gpc`, `new-choice-added`, `asked-again`, `not-all-accepted`. |
+| `policy_version` | Aktivni niz `policy_version` v času odločitve.                                                          |
+| `country`        | Groba dvočrkovna koda države Cloudflare (prazna, kadar ni na voljo).                                    |
+| `region`         | Groba koda regije Cloudflare (prazna, kadar ni na voljo).                                               |
+| `choices`        | Preslikava nastavljenih ključev oznak na `true`, `false` ali `null`.                                    |
+
+:::info
+`POST /v1/consent` zavrne neprepoznane ključe v vsebini zahteve. Naslovi IP, e-poštni naslovi, glave user-agent in URL-ji obiskanih strani se nikoli ne zbirajo in ne zapisujejo v KV.
+:::
+
+## Avtentikacija z `ADMIN_TOKEN` \{#authentication-with-admin_token}
+
+`GET /v1/admin/consents` zahteva glavo `Authorization: Bearer <token>`, ki se ujema s skrivnostjo `ADMIN_TOKEN` Workerja.
+
+- `npx cookiegate deploy` samodejno sinhronizira `COOKIEGATE_ADMIN_TOKEN` iz vaše aktivne datoteke `.env` s skrivnostjo `ADMIN_TOKEN` Workerja.
+- `npx cookiegate logs` prebere `COOKIEGATE_ADMIN_TOKEN` iz datoteke `.env` vaše aktivne mape Workerja (ali skupne korenske datoteke `.env`) in privzeto nastavi `--endpoint` na `https://<settings.base_domain>` (ali, brez domene po meri, na naslov workers.dev, shranjen ob zadnji namestitvi), zato vam je v ukazni vrstici le redko treba podati `--token` ali `--endpoint`.
+
+:::warning
+Izogibajte se neposrednemu podajanju `--token` v ukazih lupine, da vaša skrbniška skrivnost ne ostane v zgodovini lupine. Namesto tega shranite `COOKIEGATE_ADMIN_TOKEN` v `.env` z dovoljenji `0600`.
+:::
+
+## Pregled 30-dnevnih povzetkov \{#viewing-30-day-summaries}
+
+Zaženite `npx cookiegate logs summary`, da izračunate tekoče 30-dnevno število in odstotke na eno decimalko za filtrirane zapise:
+
+```bash
+npx cookiegate logs summary --worker main --banner-id main-site
+```
+
+Povzetek razdeli odločitve v tri skupine:
+
+- **Sprejmi vse** — Število in odstotek popolnih sprejemov.
+- **Vse izklopljeno** — Skupno število in odstotek, razčlenjeno na **Zavrni vse**, privzeto po **regiji** in privzeto zaradi **GPC**.
+- **Lastne izbire** — Prilagojene izbire za posamezne oznake.
+
+## Filtriranje in izpis zapisov \{#filtering-and-listing-records}
+
+Vsi trije podukazi `logs` (`summary`, `list` in `export`) sprejemajo enake zastavice za filtriranje:
+
+```bash
+npx cookiegate logs list --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --country US-CA \
+  --tag google_analytics \
+  --state on
+```
+
+Če želite namesto delujočega Workerja pregledati lokalno varnostno kopijo, podajte `--file ./records.json`.
+
+## Izvoz CSV, varen pred formulami \{#formula-safe-csv-export}
+
+Izvozite filtrirane zapise soglasij na standardni izhod ali v datoteko:
+
+```bash
+npx cookiegate logs export --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --output consent-log.csv
+```
+
+Vsaka celica, ki se začne z znaki za formule preglednic (`=`, `+`, `-`, `@`, tabulator ali prelom vrstice), dobi predpono enojnega narekovaja pred kodiranjem ubežnih znakov po RFC 4180, da se izvožene datoteke varno odprejo v programih Excel, Numbers in Google Sheets.

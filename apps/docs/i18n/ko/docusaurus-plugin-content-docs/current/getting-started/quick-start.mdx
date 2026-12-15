@@ -1,0 +1,144 @@
+---
+id: quick-start
+title: 빠른 시작
+description: npx로 CookieGate CLI를 실행해 Worker 폴더를 생성하고, 첫 동의 배너를 구성한 뒤 Cloudflare에 배포하고 스크립트 태그를 삽입하세요.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - quick start
+  - npx
+  - deploy
+  - snippet
+  - cloudflare workers
+tags:
+  - getting-started
+  - quickstart
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+`npx`로 CLI를 실행해 기본 배너 설정을 만들고, Worker를 Cloudflare에 배포한 뒤 사이트에 삽입 태그를 붙여넣으세요.
+
+## 1. CLI 실행하기 \{#1-run-the-cli}
+
+별도 설치 없이 `npx`로 CookieGate를 바로 실행할 수 있습니다. 전역 설치를 원한다면 `npm install -g cookiegate`를 실행해 `cookiegate` 및 축약 명령어 `cg`를 직접 사용할 수도 있습니다.
+
+<Tabs groupId="install-state">
+  <TabItem value="npx" label="npx (설치 불필요)" default>
+
+    ```bash
+    npx cookiegate --version
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="선택적 전역 설치 (cookiegate / cg)">
+
+    ```bash
+    npm install -g cookiegate
+    ```
+
+  </TabItem>
+</Tabs>
+
+## 2. 설정 파일 만들기 \{#2-create-a-config-file}
+
+`~/.config/cookiegate/` 아래에 이름을 지정한 <Terminology title="~/.config/cookiegate/ 아래의 독립된 XDG 설정 폴더" to="/docs/reference/terminology#logs-and-cli">Worker 폴더</Terminology>를 생성하거나, 현재 디렉터리에서 `npx cookiegate init`을 실행해 기본 개인정보 프리셋(`balanced`, `strict`, `permissive`, `custom`)을 선택하세요.
+
+<Tabs groupId="install-state">
+  <TabItem value="npx" label="npx (설치 불필요)" default>
+
+    ```bash
+    # 이름을 지정한 XDG Worker 폴더 생성 (~/.config/cookiegate/main/config.json)
+    npx cookiegate worker create main
+
+    # 또는 현재 디렉터리에 config.json 작성
+    npx cookiegate init
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="선택적 전역 설치 (cookiegate / cg)">
+
+    ```bash
+    # 이름을 지정한 XDG Worker 폴더 생성 (~/.config/cookiegate/main/config.json)
+    cg worker create main
+
+    # 또는 현재 디렉터리에 config.json 작성
+    cg init
+    ```
+
+  </TabItem>
+</Tabs>
+
+## 3. 도메인 및 배너 설정하기 \{#3-configure-your-domain-and-banner}
+
+<Terminology title="Cloudflare Workers에서 실행되는 CookieGate 배포" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology>가 호스팅될 호스트 이름(예: `consent.example.com`)을 `settings.base_domain`에 지정하거나 `--base-domain ""`로 비워 무료 workers.dev 주소를 대신 사용한 다음, 기본 `main-site` 배너에 조직명, 허용 출처, 개인정보 처리방침 URL을 설정합니다.
+
+```bash
+npx cookiegate settings edit --worker main --base-domain consent.example.com
+
+npx cookiegate banner edit --worker main \
+  --id main-site \
+  --name "Main Website" \
+  --entity-name "Acme Inc." \
+  --privacy-url https://example.com/privacy \
+  --add-origin https://example.com
+```
+
+:::tip
+인수 없이 `npx cookiegate`를 실행하면 대화형 메뉴가 열려 안내 프롬프트를 따라 설정, 배너, 디자인을 편집할 수 있습니다. 패키지를 전역으로 설치했다면 `cookiegate` 또는 `cg`를 바로 실행하면 됩니다.
+:::
+
+배포 전에 설정을 검증합니다.
+
+```bash
+npx cookiegate validate --worker main
+```
+
+## 4. Cloudflare에 배포하기 \{#4-deploy-to-cloudflare}
+
+메뉴를 통해 대화형으로 `npx cookiegate deploy`를 실행하거나, `.env` 파일에 `CLOUDFLARE_API_TOKEN`을 설정한 뒤 실행하세요.
+
+```bash
+npx cookiegate deploy --worker main
+```
+
+`npx cookiegate deploy`는 Cloudflare 토큰과 존(zone)(workers.dev는 계정)을 확인하고, `<worker_name>-consent-logs` <Terminology title="익명 동의 로그를 보관하는 Cloudflare 키-값 저장소" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> 네임스페이스를 생성하거나 재사용합니다. 이어서 `config.json` 옆에 gitignore 대상 `wrangler.toml`과 번들 설정을 생성하고, 내장된 Wrangler로 배포한 뒤 `settings.base_domain`을 연결하고(또는 workers.dev를 켜고) `ADMIN_TOKEN`을 동기화한 뒤 라이브 URL을 출력합니다.
+
+정확한 Cloudflare API 토큰 권한은 [배포](/docs/getting-started/deployment/) 문서를 참고하세요.
+
+## 5. 사이트에 배너 삽입하기 \{#5-embed-the-banner-on-your-site}
+
+배너에 바로 붙여넣을 수 있는 호스트 리스너와 지연 로드(`defer`) 스크립트 태그를 출력합니다.
+
+```bash
+npx cookiegate snippet --worker main --banner-id main-site
+```
+
+출력된 스니펫을 사이트의 `<head>`에 붙여넣고 `onChange` 내부에 태그별 로더를 연결합니다.
+
+```html
+<script>
+  window.CookieGateOptions = {
+    onChange: function (state) {
+      window.setTagEnabled("google_analytics", state.choices["google_analytics"] === true);
+      window.setTagEnabled("microsoft_clarity", state.choices["microsoft_clarity"] === true);
+    },
+  };
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+```
+
+초기 요청에서 방문자의 페이지 URL이 Worker로 전송되지 않도록 스크립트 태그에 `referrerpolicy="no-referrer"`를 유지하세요.
+
+## 다음 단계 \{#next-steps}
+
+- **[배포](/docs/getting-started/deployment/)** — Cloudflare 토큰 권한 범위와 `ADMIN_TOKEN` 시크릿 동기화를 설정합니다.
+- **[배너 및 디자인](/docs/features/banners-and-designs/)** — 시각적 프리셋을 선택하고 Markdown 개인정보 처리방침을 내장합니다.
+- **[사이트 연결하기](/docs/features/connecting-sites/)** — 민감한 URL을 제외하고 Docusaurus나 SPA 라우터를 연동합니다.

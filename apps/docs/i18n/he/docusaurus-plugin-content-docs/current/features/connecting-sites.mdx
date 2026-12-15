@@ -1,0 +1,178 @@
+---
+id: connecting-sites
+title: חיבור אתרים
+description: הטמיעו באנר של CookieGate בכל אתר סטטי או אפליקציית Docusaurus, הירשמו לשינויי הסכמה בזמן אמת והחריגו נתיבים רגישים.
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - embed snippet
+  - window.CookieGate
+  - docusaurus
+  - route exclusions
+  - tracking
+tags:
+  - features
+  - integration
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+חברו כל אתר או אפליקציית Docusaurus ל-CookieGate Worker שלכם, כך שסקריפטים אופציונליים יישארו כבויים עד ש-CookieGate ידווח על אישור לכל תג מעקב.
+
+## הפקת קטע ההטמעה \{#generate-an-embed-snippet}
+
+ודאו שהמקור (origin) המדויק של האתר שלכם מופיע ב-`allowed_origins` של ה-<Terminology title="חלונית ההסכמה, המקורות המורשים והגדרות המדיניות של אתר אחד" to="/docs/reference/terminology#banners-and-consent">באנר</Terminology> המיועד, ולאחר מכן הפיקו את תג ההטמעה שלו:
+
+```bash
+npx cookiegate snippet --banner-id main-site
+```
+
+כברירת מחדל, `npx cookiegate snippet` משתמש ב-`https://<settings.base_domain>` מתוך קובץ ה-`config.json` הפעיל, או בכתובת ה-workers.dev ששמרה הפריסה האחרונה (`npx cookiegate deploy`) כש-`settings.base_domain` ריק. העבירו `--endpoint https://...` כדי לעקוף את הכתובת.
+
+```html
+<!-- Define setTagEnabled on your site. Keep optional tags off until granted. -->
+<script>
+  window.CookieGateOptions = {
+    // Optional presentation overrides: theme: 'auto', design: 'docs-native', position: 'bottom-right', dismissible: true, showLocation: false,
+    // Optional: locale: 'auto', // 'auto' or BCP-47 tag (for example, 'fr', 'de', 'ar')
+    // Optional: disabledUrls: ['/checkout', '/privacy'],
+    // Optional: policy: { markdown: '# Privacy Policy', lastUpdated: '2026-12-12' },
+    // Optional: styleMode: 'extend', stylesheets: ['/cookiegate.css'], customCss: ':host { --cg-accent: #2563eb; }',
+    onChange: function (state) {
+      window.setTagEnabled("google_analytics", state.choices["google_analytics"] === true);
+      window.setTagEnabled("microsoft_clarity", state.choices["microsoft_clarity"] === true);
+    }
+  };
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+<!-- For late listeners use window.CookieGate.subscribe(callback). -->
+```
+
+השאירו את `referrerpolicy="no-referrer"` על תגי סקריפט סטטיים וגם על תגים שמוזרקים דינמית, כדי שהבקשה הראשונית לעולם לא תשלח את כתובת העמוד של המבקר ל-Worker.
+
+## עקיפות תצוגה מהאתר המארח \{#host-site-presentation-overrides}
+
+`window.CookieGateOptions` מקבל עקיפות תצוגה (`theme`, `design`, `position`, `dismissible` ו-`showLocation`) לצד `locale`, `translations`, `policy`, `stylesheets`, `customCss`, `styleMode`, `disabledUrls`, `legacyScripts` ו-`onChange`. ערכים לא תקינים חוזרים להגדרות הבאנר בשרת.
+
+כללי ציות ואבטחה (`allowed_origins`, `policy_version`, `consent_max_age_days`, `preset`, `default_mode`, `opt_in_regions`, `opt_out_default_on`, `reject_all`, `reject_all_regions`, `honor_gpc`, `unknown_region_mode`, `tags` ו-`entity_name`) נשארים בשליטת מנהל בלבד בתוך `config.json`.
+
+## טיפול בשינויי הסכמה \{#handling-consent-changes}
+
+כל callback של `onChange` ו-`subscribe()` מקבל `{ status, choices, decided, blocked, gpc }`. הסטטוס ההתחלתי הוא `pending` עם בחירות ריקות, ולאחריו `ready` או `error`; התייחסו לכל תג חסר או בעל ערך `false` ככבוי.
+
+```js
+// Subscribe after the banner script loads. Late subscribers receive the current state immediately.
+const unsubscribe = window.CookieGate.subscribe(({ choices }) => {
+  window.setTagEnabled('google_analytics', choices['google_analytics'] === true);
+});
+
+// Call unsubscribe() when tearing down the listener.
+```
+
+כאשר `opt_out_default_on` מופעל, בחירות בפועל עשויות להיות `true` עוד לפני החלטה. לעולם אל תתייחסו אליהן כאישור מתועד. ממשו את שני הענפים של `setTagEnabled` והציגו כפתור גלוי של "העדפות פרטיות" לשינויים מאוחרים יותר.
+
+עבור שילוב שיש לו API להפעלה ולעצירה, החזירו פונקציית ניקוי (cleanup) בצורה סינכרונית. הדוגמה הבאה מניחה שהאתר שלכם מספק אובייקט `analytics`.
+
+```js
+window.CookieGate.onConsent('google_analytics', () => {
+  analytics.start();
+  return () => analytics.stop();
+});
+```
+
+פונקציית הניקוי רצה כשהאישור מסתיים, כולל דחייה, שמירת תג כבוי או כניסה לנתיב מוחרג. השילוב יכול לפעול מחדש כשהאישור חוזר. בטלו טעינות ממתינות, טיימרים ואירועים בתור, השביתו איסוף אצל הספק ונקו אחסון אופציונלי בהתאם לצורך. הסרת תג סקריפט אינה יכולה לעצור קוד שכבר רץ או למשוך בחזרה נתונים שכבר נשלחו. הזרקת סקריפטים ותיקה (legacy) ממתינה לאישור שמור או מפורש ואינה מספקת עצירה; השתמשו ב-handler הפיך עבור מעקב פעיל.
+
+### מתודות ה-API בזמן ריצה \{#runtime-api-methods}
+
+| מתודה                                  | מטרה                                                                             |
+|----------------------------------------|----------------------------------------------------------------------------------|
+| `window.CookieGate.subscribe(fn)`      | הרשמה לעדכוני מצב הסכמה בזמן אמת; מחזירה פונקציית `unsubscribe`.                 |
+| `window.CookieGate.getState()`         | קריאת אובייקט המצב המלא הנוכחי (`{ status, choices, decided, blocked, gpc }`).   |
+| `window.CookieGate.getConsent()`       | קריאת מפת הבחירות האפקטיבית הנוכחית לכל תג.                                      |
+| `window.CookieGate.hasConsent(key)`    | מחזירה `true` רק כאשר התג האופציונלי שצוין מאושר בפועל בכתובת הפעילה.            |
+| `window.CookieGate.onConsent(key, fn)` | מופעלת כשהתג מאושר. החזירו פונקציית ניקוי לביטול והפעלה מחדש, אחרת רצה פעם אחת.  |
+| `window.CookieGate.openPreferences()`  | פותחת את מודאל ההעדפות לפי דרישה (מומלץ לחבר לכפתור "העדפות פרטיות" גלוי בפוטר). |
+| `window.CookieGate.resetConsent()`     | מנקה את ההחלטה השמורה בדפדפן ומציגה שוב את הבאנר למבקר.                          |
+| `window.CookieGate.refresh()`          | בודקת מחדש החרגות URL לאחר ניווט בנתבים מותאמים שעוקפים את History API.          |
+| `window.CookieGate.setTheme(theme)`    | מחליפה את ערכת הנושא של הבאנר בזמן ריצה (`'auto'`, `'light'` או `'dark'`).       |
+| `window.CookieGate.setLocale(locale)`  | מחליפה את שפת הבאנר בזמן ריצה (`'auto'` או תג BCP-47 כמו `'fr'` או `'ar'`).      |
+
+:::warning
+שמרו על מנהלי תגים, סקריפטי מעקב, צפיות עמוד אוטומטיות והקלטות סשן כבויים לפני ה-callback הראשון, גם אם הסקריפט נכשל בטעינה. ודאו שכל handler בטוח לקריאה חוזרת, בדקו מחדש אישור אחרי טעינות אסינכרוניות, ועצרו איסוף כשהתג הופך ל-`false`.
+:::
+
+## אספקת מדיניות Markdown מהאתר המארח \{#supplying-policy-markdown-from-the-host-site}
+
+הגדירו את `window.CookieGateOptions.policy` לפני טעינת `/v1/banner.js` כדי להציג Markdown ישירות מתוך חבילת האתר שלכם:
+
+- התחביר הנתמך כולל כותרות, פסקאות, רשימות תבליטים, טקסט מודגש וקישורי `https://` מוחלטים.
+- front matter של YAML בראש הקובץ מוסר אוטומטית, ותגי HTML או MDX גולמיים מוצגים כטקסט רגיל (escaped).
+- העבירו במפורש תאריך `lastUpdated` תקין בפורמט `YYYY-MM-DD`. תאריכים לא תקינים, תוכן ריק או front matter לא סגור משאירים את המעקב האופציונלי כבוי.
+
+## דוגמה לשילוב ב-Docusaurus \{#docusaurus-integration-example}
+
+קראו את קובץ מדיניות הפרטיות הציבורי שלכם בזמן הבנייה ב-`docusaurus.config.js`:
+
+```js title="docusaurus.config.js"
+import { readFileSync } from 'node:fs';
+
+const customFields = {
+  privacyMarkdown: readFileSync('docs/privacy.md', 'utf8'),
+  privacyUpdated: '2026-12-10',
+};
+```
+
+טענו את הבאנר פעם אחת ב-`src/theme/Root.js`, והחליפו את הדומיין, מזהה הבאנר, הנתיבים המוחרגים ופונקציות המעקב:
+
+```jsx title="src/theme/Root.js"
+import React, { useEffect } from 'react';
+import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
+import { setGoogleAnalytics, setMicrosoftClarity } from '../tracking';
+
+export default function Root({ children }) {
+  const { siteConfig: { customFields } } = useDocusaurusContext();
+
+  useEffect(() => {
+    if (document.getElementById('cookiegate-loader')) return;
+
+    window.CookieGateOptions = {
+      disabledUrls: ['/checkout', '/docs/private', '/search?preview=1', '#sensitive'],
+      policy: {
+        markdown: customFields.privacyMarkdown,
+        lastUpdated: customFields.privacyUpdated,
+      },
+      onChange({ choices }) {
+        setGoogleAnalytics(choices['google_analytics'] === true);
+        setMicrosoftClarity(choices['microsoft_clarity'] === true);
+      },
+    };
+
+    const loader = document.createElement('script');
+    loader.id = 'cookiegate-loader';
+    loader.dataset.bannerId = 'main-site';
+    loader.referrerPolicy = 'no-referrer';
+    loader.src = 'https://consent.example.com/v1/banner.js';
+    document.head.appendChild(loader);
+  }, [customFields]);
+
+  return <>{children}</>;
+}
+```
+
+## החרגת עמודים רגישים \{#excluding-sensitive-pages}
+
+העבירו נתיבים יחסיים לשורש (כולל כל base path) או כתובות URL מוחלטות מאותו מקור בתוך `CookieGateOptions.disabledUrls`.
+
+- ההתאמה מתעלמת מלוכסנים בסוף הנתיב ומשווה נתיבים מפוענחים במדויק, לכן ציינו נתיבי משנה במפורש.
+- כלל נתיב מכסה כל query ו-hash באותו נתיב; כלל עם query או hash תואם בדיוק לאותו query או hash.
+- CookieGate מתחבר מקומית בדפדפן לטעינות ישירות, `history.pushState`, `history.replaceState`, `popstate` ו-`hashchange` מבלי לשלוח לעולם כתובות עמודים שנצפו ל-Worker.
+- בנתיב מוחרג, תגים אופציונליים נשארים כבויים מקומית גם אם המבקר אישר אותם בעבר. חזרה לנתיב מותר משחזרת את ההעדפה השמורה שלו.
+
+:::info
+הפעלה אוטומטית של תגי `<script type="text/plain">` ותיקים דורשת הגדרת `legacyScripts: true` ללא `disabledUrls` או מאזינים מהאתר. מכיוון שלא ניתן לעצור או להסיר מהזיכרון תגי סקריפט סטטיים לאחר שהורצו, העבירו תגים אופציונליים לפונקציות הפעלה/עצירה באתר המארח.
+:::

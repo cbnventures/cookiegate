@@ -1,0 +1,60 @@
+---
+id: terminology
+title: Fogalomtár
+description: A banner, Shadow DOM, Global Privacy Control, szabályzatverzió, Worker, Cloudflare KV és Worker-mappa fogalmak meghatározása a CookieGate dokumentációjában.
+sidebar_position: 4
+keywords:
+  - cookiegate
+  - terminology
+  - glossary
+  - banner
+  - gpc
+  - shadow dom
+  - cloudflare kv
+tags:
+  - reference
+  - glossary
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Rövid, gyakorlatias meghatározások a CookieGate dokumentációjában használt banner-, megfelelőségi, Cloudflare- és CLI-fogalmakhoz.
+
+:::tip[Fogalomtár]
+A dokumentációban szaggatott aláhúzással <Terminology title="Gyors emlékeztető, pont ott, ahol olvasod" to="/docs/reference/terminology">kiemelt fogalmakat</Terminology> fogsz látni. Vidd föléjük az egeret egy rövid magyarázatért, vagy kattints rájuk a teljes meghatározás megnyitásához.
+:::
+
+## Bannerek és hozzájárulás \{#banners-and-consent}
+
+| Fogalom                  | Más néven              | Meghatározás                                                                                                                                                                                         |
+|--------------------------|------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **banner**               | hozzájárulási ablak    | Egy bejegyzés a `config.json` `banners` tömbjében. Megadja egy webhely `id` értékét, az `allowed_origins` listát, a dizájnt, az opcionális követési tageket, a szövegezést és a szabályzat forrását. |
+| **Shadow DOM**           | elszigetelt DOM-gyökér | Böngészőhatár, amely elválasztja a CookieGate banner jelölését és stílusait a webhely CSS-étől, így az oldal stílusai soha nem torzítják el a hozzájárulási felületet.                               |
+| **beágyazó kód**         | oldaloldali betöltő    | Az `npx cookiegate snippet` által generált `window.CookieGateOptions` callback-blokk és késleltetett `<script>` tag, amely összeköti a webhelyet egy üzemeltetett banner azonosítóval.               |
+| **hozzájárulási rekord** | audit naplóbejegyzés   | A `CONSENT_LOGS` tárhelyen tárolt anonim JSON-objektum, amely a `banner_id`, `consent_id`, `recorded_at`, `method`, `reason`, `policy_version`, hozzávetőleges régió és `choices` mezőket rögzíti.   |
+
+## Adatvédelem és megfelelőség \{#privacy-and-compliance}
+
+| Fogalom                    | Más néven            | Meghatározás                                                                                                                                                                                                            |
+|----------------------------|----------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Global Privacy Control** | GPC                  | Böngészőbeállítás (`navigator.globalPrivacyControl` és `Sec-GPC: 1`), amely jelzi, hogy az opcionális követésnek kikapcsolva kell maradnia. Automatikusan érvényesül, ha a `honor_gpc` értéke `true`.                   |
+| **szabályzatverzió**       | verzióbélyeg         | A `policy_version` karakterlánc, amely minden látogatói döntéssel együtt mentődik. Módosítása érvényteleníti a korábban mentett választásokat, így a visszatérő látogatók új kérdést kapnak.                            |
+| **opt-in régió**           | szabályozott terület | Egy ISO ország- vagy ország-régió kód az `opt_in_regions` listában (alapértelmezetten 33 EU/EGT, `GB`, `CH` és `CA-QC`), ahol a `requires_opt_in` értéke `opt-out` módban is mindig `true`.                             |
+| **adatvédelmi sablon**     | kiinduló profil      | A négy kiinduló adatvédelmi profil (`strict`, `balanced`, `permissive` vagy `custom`) egyike, amely alapértelmezett hozzájárulási szabályokat ad meg a `config.json` fájlban; az explicit mezők mindig felülírják.      |
+| **követésmentes indulás**  | alapértelmezetten ki | Az alapértelmezett viselkedés (hacsak nem jogosult az `opt_out_default_on` módra), amelyben az első látogatások minden opcionális követési taget kikapcsolva indítanak mind `opt-in`, mind `opt-out` módban a döntésig. |
+
+## Cloudflare és telepítés \{#cloudflare-and-deploy}
+
+| Fogalom           | Más néven         | Meghatározás                                                                                                                                                                                              |
+|-------------------|-------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Worker**        | Cloudflare Worker | A Cloudflare peremhálózatán futó saját üzemeltetésű CookieGate-telepítésed, amely a `/v1/banner.js` fájlt, a bannerkonfigurációkat, a szabályzatokat és a naplóvégpontokat szolgálja ki.                  |
+| **Cloudflare KV** | `CONSENT_LOGS`    | A `<worker_name>-consent-logs` nevű kulcs-érték névtér, amelyet az `npx cookiegate deploy` automatikusan kiépít az anonim hozzájárulási rekordok bannerenkénti tárolásához.                               |
+| **API-token**     | Cloudflare-token  | Korlátozott jogosultságú, `CLOUDFLARE_API_TOKEN` néven tárolt Cloudflare hitelesítő adat Workers Scripts, Workers KV Storage és Workers Routes szerkesztési jogosultságokkal.                             |
+| **konfiguráció**  | `config.json`     | Gitből kizárt JSON-fájl, amely a `settings` és `banners` szakaszokat tartalmazza. Az `npx cookiegate generate` és `npx cookiegate deploy` során a `.wrangler/cookiegate/config.json` fájlba csomagolódik. |
+
+## Naplók és CLI \{#logs-and-cli}
+
+| Fogalom          | Más néven          | Meghatározás                                                                                                                                                                                         |
+|------------------|--------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Worker-mappa** | XDG alkönyvtár     | Az `npx cookiegate worker create <name>` paranccsal a `~/.config/cookiegate/<folder>/` útvonalon létrehozott mappa, amely egy elszigetelt Worker `config.json` és opcionális `.env` fájlját tárolja. |
+| **ADMIN_TOKEN**  | admin Bearer token | A Worker titka, amely az `npx cookiegate deploy` során szinkronizálódik a `COOKIEGATE_ADMIN_TOKEN` értékből, és hitelesíti az `npx cookiegate logs` `GET /v1/admin/consents` kéréseit.               |

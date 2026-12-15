@@ -1,0 +1,154 @@
+{
+  "homepage.showcase.banners.label": {
+    "message": "Bännerid",
+    "description": "Tab label for the Banners showcase workflow."
+  },
+  "homepage.showcase.banners.heading": {
+    "message": "Lisa bänner ja kuva selle manustuskood",
+    "description": "Heading for the Banners showcase workflow."
+  },
+  "homepage.showcase.banners.description": {
+    "message": "Seadista iga bänneri päritolud, kujundused ja privaatsuspoliitikad failis {configFile}, seejärel väljasta kopeerimiseks valmis host-kuulaja ja viivitatud skriptimärgend käsuga {snippetCmd}.",
+    "description": "Description of adding a banner and printing its embed snippet."
+  },
+  "homepage.showcase.banners.linkLabel": {
+    "message": "Ühenda sait",
+    "description": "Link label for the Connecting Sites documentation page."
+  },
+  "homepage.showcase.banners.alt": {
+    "message": "CookieGate'i bänneri lisamine ja selle manustuskoodi kuvamine",
+    "description": "Accessible label for the Banners CLI terminal frame."
+  },
+  "homepage.showcase.cli.label": {
+    "message": "CLI",
+    "description": "Tab label for the CLI showcase workflow."
+  },
+  "homepage.showcase.cli.heading": {
+    "message": "Üks menüü iga workeri ja bänneri jaoks",
+    "description": "Heading for the interactive CLI showcase workflow."
+  },
+  "homepage.showcase.cli.description": {
+    "message": "Käivita {cliCmd} ilma argumentideta, et valida workeri kaust, muuta bännereid, vaadata 30 päeva nõusolekukokkuvõtteid või juurutada otse Cloudflare'i.",
+    "description": "Description of the interactive CookieGate CLI menu."
+  },
+  "homepage.showcase.cli.linkLabel": {
+    "message": "Loe CLI teatmikku",
+    "description": "Link label for the CLI Reference documentation page."
+  },
+  "homepage.showcase.cli.alt": {
+    "message": "CookieGate'i interaktiivne terminalimenüü",
+    "description": "Accessible label for the interactive CLI terminal frame."
+  },
+  "homepage.showcase.deploy.label": {
+    "message": "Juurutamine",
+    "description": "Tab label for the Deploy showcase workflow."
+  },
+  "homepage.showcase.deploy.heading": {
+    "message": "Üks käsk seadistamiseks ja juurutamiseks",
+    "description": "Heading for the Deploy showcase workflow."
+  },
+  "homepage.showcase.deploy.description": {
+    "message": "Juurutamine kontrollib sinu Cloudflare'i API-tõendit ja tsooni, loob {kvNamespace} KV-nimeruumi, pakib seadistuse Workerisse, seob kohandatud domeeni ja sünkroonib {adminToken} väärtuse.",
+    "description": "Description of provisioning and deploying CookieGate to Cloudflare Workers."
+  },
+  "homepage.showcase.deploy.linkLabel": {
+    "message": "Juuruta Cloudflare'i",
+    "description": "Link label for the Deployment documentation page."
+  },
+  "homepage.showcase.deploy.alt": {
+    "message": "CookieGate'i Workeri juurutamine Cloudflare'i käsurealt",
+    "description": "Accessible label for the Deploy CLI terminal frame."
+  },
+  "homepage.meta.description": {
+    "message": "Isemajutatud Cloudflare Workersi küpsise- ja nõusolekubänner igale veebisaidile koos CIPA skriptipiirangu, GPC toe ja privaatsust hoidvate KV-logidega",
+    "description": "Homepage meta description for search engines and social previews."
+  },
+  "homepage.meta.title": {
+    "message": "CookieGate – üks Worker iga nõusolekubänneri jaoks",
+    "description": "Homepage browser title."
+  },
+  "homepage.hero.eyebrow": {
+    "message": "Isemajutatud küpsisenõusolek",
+    "description": "Short eyebrow label above the homepage headline."
+  },
+  "homepage.hero.title": {
+    "message": "Üks Worker iga nõusolekubänneri jaoks.",
+    "description": "Primary homepage headline."
+  },
+  "homepage.hero.tagline": {
+    "message": "Majuta kergeid nõusolekubännereid kõigile oma veebisaitidele enda Cloudflare'i kontol. Valikulised skriptid on vaikimisi välja lülitatud, Global Privacy Control töötab automaatselt ja privaatsust hoidvad nõusolekulogid asuvad sinu enda KV-nimeruumis ilma ühegi kolmanda osapoole SaaS-skriptita.",
+    "description": "Homepage summary explaining self-hosted CookieGate banners and privacy defaults."
+  },
+  "homepage.hero.getStarted": {
+    "message": "Alusta",
+    "description": "Primary call to action linking to the Quick Start guide."
+  },
+  "homepage.hero.learnMore": {
+    "message": "Loe lähemalt",
+    "description": "Secondary call to action linking to the Overview page."
+  },
+  "homepage.features.multiBanner.title": {
+    "message": "Mitme bänneri majutus",
+    "description": "Feature title for hosting multiple website banners from one Worker."
+  },
+  "homepage.features.multiBanner.description": {
+    "message": "Paku eraldi küpsisebännereid mitmele veebisaidile ühest Workerist – igal bänneril on oma lubatud päritolud, tekstid, kujundus ja poliitika versioon.",
+    "description": "Feature description for multi-banner hosting."
+  },
+  "homepage.features.zeroTracking.title": {
+    "message": "Jälgimisvaba algus ja GPC",
+    "description": "Feature title for default-off tracking and Global Privacy Control."
+  },
+  "homepage.features.zeroTracking.description": {
+    "message": "Valikulised märgendid on vaikimisi välja lülitatud. Sobivad opt-out bännerid saavad need käivitada varem, austades samas Global Privacy Controli signaali.",
+    "description": "Feature description for default-off tracking and GPC."
+  },
+  "homepage.features.isolatedDesigns.title": {
+    "message": "Neli isoleeritud kujundust",
+    "description": "Feature title for the four Shadow DOM banner designs."
+  },
+  "homepage.features.isolatedDesigns.description": {
+    "message": "Vali minimal-bar, floating-card, frosted-glass või docs-native Shadow DOM konteineris, et sinu saidi CSS ei lõhuks kunagi bännerit.",
+    "description": "Feature description for the four Shadow DOM banner designs."
+  },
+  "homepage.features.embeddedPolicies.title": {
+    "message": "Manustatud Markdown-poliitikad",
+    "description": "Feature title for embedded Markdown privacy policies."
+  },
+  "homepage.features.embeddedPolicies.description": {
+    "message": "Lingi väline HTTPS-poliitika või manusta Markdown koos last_updated kuupäevaga, mis kuvatakse Eelistuste aknas ja aadressil /v1/banners/:id/privacy-policy.",
+    "description": "Feature description for embedded Markdown privacy policies."
+  },
+  "homepage.features.multiWorker.title": {
+    "message": "Mitme workeri XDG-kaustad",
+    "description": "Feature title for multi-worker XDG configuration folders."
+  },
+  "homepage.features.multiWorker.description": {
+    "message": "Halda eraldi testimis-, toodangu- või kliendi-Workereid kaustas ~/.config/cookiegate/<folder>/ koos kaustapõhiste .env ülekirjutuste ja jagatud varuvolitustega.",
+    "description": "Feature description for multi-worker XDG configuration folders."
+  },
+  "homepage.features.oneCommandDeploy.title": {
+    "message": "Ühe käsuga juurutus ja KV-logid",
+    "description": "Feature title for one-command deployment and KV consent logs."
+  },
+  "homepage.features.oneCommandDeploy.description": {
+    "message": "Käivita npx cookiegate deploy, et luua CONSENT_LOGS KV-nimeruum, siduda kohandatud domeen ja sünkroonida ADMIN_TOKEN ilma wrangler.toml faili käsitsi muutmata, seejärel ekspordi valemikindlad CSV-logid.",
+    "description": "Feature description for one-command deployment and KV consent logs."
+  },
+  "homepage.showcase.heading": {
+    "message": "Lähem pilk",
+    "description": "Heading for the interactive CLI workflow showcase section."
+  },
+  "homepage.showcase.tabsLabel": {
+    "message": "CookieGate'i töövood",
+    "description": "Accessible label for the showcase workflow tabs."
+  },
+  "homepage.blog.heading": {
+    "message": "Blogist",
+    "description": "Heading for the recent blog posts section on the homepage."
+  },
+  "homepage.blog.description": {
+    "message": "Väljalaskemärkmed, juurutusjuhendid ja tähelepanekud isemajutatud küpsisenõusoleku kohta.",
+    "description": "Subtitle for the recent blog posts section on the homepage."
+  }
+}

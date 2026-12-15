@@ -1,0 +1,134 @@
+---
+id: configuration
+title: Konfiguration
+description: Reference over hvert felt i CookieGates config.json-skema, standardværdier i config.sample.json og miljøvariabler i .env.
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - config.json
+  - configuration
+  - settings
+  - banners
+  - env variables
+tags:
+  - reference
+  - configuration
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Konfigurér globale Worker-indstillinger, adfærd pr. banner, tilladte oprindelser, designs og privatlivspolitikker i en gitignored `config.json`-fil.
+
+## Struktur på øverste niveau \{#top-level-structure}
+
+Hver `config.json` (dokumenteret af repositoriets `config.sample.json`) har to nøgler på øverste niveau:
+
+- **`settings`** — Worker-navn, brugerdefineret basisdomæne, KV-opbevaringsdage og postloft pr. banner.
+- **`banners`** — Ikke-tom liste over <Terminology title="Ét websites samtykkebanner, tilladte oprindelser og politikindstillinger" to="/docs/reference/terminology#banners-and-consent">banner</Terminology>-definitioner, hver med et unikt `id` med små bogstaver.
+
+```json title="config.json"
+{
+  "settings": {
+    "worker_name": "cookiegate",
+    "base_domain": "consent.example.com",
+    "log_retention_days": 365,
+    "max_records": 20000
+  },
+  "banners": [
+    {
+      "id": "main-site",
+      "name": "Main Website",
+      "entity_name": "Example Organization",
+      "privacy_policy_url": "https://example.com/privacy",
+      "terms_url": "https://example.com/terms",
+      "policy_version": "2026-12-12",
+      "consent_max_age_days": 365,
+      "allowed_origins": ["https://example.com"],
+      "preset": "strict",
+      "default_mode": "opt-in",
+      "unknown_region_mode": "opt-in",
+      "reject_all": "always",
+      "opt_out_default_on": false,
+      "honor_gpc": true,
+      "theme": "auto",
+      "design": "docs-native",
+      "position": "bottom-right"
+    }
+  ]
+}
+```
+
+## Felter under `settings` \{#settings-fields}
+
+| Felt                          | Type     | Standard                | Beskrivelse                                                                                                                                                                                           |
+|-------------------------------|----------|-------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `settings.worker_name`        | `string` | `"cookiegate"`          | Navn på Cloudflare Worker-scriptet og præfiks for `<worker_name>-consent-logs` KV.                                                                                                                    |
+| `settings.base_domain`        | `string` | `"consent.example.com"` | Brugerdefineret værtsnavn tilknyttet din Worker under `npx cookiegate deploy`. Udelad det for i stedet at udrulle til `https://<worker_name>.<your-subdomain>.workers.dev`.                           |
+| `settings.log_retention_days` | `number` | `365`                   | Antal dage samtykkeposter opbevares i Cloudflare KV før udløb. Hæv den, hvis du har brug for at kunne dokumentere samtykke i længere tid, f.eks. i forbindelse med en forældelsesfrist på 2 til 3 år. |
+| `settings.max_records`        | `number` | `20000`                 | Maksimalt antal samtykkeposter pr. banner-bucket før oprydning.                                                                                                                                       |
+
+## Felter under `banners[]` \{#banners-fields}
+
+| Felt                      | Type       | Standard                                  | Beskrivelse                                                                                                                                                                                                         |
+|---------------------------|------------|-------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `id`                      | `string`   | `"main-site"`                             | Slug med små bogstaver (`a-z`, `0-9`, `_`, `-`, maks. 64 tegn), som sendes til `data-banner-id`.                                                                                                                    |
+| `name`                    | `string`   | `"Main Website"`                          | Internt visningsnavn i CLI'en og den interaktive menu.                                                                                                                                                              |
+| `entity_name`             | `string`   | `"Example Organization"`                  | Organisationsnavn, der vises i banneret og på den hostede privatlivspolitikside.                                                                                                                                    |
+| `allowed_origins`         | `string[]` | `["https://example.com"]`                 | Præcise `https://`- eller `http://localhost`-oprindelser tilladt til CORS og `POST /v1/consent`.                                                                                                                    |
+| `policy_version`          | `string`   | `"2026-12-12"`                            | Versionsstreng gemt med beslutninger; ændr den for at spørge tilbagevendende besøgende igen.                                                                                                                        |
+| `consent_max_age_days`    | `number`   | `365`                                     | Antal dage et gemt valg forbliver gyldigt. Derefter spørger banneret den besøgende igen. Valg, der er gemt uden dato, spørges om igen én gang.                                                                      |
+| `preset`                  | `string`   | `"strict"`                                | Privatlivsforudindstilling: `"strict"` (standard), `"balanced"`, `"permissive"` eller `"custom"`. Eksplicitte felter nedenfor tilsidesætter altid forudindstillingens standarder.                                   |
+| `default_mode`            | `string`   | `"opt-in"` (via `strict`)                 | `"opt-in"` eller `"opt-out"`. Begge tilstande holder valgfrie tags slået fra som standard, medmindre `opt_out_default_on` er `true`.                                                                                |
+| `opt_out_default_on`      | `boolean`  | `false`                                   | Start kun tags som aktiverede ved nye, kvalificerede opt-out-besøg. Gemte valg, udelukkelser og respekteret GPC har forrang.                                                                                        |
+| `opt_in_regions`          | `string[]` | 33 regioner (EU/EØS, `GB`, `CH`, `CA-QC`) | ISO-lande- eller lande-regionskoder, der altid kræver opt-in selv i `opt-out`-tilstand.                                                                                                                             |
+| `unknown_region_mode`     | `string`   | `"opt-in"`                                | Fallback når placering eller canadisk provins mangler: `"opt-in"` (fail-closed) eller `"opt-out"`.                                                                                                                  |
+| `honor_gpc`               | `boolean`  | `true`                                    | Når `true`, blokerer et aktivt Global Privacy Control-signal valgfrie tags.                                                                                                                                         |
+| `theme`                   | `string`   | `"auto"`                                  | Standard farveskema: `"auto"`, `"light"` eller `"dark"`.                                                                                                                                                            |
+| `design`                  | `string`   | `"docs-native"`                           | Visuel forudindstilling: `minimal-bar`, `floating-card`, `frosted-glass` eller `docs-native`.                                                                                                                       |
+| `position`                | `string`   | `"bottom-right"`                          | Skærmplacering: `bottom-bar`, `bottom-left` eller `bottom-right`.                                                                                                                                                   |
+| `dismissible`             | `boolean`  | `true`                                    | Tillad lukning uden valg; `false` åbner en blokerende `<dialog>`-modal med nedtonet baggrund, mens linket til privatlivspolitikken stadig kan klikkes.                                                              |
+| `reject_all`              | `string`   | `"always"` (via `strict`)                 | `"always"` viser Afvis alle overalt; `"as-required"` viser den kun på første skærm, når `requires_opt_in` er `true` (samt i Indstillinger); `"preferences-only"` viser den kun i Indstillinger.                     |
+| `reject_all_regions`      | `string[]` | —                                         | Valgfri. Begrænser Afvis alle på første skærm under `"as-required"` til disse koder (hver skal også stå i `opt_in_regions`). Ved ukendt placering vises den stadig. Andre besøgende kan afvise alt i Indstillinger. |
+| `show_location`           | `boolean`  | `false`                                   | Vis grove Cloudflare-lande- og regionskoder i banneret (kun til visning).                                                                                                                                           |
+| `privacy_policy_url`      | `string`   | `"https://example.com/privacy"`           | Ekstern `https://`-URL til privatlivspolitik. Påkrævet, medmindre `embedded_privacy_policy` er sat.                                                                                                                 |
+| `embedded_privacy_policy` | `object`   | —                                         | Indlejret `{ title, body, last_updated }` (`YYYY-MM-DD`), som vises i modalen og på Worker-ruten.                                                                                                                   |
+| `terms_url`               | `string`   | `"https://example.com/terms"`             | Valgfrit `https://`-link til brugsbetingelser.                                                                                                                                                                      |
+| `tags`                    | `array`    | `google_analytics`, `microsoft_clarity`   | Flad liste over valgfrie sporingstags vist i Indstillinger (`{ key, label, description }`, unikke nøgler).                                                                                                          |
+| `banner`                  | `object`   | Neutral standardtekst                     | Brugerdefinerede tekster for `title`, `description`, `accept_all_label`, `reject_all_label`, `preferences_label` og `save_label`.                                                                                   |
+| `default_locale`          | `string`   | `"en"`                                    | Standard BCP-47-sprogtag, der bruges, når automatisk registrering ikke finder et side- eller browsersprog.                                                                                                          |
+| `translations`            | `object`   | —                                         | Valgfri oversigt indekseret efter BCP-47-sprogtag, der tilsidesætter `banner`, `tags`, juridiske links, `embedded_privacy_policy` eller `ui`.                                                                       |
+
+## Forudindstillinger for privatliv \{#privacy-presets}
+
+Vælg en `preset` i `config.json` (eller under `npx cookiegate init`) for at anvende et sammenhængende sæt privatlivsstandarder uden at konfigurere hvert felt manuelt. Eksplicitte felter i `config.json` tilsidesætter altid forudindstillingen. Et banner uden `preset` bruger `strict`; vælg `balanced`, `permissive` eller `custom` eksplicit.
+
+| Forudindstilling | `default_mode` | `opt_out_default_on` | `reject_all`    | `honor_gpc` | `unknown_region_mode` | `dismissible` |
+|------------------|----------------|----------------------|-----------------|-------------|-----------------------|---------------|
+| `strict`         | `"opt-in"`     | `false`              | `"always"`      | `true`      | `"opt-in"`            | `true`        |
+| `balanced`       | `"opt-out"`    | `false`              | `"as-required"` | `true`      | `"opt-in"`            | `true`        |
+| `permissive`     | `"opt-out"`    | `true`               | `"as-required"` | `true`      | `"opt-in"`            | `true`        |
+| `custom`         | `"opt-in"`     | `false`              | `"always"`      | `true`      | `"opt-in"`            | `true`        |
+
+:::warning
+Forudindstillingen `permissive` starter sporing før et valg uden for strenge regioner, hvilket medfører risici i forhold til amerikansk CIPA, sessionsoptagelse og opt-out-symmetri. Brug `strict`, hvis dit website kører Microsoft Clarity eller annoncepixels.
+:::
+
+:::info
+Alle forudindstillinger beholder `honor_gpc: true`. Deaktivér kun `honor_gpc` manuelt, hvis din juridiske vurdering tillader det, da ignorering af Global Privacy Control-signaler kan overtræde CCPA/CPRA og andre amerikanske delstatslove om privatliv.
+:::
+
+## Administrator- vs. værtswebsite-indstillinger \{#admin-vs-host-site-settings}
+
+CookieGate adskiller central compliance-politik fra præsentation pr. website:
+
+- **Kun administrator (`config.json`)** — `allowed_origins`, `policy_version`, `consent_max_age_days`, `preset`, `default_mode`, `opt_in_regions`, `opt_out_default_on`, `reject_all`, `reject_all_regions`, `honor_gpc`, `unknown_region_mode`, `tags` og `entity_name` styres udelukkende af din Worker-konfiguration og kan ikke tilsidesættes af værtssider.
+- **Præsentation på værtswebsitet (`window.CookieGateOptions`)** — Websites kan tilsidesætte `theme`, `design`, `position`, `dismissible` og `showLocation` sammen med `locale`, `translations`, `policy`, `stylesheets`, `customCss`, `styleMode`, `disabledUrls`, `legacyScripts` og `onChange`.
+
+## Miljøvariabler (`.env`) \{#environment-variables-env}
+
+Gem legitimationsoplysninger i den `.env`, der ligger i samme mappe som den aktive `config.json` (for eksempel `~/.config/cookiegate/<folder>/.env`); se [`.env`-filer pr. mappe](/docs/getting-started/multi-worker/#per-folder-env-files). Under `deploy` og `logs`: `.env` ved siden af den aktive `config.json` har forrang; en shell-variabel bruges kun, når den `.env` ikke indeholder nøglen. CookieGate skriver `.env` og `config.json` med `0600`-rettigheder og opretter Worker-mapper med `0700`, så kun din bruger kan læse dem. Skriv hver linje som `KEY=value`: linjer af typen `export KEY=value` springes over, en værdi i anførselstegn kan indeholde `#` og efterfølges af en `# comment`, og en værdi uden anførselstegn bruges præcis, som den er skrevet. CookieGate ignorerer `NODE_OPTIONS` og andre `NODE_*`-nøgler i en Worker-`.env`, når den indlæses, og angiver, hvilken nøgle og fil der blev sprunget over.
+
+| Variabel                 | Påkrævet     | Følsom | Formål                                                                                                |
+|--------------------------|--------------|--------|-------------------------------------------------------------------------------------------------------|
+| `CLOUDFLARE_API_TOKEN`   | Til `deploy` | Ja     | Cloudflare API-token til zoneopslag, KV-klargøring, Worker-upload og synkronisering af hemmeligheder. |
+| `COOKIEGATE_ADMIN_TOKEN` | Til `logs`   | Ja     | Bearer-token uploadet som `ADMIN_TOKEN` på din Worker og læst af `npx cookiegate logs`-kommandoer.    |

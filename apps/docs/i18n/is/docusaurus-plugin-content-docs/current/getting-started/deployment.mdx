@@ -1,0 +1,111 @@
+---
+id: deployment
+title: Dreifing
+description: Stilltu heimildir Cloudflare API-lykils og dreifðu CookieGate með einni skipun sem setur upp KV, sérsniðið lén eða ókeypis workers.dev-vistfang og Worker-leyndarmál.
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - deployment
+  - cloudflare api token
+  - wrangler
+  - consent logs kv
+  - custom domain
+  - workers.dev
+tags:
+  - getting-started
+  - deployment
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Dreifðu CookieGate beint úr skipanalínunni með sjálfvirkri uppsetningu Cloudflare KV, beiningu sérsniðins léns eða ókeypis workers.dev-vistfangi og samstillingu leyndarmála.
+
+## Hvers vegna að nota `npx cookiegate deploy`? \{#why-use-npx-cookiegate-deploy}
+
+1. Útrýmir handvirkum `wrangler.toml`-skrám svo hver Worker-mappa býr til sína eigin einangruðu dreifingarstillingaskrá eftir þörfum.
+2. Pakkar `config.json` beint inn í Worker-inn í gegnum `createWorker(config)` svo stillingar með mörgum borðum rekist aldrei á 5 KB `[vars]`-takmörk Cloudflare.
+3. Setur upp og endurnýtir `CONSENT_LOGS` <Terminology title="Lykil-gildis geymsla hjá Cloudflare sem geymir nafnlausa samþykkisannála" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology>-nafnrýmið sjálfkrafa.
+4. Samstillir `ADMIN_TOKEN` við útgefinn Worker svo `npx cookiegate logs` virkar strax eftir dreifingu.
+
+## Heimildir API-lykils \{#api-token-permissions}
+
+Búðu til sérsniðinn <Terminology title="Afmörkuð Cloudflare-aðgangsheimild sem npx cookiegate deploy notar" to="/docs/reference/terminology#cloudflare-and-deploy">API-lykil</Terminology> á [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) með þessum heimildum:
+
+| Gildissvið | Tilfang            | Aðgangur | Tilgangur                                                                                                              |
+|------------|--------------------|----------|------------------------------------------------------------------------------------------------------------------------|
+| Account    | Workers Scripts    | Edit     | Hlaða upp pakkaðri Worker-skriftu og samstilla `ADMIN_TOKEN`-leyndarmálið.                                             |
+| Account    | Workers KV Storage | Edit     | Skoða núverandi nafnrými og búa til `<worker_name>-consent-logs` KV.                                                   |
+| Zone       | Workers Routes     | Edit     | Aðeins sérsniðið lén: finna lénsvæðið fyrir `settings.base_domain` og binda lénið. Ekki nauðsynlegt fyrir workers.dev. |
+
+API-lykill á reikningsstigi virkar líka. Farðu í Cloudflare-stjórnborðinu í **Manage account > Account API tokens** og veittu honum sömu heimildir.
+
+`npm run tail` notar sama lykil; Workers Scripts: Edit í dreifingarlyklinum nær nú þegar yfir streymi skráa (log streaming). Lykill eingöngu fyrir tail þarf aðeins Account > Workers Tail > Read. `npm run tail` keyrir þá útgáfu af Wrangler sem er uppsett í verkefninu, aldrei útgáfu sem `npx` sótti.
+
+Vistaðu lykilinn sem `CLOUDFLARE_API_TOKEN` í `.env` í sömu möppu og `config.json` (til dæmis `~/.config/cookiegate/<folder>/.env`). Í gagnvirkri dreifingu úr `npx cookiegate` biður CookieGate um lykilinn ef hann vantar og vistar hann með `0600` skráarheimildum.
+
+## Sérsniðið lén eða workers.dev \{#custom-domain-or-workersdev}
+
+`settings.base_domain` ræður hvar <Terminology title="CookieGate-dreifingin þín sem keyrir á Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology>-inn þinn keyrir:
+
+| `settings.base_domain`                   | Slóð í loftinu                                       | Hvað dreifing gerir                                                                                                  |
+|------------------------------------------|------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------|
+| Stillt (til dæmis `consent.example.com`) | `https://consent.example.com`                        | Finnur lénsvæðið, athugar Workers Routes, bætir við `custom_domain = true` slóð og skrifar `workers_dev = false`.    |
+| Tómt eða vantar                          | `https://<worker_name>.<your-subdomain>.workers.dev` | Finnur reikninginn þinn, sleppir lénsvæðisathugunum, athugar workers.dev-undirlénið og skrifar `workers_dev = true`. |
+
+workers.dev-vistfangið er ókeypis og krefst ekki léns í þinni eigu. Vefföng mega ekki innihalda undirstrik, svo notaðu bandstrik í `settings.worker_name` (til dæmis `my-consent`). Til að færa núverandi Worker-möppu yfir á workers.dev skaltu hreinsa sérsniðna lénið:
+
+```bash
+npx cookiegate settings edit --worker main --base-domain ""
+```
+
+Cloudflare-reikningurinn þinn þarf fyrst að hafa workers.dev-undirlén. Cloudflare biður þig um að velja eitt þegar þú opnar **Workers & Pages** í stjórnborðinu í fyrsta sinn. Ef reikningurinn þinn hefur ekkert ennþá stöðvast dreifingin áður en hún býr til eða hleður upp nokkru og birtir hlekkinn þar sem þú getur skráð undirlén. Keyrðu dreifinguna aftur þegar undirlénið er til.
+
+Án sérsniðins léns finnur dreifingin reikninginn þinn í gegnum API-lykilinn. Til að velja reikninginn sjálf(ur) skaltu bæta `CLOUDFLARE_ACCOUNT_ID=<account-id>` við `.env` við hliðina á `config.json` (reikningsauðkennið er 32 stafa hlutinn á eftir `dash.cloudflare.com/` í vistfangi stjórnborðsins). Dreifingin les það fyrst úr `.env`-skrá Worker-sins sjálfs og síðan úr skeljarbreytu. Þegar það er stillt notar dreifingin alltaf þann reikning, jafnvel þótt lykillinn nái aðeins til eins, og stöðvast ef lykillinn nær ekki til hans. Án þess notar dreifingin eina reikninginn sem lykillinn nær til, eða lætur þig velja af lista í gagnvirkum dreifingum úr `npx cookiegate`. Með sérsniðnu léni notar dreifingin reikninginn sem á lénsvæði lénsins og hunsar `CLOUDFLARE_ACCOUNT_ID`.
+
+Með sérsniðnu léni skrifar dreifingin `workers_dev = false`, þannig að Worker sem svaraði einnig á workers.dev-vistfangi sínu hættir því eftir næstu dreifingu. Þegar skipt er úr sérsniðnu léni yfir í workers.dev losnar gamla lénið ekki frá Worker-num. Dreifingin minnir þig á það og þú getur fjarlægt lénið í Cloudflare-stjórnborðinu undir **Workers & Pages** > Worker-inn þinn > **Settings** > **Domains & Routes** ef þú vilt það ekki lengur.
+
+Eftir hverja dreifingu birtir CookieGate slóðina í loftinu og vistar hana í `.wrangler/cookiegate/deployment.json`. Þegar `settings.base_domain` er tómt nota `npx cookiegate snippet` og `npx cookiegate logs` þessa vistuðu workers.dev-slóð.
+
+## Hvað `npx cookiegate deploy` gerir \{#what-npx-cookiegate-deploy-does}
+
+```mermaid
+sequenceDiagram
+    participant CLI as cookiegate CLI
+    participant CF as Cloudflare API
+    participant W as Innbyggður Wrangler
+
+    CLI->>CLI: Sannreyna config.json
+    CLI->>CF: Sannreyna CLOUDFLARE_API_TOKEN
+    CLI->>CF: Finna lénsvæði (sérsniðið lén) eða reikning (workers.dev) og athuga heimildir
+    CLI->>CF: Fletta upp workers.dev-undirléninu (aðeins workers.dev)
+    CLI->>CF: Finna eða búa til <worker_name>-consent-logs KV
+    CLI->>CLI: Skrifa wrangler.toml og .wrangler/cookiegate/{worker.js, config.json}
+    CLI->>W: Dreifa Worker + custom_domain slóð eða workers_dev
+    W->>CF: Hlaða upp pakkaðri Worker-skriftu
+    CLI->>CF: Samstilla ADMIN_TOKEN-leyndarmál
+    CLI->>CLI: Birta og vista slóðina í loftinu
+```
+
+Hvert skref keyrir sjálfkrafa í röð:
+
+- **Sannreyning stillinga** — Þáttar `config.json` á móti ströngu Zod-skema.
+- **Reiknings- og heimildarathugun** — Með sérsniðnu léni er farið í gegnum lénendingar `settings.base_domain` til að finna samsvarandi Cloudflare-lénsvæði og allar þrjár lykilheimildirnar sannreyndar. Án þess finnur hún reikninginn þinn (eða notar `CLOUDFLARE_ACCOUNT_ID`), sannreynir heimildirnar Workers Scripts og Workers KV Storage og stöðvast ef reikningurinn hefur ekkert workers.dev-undirlén.
+- **KV-uppsetning** — Skoðar KV-nafnrými reikningsins og endurnýtir `<worker_name>-consent-logs` ef það er til, eða býr það til sjálfkrafa.
+- **Pakkagerð** — Skrifar `wrangler.toml` (í `.gitignore`) við hlið `config.json` og býr til `.wrangler/cookiegate/worker.js` og `.wrangler/cookiegate/config.json` sem flytja inn `createWorker(config)`.
+- **Wrangler-dreifing** — Keyrir innbyggðu `wrangler deploy --config` keyrsluskrána til að gefa út Worker-inn og tengja `settings.base_domain` sem `custom_domain = true` slóð með `workers_dev = false`, eða kveikja á `workers_dev = true` þegar ekkert sérsniðið lén er stillt.
+- **Samstilling stjórnendalykils** — Hleður `COOKIEGATE_ADMIN_TOKEN` upp sem `ADMIN_TOKEN`-leyndarmáli Worker-sins. Í gagnvirkum ham, ef hvorki `COOKIEGATE_ADMIN_TOKEN` né fjarlægur `ADMIN_TOKEN` er til staðar, býr CookieGate til 32 bæta slembinn hex-lykil og vistar hann í `.env` við hliðina á `config.json`.
+- **Slóð í loftinu** — Birtir `Worker URL:` með slóðinni í loftinu (`https://<settings.base_domain>` eða `https://<worker_name>.<your-subdomain>.workers.dev`) og vistar hana í `.wrangler/cookiegate/deployment.json`.
+
+:::warning
+Í ógagnvirkum skipanalínukeyrslum (`npx cookiegate deploy`) verður `CLOUDFLARE_API_TOKEN` þegar að vera skilgreindur í `.env` við hliðina á `config.json` eða sem skeljarbreyta. `.env` við hliðina á virku `config.json` gildir; skeljarbreyta er aðeins notuð ef lykillinn er ekki í þeirri `.env`. Ef `COOKIEGATE_ADMIN_TOKEN` er óstilltur og enginn fjarlægur `ADMIN_TOKEN` er til ennþá, varar ógagnvirk dreifing við og sleppir upphleðslu leyndarmálsins þar til þú stillir `COOKIEGATE_ADMIN_TOKEN` eða dreifir gagnvirkt.
+:::
+
+## Búa til skrár án þess að dreifa \{#generating-files-without-deploying}
+
+Keyrðu `npx cookiegate generate` til að skoða tilbúna `wrangler.toml` og `.wrangler/cookiegate/` pakkann staðbundið án þess að hafa samband við Cloudflare:
+
+```bash
+npx cookiegate generate --worker main
+```
+
+Bæði `wrangler.toml` og `.wrangler/` eru í `.gitignore` og endurgerð í hvert sinn sem `npx cookiegate generate` eða `npx cookiegate deploy` er keyrt. Ekki handbreyta þeim.

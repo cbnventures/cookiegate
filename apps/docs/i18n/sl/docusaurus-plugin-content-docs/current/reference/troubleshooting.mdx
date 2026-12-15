@@ -1,0 +1,70 @@
+---
+id: troubleshooting
+title: Odpravljanje težav
+description: Odpravite pogoste težave pri namestitvi CookieGate, žetonu API za Cloudflare, izvorih CORS, ADMIN_TOKEN, preglasitvi GPC in izključitvah poti SPA.
+sidebar_position: 5
+keywords:
+  - cookiegate
+  - odpravljanje težav
+  - napake
+  - cors
+  - žeton api
+  - admin token
+tags:
+  - reference
+  - troubleshooting
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Prepoznajte in odpravite pogoste napake pri nastavitvi, namestitvi, seznamu dovoljenih izvorov in dnevnikih soglasij.
+
+## `This Cloudflare account has no workers.dev subdomain yet` \{#this-cloudflare-account-has-no-workersdev-subdomain-yet}
+
+Kadar je `settings.base_domain` prazen, `npx cookiegate deploy` objavi Worker na `https://<worker_name>.<your-subdomain>.workers.dev`, za kar potrebujete poddomeno workers.dev v svojem računu Cloudflare. Namestitev to preveri, preden karkoli ustvari ali naloži, zato se v vašem računu nič ne spremeni, če se ustavi tukaj.
+
+- Odprite povezavo iz sporočila (`https://dash.cloudflare.com/<account-id>/workers/onboarding`), registrirajte poddomeno in znova zaženite `npx cookiegate deploy`.
+- Ali pa namestite na lastno domeno: ime gostitelja nastavite z `npx cookiegate settings edit --base-domain consent.example.com` (ali neposredno v `config.json`) in poskrbite, da korenska domena (`example.com`) že obstaja kot cona v vašem računu Cloudflare.
+
+## `Your Cloudflare API token can access several accounts` \{#your-cloudflare-api-token-can-access-several-accounts}
+
+Brez domene po meri namestitev poišče vaš račun prek žetona API. Če žeton dosega več kot en račun, neinteraktivna namestitev ne more uganiti, katerega naj uporabi.
+
+- V datoteko `.env` ob `config.json` dodajte `CLOUDFLARE_ACCOUNT_ID=<account-id>`. Napaka navede vse ID-je računov, do katerih žeton dostopa.
+- Ali pa zaženite `npx cookiegate` in namestite iz menija, da račun izberete s seznama.
+- Če namestitev sporoči, da `CLOUDFLARE_ACCOUNT_ID` ni veljaven ID računa, preverite, ali je to 32-mestni ID (samo 0-9 in a-f) iz naslova vaše nadzorne plošče.
+- Če namestitev sporoči, da `CLOUDFLARE_ACCOUNT_ID` ni račun, do katerega ta žeton API lahko dostopa, popravite ID (sporočilo prikaže njegove zadnje 4 znake) ali uporabite žeton za ta račun.
+- Če namestitev sporoči, da ta žeton API ne more dostopati do nobenega računa Cloudflare, `CLOUDFLARE_ACCOUNT_ID` ne pomaga. Uredite žeton na [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) in mu dodelite dostop do računa, v katerem naj teče CookieGate.
+
+## Manjkajoča dovoljenja žetona API za Cloudflare \{#missing-cloudflare-api-token-permissions}
+
+Če `npx cookiegate deploy` sporoči `Cloudflare API token needs these permissions:`, odprite [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) in preverite, ali vaš <Terminology title="Omejena poverilnica Cloudflare, ki jo uporablja npx cookiegate deploy" to="/docs/reference/terminology#cloudflare-and-deploy">žeton API</Terminology> vključuje te obsege:
+
+- `Account > Workers Scripts > Edit`
+- `Account > Workers KV Storage > Edit`
+- `Zone > Workers Routes > Edit` (samo za domeno po meri, omejeno na cono, ki vsebuje `settings.base_domain`)
+
+## Pasica se ne prikaže ali pa CORS ne uspe \{#banner-does-not-appear-or-cors-fails}
+
+`/v1/banners/:id/config` in `POST /v1/consent` dovolita samo izvore, navedene v polju `allowed_origins` te pasice.
+
+- Preverite, ali se shema, ime gostitelja in vrata natančno ujemajo z `window.location.origin` vašega spletnega mesta (na primer `https://docs.example.com` ali `http://localhost:3000`, brez končne poševnice).
+- Potrdite, da se `data-banner-id` na vaši oznaki `<script>` ujema z `id` v `config.json`, nato znova zaženite `npx cookiegate deploy`.
+
+## `npx cookiegate logs` vrne `401 Unauthorized` \{#npx-cookiegate-logs-returns-401-unauthorized}
+
+`GET /v1/admin/consents` primerja `Authorization: Bearer <token>` s skrivnostjo `ADMIN_TOKEN` Workerja.
+
+- Preverite, ali je `COOKIEGATE_ADMIN_TOKEN` nastavljen v datoteki `.env` ob aktivnem `config.json` ali kot spremenljivka lupine.
+- Znova zaženite `npx cookiegate deploy`, da se skrivnost `ADMIN_TOKEN` Workerja uskladi z vašim lokalnim `COOKIEGATE_ADMIN_TOKEN`.
+
+## Izbirne oznake ostanejo izklopljene po kliku na Sprejmi vse \{#optional-tags-stay-off-after-clicking-accept-all}
+
+Dve vgrajeni zaščiti zasebnosti namerno preglasita shranjeni sprejem:
+
+- **Global Privacy Control** — Če brskalnik pošlje `navigator.globalPrivacyControl === true` ali `Sec-GPC: 1` in je `honor_gpc` enak `true`, CookieGate ohrani izbirne oznake izklopljene.
+- **Izključeni URL-ji** — Če se trenutna pot ujema z vnosom v `window.CookieGateOptions.disabledUrls`, izbirne oznake ostanejo lokalno izklopljene, dokler obiskovalec ne preide na dovoljeno pot.
+
+## Usmerjevalnik SPA po meri ne preverja znova `disabledUrls` \{#custom-spa-router-does-not-re-check-disabledurls}
+
+CookieGate samodejno prestreže `history.pushState`, `history.replaceState`, `popstate` in `hashchange`. Če usmerjevalnik po meri preklaplja poglede brez uporabe History API, po vsakem prehodu poti pokličite `window.CookieGate.refresh()`.

@@ -1,0 +1,79 @@
+---
+id: overview
+title: סקירה כללית
+description: ארחו באנרי עוגיות והסכמה קלילים למספר אתרים מתוך Cloudflare Worker אחד באירוח עצמי, ללא סקריפטים צד שלישי.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - overview
+  - cookie banner
+  - consent management
+  - cloudflare workers
+  - gpc
+  - self-hosted
+tags:
+  - overview
+  - getting-started
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+ארחו באנרי עוגיות והסכמה קלילים לכל האתרים שאתם מפעילים בחשבון ה-Cloudflare שלכם, בלי לטעון סקריפט הסכמה צד שלישי.
+
+## מה זה CookieGate? \{#what-is-this}
+
+**CookieGate** פועל בתור <Terminology title="פריסת ה-CookieGate שלכם שרצה על Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> באירוח עצמי על Cloudflare, שמפעיל באנר הסכמה אחד או יותר מתוך <Terminology title="קובץ ה-JSON שמוחרג מ-Git ומכיל את ההגדרות והבאנרים שלכם" to="/docs/reference/terminology#cloudflare-and-deploy">קובץ הגדרות</Terminology> יחיד.
+
+מעקב אופציונלי מתחיל כבוי כברירת מחדל, <Terminology title="כותרת פרטיות בדפדפן שמאותתת לא לעקוב ולא למכור מידע" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> פועל אוטומטית, ורשומות הסכמה אנונימיות נשמרות במרחב השמות שלכם ב-<Terminology title="מאגר מפתח-ערך של Cloudflare ששומר לוגי הסכמה אנונימיים" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology>. אפשר לנהל באנרים, לבדוק סיכומים של 30 יום ולפרוס בעזרת `npx cookiegate` בלי להתקין שום דבר.
+
+## למה להשתמש ב-CookieGate? \{#why-use-cookiegate}
+
+1. מארח באנרים למספר אתרים מתוך פריסת Worker אחת, כך שמנהלים מקורות מורשים (origins), נוסחים וגרסאות מדיניות במקום אחד.
+2. שומר על תגי מעקב אופציונליים (כמו Google Analytics ו-Microsoft Clarity) כבויים כברירת מחדל ומחיל את הבחירות שנשמרו לכל תג בנפרד.
+3. מכבד <Terminology title="כותרת פרטיות בדפדפן שמאותתת לא לעקוב ולא למכור מידע" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> (`Sec-GPC: 1`) באופן אוטומטי ללא סקריפטים נוספים בדפדפן.
+4. שומר רשומות הסכמה אנונימיות במרחב השמות שלכם ב-<Terminology title="מאגר מפתח-ערך של Cloudflare ששומר לוגי הסכמה אנונימיים" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> מבלי לאסוף כתובות IP, כתובות דוא״ל, מחרוזות User-Agent או כתובות עמודים.
+5. נפרס בפקודה אחת (`npx cookiegate deploy`) שמקימה את אחסון ה-KV, מחברת את הדומיין המותאם אישית (או כתובת workers.dev חינמית) ומסנכרנת את `ADMIN_TOKEN` בלי לערוך ידנית את `wrangler.toml`.
+
+## יכולות עיקריות \{#key-capabilities}
+
+- **אירוח מרובה באנרים** — הגדירו מספר <Terminology title="חלונית ההסכמה, המקורות המורשים והגדרות המדיניות של אתר אחד" to="/docs/reference/terminology#banners-and-consent">באנרים</Terminology> בקובץ `config.json` אחד, כל אחד עם `allowed_origins`, עיצוב, תגי מעקב ו-`policy_version` משלו.
+- **התחלה ללא מעקב** — כברירת מחדל, תגים אופציונליים מתחילים כבויים בשני המצבים. הגדירו [`opt_out_default_on`](./features/consent-and-compliance.mdx) ל-`true` בבאנר `opt-out` רק עבור ביקורים חדשים שעומדים בתנאים. ברירת מחדל לעולם לא נרשמת כאישור.
+- **ארבעה עיצובים מבודדים** — בחרו בין `minimal-bar`, `floating-card`, `frosted-glass` או `docs-native` בתוך <Terminology title="גבול בידוד בדפדפן שמונע מה-CSS של האתר להשפיע על הבאנר" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology> מבודד ללא תלויות זמן ריצה.
+- **מדיניות Markdown מוטמעת** — קשרו למדיניות פרטיות חיצונית ב-HTTPS או הטמיעו Markdown שיוצג בחלונית ההעדפות ובנתיב `/v1/banners/:id/privacy-policy`.
+- **תיקיות XDG למספר Workers** — החזיקו Workers נפרדים ל-production, ל-staging או ללקוחות תחת `~/.config/cookiegate/<folder>/` עם קובצי `.env` ייעודיים לכל תיקייה.
+- **לוגים שומרי פרטיות ו-CLI** — סננו סיכומי הסכמות של 30 יום וייצאו קובצי CSV מוגנים מהזרקת נוסחאות מהתפריט האינטראקטיבי או מפקודות CLI ישירות.
+
+## איך זה עובד \{#how-it-works}
+
+```mermaid
+flowchart LR
+    Visitor["מבקר באתר"] --> Site["האתר שלכם"]
+    Site -->|"טוען /v1/banner.js"| Worker["CookieGate Worker"]
+    Worker -->|"מחזיר הגדרות באנר ואזור"| Site
+    Visitor -->|"מאשר, דוחה או מתאים אישית"| Site
+    Site -->|"מפעיל או עוצר תגים אופציונליים"| Tags["תגי מעקב"]
+    Site -->|"POST /v1/consent"| Worker
+    Worker -->|"שומר רשומה אנונימית"| KV[("CONSENT_LOGS KV")]
+```
+
+כאשר מבקר טוען את העמוד שלכם, הסקריפט `/v1/banner.js` (בטעינה מושהית) מושך את ההגדרות הציבוריות של הבאנר ואת האזור הגאוגרפי הכללי מ-Cloudflare דרך ה-<Terminology title="פריסת ה-CookieGate שלכם שרצה על Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> שלכם.
+
+תגים אופציונליים נשארים כבויים עד ש-CookieGate מדווח על אישור דרך `window.CookieGateOptions.onChange` או `window.CookieGate.subscribe()`. כשהמבקר שומר בחירה, הדפדפן שולח החלטה אנונימית אל `POST /v1/consent`, שכותבת רשומה שומרת פרטיות אל <Terminology title="מאגר מפתח-ערך של Cloudflare ששומר לוגי הסכמה אנונימיים" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology>.
+
+:::info
+CookieGate מארח את באנרי ההסכמה, את נתיב המדיניות ואת ה-API של לוגי ההסכמה. האתר שלכם ממשיך לארח את העמודים שלו ומפעיל או עוצר סקריפטים אופציונליים בתגובה ל-callbacks של ההסכמה מ-CookieGate.
+:::
+
+## מה תצטרכו \{#what-you-will-need}
+
+- **Node.js** — גרסה v22, v24 או v26.
+- **חשבון Cloudflare** — התוכנית החינמית מכסה Workers ו-Workers KV עבור רוב האתרים.
+- **דומיין ב-Cloudflare (אופציונלי)** — תת-דומיין כמו `consent.example.com` על גבי zone בחשבון ה-Cloudflare שלכם עבור `settings.base_domain`. בלעדיו, CookieGate רץ על כתובת `workers.dev` חינמית.
+- **טוקן API של Cloudflare** — עם הרשאות ל-Workers Scripts, Workers KV Storage ו-(עם דומיין מותאם אישית) Workers Routes (נוצר במהלך [הפריסה](/docs/getting-started/deployment/)).
+
+## השלבים הבאים \{#next-steps}
+
+- **[התחלה מהירה](/docs/getting-started/quick-start/)** — הריצו את ה-CLI עם `npx`, צרו את הבאנר הראשון שלכם, פרסו את ה-Worker והטמיעו אותו באתר.
+- **[פריסה](/docs/getting-started/deployment/)** — בדקו את ההרשאות הנדרשות לטוקן ה-API של Cloudflare ומה `npx cookiegate deploy` מקים עבורכם.
+- **[תיקיות למספר Workers](/docs/getting-started/multi-worker/)** — נהלו Workers ופרטי גישה נפרדים תחת `~/.config/cookiegate/`.
+- **[באנרים ועיצובים](/docs/features/banners-and-designs/)** — צפו בתצוגה מקדימה של ארבעת העיצובים והגדירו מדיניות פרטיות.

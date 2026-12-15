@@ -1,0 +1,168 @@
+---
+id: banners-and-designs
+title: Bannerler we dizaýnlar
+description: Dört sany Shadow DOM banner dizaýnyndan birini saýlaň, ýerleşişi we penjire hereketini sazlaň hem-de daşarky ýa-da içerki Markdown gizlinlik syýasatlaryny goşuň.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - banners
+  - designs
+  - shadow dom
+  - privacy policy
+  - preferences
+tags:
+  - features
+  - designs
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+import minimalBarPreview from './_assets_/banners-and-designs-1.png';
+import floatingCardPreview from './_assets_/banners-and-designs-2.png';
+import frostedGlassPreview from './_assets_/banners-and-designs-3.png';
+import docsNativePreview from './_assets_/banners-and-designs-4.png';
+import preferencesPreview from './_assets_/banners-and-designs-5.png';
+import policyModalPreview from './_assets_/banners-and-designs-6.png';
+
+Wizual şablon saýlaň, bildirişiň ekranda nähili görkezilýändigini dolandyryň we her banner üçin daşarky HTTPS baglanyşygyny ýa-da içerki Markdown gizlinlik syýasatyny goşuň.
+
+## Näme üçin içerki Shadow DOM dizaýnlaryny ulanmaly? \{#why-use-built-in-shadow-dom-designs}
+
+1. Host CSS stilleri düwmeleriň ýerleşişini ýa-da kontrastlylygyny bozmaz ýaly banner stillerini <Terminology title="Saýtyň CSS stillerini bannerden uzak tutýan brauzer izolýasiýa serhedi" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology> konteýneriniň içinde izolirleýär.
+2. Hiç hili üçünji tarap CSS çarçuwasyz ýagty we garaňky reňk tertiplerine awtomatik uýgunlaşýar.
+3. `config.json` faýlyndaky her <Terminology title="Bir saýtyň razylyk bildirişi, çeşmeleri we syýasat sazlamalary" to="/docs/reference/terminology#banners-and-consent">banner</Terminology> üçin öz dizaýnyny, ýerleşişini, tekstini we penjire hereketini özbaşdak saýlamaga mümkinçilik berýär.
+
+## Dört içerki dizaýn \{#four-built-in-designs}
+
+`config.json` faýlynda ýa-da `npx cookiegate banner edit --id <id> --design <name>` arkaly her banner üçin `design` belläň.
+
+### Minimal zolak (`minimal-bar`) \{#minimal-bar-minimal-bar}
+
+Ykjam gorizontal hereket düwmeleri bolan doly inli aşaky zolak.
+
+<img src={minimalBarPreview} alt="Minimal Bar kuki razylyk banneriniň görnüşi" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Ýüzýän kart (`floating-card`) \{#floating-card-floating-card}
+
+Aýdyň aralykly we ýeňil kölgeli burç karty.
+
+<img src={floatingCardPreview} alt="Floating Card kuki razylyk banneriniň görnüşi" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Bulanyk aýna (`frosted-glass`) \{#frosted-glass-frosted-glass}
+
+Arka sahypanyň üstünde bulanyklaşdyrma effektli ýarym dury ýüz.
+
+<img src={frostedGlassPreview} alt="Frosted Glass kuki razylyk banneriniň görnüşi" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Resminama üçin (`docs-native`) \{#docs-native-docs-native}
+
+Tehniki resminamalaryň ýanynda arassa oturmak üçin niýetlenen başlangyç ykjam kart.
+
+<img src={docsNativePreview} alt="Docs Native kuki razylyk banneriniň görnüşi" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Sazlamalar paneli \{#preferences-panel}
+
+**Sazlamalar** düwmesine basylanda her sazlanan yzarlama tegi üçin aýratyn öçürip-ýakyjylar açylýar we `reject_all` sazlamasyna garamazdan elmydama ret etmek dolandyryşlaryny öz içine alýar.
+
+<img src={preferencesPreview} alt="CookieGate Sazlamalar paneliniň görnüşi" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Içerki gizlinlik syýasaty penjiresi \{#embedded-privacy-policy-modal}
+
+**Gizlinlik syýasaty** baglanyşygyna basylanda `last_updated` senesi we ýokarky berkidilen **Ýap** düwmesi bilen süýşürilýän penjiräniň içinde şekillendirilen Markdown syýasaty açylýar.
+
+<img src={policyModalPreview} alt="CookieGate içerki Markdown gizlinlik syýasaty penjiresiniň görnüşi" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+## Ýagty we garaňky tertip \{#light-and-dark-mode}
+
+CookieGate başlangyçda saýtyňyzyň işjeň reňk tertibi bilen sinhronlaşýar (`config.json` faýlynda `theme: "auto"`) ýa-da merkezleşdirilen görnüşde ýa-da her host saýt üçin belli bir tertibi berkitmäge mümkinçilik berýär:
+
+- **Awtomatik kesgitleme (`theme: "auto"`)** — Ilki `<html data-theme>`, `<html data-color-mode>` we `<html class="dark">` / `<html class="light">` atributlaryny barlaýar, soňra `prefers-color-scheme` görkezijisine geçýär.
+- **Janly host sinhronlamasy** — `<html>` elementindäki `MutationObserver` we `matchMedia` diňleýjisi myhman saýtyňyzyň temasyny üýtgeden badyna Shadow DOM içinde `data-cg-theme="light" | "dark"` atributyny täzeleýär.
+- **Admin başlangyç bahasy ýa-da host üýtgetmesi** — `config.json` faýlynda banner üçin `theme` (`"auto"`, `"light"` ýa-da `"dark"`) belläň, host sahypasynda `window.CookieGateOptions.theme` arkaly üýtgediň ýa-da iş wagtynda `window.CookieGate.setTheme('light' | 'dark' | 'auto')` çagyryň.
+
+## Saýt stillerini goşmak we ýörite temalar \{#site-style-injection-and-custom-themes}
+
+Ähli dört içerki dizaýn ýagty we garaňky tertiplerde göni işleýär, şeýle hem host saýtyňyzdan stilleri üstüne goýup ýa-da çalşyp bilersiňiz:
+
+- **CSS ýörite häsiýetleri** — Shadow DOM serhedinden miras geçmegi üçin `:root` ýa-da `#cookiegate-root` üstünde üýtgeýjileri belläň: `--cg-bg`, `--cg-surface`, `--cg-fg`, `--cg-muted`, `--cg-accent`, `--cg-accent-fg`, `--cg-border`, `--cg-radius`, `--cg-shadow`, `--cg-font`, `--cg-mask-bg`, `--cg-glass-bg`, `--cg-btn-bg`, `--cg-btn-hover`, `--cg-btn-hover-border`, `--cg-btn-border`, `--cg-toggle-off-bg`, `--cg-toggle-knob`, `--cg-toggle-border`, `--cg-focus`, `--cg-focus-width` we `--cg-focus-offset`. Bellenmedik üýtgeýjiler içerki görnüşi saklaýar. `--cg-focus-width` we `--cg-focus-offset` üçin `2px` ýaly uzynlyk bahalaryny ulanyň; nädogry baha fokus halkasyny aýyrýar.
+- **Shadow bölekleri (`::part`)** — `#cookiegate-root::part(...)` arkaly host CSS-den göni elementleri nyşana alyň: `root`, `mask`, `card`, `header`, `title`, `description`, `location`, `links`, `actions`, `button`, `button-accept`, `button-reject`, `button-preferences`, `button-save`, `preferences`, `tag`, `toggle`, `policy-version`, `link` (ähli baglanyşyklar, şeýle hem `link-policy`, `link-privacy`, `link-terms` we `link-dismiss`), `modal`, `modal-header`, `modal-title`, `modal-body` we `modal-close`.
+- **Dizaýn we ýerleşiş atributlary** — Host elementi (`#cookiegate-root`) `data-cg-design` (`docs-native`, `minimal-bar`, `floating-card` ýa-da `frosted-glass`) we `data-cg-position` (`bottom-right`, `bottom-left` ýa-da `bottom-bar`) atributlaryny göterýär: olar host opsiýasyna, ol ýok bolsa admin sazlamasyna, ol hem ýok bolsa `docs-native` we `bottom-right` bahalaryna deňlenýär we banner täzeden çekilende ýa-da **Sazlamalar** açylanda elmydama täzelenip durýar. Bir dizaýny ýa-da ýerleşişi `[id="cookiegate-root"][data-cg-design="frosted-glass"]::part(card)` ýaly selektor bilen nyşana alyň; onuň ileri tutulyş derejesi (specificity) `#cookiegate-root` düzgünlerinden pes, şonuň üçin umumy düzgünleriňizi hem `[id="cookiegate-root"]::part(…)` görnüşinde ýazyň.
+- **Goşulan CSS we stil faýllary** — `window.CookieGateOptions` içinde `customCss` (`textContent` arkaly goýulýar), `stylesheets` (stil faýl URL-leriniň massiwi) we `styleMode` geçiriň:
+  - `'extend'` (başlangyç) ilki CookieGate-iň içerki temasyny ýükleýär, soňra üstüne `stylesheets` we `customCss` gatlagyny goýýar.
+  - `'replace'` saýtyňyzyň noldan doly dizaýn berip bilmegi üçin içerki wizual bezegi aýyrýar (diňe `[hidden]` we `box-sizing: border-box` saklanýar).
+  - Stil faýl URL-leri ýapyk şowsuzlyk düzgüni bilen barlanýar: diňe `https:` URL-leri we şol bir çeşmedäki ýa-da `localhost` / `127.0.0.1` `http:` URL-leri çatylýar; `javascript:`, `data:`, `blob:` we nädogry URL-ler ret edilýär.
+- **Hover we fokus** — Hover we fokus ýagdaýlary `--cg-btn-hover`, `--cg-btn-hover-border`, `--cg-focus`, `--cg-focus-width` we `--cg-focus-offset` üýtgeýjilerini okaýar. Hover we fokus işlemegini dowam etdirer ýaly reňkleri şu üýtgeýjiler arkaly belläň. `::part(button)` düzgüni (meselem, `background` ýa-da `color`) düwmäniň üstüne kursor getirilende ýa-da düwme fokusda bolanda hem işleýär, sebäbi sahypa düzgünleri banneriň `:hover` we `:focus-visible` stillerinden üstün çykýar. Ony öz `::part(button):hover` we `::part(button):focus-visible` düzgünleriňiz bilen bile ulanyň.
+- **Haýsy düzgün üstün çykýar** — Sahypaňyzdaky banneri göni nyşana alýan düzgünler (`#cookiegate-root { … }` we `#cookiegate-root::part(…)`) içerki stillerden, `stylesheets`-den we `customCss`-den üstün çykýar. Diňe `:root` üstünde bellenen üýtgeýjiler bannere miras bolup geçýär, şonuň üçin `customCss`-iň `:host` üstünde ýa-da banneriň içinde belleýän üýtgeýjisi olardan üstün çykýar. Karary `customCss` bersin diýseňiz, üýtgeýjileri `customCss` içinde `.cg-wrap, .cg-mask, .cg-modal-backdrop` üstünde belläň ýa-da `customCss` içindäki yglan edilişi `!important` bilen belläň.
+
+```js
+window.CookieGateOptions = {
+  theme: 'auto', // 'auto' | 'light' | 'dark'
+  styleMode: 'extend', // 'extend' | 'replace'
+  stylesheets: ['/assets/cookiegate-theme.css'],
+  customCss: '.cg-card { border-radius: 16px; }',
+  onChange: function (state) {
+    window.setTagEnabled('google_analytics', state.choices['google_analytics'] === true);
+  },
+};
+```
+
+## Köp dillilik (i18n) we RTL \{#multi-language-i18n-and-rtl}
+
+CookieGate awtomatik sagdan çepe (RTL) aýnalaşdyrma bilen lokalizlenen bannerleri, tegleri, hukuk baglanyşyklaryny we içerki interfeýs elementlerini goldaýar:
+
+- **Awtomatik dil kesgitlemesi (`locale: 'auto'`)** — Ileri tutma tertibinde kesgitleýär: açyk `CookieGateOptions.locale` / `window.CookieGate.setLocale(tag)` -> host `<html lang="...">` (`MutationObserver` bilen janly yzarlanýar) -> `navigator.languages` / `navigator.language` -> banner `default_locale` (`"en"`).
+- **Takykdan esasy dile ätiýaçlyk geçiş** — Ilki kadalaşdyrylan doly BCP-47 tegine (mysal üçin `fr-ca`), soňra esasy dil kiçi tegine (`fr`) gabat getirýär, soňra bolsa banneriň esasy tekstine geçýär.
+- **Içerki interfeýs elementleri** — 34 dil üçin 36 dil faýlynda (portugal we hytaý dilleriniň ikisiniň hem iki görnüşi bar: `pt-BR`/`pt-PT` we `zh-Hans`/`zh-Hant`) başlangyç ýazgylary (Gizlinlik syýasaty, Şertler, Ýap, Ýerleşýän ýeri, Syýasat wersiýasy, Hökmany, GPC/petiklenen bildirişler, Soňky täzelenme) öz içine alýar: `ar`, `bg`, `bn`, `cs`, `da`, `de`, `en`, `es`, `et`, `fa`, `fil`, `fr`, `he`, `hi`, `hu`, `id`, `is`, `it`, `ja`, `ko`, `nb`, `nl`, `pl`, `pt-BR`, `pt-PT`, `ru`, `sl`, `sr`, `sv`, `tk`, `tr`, `uk`, `ur`, `vi`, `zh-Hans`, `zh-Hant`. Galan ähli diller üçin iňlis dili ulanylýar.
+- **Sazlama we host üýtgetmeleri** — `config.json` faýlynda her banner üçin `default_locale` we `translations` kesgitläň ýa-da her dil üçin `banner`, `tags`, `privacy_policy_url`, `terms_url`, `embedded_privacy_policy` ýa-da `ui` ýazgylaryny üýtgetmek üçin saýtyňyzdan (mysal üçin Docusaurus i18n) `CookieGateOptions.translations` geçiriň.
+- **RTL ýerleşiş aýnalaşdyrmasy** — Tekst akymy, sanawlar we öçürip-ýakyjylar arassa aýnalaşar ýaly `ar`, `he`, `fa` we `ur` üçin Shadow DOM gabygynda awtomatik `lang` we `dir="rtl"` belleýär.
+- **Gizlinlik taýdan howpsuz žurnallaşdyrma** — `/v1/consent` maglumatlary üýtgewsiz galýar we brauzeriň dilini ýa-da dil sözbaşylaryny hiç haçan Cloudflare KV-e ibermeýär.
+
+```js
+window.CookieGateOptions = {
+  locale: 'auto', // 'auto' or BCP-47 tag (e.g. 'fr', 'fr-CA', 'ar')
+  translations: {
+    fr: {
+      banner: {
+        title: 'Vos choix de confidentialité',
+        accept_all_label: 'Tout accepter',
+        reject_all_label: 'Tout refuser',
+      },
+      tags: {
+        google_analytics: { label: 'Google Analytics', description: 'Mesure anonyme des visites.' },
+      },
+    },
+  },
+  onChange: function (state) {
+    window.setTagEnabled('google_analytics', state.choices['google_analytics'] === true);
+  },
+};
+```
+
+## Bildirişiň ýerleşişi we hereketi \{#prompt-placement-and-behavior}
+
+`config.json` ýa-da `npx cookiegate banner edit` arkaly her banner üçin ýerleşiş we özara täsir düzgünlerini sazlaň:
+
+```bash
+npx cookiegate banner edit --id main-site \
+  --design docs-native \
+  --position bottom-right \
+  --no-dismissible \
+  --show-location \
+  --reject-all as-required
+```
+
+- **Ýerleşiş (`position`)** — Bildirişi `bottom-bar`, `bottom-left` ýa-da `bottom-right` ýerine goýuň (başlangyç `bottom-right`).
+- **Ýapmak we arka fon (`dismissible`)** — Başlangyçda `true` (arka fon maskasy ýok). Myhmanlar sahypany ulanmazdan öň saýlaw etmeli bolar ýaly banneri garaldylan petikleýji arka fonly `<dialog>` penjiresinde açmak üçin `false` (`--no-dismissible`) belläň; Gizlinlik syýasaty baglanyşygy razylyk bermezden öň hem basyp bolýan ýagdaýda galýar.
+- **Ret etmek düwmesi (`reject_all`)** — `"always"` (başlangyç, `strict` şablonyndan) ähli ýerde ilkinji ekranda **Hemmesini ret et** düwmesini görkezýär, `"as-required"` (`balanced` ulanýar) bolsa ony diňe `requires_opt_in` `true` bolanda ilkinji ekranda hem-de **Sazlamalar** içinde görkezýär. Ilkinji ekranda gizläp, **Sazlamalar** içinde saklamak üçin `"preferences-only"` belläň. `"as-required"` astynda ilkinji ekrandaky düwmäni opt-in sebitleriňiziň diňe käbirinde görkezmek üçin `reject_all_regions` goşuň.
+- **Ýerleşişi görkezmek (`show_location`)** — Başlangyçda `false`. `true` bolanda talap üçin kesgitlenen umumy Cloudflare ýurt we sebit koduny görkezýär (diňe görkezmek üçin).
+- **Host saýt üýtgetmeleri** — Sahypalar `config.json` faýlyndaky laýyklyk sazlamalaryna täsir etmezden `window.CookieGateOptions` içinde `theme`, `design`, `position`, `dismissible` we `showLocation` görkezijilerini üýtgedip biler.
+
+## Gizlinlik syýasaty tertipleri \{#privacy-policy-modes}
+
+Her banner `privacy_policy_url` ýa-da `embedded_privacy_policy` görkezijileriniň azyndan birini talap edýär.
+
+- **Daşarky URL (`privacy_policy_url`)** — `https://` URL bolmalydyr. Içerki syýasat bellenmedik bolsa, `/v1/banners/:id/privacy-policy` salgysyna girende şol URL-e `302` gönükdirme gaýtarýar.
+- **Içerki Markdown (`embedded_privacy_policy`)** — `YYYY-MM-DD` senenama senesi bilen `{ title, body, last_updated }` beriň. CookieGate syýasaty banner penjiresinde şekillendirýär we `/v1/banners/:id/privacy-policy` salgysynda howpsuzlandyrylan, ýagty/garaňky tertibe uýgunlaşýan HTML sahypasyny hödürleýär.
+
+:::tip
+`last_updated` görkezijisini täzelemek ýatda saklanan saýlawlary pozmazdan penjiräniň içinde görkezilýän senäni täzeleýär. Gaýdyp gelýän myhmanlaryň täzeden karar bermegi gerek bolanda `policy_version` görkezijisini üýtgediň.
+:::

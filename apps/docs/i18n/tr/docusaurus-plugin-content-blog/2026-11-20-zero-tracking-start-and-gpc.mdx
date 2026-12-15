@@ -1,0 +1,43 @@
+---
+title: Sıfır İzlemeli Başlangıç, GPC ve Gizlilik Dostu KV Kayıtları
+description: CookieGate'in ilk ziyaretlerde isteğe bağlı izlemeyi nasıl kapalı tuttuğu, Global Privacy Control sinyalini nasıl otomatik olarak dikkate aldığı ve kişisel veri toplamadan onayı nasıl kaydettiği.
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cipa
+  - gpc
+  - consent logs
+  - cloudflare kv
+  - privacy
+tags:
+  - privacy
+  - compliance
+  - architecture
+---
+
+Önce izleme betiklerini yükleyip sonra izin isteyen bir onay banner'ı kendi varoluş amacına ters düşer. CookieGate daha katı bir kural etrafında tasarlandı: banner ister `opt-in` ister `opt-out` modunda olsun, isteğe bağlı izleme varsayılan olarak kapalı başlar.
+
+{/* truncate */}
+
+## İlk Ziyaretler Neden Varsayılan Olarak Kapalı Başlar? \{#why-fresh-visits-start-off-by-default}
+
+1.0.0 sürümü, `opt_out_default_on: true` ile uygun opt-out ziyaretleri için banner bazlı bir istisna ekler. Aşağıda varsayılan yapılandırma anlatılmaktadır.
+
+Etkin `banner_id` ve `policy_version` için eşleşen kayıtlı bir seçimin bulunmadığı ilk ziyarette, `window.CookieGateOptions.onChange` tüm isteğe bağlı izleme etiketlerini kapalı olarak bildirir.
+
+Google Analytics, Microsoft Clarity ve özel izleme etiketleri yalnızca ziyaretçi açık bir seçim yaptığında veya eşleşen kayıtlı bir kararla geri döndüğünde açılır. `/checkout` gibi hassas sayfaları `disabledUrls` ile hariç tutarsanız, CookieGate ziyaret edilen URL'leri asla Worker'a göndermeden bu rotalarda isteğe bağlı etiketleri yerel olarak kapalı tutar.
+
+## Otomatik Global Privacy Control \{#automatic-global-privacy-control}
+
+`honor_gpc` etkinleştirildiğinde CookieGate hem tarayıcıdaki `navigator.globalPrivacyControl` sinyalini hem de istekteki `Sec-GPC: 1` üstbilgisini denetler.
+
+Bir ziyaretçinin tarayıcısı GPC gönderiyorsa, `localStorage` içinde daha eski bir kabul kaydı olsa bile isteğe bağlı etiketler kapalı kalır. Oluşturulan onay kaydı `method: "default"` ve `reason: "gpc"` olarak kaydedilir; böylece 30 günlük özetler kaç ziyaretin GPC tarafından korunduğunu tam olarak gösterir.
+
+## Kişisel Veri Toplamadan Denetim İzleri \{#audit-trails-without-collecting-pii}
+
+Uyumluluk ekipleri genellikle kayıt deposunu yeni bir kişisel veri yükümlülüğüne dönüştürmeden onay oranlarını kanıtlamak ister.
+
+`CONSENT_LOGS` Cloudflare KV içinde bağlı olduğunda `POST /v1/consent`, bilinmeyen yük anahtarlarını kesinlikle reddeder ve yalnızca anonim bir UUID (`consent_id`), zaman damgası, yöntem, neden, `policy_version`, kaba Cloudflare ülke/bölge kodu ve etiket bazlı seçimleri yazar. IP adresleri, e-postalar, user-agent üstbilgileri ve sayfa URL'leri asla saklanmaz.
+
+Tam şema ve CSV dışa aktarma bayrakları için [Onay ve Uyumluluk](/docs/features/consent-and-compliance/) ve [Onay Kayıtları](/docs/features/consent-logs/) sayfalarını okuyun.

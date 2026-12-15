@@ -1,0 +1,82 @@
+---
+id: consent-and-compliance
+title: Samtycke och efterlevnad
+description: Tillämpa spårningsfri start för CIPA, regionala opt-in-regler för GDPR, automatisk hantering av Global Privacy Control samt omfrågning vid nya policyversioner.
+sidebar_position: 3
+keywords:
+  - cookiegate
+  - cipa
+  - gdpr
+  - gpc
+  - opt-in-regioner
+  - spårningstaggar
+tags:
+  - features
+  - compliance
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Håll valfri spårning avstängd som standard vid nya besök, tillämpa regionala opt-in-krav och respektera Global Privacy Control automatiskt för varje banner.
+
+## Startförinställningar för integritet \{#starter-privacy-presets}
+
+Välj en `preset` per banner så att du inte behöver memorera regionala integritetsregler före lansering:
+
+- **`balanced` (standard)** – Använder `opt-out`-läge med valfria taggar avstängda tills besökaren väljer (`opt_out_default_on: false`), visar **Avvisa alla** på första skärmen där det krävs (`reject_all: "as-required"`), faller tillbaka säkert på okända platser (`unknown_region_mode: "opt-in"`) och respekterar GPC.
+- **`strict`** – Kräver uttryckligt samtycke överallt (`default_mode: "opt-in"`, `reject_all: "always"`). Rekommenderas om din webbplats använder Microsoft Clarity, sessionsinspelning eller annonspixlar.
+- **`permissive`** – Startar valfria taggar påslagna vid nya besök utanför `opt_in_regions` (`opt_out_default_on: true`, `reject_all: "as-required"`). Medför risker kring amerikanska CIPA, sessionsinspelning och symmetriska opt-out-krav.
+- **`custom`** – Utgår från fail-closed-standardvärden så att du kan åsidosätta varje fält uttryckligen.
+
+## Spårningsfri start (CIPA § 631) \{#zero-tracking-start-cipa--631}
+
+Som standard börjar CookieGate vid ett nytt besök utan matchande sparat beslut med alla valfria spårningstaggar **avstängda** i både `opt-in`- och `opt-out`-läge.
+
+- Med den standardinställningen förblir valfria taggar som Google Analytics, Microsoft Clarity och eventuella anpassade spårningstaggar blockerade tills besökaren uttryckligen godkänner dem eller ett matchande sparat beslut för aktuell `banner_id` och <Terminology title="Versionssträng som utlöser en ny förfrågan när den ändras" to="/docs/reference/terminology#privacy-and-compliance">policyversion</Terminology> gäller.
+- Strikt nödvändig lagring förblir aktiv och listas aldrig som ett valfritt reglage.
+
+### Valfri opt-out-start \{#optional-opt-out-start}
+
+Sätt `"preset": "permissive"` (eller `"default_mode": "opt-out"` tillsammans med `"opt_out_default_on": true`) på en banner för att aktivera valfria taggar före ett beslut. Använd bara den här inställningen där din juridiska bedömning tillåter insamling före val; använd `strict` om du kör Microsoft Clarity eller annonspixlar.
+
+- Workern måste lösa `requires_opt_in: false` för besöket. Med standardvärdet `unknown_region_mode: "opt-in"` omfattas ett nytt besök från USA, medan Tyskland, Quebec, ett kanadensiskt besök utan provinsuppgift, okända platser och misslyckade konfigurationsladdningar förblir avstängda.
+- Att sätta `unknown_region_mode: "opt-out"` låter även besök med okänd platsmetadata omfattas när `default_mode` är `"opt-out"`. Exkluderade sidor, respekterad GPC samt sparade avvisningar eller egna val har fortfarande företräde.
+- Med `reject_all: "always"` visas **Avvisa alla** på första skärmen; med `reject_all: "as-required"` visas den i **Inställningar** (och på första skärmen i opt-in-regioner, eller bara i dem som anges i `reject_all_regions` om fältet är satt). Effektiva val kan vara `true` medan `decided` är `false`, och CookieGate loggar aldrig en standardstart som ett godkännande.
+- Att avvisa stoppar varje ansluten tagg, och att slå av en tagg stoppar den omedelbart på den aktuella sidan. [Anslut städfunktioner](./connecting-sites.mdx) innan du aktiverar den här inställningen.
+
+## Regionala opt-in-regler \{#regional-opt-in-rules}
+
+Varje banner anger ett `default_mode` (`"opt-in"` eller `"opt-out"`), en `opt_in_regions`-lista med ISO-lands- eller lands- och regionkoder samt ett `unknown_region_mode` (`"opt-in"` eller `"opt-out"`).
+
+- Som standard innehåller `opt_in_regions` 33 regioner som täcker EU/EES, `GB` (Storbritannien), `CH` (Schweiz) och `CA-QC` (Quebec).
+- När `/v1/banners/:id/config` körs på Cloudflare läser Workern Cloudflares grova lands- och regionmetadata och returnerar `requires_opt_in: true` när `default_mode` är `"opt-in"` eller besökarens region matchar `opt_in_regions`. När plats eller kanadensisk provins saknas returnerar Workern `true` under `unknown_region_mode: "opt-in"` (standard) och `false` under `unknown_region_mode: "opt-out"`.
+- `reject_all: "as-required"` visar **Avvisa alla** på första skärmen bara när `requires_opt_in` är `true`, och inkluderar den alltid i **Inställningar**.
+- `reject_all_regions` (valfritt) begränsar `"as-required"` till några av dina opt-in-regioner. Varje kod måste också finnas i `opt_in_regions`, och en landskod som `US` omfattar även `US-CA`. Workern returnerar `requires_reject_all: true` när besökarens lands- eller lands- och regionkod finns i listan, eller när platsen saknas eller är okänd. **Avvisa alla** visas på första skärmen bara när både `requires_opt_in` och `requires_reject_all` är `true`. Övriga besökare som kräver opt-in ser **Acceptera alla** och **Inställningar**, där de fortfarande kan avvisa allt. Med `default_mode: "opt-in"` gäller det alla besökare utanför listan. Utelämna fältet för att visa **Avvisa alla** på första skärmen överallt där `requires_opt_in` är `true`.
+- `reject_all: "preferences-only"` döljer **Avvisa alla** på första skärmen men behåller den i **Inställningar**. Undvik att kombinera `"preferences-only"` med `opt_in_regions`, `dismissible: false` eller `opt_out_default_on: true` om inte din efterlevnadsgranskning godkänner det, eftersom tillsynsmyndigheter ofta kräver lika tydliga möjligheter att avvisa på första skärmen.
+
+## Global Privacy Control (GPC) \{#global-privacy-control-gpc}
+
+När `honor_gpc` är `true` (standard) kontrollerar CookieGate både webbläsarens `navigator.globalPrivacyControl`-signal och förfrågans `Sec-GPC: 1`-huvud.
+
+- En aktiv <Terminology title="Integritetshuvud i webbläsaren som signalerar ingen spårning eller försäljning" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology>-signal håller alla valfria taggar avstängda, även om webbläsaren har ett tidigare sparat godkännande.
+- Samtyckesposter som skrivs medan GPC är aktivt registrerar `method: "default"` och `reason: "gpc"` så att granskningar tydligt skiljer GPC-blockeringar från manuella avvisningar.
+
+## Valfria spårningstaggar \{#optional-tracking-tags}
+
+Som standard skapar varje startbanner två separata spårningstaggar:
+
+| Nyckel              | Etikett           | Standardbeskrivning                                                                         |
+|---------------------|-------------------|---------------------------------------------------------------------------------------------|
+| `google_analytics`  | Google Analytics  | Mäter sidvisningar och trafiktrender på den här webbplatsen.                                |
+| `microsoft_clarity` | Microsoft Clarity | Registrerar anonymiserade klick och skrollning för att förbättra webbplatsens användbarhet. |
+
+Taggnycklar måste börja med en liten bokstav, får endast innehålla små bokstäver, siffror, understreck eller bindestreck och måste vara unika inom varje banner. Uppdatera en banners taggnycklar via `config.json` eller `npx cookiegate banner edit --id <id> --tags google_analytics,microsoft_clarity,linkedin_insight`.
+
+## Policyversioner och omfrågning \{#policy-versions-and-re-prompting}
+
+Sparade besökarbeslut knyts till både `banner_id` och `policy_version`.
+
+- Att ändra `policy_version` (till exempel från `"2026-12-12"` till `"2027-01-15"`) ogiltigförklarar tidigare sparade val och ber återkommande besökare att ta ställning igen.
+- Sparade val upphör också att gälla efter `consent_max_age_days` (standard `365`, den vanliga förnyelseperioden på 12 månader), och då frågar bannern igen. Val som sparades innan inställningen fanns saknar datum, så de besökarna får frågan en gång till.
+- En ny tagg som saknas i ett sparat beslut förblir avstängd. Ändra `policy_version` för att fråga på nytt.
+- Att ändra `embedded_privacy_policy.last_updated` uppdaterar visningsdatumet i policymodalen utan att tvinga fram en ny förfrågan.

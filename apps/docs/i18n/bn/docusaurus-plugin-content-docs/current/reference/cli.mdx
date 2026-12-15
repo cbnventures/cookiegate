@@ -1,0 +1,133 @@
+---
+id: cli
+title: CLI রেফারেন্স
+description: প্রতিটি npx cookiegate সাবকমান্ড, ইন্টারঅ্যাক্টিভ মেনু ওয়ার্কফ্লো, Worker ফোল্ডার ফ্ল্যাগ, সম্মতি লগ ফিল্টার অপশন এবং ঐচ্ছিক গ্লোবাল অ্যালিয়াসের রেফারেন্স।
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - cli
+  - cg
+  - commands
+  - interactive menu
+  - flags
+tags:
+  - reference
+  - cli
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Worker ফোল্ডার পরিচালনা করতে, ব্যানার সম্পাদনা করতে, ডিপ্লয়মেন্ট বান্ডেল তৈরি করতে, Cloudflare-এ ডিপ্লয় করতে এবং সম্মতি লগ অডিট করতে কিছুই ইনস্টল না করে `npx cookiegate` চালান। আপনি চাইলে গ্লোবালি ইনস্টল করতে পারেন (`npm install -g cookiegate`), যাতে সরাসরি `cookiegate` অথবা সংক্ষিপ্ত `cg` অ্যালিয়াস চালাতে পারেন।
+
+## ইন্টারঅ্যাক্টিভ মেনু \{#interactive-menu}
+
+গাইডেড টার্মিনাল মেনু খুলতে কোনো আর্গুমেন্ট ছাড়াই `npx cookiegate` চালান:
+
+<Tabs groupId="install-state">
+  <TabItem value="npx" label="npx (ইনস্টল ছাড়াই)" default>
+
+    ```bash
+    npx cookiegate
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="ঐচ্ছিক গ্লোবাল ইনস্টল (cookiegate / cg)">
+
+    ```bash
+    cg
+    ```
+
+  </TabItem>
+</Tabs>
+
+একাধিক <Terminology title="~/.config/cookiegate/-এর অধীনে একটি আলাদা XDG কনফিগ ফোল্ডার" to="/docs/reference/terminology#logs-and-cli">Worker ফোল্ডার</Terminology> বা লোকাল `config.json` ফাইল থাকলে মেনু শুরুতেই একটি Worker ফোল্ডার পিকার দেখায়। মূল মেনু থেকে আপনি ব্যানার পরিচালনা করতে, সম্মতি লগ দেখতে বা এক্সপোর্ট করতে, সেটিংস সম্পাদনা করতে, ডিপ্লয় করতে, Worker ফোল্ডার বদলাতে অথবা Worker ফোল্ডার পরিচালনা করতে (পুরোনো কনফিগ ফাইল একটি Worker ফোল্ডারে সরানো, নাম পরিবর্তন বা মুছে ফেলা) পারেন। ডিপ্লয় কোনো কিছু আপলোড করার আগে `config.json` যাচাই করে এবং `wrangler.toml` তৈরি করে। শুধু এই ধাপগুলো চালাতে `npx cookiegate validate` বা `npx cookiegate generate` ব্যবহার করুন।
+
+## মূল কমান্ডসমূহ \{#top-level-commands}
+
+প্রতিটি সরাসরি কমান্ড `-c, --config <path>` অথবা `-w, --worker <name>` গ্রহণ করে (`worker`-এর সাবকমান্ডগুলো এবং `init` বাদে)।
+
+| কমান্ড                                     | বিবরণ                                                                                                                            |
+|--------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------|
+| `npx cookiegate worker list`               | `~/.config/cookiegate/`-এর অধীনে থাকা নামযুক্ত XDG Worker ফোল্ডারগুলোর তালিকা দেখায়।                                            |
+| `npx cookiegate worker create <name>`      | একটি প্রাথমিক ব্যানারসহ `~/.config/cookiegate/<name>/config.json` তৈরি করে।                                                      |
+| `npx cookiegate worker migrate [target]`   | পুরোনো রুট কনফিগ ফাইলগুলো `~/.config/cookiegate/<target>/`-এ সরিয়ে নেয় (ডিফল্ট: `default`)।                                    |
+| `npx cookiegate worker rename <old> <new>` | বিদ্যমান একটি নামযুক্ত XDG Worker ফোল্ডারের নাম পরিবর্তন করে।                                                                    |
+| `npx cookiegate worker delete <name> [-y]` | একটি নামযুক্ত XDG Worker ফোল্ডার মুছে ফেলে (`-y, --yes` না দিলে নিশ্চিত করতে বলে)।                                               |
+| `npx cookiegate init`                      | প্রিসেট উইজার্ডের মাধ্যমে প্রাথমিক `config.json` লেখে (`-p, --preset`, `-y, --yes`, `-o, --output`, `-f, --force`)।              |
+| `npx cookiegate validate`                  | কঠোর Zod স্কিমা দিয়ে `config.json` যাচাই করে।                                                                                   |
+| `npx cookiegate generate`                  | gitignored `wrangler.toml` এবং `.wrangler/cookiegate/` বান্ডেল ফাইল তৈরি করে।                                                    |
+| `npx cookiegate deploy`                    | টোকেন ও জোন (বা অ্যাকাউন্ট) যাচাই করে, KV প্রোভিশন করে, বান্ডেল তৈরি করে, ডিপ্লয় করে, টোকেন সিঙ্ক করে এবং লাইভ URL প্রিন্ট করে। |
+| `npx cookiegate banner list`               | সক্রিয় `config.json`-এ কনফিগার করা ব্যানারগুলো প্রিন্ট করে।                                                                     |
+| `npx cookiegate banner add`                | একটি হোস্টেড ব্যানার যোগ করে (`--id`, `--name`, `--entity-name` আবশ্যক)।                                                         |
+| `npx cookiegate banner edit`               | `--id` দিয়ে আগে থেকে থাকা ব্যানার আপডেট করে।                                                                                    |
+| `npx cookiegate banner remove`             | `--id` দিয়ে একটি ব্যানার সরিয়ে ফেলে।                                                                                           |
+| `npx cookiegate settings show`             | `worker_name`, `base_domain`, `log_retention_days`, `max_records` প্রিন্ট করে।                                                   |
+| `npx cookiegate settings edit`             | `config.json`-এর গ্লোবাল `settings` ফিল্ড আপডেট করে।                                                                             |
+| `npx cookiegate snippet`                   | `--banner-id`-এর জন্য এম্বেড স্নিপেট প্রিন্ট করে (ঐচ্ছিক `--endpoint`)।                                                          |
+| `npx cookiegate logs summary`              | ৩০ দিনের সম্মতি সারাংশের সংখ্যা ও শতাংশ প্রিন্ট করে।                                                                             |
+| `npx cookiegate logs list`                 | ফিল্টার করা সম্মতি রেকর্ডগুলো টার্মিনাল টেবিলে দেখায়।                                                                           |
+| `npx cookiegate logs export`               | ফিল্টার করা সম্মতি রেকর্ড ফর্মুলা-নিরাপদ CSV হিসেবে এক্সপোর্ট করে (`-o, --output`)।                                              |
+
+`worker migrate` পুরোনো `config.json`, `.env`, `wrangler.toml` ও `.wrangler` একসাথে সরিয়ে নেয়। লক্ষ্য ফোল্ডারে আগে থেকেই `config.json` বা `.env` থাকলে এটি কিছুই সরায় না এবং পুরোনো সব ফাইল যেখানে ছিল সেখানেই রেখে দেয়, ফলে কোনো `config.json` কখনো তার `.env` থেকে আলাদা হয়ে পড়ে না। কোন ফাইলগুলো রেখে গেছে এবং কেন, তা-ও এটি জানিয়ে দেয়, যেমন `Left config.json, .env, wrangler.toml and .wrangler in "~/.config/cookiegate" because "~/.config/cookiegate/main" already has a config.json.`
+
+`worker delete` ফোল্ডারের `.env`-ও মুছে ফেলে, অর্থাৎ তাতে থাকা Cloudflare API টোকেন, `COOKIEGATE_ADMIN_TOKEN` এবং অন্য সব সিক্রেটও মুছে যায়। নিশ্চিতকরণের বার্তায় এ কথা জানানো হয়, আর কমান্ডগুলো ডিফল্ট হিসেবে ফোল্ডারটি ব্যবহার করলে সেটিকে "(currently in use)" চিহ্নিত করা হয়। ডিপ্লয় করা Worker Cloudflare-এ থেকে যায়।
+
+## ব্যানার ফ্ল্যাগ (`banner add` এবং `banner edit`) \{#banner-flags-banner-add-and-banner-edit}
+
+| ফ্ল্যাগ                                            | বিবরণ                                                                                                                                       |
+|----------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------|
+| `--id <id>`                                        | অনন্য ছোট হাতের ব্যানার স্লাগ (আবশ্যক)।                                                                                                     |
+| `--name <name>`                                    | CLI ও ইন্টারঅ্যাক্টিভ মেনুতে দেখানো অভ্যন্তরীণ প্রদর্শন নাম।                                                                                |
+| `--entity-name <name>`                             | ব্যানার ও হোস্টেড গোপনীয়তা নীতি পেজে দেখানো প্রতিষ্ঠানের নাম।                                                                              |
+| `--privacy-url <url>`                              | বাইরের `https://` গোপনীয়তা নীতির URL।                                                                                                      |
+| `--embedded-policy-title <title>`                  | ইনলাইন Markdown গোপনীয়তা নীতির শিরোনাম।                                                                                                    |
+| `--embedded-policy-updated <date>`                 | ইনলাইন Markdown গোপনীয়তা নীতির ক্যালেন্ডার তারিখ (`YYYY-MM-DD`)।                                                                           |
+| `--embedded-policy-body <body>`                    | ইনলাইন গোপনীয়তা নীতির Markdown মূল লেখা।                                                                                                   |
+| `--terms-url <url>`                                | ঐচ্ছিক `https://` ব্যবহারের শর্তাবলি লিঙ্ক।                                                                                                 |
+| `--policy-version <version>`                       | সিদ্ধান্তের সাথে সংরক্ষিত সংস্করণ স্ট্রিং; ফিরে আসা ভিজিটরদের আবার প্রম্পট দেখাতে এটি বাড়ান।                                               |
+| `--consent-max-age-days <days>`                    | ব্যানার আবার জিজ্ঞাসা করার আগে সংরক্ষিত সিদ্ধান্ত কত দিন বৈধ থাকবে (ডিফল্ট `365`)।                                                          |
+| `--origin <origin>`                                | `banner add`-এর জন্য অনুমোদিত অরিজিন (একাধিকবার দেওয়া যায়)।                                                                               |
+| `--add-origin <origin>`                            | `banner edit`-এ অনুমোদিত অরিজিন যোগ করে (একাধিকবার দেওয়া যায়)।                                                                            |
+| `--remove-origin <origin>`                         | `banner edit`-এ অনুমোদিত অরিজিন সরিয়ে দেয় (একাধিকবার দেওয়া যায়)।                                                                        |
+| `--preset <preset>`                                | প্রাথমিক গোপনীয়তা প্রিসেট: `strict`, `balanced`, `permissive` বা `custom`।                                                                 |
+| `--opt-out-default-on` / `--no-opt-out-default-on` | উপযুক্ত `opt-out` ভিজিটে স্বয়ংক্রিয় শুরু চালু বা বন্ধ করে। ডিফল্টভাবে বন্ধ।                                                               |
+| `--default-mode <mode>`                            | সম্মতি মোড: `opt-in` বা `opt-out`।                                                                                                          |
+| `--unknown-region-mode <mode>`                     | অবস্থান অজানা হলে ফলব্যাক: `opt-in` (নিরাপদভাবে বন্ধ) বা `opt-out`।                                                                         |
+| `--theme <theme>`                                  | ডিফল্ট কালার স্কিম: `auto`, `light` বা `dark`।                                                                                              |
+| `--design <design>`                                | ভিজ্যুয়াল প্রিসেট: `minimal-bar`, `floating-card`, `frosted-glass` বা `docs-native`।                                                       |
+| `--position <position>`                            | অবস্থান: `bottom-bar`, `bottom-left` বা `bottom-right`।                                                                                     |
+| `--dismissible` / `--no-dismissible`               | সিদ্ধান্ত ছাড়াই বন্ধ করার অনুমতি দেয়, অথবা ব্লকিং `<dialog>` মোডাল ব্যাকড্রপে পছন্দ বাধ্যতামূলক করে।                                      |
+| `--show-location` / `--no-show-location`           | প্রম্পটে Cloudflare-এর সাধারণ দেশ ও অঞ্চল কোড দেখায় বা লুকায়।                                                                             |
+| `--reject-all <mode>`                              | সব প্রত্যাখ্যান করুন দেখানোর মোড: `always`, `as-required` বা `preferences-only`।                                                            |
+| `--reject-all-regions <codes>`                     | কমা দিয়ে আলাদা করা `opt-in` অঞ্চল, যেখানে `as-required`-এ প্রথম স্ক্রিনে সব প্রত্যাখ্যান করুন দেখায়। `banner edit`-এ সীমা সরাতে `""` দিন। |
+| `--honor-gpc` / `--no-honor-gpc`                   | Global Privacy Control (`Sec-GPC: 1`) সিগন্যাল মেনে চলে বা উপেক্ষা করে।                                                                     |
+| `--tags <keys>`                                    | কমা দিয়ে আলাদা করা ঐচ্ছিক ট্র্যাকিং ট্যাগ কী (`banner add` এবং `banner edit`)।                                                             |
+
+## সেটিংস ফ্ল্যাগ (`settings edit`) \{#settings-flags-settings-edit}
+
+| ফ্ল্যাগ                       | বিবরণ                                                                                                           |
+|-------------------------------|-----------------------------------------------------------------------------------------------------------------|
+| `--worker-name <name>`        | `settings.worker_name` সেট করে।                                                                                 |
+| `--base-domain <domain>`      | `settings.base_domain` সেট করে (যেমন `consent.example.com`)। এটি মুছে workers.dev-এ ডিপ্লয় করতে `""` পাস করুন। |
+| `--log-retention-days <days>` | `settings.log_retention_days` সেট করে (পূর্ণ সংখ্যায় দিন)।                                                     |
+| `--max-records <count>`       | `settings.max_records` সেট করে (প্রতি ব্যানারে পূর্ণ সংখ্যার সীমা)।                                             |
+
+## লগ ফিল্টার ফ্ল্যাগ (`logs summary`, `logs list`, `logs export`) \{#log-filter-flags-logs-summary-logs-list-logs-export}
+
+| ফ্ল্যাগ               | বিবরণ                                                                                                                        |
+|-----------------------|------------------------------------------------------------------------------------------------------------------------------|
+| `--file <path>`       | লাইভ Worker-এর বদলে লোকাল JSON ফাইল থেকে সম্মতি রেকর্ড পড়ে।                                                                 |
+| `--endpoint <url>`    | লাইভ Worker-এর `https://` URL (ডিফল্ট `https://<settings.base_domain>`, না থাকলে সর্বশেষ ডিপ্লয়ে সংরক্ষিত workers.dev URL)। |
+| `--token <token>`     | অ্যাডমিন Bearer টোকেন (CLI ফ্ল্যাগের চেয়ে `.env`-এ `COOKIEGATE_ADMIN_TOKEN` রাখা নিরাপদ)।                                   |
+| `--banner-id <id>`    | নির্দিষ্ট একটি ব্যানার আইডির রেকর্ড ফিল্টার করে।                                                                             |
+| `--from <date>`       | শুরুর UTC সীমা (`YYYY-MM-DD` বা ISO-8601)।                                                                                   |
+| `--to <date>`         | শেষের UTC সীমা (`YYYY-MM-DD` বা ISO-8601)।                                                                                   |
+| `--method <method>`   | `accept-all`, `reject-all`, `custom` বা `default` অনুযায়ী ফিল্টার করে।                                                      |
+| `--reason <reason>`   | `region`, `gpc`, `new-choice-added`, `asked-again` বা `not-all-accepted` অনুযায়ী ফিল্টার করে।                               |
+| `--tag <key>`         | ঐচ্ছিক ট্র্যাকিং ট্যাগ কী অনুযায়ী ফিল্টার করে (`--state`-এর সাথে ব্যবহার করুন)।                                             |
+| `--state <state>`     | `--tag` কী-টি `on` নাকি `off` হতে হবে তা নির্ধারণ করে।                                                                       |
+| `--country <code>`    | সাধারণ ISO দেশ বা দেশ-অঞ্চল কোড অনুযায়ী ফিল্টার করে (`US`, `US-CA`, `DE`)।                                                  |
+| `--id <prefix>`       | যেসব রেকর্ডের পরিচয়বিহীন `consent_id` নির্দিষ্ট প্রিফিক্স দিয়ে শুরু হয়েছে সেগুলো মেলায়।                                  |
+| `-o, --output <path>` | CSV আউটপুট ফাইলে লেখে (শুধুমাত্র `logs export`-এর জন্য)।                                                                     |

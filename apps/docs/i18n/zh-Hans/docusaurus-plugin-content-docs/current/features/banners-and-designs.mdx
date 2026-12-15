@@ -1,0 +1,168 @@
+---
+id: banners-and-designs
+title: 横幅与设计
+description: 从四种 Shadow DOM 横幅设计中自由选择，配置提示位置与弹窗行为，并为每个横幅绑定外部链接或内嵌 Markdown 隐私政策。
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - banners
+  - designs
+  - shadow dom
+  - privacy policy
+  - preferences
+tags:
+  - features
+  - designs
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+import minimalBarPreview from './_assets_/banners-and-designs-1.png';
+import floatingCardPreview from './_assets_/banners-and-designs-2.png';
+import frostedGlassPreview from './_assets_/banners-and-designs-3.png';
+import docsNativePreview from './_assets_/banners-and-designs-4.png';
+import preferencesPreview from './_assets_/banners-and-designs-5.png';
+import policyModalPreview from './_assets_/banners-and-designs-6.png';
+
+为每个横幅挑选视觉预设、控制提示在屏幕上的展示方式，并配置外部 HTTPS 隐私政策链接或内嵌 Markdown 隐私政策。
+
+## 为什么使用内置 Shadow DOM 设计？ \{#why-use-built-in-shadow-dom-designs}
+
+1. 将横幅样式隔离在 <Terminology title="隔离站点 CSS、避免破坏横幅样式的浏览器隔离边界" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology> 容器内，宿主站点的 CSS 绝不会破坏按钮排版或文字对比度。
+2. 自动适配浅色与深色配色方案，无需引入任何第三方 CSS 框架。
+3. 允许 `config.json` 中的每个 <Terminology title="单个网站的同意提示横幅、允许来源与隐私政策配置" to="/docs/reference/terminology#banners-and-consent">横幅</Terminology> 独立选择外观设计、展示位置、文案和弹窗行为。
+
+## 四种内置设计 \{#four-built-in-designs}
+
+在 `config.json` 中为每个横幅设置 `design`，或执行 `npx cookiegate banner edit --id <id> --design <name>`。
+
+### 极简底栏（`minimal-bar`） \{#minimal-bar-minimal-bar}
+
+全宽底部横条，配有紧凑的横向操作按钮。
+
+<img src={minimalBarPreview} alt="Minimal Bar Cookie 同意横幅预览" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### 悬浮卡片（`floating-card`） \{#floating-card-floating-card}
+
+带柔和阴影与清晰留白的角落悬浮卡片。
+
+<img src={floatingCardPreview} alt="Floating Card Cookie 同意横幅预览" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### 毛玻璃卡片（`frosted-glass`） \{#frosted-glass-frosted-glass}
+
+半透明质感表面，对后方页面内容施加背景模糊效果。
+
+<img src={frostedGlassPreview} alt="Frosted Glass Cookie 同意横幅预览" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### 文档原生风格（`docs-native`） \{#docs-native-docs-native}
+
+默认的紧凑型卡片，视觉风格自然融入技术文档站点。
+
+<img src={docsNativePreview} alt="Docs Native Cookie 同意横幅预览" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### 偏好设置面板 \{#preferences-panel}
+
+点击 **偏好设置** 会展开所有已配置追踪标签的扁平化开关列表，且无论 `reject_all` 如何配置，面板中始终包含拒绝控制项。
+
+<img src={preferencesPreview} alt="CookieGate 偏好设置抽屉面板预览" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### 内嵌隐私政策弹窗 \{#embedded-privacy-policy-modal}
+
+点击 **隐私政策** 会在可滚动弹窗中渲染 Markdown 隐私政策，并展示 `last_updated` 日期与顶部固定的 **关闭** 按钮。
+
+<img src={policyModalPreview} alt="CookieGate 内嵌 Markdown 隐私政策弹窗预览" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+## 浅色与深色模式 \{#light-and-dark-mode}
+
+CookieGate 默认与您站点当前的色彩模式保持同步（`config.json` 中 `theme: "auto"`），也支持在服务端或宿主站点强制锁定特定主题：
+
+- **自动解析（`theme: "auto"`）** — 优先检测 `<html data-theme>`、`<html data-color-mode>` 以及 `<html class="dark">` / `<html class="light">`，若均未设置则回退到 `prefers-color-scheme`。
+- **宿主实时同步** — 通过监听 `<html>` 的 `MutationObserver` 和 `matchMedia` 事件，在访客切换站点主题时立即更新 Shadow DOM 内部的 `data-cg-theme="light" | "dark"`。
+- **管理员默认或宿主覆盖** — 可在 `config.json` 中为横幅设置 `theme`（`"auto"`、`"light"` 或 `"dark"`），或在宿主页面中通过 `window.CookieGateOptions.theme` 覆盖，也可以在运行时调用 `window.CookieGate.setTheme('light' | 'dark' | 'auto')`。
+
+## 站点样式注入与自定义主题 \{#site-style-injection-and-custom-themes}
+
+四种内置设计在浅色和深色模式下均可开箱即用，您也可以从宿主站点叠加或完全替换样式：
+
+- **CSS 自定义属性** — 在 `:root` 或 `#cookiegate-root` 上设置变量即可穿透 Shadow DOM 边界继承：`--cg-bg`、`--cg-surface`、`--cg-fg`、`--cg-muted`、`--cg-accent`、`--cg-accent-fg`、`--cg-border`、`--cg-radius`、`--cg-shadow`、`--cg-font`、`--cg-mask-bg`、`--cg-glass-bg`、`--cg-btn-bg`、`--cg-btn-hover`、`--cg-btn-hover-border`、`--cg-btn-border`、`--cg-toggle-off-bg`、`--cg-toggle-knob`、`--cg-toggle-border`、`--cg-focus`、`--cg-focus-width` 和 `--cg-focus-offset`。未设置的变量保持内置外观。请为 `--cg-focus-width` 和 `--cg-focus-offset` 使用 `2px` 这样的长度值；无效值会导致焦点环消失。
+- **Shadow Parts（`::part`）** — 在宿主 CSS 中通过 `#cookiegate-root::part(...)` 直接定位内部元素：`root`、`mask`、`card`、`header`、`title`、`description`、`location`、`links`、`actions`、`button`、`button-accept`、`button-reject`、`button-preferences`、`button-save`、`preferences`、`tag`、`toggle`、`policy-version`、`link`（所有链接，另有 `link-policy`、`link-privacy`、`link-terms` 和 `link-dismiss`）、`modal`、`modal-header`、`modal-title`、`modal-body` 和 `modal-close`。
+- **设计与位置属性** — 宿主元素（`#cookiegate-root`）带有 `data-cg-design`（`docs-native`、`minimal-bar`、`floating-card` 或 `frosted-glass`）和 `data-cg-position`（`bottom-right`、`bottom-left` 或 `bottom-bar`）属性，取值依次为宿主选项、管理员设置，均未设置时为 `docs-native` 和 `bottom-right`，并会在横幅重新渲染或打开 **偏好设置** 时始终保持同步。可使用 `[id="cookiegate-root"][data-cg-design="frosted-glass"]::part(card)` 这类选择器为某一种设计或位置单独设置样式；它的优先级低于 `#cookiegate-root` 规则，因此通用规则也请写成 `[id="cookiegate-root"]::part(…)`。
+- **注入 CSS 与样式表** — 在 `window.CookieGateOptions` 中传入 `customCss`（通过 `textContent` 插入）、`stylesheets`（样式表 URL 数组）及 `styleMode`：
+  - `'extend'`（默认）会先加载 CookieGate 内置主题，再叠加 `stylesheets` 和 `customCss`。
+  - `'replace'` 会移除内置视觉皮肤（仅保留 `[hidden]` 与 `box-sizing: border-box`），方便您从零定制完整外观。
+  - 样式表 URL 采用故障关闭（fail-closed）校验：仅允许 `https:` URL 以及同源或 `localhost` / `127.0.0.1` 的 `http:` URL；`javascript:`、`data:`、`blob:` 和无效 URL 都会被拒绝。
+- **悬停与焦点** — 悬停和焦点状态读取 `--cg-btn-hover`、`--cg-btn-hover-border`、`--cg-focus`、`--cg-focus-width` 和 `--cg-focus-offset`。请用这些变量设置颜色，确保悬停和焦点效果正常。`::part(button)` 规则（例如 `background` 或 `color`）在按钮悬停或获得焦点时同样生效，因为页面规则优先于横幅的 `:hover` 和 `:focus-visible` 样式。请同时编写您自己的 `::part(button):hover` 和 `::part(button):focus-visible` 规则。
+- **哪条规则优先** — 页面中直接指向横幅的规则（`#cookiegate-root { … }` 和 `#cookiegate-root::part(…)`）优先于内置样式、`stylesheets` 和 `customCss`。仅在 `:root` 上设置的变量只是向下继承到横幅中，因此 `customCss` 在 `:host` 或横幅内部设置的变量会优先于它们。若要由 `customCss` 决定，请在 `customCss` 中将变量设置在 `.cg-wrap, .cg-mask, .cg-modal-backdrop` 上，或为 `customCss` 中的声明加上 `!important`。
+
+```js
+window.CookieGateOptions = {
+  theme: 'auto', // 'auto' | 'light' | 'dark'
+  styleMode: 'extend', // 'extend' | 'replace'
+  stylesheets: ['/assets/cookiegate-theme.css'],
+  customCss: '.cg-card { border-radius: 16px; }',
+  onChange: function (state) {
+    window.setTagEnabled('google_analytics', state.choices['google_analytics'] === true);
+  },
+};
+```
+
+## 多语言（i18n）与 RTL 支持 \{#multi-language-i18n-and-rtl}
+
+CookieGate 支持横幅文案、追踪标签、法律链接与内置界面元素的本地化，并自动为从右到左（RTL）语言提供镜像排版：
+
+- **自动语言检测（`locale: 'auto'`）** — 按以下优先级解析：显式配置的 `CookieGateOptions.locale` / `window.CookieGate.setLocale(tag)` -> 宿主 `<html lang="...">`（通过 `MutationObserver` 实时监听） -> `navigator.languages` / `navigator.language` -> 横幅 `default_locale`（`"en"`）。
+- **精确到主语言回退** — 先匹配规范化后的完整 BCP-47 标签（例如 `fr-ca`），再匹配主语言子标签（`fr`），最后回退到横幅基础文案。
+- **内置界面文案** — 内置 34 种语言、共 36 个语言文件（葡萄牙语和中文各有两个：`pt-BR`/`pt-PT` 与 `zh-Hans`/`zh-Hant`）的默认界面标签（隐私政策、使用条款、忽略、关闭、所在地区、政策版本、必要、GPC/已阻止提示、最后更新）：`ar`、`bg`、`bn`、`cs`、`da`、`de`、`en`、`es`、`et`、`fa`、`fil`、`fr`、`he`、`hi`、`hu`、`id`、`is`、`it`、`ja`、`ko`、`nb`、`nl`、`pl`、`pt-BR`、`pt-PT`、`ru`、`sl`、`sr`、`sv`、`tk`、`tr`、`uk`、`ur`、`vi`、`zh-Hans`、`zh-Hant`。其他语言回退到英语。
+- **配置与宿主覆盖** — 可在 `config.json` 中为每个横幅定义 `default_locale` 和 `translations`，或在站点侧（例如 Docusaurus i18n）传入 `CookieGateOptions.translations`，按语言覆盖 `banner`、`tags`、`privacy_policy_url`、`terms_url`、`embedded_privacy_policy` 或 `ui` 标签。
+- **RTL 镜像布局** — 针对 `ar`、`he`、`fa` 和 `ur` 自动在 Shadow DOM 容器上设置 `lang` 与 `dir="rtl"`，确保文本流、列表与切换开关整齐镜像。
+- **保护隐私的日志** — `/v1/consent` 请求体保持不变，绝不会向 Cloudflare KV 发送浏览器语言或区域设置请求头。
+
+```js
+window.CookieGateOptions = {
+  locale: 'auto', // 'auto' or BCP-47 tag (e.g. 'fr', 'fr-CA', 'ar')
+  translations: {
+    fr: {
+      banner: {
+        title: 'Vos choix de confidentialité',
+        accept_all_label: 'Tout accepter',
+        reject_all_label: 'Tout refuser',
+      },
+      tags: {
+        google_analytics: { label: 'Google Analytics', description: 'Mesure anonyme des visites.' },
+      },
+    },
+  },
+  onChange: function (state) {
+    window.setTagEnabled('google_analytics', state.choices['google_analytics'] === true);
+  },
+};
+```
+
+## 提示位置与交互行为 \{#prompt-placement-and-behavior}
+
+可通过 `config.json` 或 `npx cookiegate banner edit` 为每个横幅配置展示位置和交互规则：
+
+```bash
+npx cookiegate banner edit --id main-site \
+  --design docs-native \
+  --position bottom-right \
+  --no-dismissible \
+  --show-location \
+  --reject-all as-required
+```
+
+- **位置（`position`）** — 可将提示放置在 `bottom-bar`、`bottom-left` 或 `bottom-right`（默认为 `bottom-right`）。
+- **可关闭性与遮罩（`dismissible`）** — 默认为 `true`（无背景遮罩）。设为 `false`（`--no-dismissible`）时，横幅会以原生 `<dialog>` 模态框形式打开并附带半透明阻断遮罩，访客必须先做出选择才能浏览页面；在同意前仍可正常点击隐私政策链接。
+- **拒绝按钮（`reject_all`）** — `"always"`（默认值，来自 `strict` 预设）在所有地区都在首屏显示 **全部拒绝**；`"as-required"`（`balanced` 预设使用）仅在 `requires_opt_in` 为 `true` 时在首屏显示，并始终在 **偏好设置** 内保留；`"preferences-only"` 在首屏隐藏该按钮，但仍保留在 **偏好设置** 中。如需在 `"as-required"` 下仅让部分 opt-in 地区在首屏显示该按钮，请添加 `reject_all_regions`。
+- **地区显示（`show_location`）** — 默认为 `false`。设为 `true` 时，会在横幅上显示当前请求检测到的粗粒度 Cloudflare 国家与地区代码（仅作展示用途）。
+- **宿主站点覆盖** — 页面可在 `window.CookieGateOptions` 中覆盖 `theme`、`design`、`position`、`dismissible` 和 `showLocation`，且不会影响 `config.json` 中的合规配置。
+
+## 隐私政策模式 \{#privacy-policy-modes}
+
+每个横幅都必须至少配置 `privacy_policy_url` 或 `embedded_privacy_policy` 中的一项。
+
+- **外部链接（`privacy_policy_url`）** — 必须为 `https://` URL。未配置内嵌政策时，访问 `/v1/banners/:id/privacy-policy` 会返回指向该 URL 的 `302` 重定向。
+- **内嵌 Markdown（`embedded_privacy_policy`）** — 提供包含 `{ title, body, last_updated }` 的对象，其中 `last_updated` 为 `YYYY-MM-DD` 日期格式。CookieGate 会在横幅弹窗中渲染该政策，同时在 `/v1/banners/:id/privacy-policy` 提供经过转义、自适应浅色/深色模式的 HTML 页面。
+
+:::tip
+更新 `last_updated` 只会刷新弹窗中显示的日期，不会重置访客已保存的选择。如需让回访访客重新确认同意，请修改 `policy_version`。
+:::

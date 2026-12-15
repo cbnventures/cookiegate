@@ -1,0 +1,44 @@
+---
+title: 單一指令部署與多 Worker CLI
+description: 透過打包式 Worker 設定、自動 KV 建置與 XDG Worker 資料夾，免手動編輯 wrangler.toml 即可部署 CookieGate。
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cli
+  - npx cookiegate deploy
+  - multi-worker
+  - xdg
+  - wrangler
+tags:
+  - release
+  - cli
+  - deployment
+---
+
+手動部署 Cloudflare Worker 通常意味著得反覆調整 `wrangler.toml`、複製貼上 KV 命名空間 ID、執行 `wrangler secret put`，還得在設定變大後擔心撞上 Cloudflare 的 5 KB `[vars]` 上限。
+
+CookieGate 的 CLI（`npx cookiegate`，若已全域安裝亦可使用 `cookiegate` 或 `cg`）透過單一指令部署與獨立的多 Worker XDG 資料夾，一次消除這些繁瑣流程。
+
+{/* truncate */}
+
+## 擺脫 5 KB `[vars]` 上限的打包式設定 \{#bundled-config-without-the-5-kb-vars-cap}
+
+早期的 Cloudflare Worker 做法常將 JSON 設定字串塞進 `[vars]` 中，但只要託管幾個橫幅或內嵌完整的 Markdown 隱私權政策，很快就會超過容量限制。
+
+`npx cookiegate generate` 與 `npx cookiegate deploy` 改為輸出 `.wrangler/cookiegate/config.json` 與呼叫 `createWorker(config)` 的 `.wrangler/cookiegate/worker.js`。Wrangler 會將此模組直接打包進上傳的 Worker 內，不僅讓 `wrangler.toml` 保持在 gitignore 中，也徹底移除 5 KB 的變數上限。
+
+## 一道指令從驗證直達正式網域 \{#one-command-from-validation-to-live-domain}
+
+執行 `npx cookiegate deploy` 會自動處理完整的建置與部署生命週期：
+
+1. 驗證 `config.json` 並檢查 `settings.base_domain`。
+2. 驗證您的 `CLOUDFLARE_API_TOKEN`、定位對應的 Cloudflare 區域，並檢查 Workers Scripts、KV Storage 與 Workers Routes 權限。
+3. 重複使用或建立 `<worker_name>-consent-logs` KV 命名空間，並綁定為 `CONSENT_LOGS`。
+4. 產生 `wrangler.toml`、透過內建的 Wrangler 完成部署、綁定自訂網域並同步 `ADMIN_TOKEN`。
+
+## 區隔測試環境、正式環境與客戶 Worker \{#separate-staging-production-and-client-workers}
+
+透過 `npx cookiegate worker create <name>`，每個部署都能在 `~/.config/cookiegate/<name>/` 下擁有獨立資料夾，包含專屬的 `config.json` 與選用的 `.env` 覆寫，同時仍可退回使用共用的 `~/.config/cookiegate/.env`。
+
+請參閱[部署指南](/docs/getting-started/deployment/)與[多 Worker 資料夾](/docs/getting-started/multi-worker/)，開始建立您的第一個 Worker 資料夾。

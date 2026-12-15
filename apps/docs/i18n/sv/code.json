@@ -1,0 +1,154 @@
+{
+  "homepage.showcase.banners.label": {
+    "message": "Bannrar",
+    "description": "Tab label for the Banners showcase workflow."
+  },
+  "homepage.showcase.banners.heading": {
+    "message": "Lägg till en banner och skriv ut dess inbäddningstagg",
+    "description": "Heading for the Banners showcase workflow."
+  },
+  "homepage.showcase.banners.description": {
+    "message": "Konfigurera ursprung, design och integritetspolicyer per banner i {configFile} och skriv sedan ut en färdig lyssnare för värdsidan och en fördröjd skripttagg med {snippetCmd}.",
+    "description": "Description of adding a banner and printing its embed snippet."
+  },
+  "homepage.showcase.banners.linkLabel": {
+    "message": "Anslut en webbplats",
+    "description": "Link label for the Connecting Sites documentation page."
+  },
+  "homepage.showcase.banners.alt": {
+    "message": "Lägger till en CookieGate-banner och skriver ut dess inbäddningskod",
+    "description": "Accessible label for the Banners CLI terminal frame."
+  },
+  "homepage.showcase.cli.label": {
+    "message": "CLI",
+    "description": "Tab label for the CLI showcase workflow."
+  },
+  "homepage.showcase.cli.heading": {
+    "message": "En meny för varje Worker och banner",
+    "description": "Heading for the interactive CLI showcase workflow."
+  },
+  "homepage.showcase.cli.description": {
+    "message": "Kör {cliCmd} utan argument för att välja en Worker-mapp, redigera bannrar, granska 30-dagars samtyckessammanfattningar eller driftsätta direkt till Cloudflare.",
+    "description": "Description of the interactive CookieGate CLI menu."
+  },
+  "homepage.showcase.cli.linkLabel": {
+    "message": "Läs CLI-referensen",
+    "description": "Link label for the CLI Reference documentation page."
+  },
+  "homepage.showcase.cli.alt": {
+    "message": "Interaktiv terminalmeny för CookieGate",
+    "description": "Accessible label for the interactive CLI terminal frame."
+  },
+  "homepage.showcase.deploy.label": {
+    "message": "Driftsätt",
+    "description": "Tab label for the Deploy showcase workflow."
+  },
+  "homepage.showcase.deploy.heading": {
+    "message": "Ett kommando för att konfigurera och driftsätta",
+    "description": "Heading for the Deploy showcase workflow."
+  },
+  "homepage.showcase.deploy.description": {
+    "message": "Kommandot deploy verifierar din Cloudflare-token och zon, skapar KV-namnrymden {kvNamespace}, paketerar din konfiguration i din Worker, kopplar din anpassade domän och synkar {adminToken}.",
+    "description": "Description of provisioning and deploying CookieGate to Cloudflare Workers."
+  },
+  "homepage.showcase.deploy.linkLabel": {
+    "message": "Driftsätt till Cloudflare",
+    "description": "Link label for the Deployment documentation page."
+  },
+  "homepage.showcase.deploy.alt": {
+    "message": "Driftsätter en CookieGate Worker till Cloudflare från CLI",
+    "description": "Accessible label for the Deploy CLI terminal frame."
+  },
+  "homepage.meta.description": {
+    "message": "Egenhostad cookie- och samtyckesbanner på Cloudflare Workers för valfri webbplats med CIPA-skriptstyrning, GPC-hantering och integritetsvänliga KV-loggar",
+    "description": "Homepage meta description for search engines and social previews."
+  },
+  "homepage.meta.title": {
+    "message": "CookieGate – En Worker för varje samtyckesbanner",
+    "description": "Homepage browser title."
+  },
+  "homepage.hero.eyebrow": {
+    "message": "Egenhostat cookiesamtycke",
+    "description": "Short eyebrow label above the homepage headline."
+  },
+  "homepage.hero.title": {
+    "message": "En Worker för varje samtyckesbanner.",
+    "description": "Primary homepage headline."
+  },
+  "homepage.hero.tagline": {
+    "message": "Driv lättviktiga samtyckesbannrar för alla dina webbplatser på ditt eget Cloudflare-konto. Valfria skript är avstängda som standard, Global Privacy Control fungerar automatiskt och integritetsvänliga samtyckesloggar lagras i din egen KV-namnrymd utan tredjeparts-SaaS-skript.",
+    "description": "Homepage summary explaining self-hosted CookieGate banners and privacy defaults."
+  },
+  "homepage.hero.getStarted": {
+    "message": "Kom igång",
+    "description": "Primary call to action linking to the Quick Start guide."
+  },
+  "homepage.hero.learnMore": {
+    "message": "Läs mer",
+    "description": "Secondary call to action linking to the Overview page."
+  },
+  "homepage.features.multiBanner.title": {
+    "message": "Stöd för flera bannrar",
+    "description": "Feature title for hosting multiple website banners from one Worker."
+  },
+  "homepage.features.multiBanner.description": {
+    "message": "Visa separata cookiebannrar för flera webbplatser från en enda Worker-driftsättning, var och en med egna tillåtna ursprung, texter, design och policyversion.",
+    "description": "Feature description for multi-banner hosting."
+  },
+  "homepage.features.zeroTracking.title": {
+    "message": "Spårningsfri start & GPC",
+    "description": "Feature title for default-off tracking and Global Privacy Control."
+  },
+  "homepage.features.zeroTracking.description": {
+    "message": "Valfria taggar är avstängda som standard. Opt-out-bannrar som uppfyller kraven kan aktivera dem tidigare samtidigt som Global Privacy Control respekteras.",
+    "description": "Feature description for default-off tracking and GPC."
+  },
+  "homepage.features.isolatedDesigns.title": {
+    "message": "Fyra isolerade designer",
+    "description": "Feature title for the four Shadow DOM banner designs."
+  },
+  "homepage.features.isolatedDesigns.description": {
+    "message": "Välj minimal-bar, floating-card, frosted-glass eller docs-native i en Shadow DOM-behållare så att webbplatsens CSS aldrig påverkar bannern.",
+    "description": "Feature description for the four Shadow DOM banner designs."
+  },
+  "homepage.features.embeddedPolicies.title": {
+    "message": "Inbäddade Markdown-policyer",
+    "description": "Feature title for embedded Markdown privacy policies."
+  },
+  "homepage.features.embeddedPolicies.description": {
+    "message": "Länka en extern HTTPS-policy eller bädda in Markdown med ett last_updated-datum, som visas i inställningsdialogen och på /v1/banners/:id/privacy-policy.",
+    "description": "Feature description for embedded Markdown privacy policies."
+  },
+  "homepage.features.multiWorker.title": {
+    "message": "XDG-mappar för flera Workers",
+    "description": "Feature title for multi-worker XDG configuration folders."
+  },
+  "homepage.features.multiWorker.description": {
+    "message": "Hantera separata staging-, produktions- eller kund-Workers under ~/.config/cookiegate/<folder>/ med egna .env-åsidosättningar per mapp och delade reservuppgifter.",
+    "description": "Feature description for multi-worker XDG configuration folders."
+  },
+  "homepage.features.oneCommandDeploy.title": {
+    "message": "Driftsättning med ett kommando & KV-loggar",
+    "description": "Feature title for one-command deployment and KV consent logs."
+  },
+  "homepage.features.oneCommandDeploy.description": {
+    "message": "Kör npx cookiegate deploy för att skapa CONSENT_LOGS KV, koppla din anpassade domän och synka ADMIN_TOKEN utan att redigera wrangler.toml manuellt, och exportera sedan formelskyddade CSV-loggar.",
+    "description": "Feature description for one-command deployment and KV consent logs."
+  },
+  "homepage.showcase.heading": {
+    "message": "En närmare titt",
+    "description": "Heading for the interactive CLI workflow showcase section."
+  },
+  "homepage.showcase.tabsLabel": {
+    "message": "CookieGate-arbetsflöden",
+    "description": "Accessible label for the showcase workflow tabs."
+  },
+  "homepage.blog.heading": {
+    "message": "Från bloggen",
+    "description": "Heading for the recent blog posts section on the homepage."
+  },
+  "homepage.blog.description": {
+    "message": "Versionsnyheter, driftsättningsguider och artiklar om egenhostat cookiesamtycke.",
+    "description": "Subtitle for the recent blog posts section on the homepage."
+  }
+}

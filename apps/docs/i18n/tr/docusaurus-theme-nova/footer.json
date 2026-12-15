@@ -1,0 +1,86 @@
+{
+  "layout.docs.title": {
+    "message": "Belgeler",
+    "description": "Title of footer column \"docs\""
+  },
+  "layout.resources.title": {
+    "message": "Kaynaklar",
+    "description": "Title of footer column \"resources\""
+  },
+  "layout.company.title": {
+    "message": "Şirket",
+    "description": "Title of footer column \"company\""
+  },
+  "layout.legal.title": {
+    "message": "Yasal",
+    "description": "Title of footer column \"legal\""
+  },
+  "sections.docs.0.label": {
+    "message": "Genel Bakış",
+    "description": "Label of link 1 in footer section \"docs\""
+  },
+  "sections.docs.1.label": {
+    "message": "Özellikler",
+    "description": "Label of link 2 in footer section \"docs\""
+  },
+  "sections.docs.2.label": {
+    "message": "Referans",
+    "description": "Label of link 3 in footer section \"docs\""
+  },
+  "sections.resources.0.label": {
+    "message": "Blog",
+    "description": "Label of link 1 in footer section \"resources\""
+  },
+  "sections.resources.1.label": {
+    "message": "Sorun Giderme",
+    "description": "Label of link 2 in footer section \"resources\""
+  },
+  "sections.resources.2.label": {
+    "message": "Değişiklik Günlüğü",
+    "description": "Label of link 3 in footer section \"resources\""
+  },
+  "sections.resources.3.label": {
+    "message": "Sorun Bildir",
+    "description": "Label of link 4 in footer section \"resources\""
+  },
+  "sections.resources.4.label": {
+    "message": "Kaynak Kodu",
+    "description": "Label of link 5 in footer section \"resources\""
+  },
+  "sections.company.0.label": {
+    "message": "Hakkında",
+    "description": "Label of link 1 in footer section \"company\""
+  },
+  "sections.company.1.label": {
+    "message": "Diğer Uygulamalar",
+    "description": "Label of link 2 in footer section \"company\""
+  },
+  "sections.company.2.label": {
+    "message": "Açık Kaynak",
+    "description": "Label of link 3 in footer section \"company\""
+  },
+  "sections.company.3.label": {
+    "message": "Sponsor Ol",
+    "description": "Label of link 4 in footer section \"company\""
+  },
+  "sections.company.4.label": {
+    "message": "İletişime Geç",
+    "description": "Label of link 5 in footer section \"company\""
+  },
+  "sections.legal.0.label": {
+    "message": "Kullanım Koşulları",
+    "description": "Label of link 1 in footer section \"legal\""
+  },
+  "sections.legal.1.label": {
+    "message": "Gizlilik Politikası",
+    "description": "Label of link 2 in footer section \"legal\""
+  },
+  "cta.label": {
+    "message": "Onay banner'ınızın kontrolünü elinize almaya hazır mısınız?",
+    "description": "The footer call-to-action link label"
+  },
+  "copyright": {
+    "message": "Telif Hakkı © 2026 CBN Ventures LLC. MIT lisansı altında yayımlanmıştır.",
+    "description": "The footer copyright text"
+  }
+}

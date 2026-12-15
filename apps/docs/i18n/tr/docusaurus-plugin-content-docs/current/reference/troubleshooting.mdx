@@ -1,0 +1,70 @@
+---
+id: troubleshooting
+title: Sorun Giderme
+description: Yaygın CookieGate dağıtım, Cloudflare API belirteci, CORS kaynağı, ADMIN_TOKEN, GPC geçersiz kılma ve SPA rota hariç tutma sorunlarını çözün.
+sidebar_position: 5
+keywords:
+  - cookiegate
+  - troubleshooting
+  - errors
+  - cors
+  - api token
+  - admin token
+tags:
+  - reference
+  - troubleshooting
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Yaygın kurulum, dağıtım, kaynak izin listesi ve onay kaydı hatalarını tespit edin ve çözün.
+
+## `This Cloudflare account has no workers.dev subdomain yet` \{#this-cloudflare-account-has-no-workersdev-subdomain-yet}
+
+`settings.base_domain` boş olduğunda `npx cookiegate deploy`, Worker'ı `https://<worker_name>.<your-subdomain>.workers.dev` adresinde yayımlar; bunun için Cloudflare hesabınızda bir workers.dev alt alan adı olması gerekir. Dağıtım, herhangi bir şey oluşturmadan veya yüklemeden önce bunu denetler; bu yüzden burada durduğunda hesabınızda hiçbir şey değişmez.
+
+- İletideki bağlantıyı (`https://dash.cloudflare.com/<account-id>/workers/onboarding`) açın, bir alt alan adı kaydedin ve `npx cookiegate deploy` komutunu yeniden çalıştırın.
+- Ya da bunun yerine kendi alan adınıza dağıtın: ana makine adını `npx cookiegate settings edit --base-domain consent.example.com` komutuyla (veya `config.json` içinde) ayarlayın ve kök alan adının (`example.com`) Cloudflare hesabınızda bir bölge olarak zaten tanımlı olduğundan emin olun.
+
+## `Your Cloudflare API token can access several accounts` \{#your-cloudflare-api-token-can-access-several-accounts}
+
+Özel alan adı olmadan dağıtım, hesabınızı API belirteci üzerinden bulur. Belirteç birden fazla hesaba erişebiliyorsa etkileşimsiz bir dağıtım hangisini kullanacağını kestiremez.
+
+- `config.json` yanındaki `.env` dosyasına `CLOUDFLARE_ACCOUNT_ID=<account-id>` ekleyin. Hata, belirtecin erişebildiği tüm hesap kimliklerini listeler.
+- Ya da `npx cookiegate` komutunu çalıştırıp menüden dağıtım yaparak hesabı bir listeden seçin.
+- Dağıtım `CLOUDFLARE_ACCOUNT_ID` değerinin geçerli bir hesap kimliği olmadığını bildiriyorsa bunun, panel adresinizdeki 32 karakterlik kimlik (yalnızca 0-9 ve a-f) olduğunu kontrol edin.
+- Dağıtım `CLOUDFLARE_ACCOUNT_ID` değerinin bu API belirtecinin erişebildiği bir hesap olmadığını bildiriyorsa kimliği düzeltin (iletide son 4 karakteri görünür) ya da o hesap için bir belirteç kullanın.
+- Dağıtım bu API belirtecinin hiçbir Cloudflare hesabına erişemediğini bildiriyorsa `CLOUDFLARE_ACCOUNT_ID` işe yaramaz. [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) sayfasında belirteci düzenleyin ve CookieGate'in çalışacağı hesaba erişim verin.
+
+## Eksik Cloudflare API Belirteci İzinleri \{#missing-cloudflare-api-token-permissions}
+
+`npx cookiegate deploy` `Cloudflare API token needs these permissions:` iletisini veriyorsa [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) sayfasını açın ve <Terminology title="npx cookiegate deploy tarafından kullanılan kapsamlı Cloudflare kimlik bilgisi" to="/docs/reference/terminology#cloudflare-and-deploy">API belirtecinizin</Terminology> şu kapsamları verdiğini doğrulayın:
+
+- `Account > Workers Scripts > Edit`
+- `Account > Workers KV Storage > Edit`
+- `Zone > Workers Routes > Edit` (yalnızca özel alan adı için, `settings.base_domain` alanını içeren bölgeye tanımlı)
+
+## Banner Görünmüyor veya CORS Hatası Alınıyor \{#banner-does-not-appear-or-cors-fails}
+
+`/v1/banners/:id/config` ve `POST /v1/consent`, yalnızca ilgili banner'ın `allowed_origins` dizisinde listelenen kaynaklara izin verir.
+
+- Protokol, alan adı (host) ve port numarasının sitenizin `window.location.origin` değeriyle birebir eşleştiğini kontrol edin (örneğin `https://docs.example.com` veya `http://localhost:3000`, sonda eğik çizgi olmadan).
+- `<script>` etiketinizdeki `data-banner-id` değerinin `config.json` içindeki bir `id` ile eşleştiğini doğrulayın, ardından `npx cookiegate deploy` komutunu yeniden çalıştırın.
+
+## `npx cookiegate logs` Komutu `401 Unauthorized` Döndürüyor \{#npx-cookiegate-logs-returns-401-unauthorized}
+
+`GET /v1/admin/consents`, `Authorization: Bearer <token>` üstbilgisini Worker'ın `ADMIN_TOKEN` gizli anahtarıyla karşılaştırır.
+
+- `COOKIEGATE_ADMIN_TOKEN` değerinin etkin `config.json` yanındaki `.env` dosyasında veya bir kabuk değişkeni olarak ayarlı olduğunu doğrulayın.
+- Worker'ın `ADMIN_TOKEN` gizli anahtarının yerel `COOKIEGATE_ADMIN_TOKEN` değerinizle eşleşmesi için `npx cookiegate deploy` komutunu yeniden çalıştırın.
+
+## Tümünü Kabul Et Tıklandıktan Sonra İsteğe Bağlı Etiketler Kapalı Kalıyor \{#optional-tags-stay-off-after-clicking-accept-all}
+
+İki yerleşik gizlilik koruması, kayıtlı kabulü bilinçli olarak geçersiz kılar:
+
+- **Global Privacy Control** — Tarayıcı `navigator.globalPrivacyControl === true` veya `Sec-GPC: 1` gönderiyorsa ve `honor_gpc` `true` ise, CookieGate isteğe bağlı etiketleri kapalı tutar.
+- **Hariç Tutulan URL'ler** — Geçerli rota `window.CookieGateOptions.disabledUrls` içindeki bir girişle eşleşiyorsa, ziyaretçi izin verilen bir rotaya gidene kadar isteğe bağlı etiketler yerel olarak kapalı kalır.
+
+## Özel SPA Yönlendiricisi `disabledUrls` Kontrolünü Yenilemiyor \{#custom-spa-router-does-not-re-check-disabledurls}
+
+CookieGate, `history.pushState`, `history.replaceState`, `popstate` ve `hashchange` olaylarını otomatik olarak izler. Özel bir yönlendirici History API kullanmadan görünümleri değiştiriyorsa her rota geçişinden sonra `window.CookieGate.refresh()` çağırın.

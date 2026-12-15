@@ -1,0 +1,62 @@
+---
+id: architecture
+title: Arsitektur
+description: Pahami cara CookieGate membundel config.json ke dalam Worker tanpa terbentur batas 5 KB vars, serta tinjau setiap endpoint HTTP Worker.
+sidebar_position: 3
+keywords:
+  - cookiegate
+  - architecture
+  - createWorker
+  - endpoints
+  - wrangler
+  - cloudflare workers
+tags:
+  - reference
+  - architecture
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Pelajari cara CookieGate membangun bundel Worker mandiri dari `config.json` serta mengekspos rute HTTP publik untuk banner dan rute admin terautentikasi.
+
+## Konfigurasi Worker Terbundel (`createWorker`) \{#bundled-worker-config-createworker}
+
+Cloudflare Workers menerapkan batas 5 KB per binding teks `[vars]` di `wrangler.toml`, yang mudah terlampaui oleh konfigurasi multi-banner dengan kebijakan Markdown sematan.
+
+Alih-alih menserialisasi JSON ke dalam `[vars]`, `npx cookiegate generate` dan `npx cookiegate deploy` menulis dua file hasil generate di dalam `.wrangler/cookiegate/` di samping `config.json` Anda:
+
+- **`.wrangler/cookiegate/config.json`** — Salinan tervalidasi dari konfigurasi Worker Anda.
+- **`.wrangler/cookiegate/worker.js`** — Modul entri hasil generate yang mengimpor `createWorker` dari paket `cookiegate` dan mengekspor `createWorker(config)`.
+
+```mermaid
+flowchart LR
+    Config[config.json] -->|npx cookiegate generate / deploy| Bundle[.wrangler/cookiegate/worker.js + config.json]
+    Config -->|npx cookiegate generate / deploy| Toml[wrangler.toml]
+    Bundle --> Wrangler[Packaged Wrangler]
+    Toml --> Wrangler
+    Wrangler -->|Deploys bundle + custom_domain| Edge[Cloudflare Edge Worker]
+    Edge -->|Reads/Writes| KV[(CONSENT_LOGS KV)]
+```
+
+Karena Wrangler membundel impor JSON statis langsung ke dalam skrip Worker, konfigurasi Anda ikut dikirim di dalam Worker tanpa beban parsing JSON saat runtime dan tanpa batas 5 KB `[vars]`.
+
+## Endpoint HTTP Worker \{#worker-http-endpoints}
+
+Setiap <Terminology title="Deployment CookieGate Anda yang berjalan di Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> CookieGate yang di-deploy mengekspos rute banner publik dan satu endpoint admin yang diautentikasi dengan Bearer token:
+
+| Metode | Jalur                            | Tujuan                                                                                                                                    |
+|--------|----------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------|
+| `GET`  | `/`                              | Menyajikan halaman status Worker minimal (`HEAD` juga didukung).                                                                          |
+| `GET`  | `/health`                        | Mengembalikan `{ ok: true, service: "cookiegate", banner_count }` untuk pemeriksaan uptime.                                               |
+| `GET`  | `/v1/banner.js`                  | Menyajikan skrip banner Shadow DOM tanpa dependensi (`Cache-Control: public, max-age=300`).                                               |
+| `GET`  | `/v1/banners/:id/config`         | Mengembalikan konfigurasi publik banner, negara/wilayah kasar Cloudflare, `requires_opt_in`, dan `requires_reject_all` dengan CORS ketat. |
+| `GET`  | `/v1/config?banner_id=:id`       | Alias parameter query untuk `/v1/banners/:id/config`.                                                                                     |
+| `GET`  | `/v1/banners/:id/privacy-policy` | Merender halaman HTML kebijakan mandiri yang di-escape atau mengembalikan pengalihan `302` ke `privacy_policy_url`.                       |
+| `POST` | `/v1/consent`                    | Memvalidasi origin, versi kebijakan, aturan GPC, dan payload, lalu menulis `ConsentRecord` ke KV.                                         |
+| `GET`  | `/v1/admin/consents`             | Mengembalikan ringkasan + catatan JSON yang difilter atau CSV jika diotorisasi dengan `Authorization: Bearer <token>`.                    |
+
+## Batas Origin dan Privasi \{#origin-and-privacy-boundaries}
+
+- **Daftar izin origin yang ketat** — `/v1/banners/:id/config` dan `POST /v1/consent` memeriksa header `Origin` terhadap daftar `allowed_origins` banner (`https://` atau `http://localhost`).
+- **Tanpa URL halaman dalam permintaan** — Menyetel `referrerpolicy="no-referrer"` pada tag `<script>` mencegah URL yang dikunjungi masuk ke log Worker, dan `POST /v1/consent` menolak kunci JSON tak terduga.
+- **Isolasi Shadow DOM** — `/v1/banner.js` dirender di dalam root <Terminology title="Batas isolasi browser agar CSS situs tidak memengaruhi tampilan banner" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology> terisolasi dengan atribut `data-cg-theme` yang tersinkronisasi dengan host, CSS custom property `--cg-*` yang diwariskan, dan hook `::part(...)` eksplisit. URL `stylesheets` opsional divalidasi secara fail-closed (hanya `https:` atau `http:` same-origin/localhost), dan `customCss` disisipkan secara ketat melalui `textContent`.

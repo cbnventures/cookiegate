@@ -1,0 +1,134 @@
+---
+id: configuration
+title: কনফিগারেশন
+description: CookieGate-এর config.json স্কিমার প্রতিটি ফিল্ড, প্রাথমিক config.sample.json ডিফল্ট এবং .env এনভায়রনমেন্ট ভেরিয়েবলের রেফারেন্স।
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - config.json
+  - configuration
+  - settings
+  - banners
+  - env variables
+tags:
+  - reference
+  - configuration
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+একটি gitignored `config.json` ফাইলে গ্লোবাল Worker সেটিংস, প্রতিটি ব্যানারের আচরণ, অরিজিন, ডিজাইন এবং গোপনীয়তা নীতি কনফিগার করুন।
+
+## শীর্ষ-স্তরের কাঠামো \{#top-level-structure}
+
+প্রতিটি `config.json` (রিপোজিটরির `config.sample.json`-এ নথিভুক্ত) দুটি শীর্ষ-স্তরের কী ধারণ করে:
+
+- **`settings`** — Worker নাম, কাস্টম বেস ডোমেইন, KV সংরক্ষণকাল (দিন) এবং প্রতি ব্যানারে রেকর্ডের সীমা।
+- **`banners`** — <Terminology title="একটি সাইটের সম্মতি প্রম্পট, অরিজিন ও নীতি সেটিংস" to="/docs/reference/terminology#banners-and-consent">ব্যানার</Terminology> ডেফিনিশনের অ-খালি অ্যারে, প্রতিটির একটি অনন্য ছোট হাতের `id` সহ।
+
+```json title="config.json"
+{
+  "settings": {
+    "worker_name": "cookiegate",
+    "base_domain": "consent.example.com",
+    "log_retention_days": 365,
+    "max_records": 20000
+  },
+  "banners": [
+    {
+      "id": "main-site",
+      "name": "Main Website",
+      "entity_name": "Example Organization",
+      "privacy_policy_url": "https://example.com/privacy",
+      "terms_url": "https://example.com/terms",
+      "policy_version": "2026-12-12",
+      "consent_max_age_days": 365,
+      "allowed_origins": ["https://example.com"],
+      "preset": "strict",
+      "default_mode": "opt-in",
+      "unknown_region_mode": "opt-in",
+      "reject_all": "always",
+      "opt_out_default_on": false,
+      "honor_gpc": true,
+      "theme": "auto",
+      "design": "docs-native",
+      "position": "bottom-right"
+    }
+  ]
+}
+```
+
+## `settings` ফিল্ডসমূহ \{#settings-fields}
+
+| ফিল্ড                         | ধরন      | ডিফল্ট                  | বিবরণ                                                                                                                                                                                  |
+|-------------------------------|----------|-------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `settings.worker_name`        | `string` | `"cookiegate"`          | Cloudflare Worker স্ক্রিপ্টের নাম এবং `<worker_name>-consent-logs` KV-এর প্রিফিক্স।                                                                                                    |
+| `settings.base_domain`        | `string` | `"consent.example.com"` | `npx cookiegate deploy`-এর সময় Worker-এ যুক্ত হওয়া কাস্টম হোস্টনেম। বাদ দিলে এর বদলে `https://<worker_name>.<your-subdomain>.workers.dev`-এ ডিপ্লয় হয়।                             |
+| `settings.log_retention_days` | `number` | `365`                   | মেয়াদোত্তীর্ণ হওয়ার আগে Cloudflare KV-তে সম্মতি রেকর্ড সংরক্ষণের দিনসংখ্যা। সম্মতির প্রমাণ আরও দীর্ঘ সময় ধরে রাখতে চাইলে এটি বাড়ান, যেমন আইনি দাবির ২ থেকে ৩ বছরের সময়সীমার জন্য। |
+| `settings.max_records`        | `number` | `20000`                 | ছাঁটাইয়ের আগে প্রতিটি ব্যানার বাকেটে সর্বোচ্চ যতগুলো সম্মতি রেকর্ড রাখা হবে।                                                                                                          |
+
+## `banners[]` ফিল্ডসমূহ \{#banners-fields}
+
+| ফিল্ড                     | ধরন        | ডিফল্ট                                   | বিবরণ                                                                                                                                                                                                                                      |
+|---------------------------|------------|------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `id`                      | `string`   | `"main-site"`                            | `data-banner-id`-এ পাস করা ছোট হাতের স্লাগ (`a-z`, `0-9`, `_`, `-`, সর্বোচ্চ ৬৪ অক্ষর)।                                                                                                                                                    |
+| `name`                    | `string`   | `"Main Website"`                         | CLI ও ইন্টারঅ্যাক্টিভ মেনুতে দেখানো অভ্যন্তরীণ প্রদর্শন নাম।                                                                                                                                                                               |
+| `entity_name`             | `string`   | `"Example Organization"`                 | ব্যানার ও হোস্টেড গোপনীয়তা নীতি পেজে দেখানো প্রতিষ্ঠানের নাম।                                                                                                                                                                             |
+| `allowed_origins`         | `string[]` | `["https://example.com"]`                | CORS এবং `POST /v1/consent`-এর জন্য অনুমোদিত সঠিক `https://` বা `http://localhost` অরিজিন।                                                                                                                                                 |
+| `policy_version`          | `string`   | `"2026-12-12"`                           | সিদ্ধান্তের সাথে সংরক্ষিত সংস্করণ স্ট্রিং; ফিরে আসা ভিজিটরদের আবার প্রম্পট দেখাতে এটি পরিবর্তন করুন।                                                                                                                                       |
+| `consent_max_age_days`    | `number`   | `365`                                    | সংরক্ষিত সিদ্ধান্ত কত দিন বৈধ থাকবে তার দিনসংখ্যা। এরপর ব্যানার ভিজিটরকে আবার জিজ্ঞাসা করে। তারিখ ছাড়া সংরক্ষিত সিদ্ধান্তের ক্ষেত্রে একবার আবার জিজ্ঞাসা করা হয়।                                                                         |
+| `preset`                  | `string`   | `"strict"`                               | প্রাথমিক গোপনীয়তা প্রিসেট: `"strict"`, `"balanced"`, `"permissive"` বা `"custom"`। নিচের সুস্পষ্ট ফিল্ডগুলো সবসময় প্রিসেট ডিফল্টকে ওভাররাইড করে।                                                                                         |
+| `default_mode`            | `string`   | `"opt-in"` (`strict` থেকে)               | `"opt-in"` বা `"opt-out"`। `opt_out_default_on` `true` না হলে উভয় মোডেই ঐচ্ছিক ট্যাগ বন্ধ অবস্থায় শুরু হয়।                                                                                                                              |
+| `opt_out_default_on`      | `boolean`  | `false`                                  | কেবল নতুন, উপযুক্ত `opt-out` ভিজিটের জন্য ট্যাগ চালু অবস্থায় শুরু করে। সংরক্ষিত পছন্দ, বাদ দেওয়া রুট এবং কার্যকর GPC অগ্রাধিকার পায়।                                                                                                    |
+| `opt_in_regions`          | `string[]` | ৩৩টি অঞ্চল (EU/EEA, `GB`, `CH`, `CA-QC`) | ISO দেশ বা দেশ-অঞ্চল কোড যেখানে `opt-out` মোডেও সবসময় `opt-in` প্রয়োজন হয়।                                                                                                                                                              |
+| `unknown_region_mode`     | `string`   | `"opt-in"`                               | অবস্থান বা কানাডার প্রদেশ না পাওয়া গেলে ফলব্যাক: `"opt-in"` (নিরাপদভাবে বন্ধ) বা `"opt-out"`।                                                                                                                                             |
+| `honor_gpc`               | `boolean`  | `true`                                   | `true` হলে সক্রিয় Global Privacy Control সিগন্যাল ঐচ্ছিক ট্যাগগুলো ব্লক করে।                                                                                                                                                              |
+| `theme`                   | `string`   | `"auto"`                                 | ডিফল্ট কালার স্কিম: `"auto"`, `"light"` বা `"dark"`।                                                                                                                                                                                       |
+| `design`                  | `string`   | `"docs-native"`                          | ভিজ্যুয়াল প্রিসেট: `minimal-bar`, `floating-card`, `frosted-glass` বা `docs-native`।                                                                                                                                                      |
+| `position`                | `string`   | `"bottom-right"`                         | স্ক্রিনে অবস্থান: `bottom-bar`, `bottom-left` বা `bottom-right`।                                                                                                                                                                           |
+| `dismissible`             | `boolean`  | `true`                                   | সিদ্ধান্ত ছাড়াই বন্ধ করার অনুমতি দেয়; `false` হলে গোপনীয়তা নীতির লিঙ্ক ক্লিকযোগ্য রেখে হালকা অন্ধকার ব্যাকড্রপসহ ব্লকিং `<dialog>` মোডাল খোলে।                                                                                          |
+| `reject_all`              | `string`   | `"always"` (`strict` থেকে)               | `"always"` সব জায়গায় সব প্রত্যাখ্যান করুন দেখায়; `"as-required"` কেবল `requires_opt_in` `true` হলে প্রথম স্ক্রিনে (এবং পছন্দসমূহে) দেখায়; `"preferences-only"` কেবল পছন্দসমূহের ভেতরে দেখায়।                                          |
+| `reject_all_regions`      | `string[]` | —                                        | ঐচ্ছিক। `"as-required"`-এ প্রথম স্ক্রিনের সব প্রত্যাখ্যান করুন কেবল এই কোডগুলোতে সীমিত রাখে (প্রতিটি কোড `opt_in_regions`-এও থাকতে হবে)। অবস্থান অজানা হলে এটি তবুও দেখায়। অন্য ভিজিটররা পছন্দসমূহে গিয়ে সবকিছু প্রত্যাখ্যান করতে পারেন। |
+| `show_location`           | `boolean`  | `false`                                  | প্রম্পটে Cloudflare-এর সাধারণ দেশ ও অঞ্চল কোড দেখায় (শুধুমাত্র প্রদর্শনের জন্য)।                                                                                                                                                          |
+| `privacy_policy_url`      | `string`   | `"https://example.com/privacy"`          | বাইরের `https://` গোপনীয়তা নীতির URL। `embedded_privacy_policy` সেট করা না থাকলে এটি আবশ্যক।                                                                                                                                              |
+| `embedded_privacy_policy` | `object`   | —                                        | ইনলাইন `{ title, body, last_updated }` (`YYYY-MM-DD`) যা মোডাল এবং Worker রুটে রেন্ডার হয়।                                                                                                                                                |
+| `terms_url`               | `string`   | `"https://example.com/terms"`            | ঐচ্ছিক `https://` ব্যবহারের শর্তাবলি লিঙ্ক।                                                                                                                                                                                                |
+| `tags`                    | `array`    | `google_analytics`, `microsoft_clarity`  | পছন্দসমূহে দেখানো ঐচ্ছিক ট্র্যাকিং ট্যাগের তালিকা (`{ key, label, description }`, অনন্য কী)।                                                                                                                                               |
+| `banner`                  | `object`   | স্ট্যান্ডার্ড নিরপেক্ষ লেখা              | `title`, `description`, `accept_all_label`, `reject_all_label`, `preferences_label` এবং `save_label`-এর কাস্টম লেবেল।                                                                                                                      |
+| `default_locale`          | `string`   | `"en"`                                   | স্বয়ংক্রিয় শনাক্তকরণে কোনো পেজ বা ব্রাউজার ভাষা না পাওয়া গেলে ব্যবহৃত ডিফল্ট BCP-47 লোকেল ট্যাগ।                                                                                                                                        |
+| `translations`            | `object`   | —                                        | BCP-47 লোকেল ট্যাগ অনুযায়ী ঐচ্ছিক ম্যাপ যা `banner`, `tags`, আইনি লিঙ্ক, `embedded_privacy_policy` বা `ui` ওভাররাইড করে।                                                                                                                  |
+
+## গোপনীয়তা প্রিসেট \{#privacy-presets}
+
+প্রতিটি ফিল্ড হাতে কনফিগার না করেই সামঞ্জস্যপূর্ণ গোপনীয়তা ডিফল্ট প্রয়োগ করতে `config.json`-এ (বা `npx cookiegate init`-এর সময়) একটি `preset` বেছে নিন। `config.json`-এ দেওয়া সুস্পষ্ট ফিল্ডগুলো সবসময় প্রিসেটকে ওভাররাইড করে। `preset` ছাড়া কোনো ব্যানার `strict` ব্যবহার করে; `balanced`, `permissive` বা `custom` চাইলে সুস্পষ্টভাবে বেছে নিন।
+
+| প্রিসেট      | `default_mode` | `opt_out_default_on` | `reject_all`    | `honor_gpc` | `unknown_region_mode` | `dismissible` |
+|--------------|----------------|----------------------|-----------------|-------------|-----------------------|---------------|
+| `strict`     | `"opt-in"`     | `false`              | `"always"`      | `true`      | `"opt-in"`            | `true`        |
+| `balanced`   | `"opt-out"`    | `false`              | `"as-required"` | `true`      | `"opt-in"`            | `true`        |
+| `permissive` | `"opt-out"`    | `true`               | `"as-required"` | `true`      | `"opt-in"`            | `true`        |
+| `custom`     | `"opt-in"`     | `false`              | `"always"`      | `true`      | `"opt-in"`            | `true`        |
+
+:::warning
+`permissive` প্রিসেটটি কঠোর অঞ্চলের বাইরে পছন্দ বেছে নেওয়ার আগেই ট্র্যাকিং শুরু করে, যা US CIPA, সেশন-রিপ্লে এবং `opt-out` সমতার ঝুঁকি তৈরি করে। আপনার সাইটে Microsoft Clarity বা অ্যাড পিক্সেল থাকলে `strict` ব্যবহার করুন।
+:::
+
+:::info
+সব প্রিসেটেই `honor_gpc: true` থাকে। কেবল আপনার আইনি পর্যালোচনা অনুমতি দিলেই ম্যানুয়ালি `honor_gpc` বন্ধ করুন, কারণ Global Privacy Control সিগন্যাল উপেক্ষা করলে CCPA/CPRA এবং যুক্তরাষ্ট্রের অন্যান্য অঙ্গরাজ্যের গোপনীয়তা আইন লঙ্ঘিত হতে পারে।
+:::
+
+## অ্যাডমিন বনাম হোস্ট সাইট সেটিংস \{#admin-vs-host-site-settings}
+
+CookieGate কেন্দ্রীয় কমপ্লায়েন্স নীতিকে প্রতিটি সাইটের প্রদর্শন সেটিংস থেকে আলাদা রাখে:
+
+- **শুধুমাত্র অ্যাডমিন (`config.json`)** — `allowed_origins`, `policy_version`, `consent_max_age_days`, `preset`, `default_mode`, `opt_in_regions`, `opt_out_default_on`, `reject_all`, `reject_all_regions`, `honor_gpc`, `unknown_region_mode`, `tags` এবং `entity_name` কেবল আপনার Worker কনফিগ থেকে নিয়ন্ত্রিত হয় এবং হোস্ট পেজ এগুলো ওভাররাইড করতে পারে না।
+- **হোস্ট-সাইট প্রদর্শন (`window.CookieGateOptions`)** — সাইটগুলো `locale`, `translations`, `policy`, `stylesheets`, `customCss`, `styleMode`, `disabledUrls`, `legacyScripts` এবং `onChange`-এর পাশাপাশি `theme`, `design`, `position`, `dismissible` এবং `showLocation` ওভাররাইড করতে পারে।
+
+## এনভায়রনমেন্ট ভেরিয়েবল (`.env`) \{#environment-variables-env}
+
+ক্রেডেনশিয়াল সক্রিয় `config.json`-এর একই ফোল্ডারের `.env`-এ সংরক্ষণ করুন (যেমন `~/.config/cookiegate/<folder>/.env`); দেখুন [ফোল্ডারভিত্তিক `.env` ফাইল](/docs/getting-started/multi-worker/#per-folder-env-files)। `deploy` ও `logs`-এর সময়: সক্রিয় `config.json`-এর পাশের `.env` অগ্রাধিকার পায়; ওই `.env`-এ কী না থাকলেই কেবল শেল ভেরিয়েবল ব্যবহার করা হয়। CookieGate `.env` ও `config.json` `0600` পারমিশনে লেখে এবং Worker ফোল্ডার `0700` পারমিশনে তৈরি করে, ফলে শুধু আপনার ব্যবহারকারী সেগুলো পড়তে পারে। প্রতিটি লাইন `KEY=value` আকারে লিখুন: `export KEY=value` লাইন বাদ দেওয়া হয়, কোটের ভেতরের মানে `#` থাকতে পারে এবং তার পরে `# comment` দেওয়া যায়, আর কোট ছাড়া মান যেমন লেখা আছে ঠিক তেমনই ব্যবহৃত হয়। Worker `.env` লোড করার সময় CookieGate `NODE_OPTIONS` ও অন্য `NODE_*` কী উপেক্ষা করে এবং কোন কী ও কোন ফাইল বাদ দিয়েছে তা জানিয়ে দেয়।
+
+| ভেরিয়েবল                | প্রয়োজনীয়তা    | সংবেদনশীল | উদ্দেশ্য                                                                                                    |
+|--------------------------|------------------|-----------|-------------------------------------------------------------------------------------------------------------|
+| `CLOUDFLARE_API_TOKEN`   | `deploy`-এর জন্য | হ্যাঁ     | জোন খোঁজা, KV প্রোভিশনিং, Worker আপলোড এবং সিক্রেট সিঙ্কের জন্য Cloudflare API টোকেন।                       |
+| `COOKIEGATE_ADMIN_TOKEN` | `logs`-এর জন্য   | হ্যাঁ     | Worker-এ `ADMIN_TOKEN` হিসেবে আপলোড করা Bearer টোকেন, যা `npx cookiegate logs` সাবকমান্ডগুলোতে ব্যবহৃত হয়। |

@@ -1,0 +1,144 @@
+---
+id: quick-start
+title: شروع سریع
+description: اجرای CookieGate CLI با npx، ساخت پوشه Worker، سفارشی‌سازی اولین بنر رضایت، استقرار روی Cloudflare و قرار دادن تگ اسکریپت.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - quick start
+  - npx
+  - deploy
+  - snippet
+  - cloudflare workers
+tags:
+  - getting-started
+  - quickstart
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+CLI را با `npx` اجرا کنید، یک پیکربندی اولیه برای بنر بسازید، Worker خود را روی Cloudflare مستقر کنید و تگ اسکریپت آن را در سایت خود قرار دهید.
+
+## ۱. اجرای CLI \{#1-run-the-cli}
+
+CookieGate را بدون نصب هیچ بسته‌ای، مستقیماً با `npx` اجرا کنید. اگر ترجیح می‌دهید آن را به‌صورت سراسری نصب کنید، دستور `npm install -g cookiegate` نیز دستورات `cookiegate` و کوتاه‌شده `cg` را مستقیماً در دسترس قرار می‌دهد.
+
+<Tabs groupId="install-state">
+  <TabItem value="npx" label="npx (بدون نصب)" default>
+
+    ```bash
+    npx cookiegate --version
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="نصب سراسری اختیاری (cookiegate / cg)">
+
+    ```bash
+    npm install -g cookiegate
+    ```
+
+  </TabItem>
+</Tabs>
+
+## ۲. ساخت فایل پیکربندی \{#2-create-a-config-file}
+
+یک <Terminology title="پوشه پیکربندی ایزوله XDG در مسیر ~/.config/cookiegate/" to="/docs/reference/terminology#logs-and-cli">پوشه Worker</Terminology> نام‌گذاری‌شده در `~/.config/cookiegate/` بسازید یا دستور `npx cookiegate init` را اجرا کنید تا یک الگوی اولیه حریم خصوصی (`balanced`، `strict`، `permissive` یا `custom`) در پوشه فعلی شما ایجاد شود.
+
+<Tabs groupId="install-state">
+  <TabItem value="npx" label="npx (بدون نصب)" default>
+
+    ```bash
+    # ساخت یک پوشه Worker نام‌گذاری‌شده XDG (~/.config/cookiegate/main/config.json)
+    npx cookiegate worker create main
+
+    # یا نوشتن config.json در پوشه فعلی
+    npx cookiegate init
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="نصب سراسری اختیاری (cookiegate / cg)">
+
+    ```bash
+    # ساخت یک پوشه Worker نام‌گذاری‌شده XDG (~/.config/cookiegate/main/config.json)
+    cg worker create main
+
+    # یا نوشتن config.json در پوشه فعلی
+    cg init
+    ```
+
+  </TabItem>
+</Tabs>
+
+## ۳. پیکربندی دامنه و بنر \{#3-configure-your-domain-and-banner}
+
+مقدار `settings.base_domain` را روی نام هاستی تنظیم کنید که <Terminology title="استقرار CookieGate شما روی Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> شما روی آن قرار می‌گیرد (برای مثال `consent.example.com`)، یا آن را با `--base-domain ""` پاک کنید تا به‌جای آن از نشانی رایگان workers.dev استفاده شود، و سپس بنر اولیه `main-site` را با نام سازمان، دامنه مجاز و نشانی سیاست حریم خصوصی خود به‌روزرسانی کنید.
+
+```bash
+npx cookiegate settings edit --worker main --base-domain consent.example.com
+
+npx cookiegate banner edit --worker main \
+  --id main-site \
+  --name "Main Website" \
+  --entity-name "Acme Inc." \
+  --privacy-url https://example.com/privacy \
+  --add-origin https://example.com
+```
+
+:::tip
+دستور `npx cookiegate` را بدون هیچ آرگومانی اجرا کنید تا منوی تعاملی باز شود و تنظیمات، بنرها و طراحی‌ها را به‌صورت مرحله‌به‌مرحله ویرایش کنید. اگر بسته را به‌صورت سراسری نصب کرده‌اید، می‌توانید مستقیماً `cookiegate` یا `cg` را اجرا کنید.
+:::
+
+پیش از استقرار، پیکربندی را اعتبارسنجی کنید:
+
+```bash
+npx cookiegate validate --worker main
+```
+
+## ۴. استقرار در Cloudflare \{#4-deploy-to-cloudflare}
+
+دستور `npx cookiegate deploy` را به‌صورت تعاملی (از طریق منو) یا پس از قرار دادن `CLOUDFLARE_API_TOKEN` در فایل `.env` خود اجرا کنید.
+
+```bash
+npx cookiegate deploy --worker main
+```
+
+دستور `npx cookiegate deploy` توکن و Zone شما (یا حساب برای workers.dev) در Cloudflare را بررسی می‌کند، فضای نام <Terminology title="ذخیره‌ساز کلید-مقدار Cloudflare برای نگهداری گزارش‌های ناشناس رضایت" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> با نام `<worker_name>-consent-logs` را می‌سازد یا از نمونه موجود استفاده می‌کند، فایل `wrangler.toml` (موجود در gitignore) و پیکربندی تجمیع‌شده را کنار `config.json` تولید می‌کند، از طریق Wrangler همراه بسته استقرار را انجام می‌دهد، `settings.base_domain` را متصل می‌کند (یا workers.dev را فعال می‌کند)، `ADMIN_TOKEN` را همگام‌سازی می‌کند و نشانی فعال را چاپ می‌کند.
+
+برای اطلاع از مجوزهای دقیق توکن Cloudflare API، صفحه [استقرار](/docs/getting-started/deployment/) را ببینید.
+
+## ۵. درج بنر در وب‌سایت \{#5-embed-the-banner-on-your-site}
+
+کد آماده کپی شامل شنونده رویداد میزبان و تگ اسکریپت با بارگذاری معوق را برای بنر خود دریافت کنید:
+
+```bash
+npx cookiegate snippet --worker main --banner-id main-site
+```
+
+کد را در بخش `<head>` سایت خود قرار دهید و کد بارگذاری هر تگ را درون `onChange` متصل کنید:
+
+```html
+<script>
+  window.CookieGateOptions = {
+    onChange: function (state) {
+      window.setTagEnabled("google_analytics", state.choices["google_analytics"] === true);
+      window.setTagEnabled("microsoft_clarity", state.choices["microsoft_clarity"] === true);
+    },
+  };
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+```
+
+ویژگی `referrerpolicy="no-referrer"` را روی تگ اسکریپت نگه دارید تا درخواست اولیه هرگز نشانی صفحه بازدیدکننده را به Worker ارسال نکند.
+
+## گام‌های بعدی \{#next-steps}
+
+- **[استقرار](/docs/getting-started/deployment/)** — پیکربندی دسترسی‌های توکن Cloudflare و همگام‌سازی سکرت `ADMIN_TOKEN`.
+- **[بنرها و طراحی‌ها](/docs/features/banners-and-designs/)** — انتخاب یک الگوی ظاهری و تعبیه سیاست حریم خصوصی با Markdown.
+- **[اتصال وب‌سایت‌ها](/docs/features/connecting-sites/)** — مستثنی کردن نشانی‌های حساس و اتصال به Docusaurus یا مسیریاب‌های SPA.

@@ -1,0 +1,79 @@
+---
+id: overview
+title: Genel Bakış
+description: Üçüncü taraf SaaS betikleri olmadan, kendi barındırdığınız tek bir Cloudflare Worker üzerinden birden fazla web sitesi için hafif çerez ve onay banner'ları sunun.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - overview
+  - cookie banner
+  - consent management
+  - cloudflare workers
+  - gpc
+  - self-hosted
+tags:
+  - overview
+  - getting-started
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Üçüncü taraf onay betikleri yüklemeden, işlettiğiniz her web sitesi için hafif çerez ve onay banner'larını kendi Cloudflare hesabınızda barındırın.
+
+## Bu Nedir? \{#what-is-this}
+
+**CookieGate**, tek bir <Terminology title="Ayarlarınızı ve banner'larınızı tutan, gitignore ile hariç tutulan JSON dosyası" to="/docs/reference/terminology#cloudflare-and-deploy">yapılandırma dosyasından</Terminology> bir veya daha fazla çerez onay banner'ı sunan, kendi barındırdığınız bir Cloudflare <Terminology title="Cloudflare Workers üzerinde çalışan CookieGate dağıtımınız" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> uygulamasıdır.
+
+İsteğe bağlı izleme varsayılan olarak kapalı başlar, <Terminology title="İzleme veya veri satışı istemediğini bildiren tarayıcı gizlilik üstbilgisi" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> otomatik olarak çalışır ve anonim onay kayıtları kendi <Terminology title="Anonim onay kayıtlarını tutan Cloudflare anahtar-değer deposu" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> ad alanınızda saklanır. Hiçbir şey kurmadan `npx cookiegate` ile banner'ları yönetebilir, 30 günlük özetleri inceleyebilir ve dağıtım yapabilirsiniz.
+
+## Neden CookieGate Kullanmalısınız? \{#why-use-cookiegate}
+
+1. Tek bir Worker dağıtımından birden fazla site banner'ı sunar; böylece izin verilen kaynakları (origin), metinleri ve politika sürümlerini tek yerden yönetirsiniz.
+2. İsteğe bağlı izleme etiketlerini (Google Analytics ve Microsoft Clarity gibi) varsayılan olarak kapalı tutar ve kaydedilen tercihleri her etiket için ayrı uygular.
+3. Ek tarayıcı betiklerine gerek kalmadan <Terminology title="İzleme veya veri satışı istemediğini bildiren tarayıcı gizlilik üstbilgisi" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> (`Sec-GPC: 1`) sinyalini otomatik olarak dikkate alır.
+4. IP adresi, e-posta, kullanıcı aracısı (user agent) veya sayfa URL'si toplamadan anonim onay kayıtlarını kendi <Terminology title="Anonim onay kayıtlarını tutan Cloudflare anahtar-değer deposu" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> ad alanınızda saklar.
+5. `wrangler.toml` dosyasını elle düzenlemeye gerek kalmadan KV depolama alanını oluşturan, özel alan adınızı (veya ücretsiz bir workers.dev adresini) bağlayan ve `ADMIN_TOKEN` gizli anahtarını eşitleyen tek bir `npx cookiegate deploy` komutuyla dağıtılır.
+
+## Temel Özellikler \{#key-capabilities}
+
+- **Çoklu banner barındırma** — Tek bir `config.json` içinde her biri kendi `allowed_origins`, tasarım, izleme etiketi ve `policy_version` ayarlarına sahip birden fazla <Terminology title="Tek bir sitenin onay istemi, kaynakları ve politika ayarları" to="/docs/reference/terminology#banners-and-consent">banner</Terminology> tanımlayın.
+- **Sıfır izlemeli başlangıç** — Varsayılan olarak isteğe bağlı etiketler her iki modda da kapalı başlar. Yalnızca uygun ilk ziyaretler için `opt-out` banner'ı başına [`opt_out_default_on`](./features/consent-and-compliance.mdx) ayarını `true` yapabilirsiniz. Varsayılan durum hiçbir zaman açık onay olarak kaydedilmez.
+- **Dört izole tasarım** — Sıfır çalışma zamanı bağımlılığıyla bir <Terminology title="Site CSS'inin banner'ı etkilemesini önleyen tarayıcı izolasyon sınırı" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology> kapsayıcısı içinde `minimal-bar`, `floating-card`, `frosted-glass` veya `docs-native` tasarımlarından birini seçin.
+- **Gömülü Markdown politikaları** — Harici bir HTTPS gizlilik politikasına bağlantı verin veya Tercihler penceresinde ve `/v1/banners/:id/privacy-policy` adresinde oluşturulan Markdown içeriğini gömün.
+- **Çoklu Worker XDG klasörleri** — Klasör bazlı özel `.env` yapılandırmalarıyla `~/.config/cookiegate/<folder>/` altında ayrı üretim, staging veya müşteri Worker'ları yönetin.
+- **Gizlilik dostu kayıtlar ve CLI** — Etkileşimli menüden veya doğrudan CLI komutlarıyla 30 günlük onay özetlerini filtreleyin ve formül enjeksiyonuna karşı güvenli CSV dosyaları dışa aktarın.
+
+## Nasıl Çalışır? \{#how-it-works}
+
+```mermaid
+flowchart LR
+    Visitor["Site Ziyaretçisi"] --> Site["Web Siteniz"]
+    Site -->|"/v1/banner.js yükler"| Worker["CookieGate Worker"]
+    Worker -->|"Banner yapılandırması + bölge döndürür"| Site
+    Visitor -->|"Kabul eder, reddeder veya özelleştirir"| Site
+    Site -->|"İsteğe bağlı etiketleri başlatır/durdurur"| Tags["İzleme Etiketleri"]
+    Site -->|"POST /v1/consent"| Worker
+    Worker -->|"Anonim kayıt yazar"| KV[(CONSENT_LOGS KV)]
+```
+
+Bir ziyaretçi sayfanızı açtığında, ertelenmiş `/v1/banner.js` betiği banner'ınızın genel ayarlarını ve kaba Cloudflare bölge bilgisini <Terminology title="Cloudflare Workers üzerinde çalışan CookieGate dağıtımınız" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> üzerinden alır.
+
+İsteğe bağlı etiketler, CookieGate `window.CookieGateOptions.onChange` veya `window.CookieGate.subscribe()` üzerinden izin bildirene kadar kapalı kalır. Ziyaretçi bir seçim kaydettiğinde tarayıcı, <Terminology title="Anonim onay kayıtlarını tutan Cloudflare anahtar-değer deposu" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> içine gizlilik dostu bir kayıt yazan `POST /v1/consent` uç noktasına anonim bir karar gönderir.
+
+:::info
+CookieGate onay banner'larınızı, politika yolunu ve onay kayıt API'sini barındırır. Web siteniz kendi sayfalarını barındırmaya devam eder ve CookieGate'in onay geri çağrılarına (callback) yanıt olarak isteğe bağlı betikleri başlatır veya durdurur.
+:::
+
+## Gereksinimler \{#what-you-will-need}
+
+- **Node.js** — v22, v24 veya v26.
+- **Cloudflare hesabı** — Ücretsiz plan çoğu site için Workers ve Workers KV kullanımını karşılar.
+- **Cloudflare üzerinde bir alan adı (isteğe bağlı)** — `settings.base_domain` için Cloudflare hesabınızdaki bir bölgede yer alan `consent.example.com` gibi bir alt alan adı. Alan adınız yoksa CookieGate ücretsiz bir `workers.dev` adresinde çalışır.
+- **Cloudflare API belirteci** — Workers Scripts, Workers KV Storage ve (özel alan adıyla) Workers Routes izinlerine sahip belirteç ([Dağıtım](/docs/getting-started/deployment/) aşamasında oluşturulur).
+
+## Sonraki Adımlar \{#next-steps}
+
+- **[Hızlı Başlangıç](/docs/getting-started/quick-start/)** — CLI'yi `npx` ile çalıştırın, ilk banner'ınızı oluşturun, Worker'ı dağıtın ve sitenize yerleştirin.
+- **[Dağıtım](/docs/getting-started/deployment/)** — Gerekli Cloudflare API belirteci izinlerini ve `npx cookiegate deploy` komutunun neleri oluşturduğunu inceleyin.
+- **[Çoklu Worker Klasörleri](/docs/getting-started/multi-worker/)** — `~/.config/cookiegate/` altında ayrı Worker'ları ve kimlik bilgilerini yönetin.
+- **[Banner'lar ve Tasarımlar](/docs/features/banners-and-designs/)** — Dört tasarımın tümünü önizleyin ve gizlilik politikalarını yapılandırın.

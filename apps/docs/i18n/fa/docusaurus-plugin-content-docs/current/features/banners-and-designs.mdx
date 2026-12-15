@@ -1,0 +1,168 @@
+---
+id: banners-and-designs
+title: بنرها و طراحی‌ها
+description: انتخاب از میان چهار طراحی Shadow DOM برای بنر، پیکربندی جایگاه و رفتار پنجره مودال و اتصال سیاست‌های حریم خصوصی خارجی یا تعبیه‌شده با Markdown.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - banners
+  - designs
+  - shadow dom
+  - privacy policy
+  - preferences
+tags:
+  - features
+  - designs
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+import minimalBarPreview from './_assets_/banners-and-designs-1.png';
+import floatingCardPreview from './_assets_/banners-and-designs-2.png';
+import frostedGlassPreview from './_assets_/banners-and-designs-3.png';
+import docsNativePreview from './_assets_/banners-and-designs-4.png';
+import preferencesPreview from './_assets_/banners-and-designs-5.png';
+import policyModalPreview from './_assets_/banners-and-designs-6.png';
+
+یک الگوی ظاهری انتخاب کنید، نحوه نمایش پیام روی صفحه را کنترل کنید و برای هر بنر یک لینک HTTPS خارجی یا یک سیاست حریم خصوصی تعبیه‌شده با Markdown ارائه دهید.
+
+## چرا از طراحی‌های داخلی Shadow DOM استفاده کنیم؟ \{#why-use-built-in-shadow-dom-designs}
+
+1. استایل‌های بنر را درون یک کانتینر <Terminology title="مرز ایزوله‌سازی مرورگر که مانع تأثیر CSS سایت روی بنر می‌شود" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology> ایزوله می‌کند تا CSS سایت میزبان هرگز چیدمان دکمه‌ها یا کنتراست را به هم نریزد.
+2. بدون نیاز به هیچ فریم‌ورک CSS شخص ثالثی، به‌طور خودکار با حالت‌های رنگی روشن و تیره سازگار می‌شود.
+3. به هر <Terminology title="پیام رضایت، دامنه‌های مجاز و تنظیمات سیاست یک وب‌سایت" to="/docs/reference/terminology#banners-and-consent">بنر</Terminology> در `config.json` اجازه می‌دهد طراحی، جایگاه، متن و رفتار پنجره مودال خود را به‌صورت مستقل انتخاب کند.
+
+## چهار طراحی داخلی \{#four-built-in-designs}
+
+مقدار `design` را برای هر بنر در `config.json` یا با دستور `npx cookiegate banner edit --id <id> --design <name>` تنظیم کنید.
+
+### نوار مینیمال (`minimal-bar`) \{#minimal-bar-minimal-bar}
+
+یک نوار پایین صفحه با عرض کامل و دکمه‌های افقی فشرده.
+
+<img src={minimalBarPreview} alt="پیش‌نمایش بنر رضایت کوکی با طراحی Minimal Bar" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### کارت شناور (`floating-card`) \{#floating-card-floating-card}
+
+یک کارت گوشه‌ای برجسته با فاصله‌گذاری واضح و عمق ملایم.
+
+<img src={floatingCardPreview} alt="پیش‌نمایش بنر رضایت کوکی با طراحی Floating Card" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### شیشه مات (`frosted-glass`) \{#frosted-glass-frosted-glass}
+
+یک سطح نیمه‌شفاف با محوشدگی پس‌زمینه روی محتوای پشت صفحه.
+
+<img src={frostedGlassPreview} alt="پیش‌نمایش بنر رضایت کوکی با طراحی Frosted Glass" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### سبک مستندات (`docs-native`) \{#docs-native-docs-native}
+
+کارت فشرده پیش‌فرض که به‌گونه‌ای طراحی شده است که به‌تمیزی کنار مستندات فنی بنشیند.
+
+<img src={docsNativePreview} alt="پیش‌نمایش بنر رضایت کوکی با طراحی Docs Native" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### پنل تنظیمات \{#preferences-panel}
+
+کلیک روی **تنظیمات** (Preferences) کلیدهای مجزای هر تگ ردیابی پیکربندی‌شده را باز می‌کند و صرف‌نظر از تنظیم `reject_all`، همیشه کنترل‌های رد کردن را نمایش می‌دهد.
+
+<img src={preferencesPreview} alt="پیش‌نمایش پنل تنظیمات CookieGate" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### پنجره سیاست حریم خصوصی تعبیه‌شده \{#embedded-privacy-policy-modal}
+
+کلیک روی **سیاست حفظ حریم خصوصی** (Privacy Policy) متن Markdown رندرشده را در یک پنجره قابل اسکرول همراه با تاریخ `last_updated` و دکمه ثابت **بستن** (Close) در هدر باز می‌کند.
+
+<img src={policyModalPreview} alt="پیش‌نمایش پنجره سیاست حریم خصوصی Markdown تعبیه‌شده در CookieGate" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+## حالت روشن و تیره \{#light-and-dark-mode}
+
+CookieGate به‌طور پیش‌فرض با حالت رنگی فعال سایت شما همگام می‌شود (`theme: "auto"` در `config.json`) یا به شما اجازه می‌دهد یک تم مشخص را به‌صورت مرکزی یا در سطح سایت میزبان قفل کنید:
+
+- **تشخیص خودکار (`theme: "auto"`)** — ابتدا `<html data-theme>`، `<html data-color-mode>` و `<html class="dark">` / `<html class="light">` را بررسی می‌کند و سپس به `prefers-color-scheme` برمی‌گردد.
+- **همگام‌سازی زنده با سایت میزبان** — یک `MutationObserver` روی `<html>` و یک شنونده `matchMedia` به‌محض اینکه بازدیدکننده تم سایت شما را تغییر دهد، مقدار `data-cg-theme="light" | "dark"` را درون Shadow DOM به‌روزرسانی می‌کنند.
+- **پیش‌فرض ادمین یا بازنویسی در سایت میزبان** — مقدار `theme` (`"auto"`، `"light"` یا `"dark"`) را روی بنر در `config.json` تنظیم کنید، در صفحه میزبان از طریق `window.CookieGateOptions.theme` بازنویسی کنید یا در زمان اجرا `window.CookieGate.setTheme('light' | 'dark' | 'auto')` را صدا بزنید.
+
+## تزریق استایل سایت و تم‌های سفارشی \{#site-style-injection-and-custom-themes}
+
+هر چهار طراحی داخلی به‌صورت آماده در حالت‌های روشن و تیره کار می‌کنند و می‌توانید استایل‌ها را از سایت میزبان خود روی آن‌ها لایه‌گذاری یا جایگزین کنید:
+
+- **متغیرهای CSS (Custom Properties)** — متغیرها را روی `:root` یا `#cookiegate-root` تنظیم کنید تا از مرز Shadow DOM به ارث برسند: `--cg-bg`، `--cg-surface`، `--cg-fg`، `--cg-muted`، `--cg-accent`، `--cg-accent-fg`، `--cg-border`، `--cg-radius`، `--cg-shadow`، `--cg-font`، `--cg-mask-bg`، `--cg-glass-bg`، `--cg-btn-bg`، `--cg-btn-hover`، `--cg-btn-hover-border`، `--cg-btn-border`، `--cg-toggle-off-bg`، `--cg-toggle-knob`، `--cg-toggle-border`، `--cg-focus`، `--cg-focus-width` و `--cg-focus-offset`. متغیرهایی که تنظیم نشوند، ظاهر داخلی را حفظ می‌کنند. برای `--cg-focus-width` و `--cg-focus-offset` از طول‌هایی مانند `2px` استفاده کنید؛ مقدار نامعتبر حلقه فوکوس را حذف می‌کند.
+- **بخش‌های Shadow DOM (`::part`)** — عناصر را مستقیماً از CSS سایت میزبان با `#cookiegate-root::part(...)` هدف بگیرید: `root`، `mask`، `card`، `header`، `title`، `description`، `location`، `links`، `actions`، `button`، `button-accept`، `button-reject`، `button-preferences`، `button-save`، `preferences`، `tag`، `toggle`، `policy-version`، `link` (همه لینک‌ها، به‌علاوه `link-policy`، `link-privacy`، `link-terms` و `link-dismiss`)، `modal`، `modal-header`، `modal-title`، `modal-body` و `modal-close`.
+- **ویژگی‌های طراحی و جایگاه** — عنصر میزبان (`#cookiegate-root`) ویژگی‌های `data-cg-design` (`docs-native`، `minimal-bar`، `floating-card` یا `frosted-glass`) و `data-cg-position` (`bottom-right`، `bottom-left` یا `bottom-bar`) را دارد که مقدارشان از گزینه سایت میزبان، در نبود آن از تنظیمات ادمین و در غیر این صورت از `docs-native` و `bottom-right` گرفته می‌شود و هر بار که بنر دوباره رندر شود یا **تنظیمات** باز شود به‌روز می‌مانند. برای هدف گرفتن یک طراحی یا جایگاه خاص از انتخابگری مانند `[id="cookiegate-root"][data-cg-design="frosted-glass"]::part(card)` استفاده کنید؛ اولویت (specificity) آن از قانون‌های `#cookiegate-root` پایین‌تر است، پس قانون‌های عمومی خود را هم به شکل `[id="cookiegate-root"]::part(…)` بنویسید.
+- **CSS و فایل‌های استایل تزریق‌شده** — مقادیر `customCss` (درج‌شده از طریق `textContent`)، `stylesheets` (آرایه‌ای از نشانی‌های فایل استایل) و `styleMode` را در `window.CookieGateOptions` ارسال کنید:
+  - `'extend'` (پیش‌فرض) ابتدا تم داخلی CookieGate را بارگذاری می‌کند و سپس `stylesheets` و `customCss` را روی آن اعمال می‌کند.
+  - `'replace'` پوسته ظاهری داخلی را حذف می‌کند (و فقط `[hidden]` و `box-sizing: border-box` را نگه می‌دارد) تا سایت شما بتواند یک طراحی کامل از صفر ارائه دهد.
+  - نشانی فایل‌های استایل با رویکرد fail-closed اعتبارسنجی می‌شوند: فقط نشانی‌های `https:` و نشانی‌های `http:` هم‌دامنه یا روی `localhost` / `127.0.0.1` پذیرفته می‌شوند؛ نشانی‌های `javascript:`، `data:`، `blob:` و نشانی‌های نامعتبر رد می‌شوند.
+- **هاور و فوکوس** — حالت‌های هاور و فوکوس مقدار خود را از `--cg-btn-hover`، `--cg-btn-hover-border`، `--cg-focus`، `--cg-focus-width` و `--cg-focus-offset` می‌گیرند. رنگ‌ها را با همین متغیرها تنظیم کنید تا هاور و فوکوس درست کار کنند. قانون `::part(button)` (برای مثال `background` یا `color`) هنگام هاور یا فوکوس دکمه هم اعمال می‌شود، چون قانون‌های صفحه بر استایل‌های `:hover` و `:focus-visible` بنر اولویت دارند. آن را با قانون‌های `::part(button):hover` و `::part(button):focus-visible` خودتان همراه کنید.
+- **کدام قانون اولویت دارد** — قانون‌هایی در صفحه شما که مستقیماً بنر را هدف می‌گیرند (`#cookiegate-root { … }` و `#cookiegate-root::part(…)`) بر استایل‌های داخلی، `stylesheets` و `customCss` اولویت دارند. متغیرهایی که فقط روی `:root` تنظیم شده‌اند صرفاً به داخل بنر به ارث می‌رسند؛ بنابراین متغیری که `customCss` روی `:host` یا داخل بنر تنظیم می‌کند بر آن‌ها اولویت دارد. برای اینکه `customCss` تعیین‌کننده باشد، متغیرها را داخل `customCss` روی `.cg-wrap, .cg-mask, .cg-modal-backdrop` تنظیم کنید یا اعلان `customCss` را با `!important` علامت بزنید.
+
+```js
+window.CookieGateOptions = {
+  theme: 'auto', // 'auto' | 'light' | 'dark'
+  styleMode: 'extend', // 'extend' | 'replace'
+  stylesheets: ['/assets/cookiegate-theme.css'],
+  customCss: '.cg-card { border-radius: 16px; }',
+  onChange: function (state) {
+    window.setTagEnabled('google_analytics', state.choices['google_analytics'] === true);
+  },
+};
+```
+
+## چندزبانگی (i18n) و راست‌به‌چپ (RTL) \{#multi-language-i18n-and-rtl}
+
+CookieGate از بنرها، تگ‌ها، لینک‌های حقوقی و برچسب‌های رابط کاربری بومی‌سازی‌شده همراه با آینه‌سازی خودکار راست‌به‌چپ (RTL) پشتیبانی می‌کند:
+
+- **تشخیص خودکار زبان (`locale: 'auto'`)** — به ترتیب اولویت عمل می‌کند: مقدار صریح `CookieGateOptions.locale` / `window.CookieGate.setLocale(tag)` -> ویژگی `<html lang="...">` سایت میزبان (تحت نظر زنده با `MutationObserver`) -> `navigator.languages` / `navigator.language` -> مقدار `default_locale` بنر (`"en"`).
+- **بازگشت از تطابق دقیق به زبان اصلی** — ابتدا برچسب کامل نرمال‌شده BCP-47 را تطبیق می‌دهد (برای مثال `fr-ca`)، سپس زیربرچسب زبان اصلی (`fr`) و در نهایت به متن پایه بنر برمی‌گردد.
+- **برچسب‌های داخلی رابط کاربری** — برچسب‌های پیش‌فرض (سیاست حفظ حریم خصوصی، شرایط استفاده، بستن، موقعیت، نسخه سیاست، ضروری، اعلان‌های GPC/مسدودسازی، آخرین به‌روزرسانی) را برای ۳۴ زبان در ۳۶ فایل زبان همراه دارد (پرتغالی و چینی هرکدام دو فایل دارند: `pt-BR`/`pt-PT` و `zh-Hans`/`zh-Hant`): `ar`، `bg`، `bn`، `cs`، `da`، `de`، `en`، `es`، `et`، `fa`، `fil`، `fr`، `he`، `hi`، `hu`، `id`، `is`، `it`، `ja`، `ko`، `nb`، `nl`، `pl`، `pt-BR`، `pt-PT`، `ru`، `sl`، `sr`، `sv`، `tk`، `tr`، `uk`، `ur`، `vi`، `zh-Hans`، `zh-Hant`. هر زبان دیگری به انگلیسی بازمی‌گردد.
+- **بازنویسی در پیکربندی و سایت میزبان** — مقادیر `default_locale` و `translations` را برای هر بنر در `config.json` تعریف کنید یا `CookieGateOptions.translations` را از سایت خود (برای مثال از طریق i18n در Docusaurus) ارسال کنید تا `banner`، `tags`، `privacy_policy_url`، `terms_url`، `embedded_privacy_policy` یا برچسب‌های `ui` را برای هر زبان بازنویسی کنید.
+- **آینه‌سازی چیدمان RTL** — ویژگی‌های `lang` و `dir="rtl"` را به‌طور خودکار روی کانتینر Shadow DOM برای زبان‌های `ar`، `he`، `fa` و `ur` تنظیم می‌کند تا جهت متن، فهرست‌ها و کلیدهای تغییر وضعیت به‌درستی آینه شوند.
+- **ثبت گزارش حافظ حریم خصوصی** — بدنه درخواست‌های `/v1/consent` بدون تغییر می‌ماند و هرگز زبان مرورگر یا هدرهای زبان را به Cloudflare KV ارسال نمی‌کند.
+
+```js
+window.CookieGateOptions = {
+  locale: 'auto', // 'auto' or BCP-47 tag (e.g. 'fr', 'fr-CA', 'ar')
+  translations: {
+    fr: {
+      banner: {
+        title: 'Vos choix de confidentialité',
+        accept_all_label: 'Tout accepter',
+        reject_all_label: 'Tout refuser',
+      },
+      tags: {
+        google_analytics: { label: 'Google Analytics', description: 'Mesure anonyme des visites.' },
+      },
+    },
+  },
+  onChange: function (state) {
+    window.setTagEnabled('google_analytics', state.choices['google_analytics'] === true);
+  },
+};
+```
+
+## جایگاه و رفتار پیام \{#prompt-placement-and-behavior}
+
+جایگاه و قوانین تعامل هر بنر را از طریق `config.json` یا دستور `npx cookiegate banner edit` پیکربندی کنید:
+
+```bash
+npx cookiegate banner edit --id main-site \
+  --design docs-native \
+  --position bottom-right \
+  --no-dismissible \
+  --show-location \
+  --reject-all as-required
+```
+
+- **جایگاه (`position`)** — پیام را در `bottom-bar`، `bottom-left` یا `bottom-right` (پیش‌فرض `bottom-right`) قرار دهید.
+- **امکان بستن و پس‌زمینه تیره (`dismissible`)** — به‌طور پیش‌فرض `true` است (بدون لایه تیره پس‌زمینه). با تنظیم روی `false` (`--no-dismissible`)، بنر در یک مودال بومی `<dialog>` با پس‌زمینه تیره مسدودکننده باز می‌شود تا بازدیدکننده پیش از استفاده از صفحه انتخاب خود را انجام دهد؛ لینک سیاست حفظ حریم خصوصی پیش از اعلام رضایت همچنان قابل کلیک می‌ماند.
+- **دکمه رد کردن (`reject_all`)** — مقدار `"always"` (پیش‌فرض، از الگوی `strict`) دکمه **رد همه** را همه‌جا در صفحه اول نمایش می‌دهد، در حالی که `"as-required"` (مورد استفاده در `balanced`) آن را فقط زمانی که `requires_opt_in` برابر `true` باشد در صفحه اول و همچنین درون **تنظیمات** نمایش می‌دهد. مقدار `"preferences-only"` آن را در صفحه اول پنهان می‌کند ولی درون **تنظیمات** نگه می‌دارد. با افزودن `reject_all_regions` می‌توانید نمایش این دکمه در صفحه اول تحت `"as-required"` را به بخشی از مناطق opt-in خود محدود کنید.
+- **نمایش موقعیت (`show_location`)** — به‌طور پیش‌فرض `false` است. وقتی `true` باشد، کد کلی کشور و منطقه تشخیص‌داده‌شده توسط Cloudflare برای درخواست را (صرفاً جهت نمایش) نشان می‌دهد.
+- **بازنویسی‌های سایت میزبان** — صفحات می‌توانند مقادیر `theme`، `design`، `position`، `dismissible` و `showLocation` را در `window.CookieGateOptions` بدون تغییر در تنظیمات انطباق `config.json` بازنویسی کنند.
+
+## حالت‌های سیاست حریم خصوصی \{#privacy-policy-modes}
+
+هر بنر حداقل به یکی از دو مورد `privacy_policy_url` یا `embedded_privacy_policy` نیاز دارد.
+
+- **نشانی خارجی (`privacy_policy_url`)** — باید یک نشانی `https://` باشد. در صورت نبود سیاست تعبیه‌شده، باز کردن `/v1/banners/:id/privacy-policy` یک ریدایرکت `302` به آن نشانی برمی‌گرداند.
+- **متن Markdown تعبیه‌شده (`embedded_privacy_policy`)** — شیء `{ title, body, last_updated }` را با تاریخ تقویمی `YYYY-MM-DD` ارائه دهید. CookieGate سیاست را درون مودال بنر رندر می‌کند و یک صفحه HTML ایمن‌سازی‌شده و سازگار با حالت روشن/تیره در مسیر `/v1/banners/:id/privacy-policy` ارائه می‌دهد.
+
+:::tip
+به‌روزرسانی `last_updated` تاریخ نمایش‌داده‌شده در مودال را بدون پاک کردن انتخاب‌های ذخیره‌شده به‌روز می‌کند. زمانی که بازدیدکنندگان بازگشتی باید دوباره تصمیم بگیرند، مقدار `policy_version` را تغییر دهید.
+:::

@@ -1,0 +1,113 @@
+---
+id: deployment
+title: 部署
+description: 配置 Cloudflare API 令牌权限，一条命令即可部署 CookieGate 并自动创建 KV、绑定自定义域名或免费的 workers.dev 地址，并同步 Worker 密钥。
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - deployment
+  - cloudflare api token
+  - wrangler
+  - consent logs kv
+  - custom domain
+  - workers.dev
+tags:
+  - getting-started
+  - deployment
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+直接通过 CLI 部署 CookieGate，自动完成 Cloudflare KV 创建、自定义域名路由绑定（或使用免费的 workers.dev 地址）与密钥同步。
+
+## 为什么使用 `npx cookiegate deploy`？ \{#why-use-npx-cookiegate-deploy}
+
+1. 告别手写 `wrangler.toml`，每个 Worker 目录都会按需生成独立的部署配置。
+2. 通过 `createWorker(config)` 将 `config.json` 直接打包进 Worker，多横幅配置绝不会触及 Cloudflare 的 5 KB `[vars]` 大小上限。
+3. 自动创建并复用 `CONSENT_LOGS` <Terminology title="用于存储匿名同意日志的 Cloudflare 键值存储" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> 命名空间。
+4. 自动向已部署的 Worker 同步 `ADMIN_TOKEN`，部署完成后即可立即使用 `npx cookiegate logs`。
+
+## API 令牌权限 \{#api-token-permissions}
+
+前往 [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) 创建自定义 <Terminology title="供 npx cookiegate deploy 使用的受限 Cloudflare 凭据" to="/docs/reference/terminology#cloudflare-and-deploy">API 令牌</Terminology>，并授予以下权限：
+
+| 作用域     | 资源                 | 权限   | 用途                                                                   |
+|---------|--------------------|------|----------------------------------------------------------------------|
+| Account | Workers Scripts    | Edit | 上传打包后的 Worker 脚本并同步 `ADMIN_TOKEN` 密钥。                                |
+| Account | Workers KV Storage | Edit | 列出已有命名空间并创建 `<worker_name>-consent-logs` KV。                         |
+| Zone    | Workers Routes     | Edit | 仅自定义域名需要：解析 `settings.base_domain` 对应的区域并绑定域名。使用 workers.dev 时无需此权限。 |
+
+也可以使用账户 API 令牌。在 Cloudflare 控制台中，前往 **Manage account > Account API tokens**，并授予相同的权限。
+
+`npm run tail` 使用同一个令牌；部署令牌中的 Workers Scripts: Edit 权限已涵盖日志流式传输。仅用于 tail 的令牌只需 Account > Workers Tail > Read 权限。`npm run tail` 运行的是项目中已安装的 Wrangler 版本，绝不会运行由 `npx` 下载的版本。
+
+将该令牌以 `CLOUDFLARE_API_TOKEN` 保存到与 `config.json` 位于同一目录的 `.env` 中（例如 `~/.config/cookiegate/<folder>/.env`）。如果通过 `npx cookiegate` 交互式菜单执行部署且尚未配置令牌，CookieGate 会提示您输入并以 `0600` 文件权限保存。
+
+## 自定义域名或 workers.dev \{#custom-domain-or-workersdev}
+
+`settings.base_domain` 决定您的 <Terminology title="运行在 Cloudflare Workers 上的 CookieGate 部署" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> 在哪里运行：
+
+| `settings.base_domain`        | 线上地址                                                 | 部署时的操作                                                                            |
+|-------------------------------|------------------------------------------------------|-----------------------------------------------------------------------------------|
+| 已设置（例如 `consent.example.com`） | `https://consent.example.com`                        | 查找区域，检查 Workers Routes 权限，添加 `custom_domain = true` 路由，并写入 `workers_dev = false`。 |
+| 为空或未设置                        | `https://<worker_name>.<your-subdomain>.workers.dev` | 查找您的账户，跳过区域检查，检查 workers.dev 子域名，并写入 `workers_dev = true`。                        |
+
+workers.dev 地址免费，无需自有域名。网址中不能包含下划线，因此请在 `settings.worker_name` 中使用连字符（例如 `my-consent`）。如需将已有的 Worker 目录切换到 workers.dev，请清除自定义域名：
+
+```bash
+npx cookiegate settings edit --worker main --base-domain ""
+```
+
+您的 Cloudflare 账户需要先有 workers.dev 子域名。首次在控制台打开 **Workers & Pages** 时，Cloudflare 会让您选择一个。如果账户尚无子域名，部署会在创建或上传任何内容之前停止，并显示可用于注册子域名的链接。子域名创建后，请重新运行部署。
+
+未使用自定义域名时，部署会通过 API 令牌查找您的账户。如需自行选择账户，请在 `config.json` 旁的 `.env` 中添加 `CLOUDFLARE_ACCOUNT_ID=<account-id>`（账户 ID 是控制台地址中 `dash.cloudflare.com/` 之后长度为 32 个字符的部分）。部署会优先读取该 Worker 自己的 `.env`，找不到时再读取 shell 变量。设置后，即使该令牌只能访问一个账户，部署也始终使用该账户；如果令牌无法访问它，部署会停止。未设置时，部署会使用该令牌唯一可访问的账户；如果令牌可访问多个账户，则在通过 `npx cookiegate` 进行的交互式部署中从列表里选择。使用自定义域名时，部署会使用该域名所在区域所属的账户，并忽略 `CLOUDFLARE_ACCOUNT_ID`。
+
+使用自定义域名时，部署会写入 `workers_dev = false`，因此原本同时通过 workers.dev 地址响应的 Worker，在下次部署后将不再响应该地址。
+
+从自定义域名切换到 workers.dev 时，旧域名不会被自动解除绑定。部署时会提醒您；如果不再需要它，可以在 Cloudflare 控制台的 **Workers & Pages** > 您的 Worker > **Settings** > **Domains & Routes** 中将其移除。
+
+每次部署后，CookieGate 都会输出线上地址，并保存到 `.wrangler/cookiegate/deployment.json`。当 `settings.base_domain` 为空时，`npx cookiegate snippet` 和 `npx cookiegate logs` 会使用这个已保存的 workers.dev 地址。
+
+## `npx cookiegate deploy` 的执行流程 \{#what-npx-cookiegate-deploy-does}
+
+```mermaid
+sequenceDiagram
+    participant CLI as cookiegate CLI
+    participant CF as Cloudflare API
+    participant W as 内置 Wrangler
+
+    CLI->>CLI: 校验 config.json
+    CLI->>CF: 验证 CLOUDFLARE_API_TOKEN
+    CLI->>CF: 查找区域（自定义域名）或账户（workers.dev）并检查权限
+    CLI->>CF: 查找 workers.dev 子域名（仅 workers.dev）
+    CLI->>CF: 查找或创建 <worker_name>-consent-logs KV
+    CLI->>CLI: 生成 wrangler.toml 与 .wrangler/cookiegate/{worker.js, config.json}
+    CLI->>W: 部署 Worker + custom_domain 路由或 workers_dev
+    W->>CF: 上传打包后的 Worker 脚本
+    CLI->>CF: 同步 ADMIN_TOKEN 密钥
+    CLI->>CLI: 输出并保存线上地址
+```
+
+每一步均按顺序自动执行：
+
+- **配置校验** — 使用严格的 Zod Schema 解析 `config.json`。
+- **账户与权限检查** — 使用自定义域名时，按域名后缀逐级查找 `settings.base_domain` 对应的 Cloudflare 区域，并验证三项令牌权限。未使用自定义域名时，则查找您的账户（或使用 `CLOUDFLARE_ACCOUNT_ID`），验证 Workers Scripts 和 Workers KV Storage 权限，并在账户没有 workers.dev 子域名时停止。
+- **KV 自动创建** — 列出账户下的 KV 命名空间，若已存在 `<worker_name>-consent-logs` 则直接复用，否则自动创建。
+- **打包文件生成** — 在 `config.json` 同级生成已加入 `.gitignore` 的 `wrangler.toml`，并在 `.wrangler/cookiegate/worker.js` 与 `.wrangler/cookiegate/config.json` 中输出引入 `createWorker(config)` 的打包产物。
+- **Wrangler 部署** — 调用内置的 `wrangler deploy --config` 发布 Worker，并以 `custom_domain = true` 路由绑定 `settings.base_domain` 并设置 `workers_dev = false`；未设置自定义域名时，则开启 `workers_dev = true`。
+- **管理员令牌同步** — 将 `COOKIEGATE_ADMIN_TOKEN` 上传为 Worker 的 `ADMIN_TOKEN` 密钥。在交互模式下，如果本地 `COOKIEGATE_ADMIN_TOKEN` 与远端 `ADMIN_TOKEN` 均不存在，CookieGate 会自动生成一个 32 字节随机十六进制令牌并保存到 `config.json` 旁的 `.env` 中。
+- **线上地址** — 输出 `Worker URL:` 及线上地址（`https://<settings.base_domain>` 或 `https://<worker_name>.<your-subdomain>.workers.dev`），并保存到 `.wrangler/cookiegate/deployment.json`。
+
+:::warning
+以非交互方式运行 `npx cookiegate deploy` 时，`CLOUDFLARE_API_TOKEN` 必须已设置在 `config.json` 旁的 `.env` 中或设置为 Shell 变量。当前激活的 `config.json` 旁的 `.env` 优先；仅当该 `.env` 中没有对应键时，才会使用 Shell 变量。如果此时未设置 `COOKIEGATE_ADMIN_TOKEN` 且远端也没有 `ADMIN_TOKEN`，非交互部署会输出警告并跳过密钥上传，直到您配置 `COOKIEGATE_ADMIN_TOKEN` 或改用交互式部署。
+:::
+
+## 仅生成文件而不部署 \{#generating-files-without-deploying}
+
+如需在不连接 Cloudflare 的情况下本地预览生成的 `wrangler.toml` 和 `.wrangler/cookiegate/` 打包文件，请运行 `npx cookiegate generate`：
+
+```bash
+npx cookiegate generate --worker main
+```
+
+`wrangler.toml` 和 `.wrangler/` 均已加入 `.gitignore`，每次运行 `npx cookiegate generate` 或 `npx cookiegate deploy` 都会重新生成，请勿手动编辑。

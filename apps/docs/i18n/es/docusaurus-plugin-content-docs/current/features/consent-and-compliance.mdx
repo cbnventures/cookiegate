@@ -1,0 +1,82 @@
+---
+id: consent-and-compliance
+title: Consentimiento y cumplimiento
+description: Aplica inicio sin seguimiento para CIPA, reglas regionales de opt-in para el RGPD (GDPR), gestión automática de Global Privacy Control y solicitud de nueva decisión al cambiar la versión de la política.
+sidebar_position: 3
+keywords:
+  - cookiegate
+  - cipa
+  - gdpr
+  - gpc
+  - opt-in regions
+  - tracking tags
+tags:
+  - features
+  - compliance
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Mantén el seguimiento opcional desactivado por defecto en visitas nuevas, aplica requisitos regionales de `opt-in` y respeta Global Privacy Control automáticamente en cada banner.
+
+## Ajustes iniciales de privacidad \{#starter-privacy-presets}
+
+Elige un `preset` por banner para no tener que memorizar reglas regionales de privacidad antes de lanzar:
+
+- **`balanced` (predeterminado)** — Usa modo `opt-out` con etiquetas opcionales desactivadas hasta que se elijan (`opt_out_default_on: false`), muestra **Rechazar todas** en la primera pantalla donde se requiere (`reject_all: "as-required"`), falla en modo cerrado para ubicaciones desconocidas (`unknown_region_mode: "opt-in"`) y respeta GPC.
+- **`strict`** — Exige `opt-in` explícito en todas partes (`default_mode: "opt-in"`, `reject_all: "always"`). Recomendado si tu sitio usa Microsoft Clarity, grabación de sesiones o píxeles publicitarios.
+- **`permissive`** — Activa las etiquetas opcionales en visitas nuevas fuera de `opt_in_regions` (`opt_out_default_on: true`, `reject_all: "as-required"`). Conlleva riesgos relacionados con CIPA en EE. UU., grabación de sesiones y simetría de rechazo.
+- **`custom`** — Parte de valores predeterminados de fallo cerrado para que sobrescribas cada campo explícitamente.
+
+## Inicio sin seguimiento (CIPA § 631) \{#zero-tracking-start-cipa--631}
+
+Por defecto, en una visita nueva sin una decisión guardada coincidente, CookieGate comienza con todas las etiquetas de seguimiento opcionales **desactivadas** tanto en modo `opt-in` como en modo `opt-out`.
+
+- Con ese valor predeterminado, etiquetas opcionales como Google Analytics, Microsoft Clarity y cualquier etiqueta personalizada permanecen bloqueadas hasta que el visitante las autorice explícitamente o exista una decisión guardada que coincida con el `banner_id` y la <Terminology title="Cadena de versión que solicita una nueva decisión cuando cambia" to="/docs/reference/terminology#privacy-and-compliance">versión de la política</Terminology> actuales.
+- El almacenamiento estrictamente necesario permanece activo y nunca aparece como interruptor opcional.
+
+### Inicio opcional en modo opt-out \{#optional-opt-out-start}
+
+Configura `"preset": "permissive"` (o `"default_mode": "opt-out"` con `"opt_out_default_on": true`) en un banner para activar etiquetas opcionales antes de una decisión. Usa este ajuste solo cuando tu revisión legal permita recopilar datos antes de elegir; usa `strict` si ejecutas Microsoft Clarity o píxeles publicitarios.
+
+- El Worker debe resolver `requires_opt_in: false` para la visita. Con el valor predeterminado `unknown_region_mode: "opt-in"`, una visita nueva desde EE. UU. cumple los requisitos, mientras que Alemania, Quebec, una visita desde Canadá sin provincia, las ubicaciones desconocidas y las cargas fallidas de configuración mantienen las etiquetas desactivadas.
+- Configurar `unknown_region_mode: "opt-out"` permite que las visitas con metadatos de ubicación desconocidos también cumplan los requisitos cuando `default_mode` es `"opt-out"`. Las páginas excluidas, el GPC respetado y los rechazos o elecciones personalizadas guardadas siguen teniendo prioridad.
+- Con `reject_all: "always"`, **Rechazar todas** aparece en la primera pantalla; con `reject_all: "as-required"`, aparece dentro de **Preferencias** (y en la primera pantalla en regiones `opt-in`, o solo en las de `reject_all_regions` si está definido). Las opciones efectivas pueden ser `true` mientras `decided` es `false`, y CookieGate nunca registra un inicio predeterminado como aceptación.
+- Rechazar detiene todas las etiquetas conectadas, y desactivar una etiqueta la detiene de inmediato en la página actual. [Conecta manejadores de desmontaje](./connecting-sites.mdx) antes de habilitar este ajuste.
+
+## Reglas regionales de opt-in \{#regional-opt-in-rules}
+
+Cada banner declara un `default_mode` (`"opt-in"` o `"opt-out"`), una lista `opt_in_regions` de códigos ISO de país o país-región, y un `unknown_region_mode` (`"opt-in"` o `"opt-out"`).
+
+- Por defecto, `opt_in_regions` incluye 33 regiones que cubren la UE/EEE, `GB` (Reino Unido), `CH` (Suiza) y `CA-QC` (Quebec).
+- Cuando `/v1/banners/:id/config` se ejecuta en Cloudflare, el Worker lee los metadatos aproximados de país y región de Cloudflare y devuelve `requires_opt_in: true` siempre que `default_mode` sea `"opt-in"` o la región del visitante coincida con `opt_in_regions`. Cuando falta la ubicación o la provincia canadiense, el Worker devuelve `true` con `unknown_region_mode: "opt-in"` (predeterminado) y `false` con `unknown_region_mode: "opt-out"`.
+- `reject_all: "as-required"` muestra **Rechazar todas** en la primera pantalla solo cuando `requires_opt_in` es `true`, y siempre lo incluye dentro de **Preferencias**.
+- `reject_all_regions` (opcional) limita `"as-required"` a algunas de tus regiones `opt-in`. Cada código debe estar también en `opt_in_regions`, y un código de país como `US` también cubre `US-CA`. El Worker devuelve `requires_reject_all: true` cuando el código de país o de país-región del visitante está en la lista, o cuando falta la ubicación o es desconocida. **Rechazar todas** solo aparece en la primera pantalla cuando tanto `requires_opt_in` como `requires_reject_all` son `true`. Los demás visitantes que requieren `opt-in` ven **Aceptar todas** y **Preferencias**, donde aún pueden rechazarlo todo. Con `default_mode: "opt-in"`, eso incluye a todos los visitantes fuera de la lista. Omite el campo para mostrar **Rechazar todas** en la primera pantalla siempre que `requires_opt_in` sea `true`.
+- `reject_all: "preferences-only"` oculta **Rechazar todas** en la primera pantalla mientras lo mantiene dentro de **Preferencias**. Evita combinar `"preferences-only"` con `opt_in_regions`, `dismissible: false` o `opt_out_default_on: true` salvo que tu revisión legal lo apruebe, ya que muchos reguladores exigen el mismo protagonismo para rechazar en la primera pantalla.
+
+## Global Privacy Control (GPC) \{#global-privacy-control-gpc}
+
+Cuando `honor_gpc` es `true` (el valor predeterminado), CookieGate comprueba tanto la señal `navigator.globalPrivacyControl` del navegador como la cabecera de solicitud `Sec-GPC: 1`.
+
+- Una señal activa de <Terminology title="Cabecera de privacidad del navegador que indica no rastrear ni vender datos" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> mantiene todas las etiquetas opcionales desactivadas, incluso si el navegador conserva una aceptación anterior guardada.
+- Los registros de consentimiento escritos mientras GPC está activo guardan `method: "default"` y `reason: "gpc"`, para que las auditorías distingan claramente los bloqueos por GPC de los rechazos manuales.
+
+## Etiquetas de seguimiento opcionales \{#optional-tracking-tags}
+
+Por defecto, cada banner inicial crea dos etiquetas de seguimiento individuales:
+
+| Clave               | Etiqueta          | Descripción predeterminada                                                                           |
+|---------------------|-------------------|------------------------------------------------------------------------------------------------------|
+| `google_analytics`  | Google Analytics  | Mide las páginas vistas y las tendencias de tráfico de este sitio.                                   |
+| `microsoft_clarity` | Microsoft Clarity | Registra clics y desplazamientos de forma anonimizada para ayudar a mejorar la usabilidad del sitio. |
+
+Las claves de etiqueta deben comenzar por una letra minúscula, contener solo letras minúsculas, dígitos, guiones bajos o guiones, y ser únicas dentro de cada banner. Actualiza las claves de etiqueta de un banner en `config.json` o con `npx cookiegate banner edit --id <id> --tags google_analytics,microsoft_clarity,linkedin_insight`.
+
+## Versiones de política y nueva solicitud \{#policy-versions-and-re-prompting}
+
+Las decisiones guardadas del visitante están vinculadas tanto a `banner_id` como a `policy_version`.
+
+- Cambiar `policy_version` (por ejemplo, de `"2026-12-12"` a `"2027-01-15"`) invalida las elecciones guardadas anteriores y solicita a los visitantes recurrentes que decidan de nuevo.
+- Las elecciones guardadas también expiran tras `consent_max_age_days` (`365` por defecto, el periodo habitual de renovación de 12 meses) y el banner vuelve a preguntar. Las elecciones guardadas antes de que existiera este ajuste no tienen fecha, así que a esos visitantes se les vuelve a preguntar una sola vez.
+- Una etiqueta nueva que falte en una decisión guardada permanece desactivada. Cambia `policy_version` para volver a mostrar el aviso.
+- Cambiar `embedded_privacy_policy.last_updated` actualiza la fecha mostrada dentro del modal de la política sin forzar un nuevo aviso.

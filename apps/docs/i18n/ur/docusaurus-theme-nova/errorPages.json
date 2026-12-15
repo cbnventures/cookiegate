@@ -1,0 +1,26 @@
+{
+  "notFound.title": {
+    "message": "اس روٹ پر کوئی بینر موجود نہیں ہے۔",
+    "description": "The 404 page heading set by the consumer in themeConfig.errorPages.notFound.title"
+  },
+  "notFound.description": {
+    "message": "یہ صفحہ CookieGate کی دستاویزات میں موجود نہیں ہے۔ جاری رکھنے کے لیے دستاویزات کے جائزے پر واپس جائیں۔",
+    "description": "The 404 page description set by the consumer in themeConfig.errorPages.notFound.description"
+  },
+  "notFound.backHomeLabel": {
+    "message": "دستاویزات پر واپس جائیں",
+    "description": "The 404 page \"Back to home\" CTA label set by the consumer in themeConfig.errorPages.notFound.backHomeLabel"
+  },
+  "errorPageContent.title": {
+    "message": "رضامندی کی اس جانچ میں کوئی خرابی پیش آ گئی۔",
+    "description": "The per-page crash heading set by the consumer in themeConfig.errorPages.errorPageContent.title"
+  },
+  "errorPageContent.retryLabel": {
+    "message": "دوبارہ کوشش کریں",
+    "description": "The per-page crash retry button label set by the consumer in themeConfig.errorPages.errorPageContent.retryLabel"
+  },
+  "error.retryLabel": {
+    "message": "صفحہ ری لوڈ کریں",
+    "description": "The top-level error boundary retry button label set by the consumer in themeConfig.errorPages.error.retryLabel"
+  }
+}

@@ -1,0 +1,43 @@
+---
+title: Követésmentes indulás, GPC és adatvédelembarát KV-naplók
+description: Hogyan tartja kikapcsolva a CookieGate az opcionális követést az első látogatásoknál, hogyan kezeli automatikusan a Global Privacy Control jelzést, és hogyan naplóz hozzájárulást személyes adatok nélkül.
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cipa
+  - gpc
+  - consent logs
+  - cloudflare kv
+  - privacy
+tags:
+  - privacy
+  - compliance
+  - architecture
+---
+
+Egy olyan hozzájárulási banner, amely előbb betölti a követési scripteket, és csak utána kér engedélyt, saját céljával megy szembe. A CookieGate egy szigorúbb szabály köré épült: az opcionális követés alapértelmezetten kikapcsolva indul, függetlenül attól, hogy a banner `opt-in` vagy `opt-out` módban van-e.
+
+{/* truncate */}
+
+## Miért indulnak kikapcsolva az első látogatások alapértelmezetten? \{#why-fresh-visits-start-off-by-default}
+
+Az 1.0.0-s verzió bannerenkénti kivételt ad a jogosult opt-out látogatásokhoz az `opt_out_default_on: true` beállítással. Az alábbiak az alapértelmezett konfigurációt írják le.
+
+Egy első látogatáskor, amikor nincs illeszkedő mentett választás az aktív `banner_id` és `policy_version` párosra, a `window.CookieGateOptions.onChange` minden opcionális követési taget kikapcsoltként jelez.
+
+A Google Analytics, a Microsoft Clarity és bármely egyéni követési tag csak akkor kapcsol be, ha a látogató kifejezett döntést hoz, vagy illeszkedő mentett döntéssel tér vissza. Ha érzékeny oldalakat, például a `/checkout` útvonalat kizársz a `disabledUrls` segítségével, a CookieGate helyben kikapcsolva tartja az opcionális tageket ezeken az útvonalakon anélkül, hogy valaha is elküldené a meglátogatott URL-eket a Workernek.
+
+## Automatikus Global Privacy Control \{#automatic-global-privacy-control}
+
+Amikor a `honor_gpc` engedélyezve van, a CookieGate ellenőrzi mind a böngésző `navigator.globalPrivacyControl` jelzését, mind a kérés `Sec-GPC: 1` fejlécét.
+
+Ha a látogató böngészője GPC-jelzést küld, az opcionális tagek akkor is kikapcsolva maradnak, ha a `localStorage` korábban mentett elfogadást tartalmaz. A létrejövő hozzájárulási rekord `method: "default"` és `reason: "gpc"` értékeket rögzít, így a 30 napos összesítők pontosan megmutatják, hány látogatást védett a GPC.
+
+## Auditnaplók személyes adatok gyűjtése nélkül \{#audit-trails-without-collecting-pii}
+
+A megfelelőségi csapatoknak gyakran szükségük van a hozzájárulási arányok igazolására anélkül, hogy a naplótároló egy újabb személyesadat-kockázattá válna.
+
+Amikor a `CONSENT_LOGS` be van kötve a Cloudflare KV-ben, a `POST /v1/consent` szigorúan elutasítja az ismeretlen kérésmezőket, és csak egy anonim UUID-t (`consent_id`), időbélyeget, módszert, okot, `policy_version` értéket, hozzávetőleges Cloudflare ország-/régiókódot és tagenkénti választásokat ír ki. IP-címek, e-mail-címek, User-Agent fejlécek és oldal-URL-ek soha nem tárolódnak.
+
+A teljes sémáért és a CSV-export kapcsolóiért olvasd el a [Hozzájárulás és megfelelőség](/docs/features/consent-and-compliance/) és a [Hozzájárulási naplók](/docs/features/consent-logs/) oldalakat.

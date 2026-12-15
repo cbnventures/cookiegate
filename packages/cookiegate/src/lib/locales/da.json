@@ -1,0 +1,33 @@
+{
+  "ui": {
+    "privacy_policy_link": "Privatlivspolitik",
+    "terms_link": "Vilkår",
+    "dismiss_label": "Skjul",
+    "close_label": "Luk",
+    "location_prefix": "Placering",
+    "policy_version_prefix": "Politikversion",
+    "gpc_notice": "Sporing slået fra (Global Privacy Control)",
+    "blocked_notice": "Sporing slået fra på denne side",
+    "required_label": "Nødvendig",
+    "last_updated_prefix": "Senest opdateret",
+    "privacy_modal_aria_label": "Privatlivsindstillinger"
+  },
+  "banner": {
+    "title": "Dine privatlivsindstillinger",
+    "description": "Se, hvilke valgfrie cookies og lignende teknologier der er aktive. Du kan afvise alle eller tilpasse de enkelte indstillinger.",
+    "accept_all_label": "Acceptér alle",
+    "reject_all_label": "Afvis alle",
+    "preferences_label": "Indstillinger",
+    "save_label": "Gem indstillinger"
+  },
+  "tags": {
+    "google_analytics": {
+      "label": "Google Analytics",
+      "description": "Måler sidevisninger og trafikmønstre på dette website."
+    },
+    "microsoft_clarity": {
+      "label": "Microsoft Clarity",
+      "description": "Registrerer anonymiserede klik og scrolling for at forbedre brugervenligheden på websitet."
+    }
+  }
+}

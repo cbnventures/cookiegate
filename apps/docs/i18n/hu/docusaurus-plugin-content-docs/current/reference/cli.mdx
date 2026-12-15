@@ -1,0 +1,133 @@
+---
+id: cli
+title: CLI-referencia
+description: Az összes npx cookiegate alparancs, az interaktív menü, a Worker-mappa kapcsoló, a hozzájárulási napló szűrőopciói és az opcionális globális álnevek leírása.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - cli
+  - cg
+  - commands
+  - interactive menu
+  - flags
+tags:
+  - reference
+  - cli
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Futtasd az `npx cookiegate` parancsot telepítés nélkül a Worker-mappák kezeléséhez, bannerek szerkesztéséhez, telepítési csomagok generálásához, Cloudflare-telepítéshez és hozzájárulási naplók auditálásához. Ha inkább globálisan telepítenéd (`npm install -g cookiegate`), közvetlenül használhatod a `cookiegate` vagy a rövid `cg` álnevet is.
+
+## Interaktív menü \{#interactive-menu}
+
+Futtasd az `npx cookiegate` parancsot argumentumok nélkül az irányított terminálmenü megnyitásához:
+
+<Tabs groupId="install-state">
+  <TabItem value="npx" label="npx (telepítés nélkül)" default>
+
+    ```bash
+    npx cookiegate
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="Opcionális globális telepítés (cookiegate / cg)">
+
+    ```bash
+    cg
+    ```
+
+  </TabItem>
+</Tabs>
+
+Ha több <Terminology title="Elszigetelt XDG konfigurációs mappa a ~/.config/cookiegate/ alatt" to="/docs/reference/terminology#logs-and-cli">Worker-mappa</Terminology> vagy helyi `config.json` fájl létezik, a menü Worker-mappa-választóval indul. A főmenüből kezelheted a bannereket, megtekintheted vagy exportálhatod a hozzájárulási naplókat, szerkesztheted a beállításokat, telepíthetsz, válthatsz a Worker-mappák között, vagy kezelheted azokat (a régi konfigurációs fájlok áthelyezése egy Worker-mappába, átnevezés vagy törlés). A telepítés a feltöltés előtt ellenőrzi a `config.json` fájlt, és legenerálja a `wrangler.toml` fájlt. Ha csak ezeket a lépéseket szeretnéd futtatni, használd az `npx cookiegate validate` vagy az `npx cookiegate generate` parancsot.
+
+## Felső szintű parancsok \{#top-level-commands}
+
+Minden közvetlen parancs elfogadja a `-c, --config <path>` vagy a `-w, --worker <name>` kapcsolót (kivéve a `worker` alparancsokat és az `init` parancsot).
+
+| Parancs                                    | Leírás                                                                                                                        |
+|--------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------|
+| `npx cookiegate worker list`               | A saját nevű XDG Worker-mappák listázása a `~/.config/cookiegate/` alatt.                                                     |
+| `npx cookiegate worker create <name>`      | A `~/.config/cookiegate/<name>/config.json` létrehozása kiinduló bannerrel.                                                   |
+| `npx cookiegate worker migrate [target]`   | A régi gyökérszintű konfigurációs fájlok áthelyezése a `~/.config/cookiegate/<target>/` mappába (alapértelmezett: `default`). |
+| `npx cookiegate worker rename <old> <new>` | Meglévő, nevesített XDG Worker-mappa átnevezése.                                                                              |
+| `npx cookiegate worker delete <name> [-y]` | Nevesített XDG Worker-mappa törlése (megerősítést kér, kivéve ha a `-y, --yes` meg van adva).                                 |
+| `npx cookiegate init`                      | Kiinduló `config.json` létrehozása a sablonvarázslóval (`-p, --preset`, `-y, --yes`, `-o, --output`, `-f, --force`).          |
+| `npx cookiegate validate`                  | A `config.json` ellenőrzése a szigorú Zod-séma alapján.                                                                       |
+| `npx cookiegate generate`                  | Gitből kizárt `wrangler.toml` és `.wrangler/cookiegate/` csomagfájlok generálása.                                             |
+| `npx cookiegate deploy`                    | Token és zóna (vagy fiók) ellenőrzése, KV kiépítése, csomag generálása, telepítés, token szinkronizálása, élő URL kiírása.    |
+| `npx cookiegate banner list`               | Az aktív `config.json` fájlban beállított bannerek listázása.                                                                 |
+| `npx cookiegate banner add`                | Üzemeltetett banner hozzáadása (`--id`, `--name`, `--entity-name` kötelező).                                                  |
+| `npx cookiegate banner edit`               | Meglévő banner frissítése `--id` alapján.                                                                                     |
+| `npx cookiegate banner remove`             | Banner eltávolítása `--id` alapján.                                                                                           |
+| `npx cookiegate settings show`             | A `worker_name`, `base_domain`, `log_retention_days`, `max_records` értékek megjelenítése.                                    |
+| `npx cookiegate settings edit`             | A globális `settings` mezők frissítése a `config.json` fájlban.                                                               |
+| `npx cookiegate snippet`                   | A `--banner-id` beágyazó kódjának megjelenítése (opcionális `--endpoint`).                                                    |
+| `npx cookiegate logs summary`              | 30 napos hozzájárulási összesítő darabszámok és százalékok megjelenítése.                                                     |
+| `npx cookiegate logs list`                 | Szűrt hozzájárulási rekordok megjelenítése termináltáblázatban.                                                               |
+| `npx cookiegate logs export`               | Szűrt hozzájárulási rekordok exportálása képletinjekció ellen védett CSV-ként (`-o, --output`).                               |
+
+A `worker migrate` együtt helyezi át a régi `config.json`, `.env`, `wrangler.toml` és `.wrangler` elemeket. Ha a célmappában már van `config.json` vagy `.env`, nem helyez át semmit, és minden régi fájl a helyén marad, így a `config.json` sosem kerül külön a `.env` fájljától. Megnevezi a helyben hagyott fájlokat és az okot, például `Left config.json, .env, wrangler.toml and .wrangler in "~/.config/cookiegate" because "~/.config/cookiegate/main" already has a config.json.`
+
+A `worker delete` a mappa `.env` fájlját is törli, benne a Cloudflare API-tokennel, a `COOKIEGATE_ADMIN_TOKEN` értékkel és az összes többi titokkal. A megerősítő kérdés ezt közli, és „(currently in use)” jelöléssel látja el azt a mappát, amelyet a parancsok alapértelmezetten használnak. A telepített Worker a Cloudflare-en megmarad.
+
+## Banner-kapcsolók (`banner add` és `banner edit`) \{#banner-flags-banner-add-and-banner-edit}
+
+| Kapcsoló                                           | Leírás                                                                                                                                                                                               |
+|----------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `--id <id>`                                        | Egyedi, kisbetűs banner-slug (kötelező).                                                                                                                                                             |
+| `--name <name>`                                    | A CLI-ben és az interaktív menüben megjelenő belső név.                                                                                                                                              |
+| `--entity-name <name>`                             | A bannerben és a kiszolgált adatvédelmi tájékoztató oldalon megjelenő szervezetnév.                                                                                                                  |
+| `--privacy-url <url>`                              | Külső `https://` adatvédelmi tájékoztató URL.                                                                                                                                                        |
+| `--embedded-policy-title <title>`                  | Beágyazott Markdown adatvédelmi tájékoztató címe.                                                                                                                                                    |
+| `--embedded-policy-updated <date>`                 | Naptári dátum (`YYYY-MM-DD`) beágyazott Markdown adatvédelmi tájékoztatóhoz.                                                                                                                         |
+| `--embedded-policy-body <body>`                    | Markdown törzsszöveg beágyazott adatvédelmi tájékoztatóhoz.                                                                                                                                          |
+| `--terms-url <url>`                                | Opcionális `https://` Felhasználási feltételek link.                                                                                                                                                 |
+| `--policy-version <version>`                       | A döntésekkel mentett verziósztring; emeld meg a visszatérő látogatók újrakérdezéséhez.                                                                                                              |
+| `--consent-max-age-days <days>`                    | Hány napig érvényes a mentett döntés, mielőtt a banner újra megkérdezi a látogatót (alapértelmezett: `365`).                                                                                         |
+| `--origin <origin>`                                | Engedélyezett eredet a `banner add` parancshoz (ismételhető).                                                                                                                                        |
+| `--add-origin <origin>`                            | Engedélyezett eredet hozzáadása `banner edit` közben (ismételhető).                                                                                                                                  |
+| `--remove-origin <origin>`                         | Engedélyezett eredet eltávolítása `banner edit` közben (ismételhető).                                                                                                                                |
+| `--preset <preset>`                                | Kiinduló adatvédelmi sablon: `strict`, `balanced`, `permissive` vagy `custom`.                                                                                                                       |
+| `--opt-out-default-on` / `--no-opt-out-default-on` | Automatikus indulás engedélyezése vagy tiltása jogosult opt-out látogatásoknál. Alapértelmezetten kikapcsolva.                                                                                       |
+| `--default-mode <mode>`                            | Hozzájárulási mód: `opt-in` vagy `opt-out`.                                                                                                                                                          |
+| `--unknown-region-mode <mode>`                     | Tartalék viselkedés ismeretlen tartózkodási hely esetén: `opt-in` (fail closed) vagy `opt-out`.                                                                                                      |
+| `--theme <theme>`                                  | Alapértelmezett színséma: `auto`, `light` vagy `dark`.                                                                                                                                               |
+| `--design <design>`                                | Vizuális sablon: `minimal-bar`, `floating-card`, `frosted-glass` vagy `docs-native`.                                                                                                                 |
+| `--position <position>`                            | Elhelyezés: `bottom-bar`, `bottom-left` vagy `bottom-right`.                                                                                                                                         |
+| `--dismissible` / `--no-dismissible`               | Bezárás engedélyezése döntés nélkül, vagy választás kényszerítése blokkoló `<dialog>` modális ablakban.                                                                                              |
+| `--show-location` / `--no-show-location`           | Hozzávetőleges Cloudflare ország- és régiókód megjelenítése vagy elrejtése az értesítésben.                                                                                                          |
+| `--reject-all <mode>`                              | Az Összes elutasítása megjelenítése: `always`, `as-required` vagy `preferences-only`.                                                                                                                |
+| `--reject-all-regions <codes>`                     | Vesszővel elválasztott opt-in régiók, ahol `as-required` módban az Összes elutasítása megjelenik az első képernyőn. A `banner edit` parancsban add meg a `""` értéket a korlátozás megszüntetéséhez. |
+| `--honor-gpc` / `--no-honor-gpc`                   | Global Privacy Control (`Sec-GPC: 1`) jelzések tiszteletben tartása vagy figyelmen kívül hagyása.                                                                                                    |
+| `--tags <keys>`                                    | Vesszővel elválasztott opcionális követési tagkulcsok (`banner add` és `banner edit`).                                                                                                               |
+
+## Beállításkapcsolók (`settings edit`) \{#settings-flags-settings-edit}
+
+| Kapcsoló                      | Leírás                                                                                                                                        |
+|-------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------|
+| `--worker-name <name>`        | A `settings.worker_name` beállítása.                                                                                                          |
+| `--base-domain <domain>`      | A `settings.base_domain` beállítása (például `consent.example.com`). Add meg a `""` értéket a törléséhez és a workers.dev címre telepítéshez. |
+| `--log-retention-days <days>` | A `settings.log_retention_days` beállítása (egész szám, napokban).                                                                            |
+| `--max-records <count>`       | A `settings.max_records` beállítása (egész szám, bannerenkénti korlát).                                                                       |
+
+## Naplószűrő kapcsolók (`logs summary`, `logs list`, `logs export`) \{#log-filter-flags-logs-summary-logs-list-logs-export}
+
+| Kapcsoló              | Leírás                                                                                                                                    |
+|-----------------------|-------------------------------------------------------------------------------------------------------------------------------------------|
+| `--file <path>`       | Hozzájárulási rekordok olvasása helyi JSON-fájlból élő Worker helyett.                                                                    |
+| `--endpoint <url>`    | Élő Worker `https://` URL (alapértelmezetten `https://<settings.base_domain>`, egyébként az utolsó telepítéskor mentett workers.dev URL). |
+| `--token <token>`     | Admin Bearer token (a CLI-kapcsoló helyett inkább a `.env` fájl `COOKIEGATE_ADMIN_TOKEN` értékét használd).                               |
+| `--banner-id <id>`    | Rekordok szűrése egy adott banner azonosítójára.                                                                                          |
+| `--from <date>`       | Alsó UTC időhatár (`YYYY-MM-DD` vagy ISO-8601).                                                                                           |
+| `--to <date>`         | Felső UTC időhatár (`YYYY-MM-DD` vagy ISO-8601).                                                                                          |
+| `--method <method>`   | Szűrés `accept-all`, `reject-all`, `custom` vagy `default` szerint.                                                                       |
+| `--reason <reason>`   | Szűrés `region`, `gpc`, `new-choice-added`, `asked-again` vagy `not-all-accepted` szerint.                                                |
+| `--tag <key>`         | Szűrés opcionális követési tagkulcs szerint (használd a `--state` kapcsolóval együtt).                                                    |
+| `--state <state>`     | Megköveteli, hogy a `--tag` kulcs állapota `on` vagy `off` legyen.                                                                        |
+| `--country <code>`    | Szűrés hozzávetőleges ISO ország- vagy ország-régió kód szerint (`US`, `US-CA`, `DE`).                                                    |
+| `--id <prefix>`       | Olyan rekordok szűrése, amelyek anonim `consent_id` értéke a megadott előtaggal kezdődik.                                                 |
+| `-o, --output <path>` | CSV-kimenet írása fájlba (csak `logs export` esetén).                                                                                     |

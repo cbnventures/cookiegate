@@ -1,0 +1,33 @@
+{
+  "ui": {
+    "privacy_policy_link": "Informativa sulla privacy",
+    "terms_link": "Termini",
+    "dismiss_label": "Nascondi",
+    "close_label": "Chiudi",
+    "location_prefix": "Posizione",
+    "policy_version_prefix": "Versione informativa",
+    "gpc_notice": "Tracciamento disattivato (Global Privacy Control)",
+    "blocked_notice": "Tracciamento disattivato su questa pagina",
+    "required_label": "Obbligatorio",
+    "last_updated_prefix": "Ultimo aggiornamento",
+    "privacy_modal_aria_label": "Preferenze sulla privacy"
+  },
+  "banner": {
+    "title": "Le tue scelte sulla privacy",
+    "description": "Verifica quali cookie opzionali e tecnologie simili sono attivi. Puoi rifiutarli tutti o modificare le singole impostazioni.",
+    "accept_all_label": "Accetta tutti",
+    "reject_all_label": "Rifiuta tutti",
+    "preferences_label": "Preferenze",
+    "save_label": "Salva preferenze"
+  },
+  "tags": {
+    "google_analytics": {
+      "label": "Google Analytics",
+      "description": "Misura le visualizzazioni di pagina e l'andamento del traffico su questo sito."
+    },
+    "microsoft_clarity": {
+      "label": "Microsoft Clarity",
+      "description": "Registra clic e scorrimenti in forma anonima per migliorare l'usabilità del sito."
+    }
+  }
+}

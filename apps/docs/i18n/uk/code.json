@@ -1,0 +1,154 @@
+{
+  "homepage.showcase.banners.label": {
+    "message": "Банери",
+    "description": "Tab label for the Banners showcase workflow."
+  },
+  "homepage.showcase.banners.heading": {
+    "message": "Додайте банер і виведіть тег для вбудовування",
+    "description": "Heading for the Banners showcase workflow."
+  },
+  "homepage.showcase.banners.description": {
+    "message": "Налаштуйте дозволені джерела, дизайн і політику конфіденційності для кожного банера в {configFile}, а потім виведіть готовий обробник подій і відкладений тег скрипту за допомогою {snippetCmd}.",
+    "description": "Description of adding a banner and printing its embed snippet."
+  },
+  "homepage.showcase.banners.linkLabel": {
+    "message": "Підключити сайт",
+    "description": "Link label for the Connecting Sites documentation page."
+  },
+  "homepage.showcase.banners.alt": {
+    "message": "Додавання банера CookieGate та виведення фрагмента коду для вбудовування",
+    "description": "Accessible label for the Banners CLI terminal frame."
+  },
+  "homepage.showcase.cli.label": {
+    "message": "CLI",
+    "description": "Tab label for the CLI showcase workflow."
+  },
+  "homepage.showcase.cli.heading": {
+    "message": "Одне меню для кожного Worker і банера",
+    "description": "Heading for the interactive CLI showcase workflow."
+  },
+  "homepage.showcase.cli.description": {
+    "message": "Запустіть {cliCmd} без аргументів, щоб обрати каталог Worker, редагувати банери, переглянути зведення щодо згод за 30 днів або виконати розгортання безпосередньо в Cloudflare.",
+    "description": "Description of the interactive CookieGate CLI menu."
+  },
+  "homepage.showcase.cli.linkLabel": {
+    "message": "Читати довідник CLI",
+    "description": "Link label for the CLI Reference documentation page."
+  },
+  "homepage.showcase.cli.alt": {
+    "message": "Інтерактивне меню терміналу CookieGate",
+    "description": "Accessible label for the interactive CLI terminal frame."
+  },
+  "homepage.showcase.deploy.label": {
+    "message": "Розгортання",
+    "description": "Tab label for the Deploy showcase workflow."
+  },
+  "homepage.showcase.deploy.heading": {
+    "message": "Одна команда для підготовки та розгортання",
+    "description": "Heading for the Deploy showcase workflow."
+  },
+  "homepage.showcase.deploy.description": {
+    "message": "Команда розгортання перевіряє ваш токен і зону Cloudflare, створює простір імен KV {kvNamespace}, вбудовує конфігурацію у Worker, підключає власний домен і синхронізує {adminToken}.",
+    "description": "Description of provisioning and deploying CookieGate to Cloudflare Workers."
+  },
+  "homepage.showcase.deploy.linkLabel": {
+    "message": "Розгорнути в Cloudflare",
+    "description": "Link label for the Deployment documentation page."
+  },
+  "homepage.showcase.deploy.alt": {
+    "message": "Розгортання CookieGate Worker у Cloudflare через CLI",
+    "description": "Accessible label for the Deploy CLI terminal frame."
+  },
+  "homepage.meta.description": {
+    "message": "Банер згоди на cookie з власним хостингом на Cloudflare Workers для будь-якого сайту з блокуванням скриптів за CIPA, підтримкою GPC та приватними журналами у KV",
+    "description": "Homepage meta description for search engines and social previews."
+  },
+  "homepage.meta.title": {
+    "message": "CookieGate — один Worker для кожного банера згоди",
+    "description": "Homepage browser title."
+  },
+  "homepage.hero.eyebrow": {
+    "message": "Власний хостинг банерів згоди на cookie",
+    "description": "Short eyebrow label above the homepage headline."
+  },
+  "homepage.hero.title": {
+    "message": "Один Worker для кожного банера згоди.",
+    "description": "Primary homepage headline."
+  },
+  "homepage.hero.tagline": {
+    "message": "Розміщуйте легкі банери згоди для всіх ваших сайтів у власному обліковому записі Cloudflare. Необов'язкові скрипти типово вимкнені, Global Privacy Control працює автоматично, а журнали згод із захистом приватності зберігаються у вашому KV без сторонніх SaaS-скриптів.",
+    "description": "Homepage summary explaining self-hosted CookieGate banners and privacy defaults."
+  },
+  "homepage.hero.getStarted": {
+    "message": "Почати роботу",
+    "description": "Primary call to action linking to the Quick Start guide."
+  },
+  "homepage.hero.learnMore": {
+    "message": "Дізнатися більше",
+    "description": "Secondary call to action linking to the Overview page."
+  },
+  "homepage.features.multiBanner.title": {
+    "message": "Кілька банерів в одному Worker",
+    "description": "Feature title for hosting multiple website banners from one Worker."
+  },
+  "homepage.features.multiBanner.description": {
+    "message": "Обслуговуйте окремі банери згоди для різних сайтів з одного розгортання Worker — кожен зі своїми дозволеними джерелами, текстами, дизайном і версією політики.",
+    "description": "Feature description for multi-banner hosting."
+  },
+  "homepage.features.zeroTracking.title": {
+    "message": "Старт без відстеження та GPC",
+    "description": "Feature title for default-off tracking and Global Privacy Control."
+  },
+  "homepage.features.zeroTracking.description": {
+    "message": "Необов'язкові теги типово вимкнені. Банери з режимом opt-out можуть запускати їх раніше, водночас дотримуючись Global Privacy Control.",
+    "description": "Feature description for default-off tracking and GPC."
+  },
+  "homepage.features.isolatedDesigns.title": {
+    "message": "Чотири ізольовані дизайни",
+    "description": "Feature title for the four Shadow DOM banner designs."
+  },
+  "homepage.features.isolatedDesigns.description": {
+    "message": "Обирайте minimal-bar, floating-card, frosted-glass або docs-native у контейнері Shadow DOM, щоб стилі CSS вашого сайту ніколи не ламали банер.",
+    "description": "Feature description for the four Shadow DOM banner designs."
+  },
+  "homepage.features.embeddedPolicies.title": {
+    "message": "Вбудовані політики у Markdown",
+    "description": "Feature title for embedded Markdown privacy policies."
+  },
+  "homepage.features.embeddedPolicies.description": {
+    "message": "Підключайте зовнішню політику за HTTPS або вбудовуйте політику у форматі Markdown із датою last_updated, яка відображається у вікні налаштувань та за адресою /v1/banners/:id/privacy-policy.",
+    "description": "Feature description for embedded Markdown privacy policies."
+  },
+  "homepage.features.multiWorker.title": {
+    "message": "Каталоги XDG для кількох Worker",
+    "description": "Feature title for multi-worker XDG configuration folders."
+  },
+  "homepage.features.multiWorker.description": {
+    "message": "Керуйте окремими Worker для staging, production або клієнтів у ~/.config/cookiegate/<folder>/ з окремими файлами .env та спільними резервними обліковими даними.",
+    "description": "Feature description for multi-worker XDG configuration folders."
+  },
+  "homepage.features.oneCommandDeploy.title": {
+    "message": "Розгортання однією командою та журнали KV",
+    "description": "Feature title for one-command deployment and KV consent logs."
+  },
+  "homepage.features.oneCommandDeploy.description": {
+    "message": "Запустіть npx cookiegate deploy, щоб створити CONSENT_LOGS KV, підключити власний домен і синхронізувати ADMIN_TOKEN без ручного редагування wrangler.toml, а потім експортуйте захищені від ін'єкцій формул журнали у CSV.",
+    "description": "Feature description for one-command deployment and KV consent logs."
+  },
+  "homepage.showcase.heading": {
+    "message": "Ближче до справи",
+    "description": "Heading for the interactive CLI workflow showcase section."
+  },
+  "homepage.showcase.tabsLabel": {
+    "message": "Сценарії роботи CookieGate",
+    "description": "Accessible label for the showcase workflow tabs."
+  },
+  "homepage.blog.heading": {
+    "message": "Із блогу",
+    "description": "Heading for the recent blog posts section on the homepage."
+  },
+  "homepage.blog.description": {
+    "message": "Примітки до релізів, посібники з розгортання та нотатки про банери згоди на cookie з власним хостингом.",
+    "description": "Subtitle for the recent blog posts section on the homepage."
+  }
+}

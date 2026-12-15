@@ -1,0 +1,96 @@
+---
+id: consent-logs
+title: 同意日志
+description: 在不收集个人身份信息（PII）的前提下将匿名同意决策记录到 Cloudflare KV，查看 30 天摘要，筛选记录并导出防公式注入的 CSV 文件。
+sidebar_position: 4
+keywords:
+  - cookiegate
+  - consent logs
+  - cloudflare kv
+  - csv export
+  - admin token
+  - audit trail
+tags:
+  - features
+  - logs
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+将匿名的 <Terminology title="写入 CONSENT_LOGS KV 的匿名 JSON 审计条目" to="/docs/reference/terminology#banners-and-consent">同意记录</Terminology> 保存在您自己的 <Terminology title="用于存储匿名同意日志的 Cloudflare 键值存储" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> 命名空间中，通过 CLI 或交互式菜单查看 30 天汇总百分比并导出防公式注入的 CSV 报表。
+
+## 保护隐私的 KV 数据结构 \{#privacy-safe-kv-schema}
+
+当绑定了 `CONSENT_LOGS`（由 `npx cookiegate deploy` 自动创建，命名为 `<worker_name>-consent-logs`）后，Worker 会按横幅将记录存储在 `consent_bucket:<banner_id>` 下，并按 `settings.log_retention_days`（默认 `365` 天）设置过期 TTL。这与同意记录通常保留 12 个月的做法一致。如需更长时间地留存同意证明（例如覆盖 2 至 3 年的诉讼时效），可调高该值。已在配置中自行设置该值的，将保持原值不变。
+
+当单个存储桶中的记录数超过 `settings.max_records`（默认 `20000`）时，清理逻辑会优先移除已过期条目，再裁剪已被新决策覆盖的旧记录，同时保留每个浏览器的最新一次决策。
+
+| 字段               | 说明                                                                             |
+|------------------|--------------------------------------------------------------------------------|
+| `id`             | 服务端为单条日志生成的 UUID。                                                              |
+| `banner_id`      | 接收该次决策的横幅标识。                                                                   |
+| `consent_id`     | 浏览器生成的匿名 UUID v4，存储在对应横幅键名下的 `localStorage` 中。                                 |
+| `recorded_at`    | ISO-8601 UTC 时间戳（若客户端时间与服务端时间相差在 24 小时以内则采用客户端时间，否则采用服务端 UTC 时间）。              |
+| `method`         | 取值为 `accept-all`、`reject-all`、`custom` 或 `default`。                            |
+| `reason`         | 空字符串，或为 `region`、`gpc`、`new-choice-added`、`asked-again`、`not-all-accepted` 之一。 |
+| `policy_version` | 做出该次决策时生效的 `policy_version` 字符串。                                               |
+| `country`        | 粗粒度两位 Cloudflare 国家代码（不可用时为空）。                                                 |
+| `region`         | 粗粒度 Cloudflare 地区代码（不可用时为空）。                                                   |
+| `choices`        | 各已配置标签键名对应的状态映射（`true`、`false` 或 `null`）。                                      |
+
+:::info
+`POST /v1/consent` 会直接拒绝任何未识别的请求字段。系统绝不会收集或向 KV 写入 IP 地址、电子邮箱、User-Agent 请求头或访问过的页面 URL。
+:::
+
+## 使用 `ADMIN_TOKEN` 进行鉴权 \{#authentication-with-admin_token}
+
+调用 `GET /v1/admin/consents` 需要携带与 Worker `ADMIN_TOKEN` 密钥匹配的 `Authorization: Bearer <token>` 请求头。
+
+- `npx cookiegate deploy` 会自动将当前生效 `.env` 文件中的 `COOKIEGATE_ADMIN_TOKEN` 同步到 Worker 的 `ADMIN_TOKEN` 密钥。
+- `npx cookiegate logs` 会从当前 Worker 目录的 `.env`（或共享根 `.env`）自动读取 `COOKIEGATE_ADMIN_TOKEN`，并默认将 `--endpoint` 设为 `https://<settings.base_domain>`（未使用自定义域名时，则默认为上次部署保存的 workers.dev 地址），因此通常无需在命令行手动传入 `--token` 或 `--endpoint`。
+
+:::warning
+请避免在 Shell 命令中直接通过 `--token` 传递管理员密钥，以免泄露到命令历史记录中。建议改为将 `COOKIEGATE_ADMIN_TOKEN` 保存在权限为 `0600` 的 `.env` 文件中。
+:::
+
+## 查看 30 天摘要 \{#viewing-30-day-summaries}
+
+运行 `npx cookiegate logs summary`，即可统计筛选范围内近 30 天滚动窗口的记录数及保留一位小数的占比：
+
+```bash
+npx cookiegate logs summary --worker main --banner-id main-site
+```
+
+摘要会将决策划分为三类：
+
+- **全部接受（Accept all）** — 完全接受的数量与占比。
+- **全部关闭（Everything off）** — 合并数量与占比，并进一步细分为 **全部拒绝（Reject all）**、**地区（Region）** 默认关闭和 **GPC** 默认关闭。
+- **自定义选择（Own choices）** — 访客按标签单独配置的自定义选择。
+
+## 筛选与列出记录 \{#filtering-and-listing-records}
+
+三个 `logs` 子命令（`summary`、`list` 和 `export`）支持完全一致的筛选参数：
+
+```bash
+npx cookiegate logs list --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --country US-CA \
+  --tag google_analytics \
+  --state on
+```
+
+如需查询离线备份而非线上 Worker，可传入 `--file ./records.json`。
+
+## 防公式注入的 CSV 导出 \{#formula-safe-csv-export}
+
+将筛选后的同意记录导出至标准输出或指定文件：
+
+```bash
+npx cookiegate logs export --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --output consent-log.csv
+```
+
+任何以电子表格公式字符（`=`、`+`、`-`、`@`、制表符或换行符）开头的单元格，在执行 RFC 4180 转义前都会自动加上单引号前缀，确保导出的 CSV 文件可在 Excel、Numbers 和 Google Sheets 中安全打开。

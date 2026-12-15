@@ -1,0 +1,38 @@
+---
+title: Predstavljamo CookieGate
+description: Gostite več pasic za piškotke in soglasje za vsa svoja spletna mesta na enem samostojno gostovanem Cloudflare Workerju brez skriptov zunanjih ponudnikov SaaS.
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - soglasje za piškotke
+  - cloudflare workers
+  - samostojno gostovanje
+  - zasebnost
+tags:
+  - release
+  - privacy
+  - cloudflare workers
+---
+
+Vsakič, ko smo zagnali novo dokumentacijsko spletno mesto ali spletno aplikacijo, smo naleteli na isto oviro: dodajanje pasice za soglasje za piškotke je pomenilo bodisi plačevanje po domeni za težak zunanji skript bodisi kopiranje krhkega modalnega okna v vsak repozitorij.
+
+Ustvarili smo **CookieGate**, da ta vzorec nadomesti en sam Cloudflare Worker v vaši lasti.
+
+{/* truncate */}
+
+## En Worker za pasico vsakega spletnega mesta \{#one-worker-for-every-site-banner}
+
+Namesto upravljanja ločenih nadzornih plošč SaaS ali naročnin po posamezni domeni CookieGate prebere eno datoteko `config.json` in streže različne pasice glede na `data-banner-id`.
+
+Vsaka pasica ima svoj seznam dovoljenih izvorov `allowed_origins`, vizualni slog, besedilo, izbirne oznake za sledenje, regionalna pravila in vir politike zasebnosti. Dodajanje novega spletnega mesta pomeni en vnos pasice, zagon `npx cookiegate deploy` in lepljenje kratke odložene oznake `<script>`.
+
+## Zgrajeno znotraj Shadow DOM \{#built-inside-shadow-dom}
+
+Pasice za soglasje se pogosto pokvarijo, ko slogovne predloge gostiteljskega mesta preglasijo odmike gumbov, kontrast povezav ali pravila z-index.
+
+CookieGate streže `/v1/banner.js` brez kakršnih koli zunanjih odvisnosti med izvajanjem in izriše vse štiri vgrajene sloge (`minimal-bar`, `floating-card`, `frosted-glass` in `docs-native`) znotraj izoliranega vsebnika Shadow DOM, ki se samodejno prilagaja svetlim in temnim barvnim shemam.
+
+## Začnite z enim ukazom \{#start-with-one-command}
+
+Zaženite CLI neposredno z `npx cookiegate` (ali ga po želji namestite globalno), ustvarite mapo Workerja in sledite vodniku [Hitri začetek](/docs/getting-started/quick-start/), da svojo prvo pasico namestite v nekaj minutah.

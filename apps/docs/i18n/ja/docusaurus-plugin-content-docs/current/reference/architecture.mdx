@@ -1,0 +1,62 @@
+---
+id: architecture
+title: アーキテクチャ
+description: CookieGateが5 KBのvars上限を回避してconfig.jsonをWorkerへバンドルする仕組みと、Workerの全HTTPエンドポイントを解説します。
+sidebar_position: 3
+keywords:
+  - cookiegate
+  - architecture
+  - createWorker
+  - endpoints
+  - wrangler
+  - cloudflare workers
+tags:
+  - reference
+  - architecture
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+CookieGateが `config.json` から自己完結型のWorkerバンドルをビルドする仕組みと、公開バナー用および認証付き管理用のHTTPルートを確認できます。
+
+## バンドル済みWorker設定（`createWorker`） \{#bundled-worker-config-createworker}
+
+Cloudflare Workersでは `wrangler.toml` の `[vars]` テキストバインディングに1つあたり5 KBの上限があり、埋め込みMarkdownポリシーを含むマルチバナー設定はすぐにこの上限を超えてしまいます。
+
+JSONを `[vars]` にシリアライズする代わりに、`npx cookiegate generate` および `npx cookiegate deploy` は `config.json` の隣にある `.wrangler/cookiegate/` 内に次の2つのファイルを自動生成します。
+
+- **`.wrangler/cookiegate/config.json`** — 検証済みのWorker設定コピー。
+- **`.wrangler/cookiegate/worker.js`** — `cookiegate` パッケージから `createWorker` をインポートし、`createWorker(config)` をエクスポートするエントリーモジュール。
+
+```mermaid
+flowchart LR
+    Config["config.json"] -->|"npx cookiegate generate / deploy"| Bundle[".wrangler/cookiegate/worker.js + config.json"]
+    Config -->|"npx cookiegate generate / deploy"| Toml["wrangler.toml"]
+    Bundle --> Wrangler["同梱Wrangler"]
+    Toml --> Wrangler
+    Wrangler -->|"バンドルと custom_domain をデプロイ"| Edge["Cloudflare Edge Worker"]
+    Edge -->|"読み書き"| KV[("CONSENT_LOGS KV")]
+```
+
+Wranglerが静的なJSONインポートをWorkerスクリプトへ直接バンドルするため、実行時のJSONパース負荷も5 KBの `[vars]` 上限もなく設定を同梱できます。
+
+## Worker HTTPエンドポイント \{#worker-http-endpoints}
+
+デプロイされたすべてのCookieGate <Terminology title="Cloudflare Workers上で稼働するCookieGateのデプロイ" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> は、公開バナー用ルートと1つのBearer認証付き管理エンドポイントを公開します。
+
+| メソッド   | パス                               | 用途                                                                                   |
+|--------|----------------------------------|--------------------------------------------------------------------------------------|
+| `GET`  | `/`                              | 最小限のWorkerステータスページを返します（`HEAD` にも対応）。                                                |
+| `GET`  | `/health`                        | 稼働監視用に `{ ok: true, service: "cookiegate", banner_count }` を返します。                    |
+| `GET`  | `/v1/banner.js`                  | 依存関係ゼロのShadow DOMバナースクリプトを配信します（`Cache-Control: public, max-age=300`）。               |
+| `GET`  | `/v1/banners/:id/config`         | 厳格なCORS付きで公開バナー設定、Cloudflareの大まかな国・地域、`requires_opt_in`、`requires_reject_all` を返します。 |
+| `GET`  | `/v1/config?banner_id=:id`       | `/v1/banners/:id/config` のクエリパラメータ版エイリアス。                                            |
+| `GET`  | `/v1/banners/:id/privacy-policy` | エスケープ済みのスタンドアロンHTMLポリシーページをレンダリングするか、`privacy_policy_url` へ `302` リダイレクトします。         |
+| `POST` | `/v1/consent`                    | オリジン、ポリシーバージョン、GPCルール、ペイロードを検証し、`ConsentRecord` をKVへ書き込みます。                          |
+| `GET`  | `/v1/admin/consents`             | `Authorization: Bearer <token>` で認証された場合、絞り込み済みのJSONサマリーとレコード、またはCSVを返します。           |
+
+## オリジンとプライバシー境界 \{#origin-and-privacy-boundaries}
+
+- **厳格なオリジン許可リスト** — `/v1/banners/:id/config` と `POST /v1/consent` は `Origin` ヘッダーをバナーの `allowed_origins` リスト（`https://` または `http://localhost`）と照合します。
+- **リクエストにページURLを含めない** — `<script>` タグに `referrerpolicy="no-referrer"` を設定することで訪問URLがWorkerログに残るのを防ぎ、`POST /v1/consent` は予期しないJSONキーをすべて拒否します。
+- **Shadow DOMによる隔離** — `/v1/banner.js` は隔離された <Terminology title="サイト側のCSSがバナーに影響しないようにするブラウザの隔離境界" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology> ルート内に描画され、ホストと同期する `data-cg-theme` 属性、継承可能な `--cg-*` CSSカスタムプロパティ、明示的な `::part(...)` フックを提供します。任意の `stylesheets` URLはフェイルクローズで検証され（`https:` または同一オリジン/localhostの `http:` のみ）、`customCss` は厳密に `textContent` 経由で挿入されます。

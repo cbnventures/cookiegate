@@ -1,0 +1,154 @@
+{
+  "homepage.showcase.banners.label": {
+    "message": "横幅",
+    "description": "Tab label for the Banners showcase workflow."
+  },
+  "homepage.showcase.banners.heading": {
+    "message": "添加横幅并生成嵌入代码",
+    "description": "Heading for the Banners showcase workflow."
+  },
+  "homepage.showcase.banners.description": {
+    "message": "在 {configFile} 中为每个横幅配置允许的来源、外观设计与隐私政策，再通过 {snippetCmd} 输出可直接粘贴的宿主监听器和延迟加载脚本标签。",
+    "description": "Description of adding a banner and printing its embed snippet."
+  },
+  "homepage.showcase.banners.linkLabel": {
+    "message": "接入网站",
+    "description": "Link label for the Connecting Sites documentation page."
+  },
+  "homepage.showcase.banners.alt": {
+    "message": "添加 CookieGate 横幅并输出嵌入代码片段",
+    "description": "Accessible label for the Banners CLI terminal frame."
+  },
+  "homepage.showcase.cli.label": {
+    "message": "CLI",
+    "description": "Tab label for the CLI showcase workflow."
+  },
+  "homepage.showcase.cli.heading": {
+    "message": "一个菜单管理所有 Worker 与横幅",
+    "description": "Heading for the interactive CLI showcase workflow."
+  },
+  "homepage.showcase.cli.description": {
+    "message": "不带参数运行 {cliCmd}，即可选择 Worker 目录、编辑横幅、查看 30 天同意摘要，或直接部署到 Cloudflare。",
+    "description": "Description of the interactive CookieGate CLI menu."
+  },
+  "homepage.showcase.cli.linkLabel": {
+    "message": "阅读 CLI 参考",
+    "description": "Link label for the CLI Reference documentation page."
+  },
+  "homepage.showcase.cli.alt": {
+    "message": "CookieGate 交互式终端菜单",
+    "description": "Accessible label for the interactive CLI terminal frame."
+  },
+  "homepage.showcase.deploy.label": {
+    "message": "部署",
+    "description": "Tab label for the Deploy showcase workflow."
+  },
+  "homepage.showcase.deploy.heading": {
+    "message": "一条命令完成配置与部署",
+    "description": "Heading for the Deploy showcase workflow."
+  },
+  "homepage.showcase.deploy.description": {
+    "message": "部署流程会校验您的 Cloudflare 令牌与区域、创建 {kvNamespace} KV 命名空间、将配置打包进 Worker、绑定自定义域名并同步 {adminToken}。",
+    "description": "Description of provisioning and deploying CookieGate to Cloudflare Workers."
+  },
+  "homepage.showcase.deploy.linkLabel": {
+    "message": "部署到 Cloudflare",
+    "description": "Link label for the Deployment documentation page."
+  },
+  "homepage.showcase.deploy.alt": {
+    "message": "通过 CLI 将 CookieGate Worker 部署到 Cloudflare",
+    "description": "Accessible label for the Deploy CLI terminal frame."
+  },
+  "homepage.meta.description": {
+    "message": "基于 Cloudflare Workers 的自托管 Cookie 与隐私同意横幅，支持 CIPA 脚本拦截控制、全球隐私控制（GPC）自动响应及保护隐私的 KV 日志。",
+    "description": "Homepage meta description for search engines and social previews."
+  },
+  "homepage.meta.title": {
+    "message": "CookieGate - 一个 Worker，托管所有同意横幅",
+    "description": "Homepage browser title."
+  },
+  "homepage.hero.eyebrow": {
+    "message": "自托管 Cookie 同意管理",
+    "description": "Short eyebrow label above the homepage headline."
+  },
+  "homepage.hero.title": {
+    "message": "一个 Worker，托管所有同意横幅。",
+    "description": "Primary homepage headline."
+  },
+  "homepage.hero.tagline": {
+    "message": "在您自己的 Cloudflare 账户上为所有网站托管轻量级同意横幅。可选脚本默认关闭，自动遵循全球隐私控制（GPC），保护隐私的同意日志存储在您自己的 KV 命名空间中，零第三方 SaaS 脚本。",
+    "description": "Homepage summary explaining self-hosted CookieGate banners and privacy defaults."
+  },
+  "homepage.hero.getStarted": {
+    "message": "快速开始",
+    "description": "Primary call to action linking to the Quick Start guide."
+  },
+  "homepage.hero.learnMore": {
+    "message": "了解更多",
+    "description": "Secondary call to action linking to the Overview page."
+  },
+  "homepage.features.multiBanner.title": {
+    "message": "多横幅托管",
+    "description": "Feature title for hosting multiple website banners from one Worker."
+  },
+  "homepage.features.multiBanner.description": {
+    "message": "通过单个 Worker 部署为多个网站提供独立的 Cookie 横幅，每个横幅均可单独配置允许来源、文案、外观设计和政策版本。",
+    "description": "Feature description for multi-banner hosting."
+  },
+  "homepage.features.zeroTracking.title": {
+    "message": "零追踪启动与 GPC",
+    "description": "Feature title for default-off tracking and Global Privacy Control."
+  },
+  "homepage.features.zeroTracking.description": {
+    "message": "可选标签默认关闭。符合条件的选择退出（opt-out）横幅可在更早阶段启用，同时自动遵循全球隐私控制（GPC）。",
+    "description": "Feature description for default-off tracking and GPC."
+  },
+  "homepage.features.isolatedDesigns.title": {
+    "message": "四种隔离样式设计",
+    "description": "Feature title for the four Shadow DOM banner designs."
+  },
+  "homepage.features.isolatedDesigns.description": {
+    "message": "内置 minimal-bar、floating-card、frosted-glass 和 docs-native 四种设计，均渲染于 Shadow DOM 容器中，站点 CSS 不会破坏横幅样式。",
+    "description": "Feature description for the four Shadow DOM banner designs."
+  },
+  "homepage.features.embeddedPolicies.title": {
+    "message": "内嵌 Markdown 隐私政策",
+    "description": "Feature title for embedded Markdown privacy policies."
+  },
+  "homepage.features.embeddedPolicies.description": {
+    "message": "既可链接外部 HTTPS 政策页面，也可直接内嵌带 last_updated 日期的 Markdown 文档，自动渲染于偏好设置弹窗及 /v1/banners/:id/privacy-policy。",
+    "description": "Feature description for embedded Markdown privacy policies."
+  },
+  "homepage.features.multiWorker.title": {
+    "message": "多 Worker XDG 目录管理",
+    "description": "Feature title for multi-worker XDG configuration folders."
+  },
+  "homepage.features.multiWorker.description": {
+    "message": "在 ~/.config/cookiegate/<folder>/ 下分别管理预发布、生产或客户专属 Worker，支持目录级 .env 覆盖与共享回退凭据。",
+    "description": "Feature description for multi-worker XDG configuration folders."
+  },
+  "homepage.features.oneCommandDeploy.title": {
+    "message": "一键部署与 KV 日志",
+    "description": "Feature title for one-command deployment and KV consent logs."
+  },
+  "homepage.features.oneCommandDeploy.description": {
+    "message": "无需手动编辑 wrangler.toml，运行 npx cookiegate deploy 即可自动创建 CONSENT_LOGS KV、绑定自定义域名并同步 ADMIN_TOKEN，同时支持导出防公式注入的 CSV 日志。",
+    "description": "Feature description for one-command deployment and KV consent logs."
+  },
+  "homepage.showcase.heading": {
+    "message": "深入了解",
+    "description": "Heading for the interactive CLI workflow showcase section."
+  },
+  "homepage.showcase.tabsLabel": {
+    "message": "CookieGate 工作流",
+    "description": "Accessible label for the showcase workflow tabs."
+  },
+  "homepage.blog.heading": {
+    "message": "博客动态",
+    "description": "Heading for the recent blog posts section on the homepage."
+  },
+  "homepage.blog.description": {
+    "message": "版本发布说明、部署指南与自托管 Cookie 同意实践笔记。",
+    "description": "Subtitle for the recent blog posts section on the homepage."
+  }
+}

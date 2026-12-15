@@ -1,0 +1,33 @@
+{
+  "ui": {
+    "privacy_policy_link": "Integritetspolicy",
+    "terms_link": "Villkor",
+    "dismiss_label": "Dölj",
+    "close_label": "Stäng",
+    "location_prefix": "Plats",
+    "policy_version_prefix": "Policyversion",
+    "gpc_notice": "Spårning avstängd (Global Privacy Control)",
+    "blocked_notice": "Spårning avstängd på den här sidan",
+    "required_label": "Nödvändig",
+    "last_updated_prefix": "Senast uppdaterad",
+    "privacy_modal_aria_label": "Integritetsval"
+  },
+  "banner": {
+    "title": "Dina integritetsval",
+    "description": "Se vilka valfria cookies och liknande tekniker som är aktiva. Du kan avvisa alla eller ändra enskilda inställningar.",
+    "accept_all_label": "Acceptera alla",
+    "reject_all_label": "Avvisa alla",
+    "preferences_label": "Inställningar",
+    "save_label": "Spara inställningar"
+  },
+  "tags": {
+    "google_analytics": {
+      "label": "Google Analytics",
+      "description": "Mäter sidvisningar och trafiktrender på den här webbplatsen."
+    },
+    "microsoft_clarity": {
+      "label": "Microsoft Clarity",
+      "description": "Registrerar anonymiserade klick och skrollning för att förbättra webbplatsens användbarhet."
+    }
+  }
+}

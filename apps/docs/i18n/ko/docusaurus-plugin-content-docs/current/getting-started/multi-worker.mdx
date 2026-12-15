@@ -1,0 +1,101 @@
+---
+id: multi-worker
+title: 멀티 Worker 폴더
+description: XDG 설정 폴더와 폴더별 .env 파일을 사용해 프로덕션, 스테이징, 클라이언트용 CookieGate Worker를 분리 관리하세요.
+sidebar_position: 3
+keywords:
+  - cookiegate
+  - multi-worker
+  - xdg
+  - config folders
+  - env overrides
+  - staging
+tags:
+  - getting-started
+  - configuration
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+이름을 지정한 XDG <Terminology title="~/.config/cookiegate/ 아래의 독립된 XDG 설정 폴더" to="/docs/reference/terminology#logs-and-cli">Worker 폴더</Terminology>를 사용해 단일 CLI에서 스테이징, 프로덕션 또는 여러 클라이언트용 CookieGate <Terminology title="Cloudflare Workers에서 실행되는 CookieGate 배포" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology>를 따로 운영할 수 있습니다.
+
+## 멀티 Worker 폴더를 사용하는 이유 \{#why-use-multi-worker-folders}
+
+1. 스테이징과 프로덕션 Worker를 분리해 운영 사이트에 영향을 주지 않고 배너 변경 사항을 안전하게 테스트할 수 있습니다.
+2. 폴더별 `.env` 자격 증명으로 클라이언트나 조직별 Cloudflare 계정을 깔끔하게 격리합니다.
+3. 각 Worker의 `config.json`, 생성된 `wrangler.toml`, `.wrangler/cookiegate/` 번들을 독립된 디렉터리에 보관합니다.
+
+## 설정 탐색 우선순위 \{#how-config-discovery-works}
+
+`--config`나 `--worker` 없이 명령어를 실행하면 CookieGate는 다음 우선순위에 따라 `config.json`을 찾습니다.
+
+1. **현재 작업 디렉터리** (`./config.json`)
+2. **프로젝트 루트** (`package.json` 또는 `.git`이 있는 가장 가까운 상위 디렉터리)
+3. **XDG 루트 설정 디렉터리** (`~/.config/cookiegate/config.json`, 기존 단일 Worker 경로)
+4. **이름을 지정한 XDG Worker 하위 디렉터리** (`~/.config/cookiegate/<folder>/config.json`)
+
+어디에도 `config.json`이 아직 없으면 CookieGate가 첫 실행 시 `config.sample.json`을 바탕으로 `~/.config/cookiegate/default/config.json`을 초기화합니다.
+
+## Worker 폴더 생성, 마이그레이션, 이름 변경, 삭제 \{#creating-migrating-renaming-and-deleting-worker-folders}
+
+Worker 폴더 이름은 `/^[a-z0-9][a-z0-9_-]{0,63}$/` 패턴을 따르는 소문자 슬러그여야 합니다(예: `default`, `staging`, `client-acme`).
+
+```bash
+# 기본 config.json이 포함된 새 Worker 폴더 생성
+npx cookiegate worker create staging
+
+# ~/.config/cookiegate/ 아래의 모든 Worker 폴더 목록 보기
+npx cookiegate worker list
+
+# 기존 루트 파일(config.json, .env, wrangler.toml, .wrangler)을 이름 있는 폴더로 마이그레이션 (기본값: "default")
+npx cookiegate worker migrate
+npx cookiegate worker migrate main
+
+# 기존 Worker 폴더 이름 변경
+npx cookiegate worker rename default main
+
+# Worker 폴더 삭제 (-y/--yes를 전달하지 않으면 확인 메시지 표시)
+npx cookiegate worker delete staging
+npx cookiegate worker delete staging --yes
+```
+
+`npx cookiegate worker create <name>`을 실행하면 `settings.worker_name`이 `<name>`으로 미리 채워진 `~/.config/cookiegate/<name>/config.json`이 생성됩니다.
+
+`npx cookiegate worker migrate [target]`은 `~/.config/cookiegate/`의 루트 수준 기존 파일(`config.json`, `.env`, `wrangler.toml`, `.wrangler`)을 기존 항목을 덮어쓰지 않고 `~/.config/cookiegate/<target>/`으로 옮깁니다. `<target>`에 이미 `config.json` 또는 `.env`가 있으면 아무것도 옮기지 않고 기존 파일이 모두 루트에 그대로 남으므로, `config.json`과 해당 `.env`는 항상 함께 유지됩니다.
+
+`npx cookiegate worker delete <name>`은 폴더의 `.env`도 함께 삭제하며, 여기에는 Cloudflare API 토큰, `COOKIEGATE_ADMIN_TOKEN` 및 기타 모든 비밀 값이 포함됩니다. 배포된 Worker는 Cloudflare에 그대로 남습니다.
+
+## 특정 Worker 폴더 지정하기 \{#targeting-a-worker-folder}
+
+모든 CLI 명령어에 `-w, --worker <name>`을 전달하거나, 사용자 지정 파일 경로를 쓰려면 `-c, --config <path>`를 전달합니다.
+
+```bash
+npx cookiegate validate --worker staging
+npx cookiegate banner list --worker staging
+npx cookiegate deploy --worker staging
+npx cookiegate logs summary --worker staging
+```
+
+대화형 메뉴(`npx cookiegate`)에서는 설정이 여러 개 발견되면 시작 시 **Worker Folder** 선택 화면이 표시되며, **Switch Worker Folder**와 **Manage Worker Folders**에서 폴더를 전환, 생성, 마이그레이션, 이름 변경 또는 삭제할 수 있습니다.
+
+## 폴더별 `.env` 파일 \{#per-folder-env-files}
+
+`.env`는 항상 `config.json`과 같은 폴더에 둡니다. CookieGate는 활성 `config.json`과 같은 폴더의 `.env`에서만 비밀 값을 읽고 저장합니다(예: `~/.config/cookiegate/<folder>/.env`, 또는 `--config /path/to/config.json`을 사용하면 `/path/to/.env`). 다른 Worker 폴더나 공용 `~/.config/cookiegate/` 폴더의 `.env`를 가져다 쓰지 않습니다.
+
+CookieGate가 `CLOUDFLARE_API_TOKEN`(`deploy`용) 또는 `COOKIEGATE_ADMIN_TOKEN`(`deploy`와 `logs`용)을 읽을 때는 활성 `config.json` 옆의 `.env`가 우선하며, 셸 변수는 해당 `.env`에 그 키가 없을 때만 사용됩니다. `--token`이 항상 가장 우선합니다. Worker 폴더를 마이그레이션, 이름 변경 또는 삭제하면 해당 `.env`도 `config.json`과 함께 이동하거나 삭제됩니다. 대화형 메뉴에서 Worker 폴더를 전환하면 이전 폴더의 `.env` 값이 초기화되므로, 한 Worker의 토큰이 다른 Worker에 재사용되는 일은 없습니다.
+
+```text title="~/.config/cookiegate/"
+~/.config/cookiegate/
+├── main/
+│   ├── config.json       # 프로덕션 배너 및 설정
+│   ├── .env              # 프로덕션 COOKIEGATE_ADMIN_TOKEN
+│   ├── wrangler.toml     # 자동 생성됨 (gitignore 대상)
+│   └── .wrangler/        # 자동 생성된 번들
+└── client-acme/
+    ├── config.json       # 클라이언트 배너 및 설정
+    └── .env              # 클라이언트 전용 CLOUDFLARE_API_TOKEN + COOKIEGATE_ADMIN_TOKEN
+```
+
+:::tip
+`CLOUDFLARE_API_TOKEN`과 `COOKIEGATE_ADMIN_TOKEN`은 각 Worker 폴더의 `.env`에 보관하세요. 하나의 Cloudflare 토큰을 복사하지 않고 여러 Worker에서 공유하려면 대신 셸에서 export 하세요.
+:::

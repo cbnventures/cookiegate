@@ -1,0 +1,178 @@
+---
+id: connecting-sites
+title: Saitide ühendamine
+description: Manusta CookieGate bänner igale staatilisele saidile või Docusauruse rakendusele, kuula reaalajas nõusolekumuutusi ja välista tundlikud marsruudid.
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - embed snippet
+  - window.CookieGate
+  - docusaurus
+  - route exclusions
+  - tracking
+tags:
+  - features
+  - integration
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Ühenda mis tahes veebisait või Docusauruse rakendus oma CookieGate Workeriga, et valikulised skriptid püsiksid välja lülitatuna, kuni CookieGate annab loa vastavale jälgimismärgendile.
+
+## Genereeri manustuskood \{#generate-an-embed-snippet}
+
+Veendu, et sinu saidi täpne päritolu on lisatud vastava <Terminology title="Ühe saidi nõusolekuaken, päritolud ja poliitikaseaded" to="/docs/reference/terminology#banners-and-consent">bänneri</Terminology> loendisse `allowed_origins`, seejärel kuva selle manustuskood:
+
+```bash
+npx cookiegate snippet --banner-id main-site
+```
+
+Vaikimisi kasutab `npx cookiegate snippet` aadressi `https://<settings.base_domain>` sinu aktiivsest `config.json` failist või, kui `settings.base_domain` on tühi, viimase `npx cookiegate deploy` salvestatud workers.dev URL-i. URL-i ülekirjutamiseks lisa `--endpoint https://...`.
+
+```html
+<!-- Define setTagEnabled on your site. Keep optional tags off until granted. -->
+<script>
+  window.CookieGateOptions = {
+    // Optional presentation overrides: theme: 'auto', design: 'docs-native', position: 'bottom-right', dismissible: true, showLocation: false,
+    // Optional: locale: 'auto', // 'auto' or BCP-47 tag (for example, 'fr', 'de', 'ar')
+    // Optional: disabledUrls: ['/checkout', '/privacy'],
+    // Optional: policy: { markdown: '# Privacy Policy', lastUpdated: '2026-12-12' },
+    // Optional: styleMode: 'extend', stylesheets: ['/cookiegate.css'], customCss: ':host { --cg-accent: #2563eb; }',
+    onChange: function (state) {
+      window.setTagEnabled("google_analytics", state.choices["google_analytics"] === true);
+      window.setTagEnabled("microsoft_clarity", state.choices["microsoft_clarity"] === true);
+    }
+  };
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+<!-- For late listeners use window.CookieGate.subscribe(callback). -->
+```
+
+Jäta `referrerpolicy="no-referrer"` nii staatilistele kui ka dünaamiliselt lisatud skriptimärgenditele, et algne päring ei saadaks kunagi külastaja lehe URL-i Workerile.
+
+## Host-saidi esituse ülekirjutused \{#host-site-presentation-overrides}
+
+`window.CookieGateOptions` aktsepteerib esituse ülekirjutusi (`theme`, `design`, `position`, `dismissible` ja `showLocation`) koos valikutega `locale`, `translations`, `policy`, `stylesheets`, `customCss`, `styleMode`, `disabledUrls`, `legacyScripts` ja `onChange`. Vigased väärtused taanduvad bänneri serveripoolsele seadistusele.
+
+Vastavus- ja turvareeglid (`allowed_origins`, `policy_version`, `consent_max_age_days`, `preset`, `default_mode`, `opt_in_regions`, `opt_out_default_on`, `reject_all`, `reject_all_regions`, `honor_gpc`, `unknown_region_mode`, `tags` ja `entity_name`) jäävad failis `config.json` rangelt ainult administraatori hallata.
+
+## Nõusolekumuutuste käsitlemine \{#handling-consent-changes}
+
+Iga `onChange` ja `subscribe()` tagasikutse saab objekti `{ status, choices, decided, blocked, gpc }`. Algolek on `pending` tühjade valikutega, millele järgneb `ready` või `error`; käsitle iga puuduvat või `false` väärtusega märgendit väljalülitatuna.
+
+```js
+// Subscribe after the banner script loads. Late subscribers receive the current state immediately.
+const unsubscribe = window.CookieGate.subscribe(({ choices }) => {
+  window.setTagEnabled('google_analytics', choices['google_analytics'] === true);
+});
+
+// Call unsubscribe() when tearing down the listener.
+```
+
+Kui `opt_out_default_on` on lubatud, võivad kehtivad valikud olla `true` juba enne külastaja otsust. Ära käsitle neid kunagi salvestatud nõustumisena. Teosta funktsiooni `setTagEnabled` mõlemad harud ja paku hilisemaks muutmiseks nähtavat nuppu „Privaatsusvalikud“.
+
+Käivitamise ja peatamise API-ga integratsiooni puhul tagasta puhastusfunktsioon sünkroonselt. See näide eeldab, et sinu sait pakub objekti `analytics`.
+
+```js
+window.CookieGate.onConsent('google_analytics', () => {
+  analytics.start();
+  return () => analytics.stop();
+});
+```
+
+Puhastusfunktsioon käivitub loa lõppemisel, sealhulgas keeldumisel, märgendi väljalülitamise salvestamisel või välistatud marsruudile liikumisel. Integratsioon saab uuesti käivituda, kui luba taastub. Tühista ootel laadimised, taimerid ja järjekorras olevad sündmused, keela teenusepakkuja andmekogumine ning tühjenda vajadusel valikuline salvestusruum. Skripti eemaldamine ei saa töötavat koodi mälust eemaldada ega juba saadetud andmeid tagasi kutsuda. Pärandskriptide süstimine ootab salvestatud või selgesõnalist luba ega paku peatamisfunktsiooni. Aktiivse jälgimise jaoks kasuta tagasipööratavat käsitlejat.
+
+### Käitusaja API meetodid \{#runtime-api-methods}
+
+| Meetod                                 | Eesmärk                                                                                                                   |
+|----------------------------------------|---------------------------------------------------------------------------------------------------------------------------|
+| `window.CookieGate.subscribe(fn)`      | Liitub reaalajas nõusoleku oleku uuendustega; tagastab funktsiooni `unsubscribe`.                                         |
+| `window.CookieGate.getState()`         | Loeb kogu praeguse oleku objekti (`{ status, choices, decided, blocked, gpc }`).                                          |
+| `window.CookieGate.getConsent()`       | Loeb praeguse kehtivate märgendivalikute kaardi.                                                                          |
+| `window.CookieGate.hasConsent(key)`    | Tagastab `true` ainult siis, kui nimetatud valikuline märgend on aktiivsel URL-il kehtivalt lubatud.                      |
+| `window.CookieGate.onConsent(key, fn)` | Käivitub lubamisel. Tagasta puhastusfunktsioon loa tühistamiseks ja taaskäivitamiseks, vastasel juhul käivitub ühe korra. |
+| `window.CookieGate.openPreferences()`  | Avab Eelistuste modaalakna nõudmisel (ühenda jaluses oleva nähtava nupuga „Privaatsusvalikud“).                           |
+| `window.CookieGate.resetConsent()`     | Tühjendab brauserisse salvestatud otsuse ja kuvab bänneri külastajale uuesti.                                             |
+| `window.CookieGate.refresh()`          | Hindab URL-i välistusi uuesti pärast navigeerimist kohandatud marsruuterites, mis ei kasuta History API haake.            |
+| `window.CookieGate.setTheme(theme)`    | Vahetab bänneri teemat käitusajal (`'auto'`, `'light'` või `'dark'`).                                                     |
+| `window.CookieGate.setLocale(locale)`  | Vahetab bänneri keelt käitusajal (`'auto'` või BCP-47 märgend, nt `'fr'` või `'ar'`).                                     |
+
+:::warning
+Hoia märgendihaldurid, jälgimisskriptid, automaatsed lehevaatamised ja seansisalvestused enne esimest tagasikutset välja lülitatuna, isegi kui skripti laadimine ebaõnnestub. Tee iga käsitleja korduvalt kutsutavaks, kontrolli luba pärast asünkroonseid laadimisi uuesti ja peata andmekogumine, kui märgend muutub `false` väärtuseks.
+:::
+
+## Poliitika Markdowni edastamine host-saidilt \{#supplying-policy-markdown-from-the-host-site}
+
+Määra `window.CookieGateOptions.policy` enne `/v1/banner.js` laadimist, et kuvada Markdown otse oma saidi pakist:
+
+- Toetatud süntaks hõlmab pealkirju, lõike, täpploendeid, rasvast teksti ja absoluutseid `https://` linke.
+- Alguses olev YAML-päis (front matter) eemaldatakse automaatselt ning toores HTML või MDX-märgendid kuvatakse kodeeritud lihttekstina.
+- Edasta kehtiv `YYYY-MM-DD` kujul `lastUpdated` kuupäev selgesõnaliselt. Vigased kuupäevad, tühi sisu või sulgemata päis hoiavad valikulise jälgimise välja lülitatuna.
+
+## Docusauruse integratsiooni näide \{#docusaurus-integration-example}
+
+Loe oma avalik privaatsuspoliitika fail ehitusajal failis `docusaurus.config.js`:
+
+```js title="docusaurus.config.js"
+import { readFileSync } from 'node:fs';
+
+const customFields = {
+  privacyMarkdown: readFileSync('docs/privacy.md', 'utf8'),
+  privacyUpdated: '2026-12-10',
+};
+```
+
+Laadi bänner ühe korra failis `src/theme/Root.js`, asendades domeeni, bänneri ID, välistatud teed ja jälgimiskäsitlejad:
+
+```jsx title="src/theme/Root.js"
+import React, { useEffect } from 'react';
+import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
+import { setGoogleAnalytics, setMicrosoftClarity } from '../tracking';
+
+export default function Root({ children }) {
+  const { siteConfig: { customFields } } = useDocusaurusContext();
+
+  useEffect(() => {
+    if (document.getElementById('cookiegate-loader')) return;
+
+    window.CookieGateOptions = {
+      disabledUrls: ['/checkout', '/docs/private', '/search?preview=1', '#sensitive'],
+      policy: {
+        markdown: customFields.privacyMarkdown,
+        lastUpdated: customFields.privacyUpdated,
+      },
+      onChange({ choices }) {
+        setGoogleAnalytics(choices['google_analytics'] === true);
+        setMicrosoftClarity(choices['microsoft_clarity'] === true);
+      },
+    };
+
+    const loader = document.createElement('script');
+    loader.id = 'cookiegate-loader';
+    loader.dataset.bannerId = 'main-site';
+    loader.referrerPolicy = 'no-referrer';
+    loader.src = 'https://consent.example.com/v1/banner.js';
+    document.head.appendChild(loader);
+  }, [customFields]);
+
+  return <>{children}</>;
+}
+```
+
+## Tundlike lehtede välistamine \{#excluding-sensitive-pages}
+
+Edasta juursuhtelised teed (sealhulgas mis tahes baastee) või absoluutsed sama päritoluga URL-id massiivis `CookieGateOptions.disabledUrls`.
+
+- Sobitamine eirab lõpukaldkriipse ja võrdleb dekodeeritud teid täpselt, seega loetle alammarsruudid eraldi.
+- Teereegel katab kõik päringuparameetrid ja räsid sellel teel; päringuparameetri või räsiga reegel sobib ainult selle täpse päringu või räsiga.
+- CookieGate jälgib otselaadimisi, `history.pushState`, `history.replaceState`, `popstate` ja `hashchange` sündmusi lokaalselt brauseris, saatmata külastatud URL-e kunagi Workerile.
+- Välistatud marsruudil püsivad valikulised märgendid lokaalselt välja lülitatuna isegi siis, kui külastaja varem nõustus. Lubatud marsruudile naastes taastatakse tema salvestatud eelistus.
+
+:::info
+Pärandmärgendite `<script type="text/plain">` automaatne käivitamine nõuab seadet `legacyScripts: true` ilma `disabledUrls` või host-kuulajateta. Kuna staatilisi skriptimärgendeid ei saa pärast käivitamist mälust eemaldada, vii valikulised märgendid üle hosti käivitamise/peatamise funktsioonidele.
+:::

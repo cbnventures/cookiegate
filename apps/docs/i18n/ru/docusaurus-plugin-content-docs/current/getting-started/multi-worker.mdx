@@ -1,0 +1,101 @@
+---
+id: multi-worker
+title: Папки для нескольких Worker
+description: Управляйте отдельными CookieGate Worker для production, staging или клиентов с помощью папок конфигурации XDG и отдельных файлов .env в каждой папке.
+sidebar_position: 3
+keywords:
+  - cookiegate
+  - multi-worker
+  - xdg
+  - config folders
+  - env overrides
+  - staging
+tags:
+  - getting-started
+  - configuration
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Запускайте отдельные <Terminology title="Ваше развёртывание CookieGate на Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> CookieGate для staging, production или разных клиентов из одного CLI с помощью именованных <Terminology title="Изолированная папка конфигурации XDG в ~/.config/cookiegate/" to="/docs/reference/terminology#logs-and-cli">папок Worker</Terminology> XDG.
+
+## Зачем нужны папки для нескольких Worker? \{#why-use-multi-worker-folders}
+
+1. Разделяют staging и production Worker, чтобы вы могли безопасно проверять изменения баннеров, не затрагивая рабочие сайты.
+2. Изолируют аккаунты Cloudflare разных клиентов или организаций с помощью отдельных учётных данных `.env` для каждой папки.
+3. Хранят `config.json`, сгенерированный `wrangler.toml` и бандл `.wrangler/cookiegate/` каждого Worker в отдельной аккуратной директории.
+
+## Как работает поиск конфигурации \{#how-config-discovery-works}
+
+Когда вы запускаете команду без `--config` или `--worker`, CookieGate ищет `config.json` строго в таком порядке приоритета:
+
+1. **Текущая рабочая директория** (`./config.json`)
+2. **Корень проекта** (ближайшая родительская директория, содержащая `package.json` или `.git`)
+3. **Корневая директория XDG** (`~/.config/cookiegate/config.json`, устаревшее расположение для одного Worker)
+4. **Именованные поддиректории XDG Worker** (`~/.config/cookiegate/<folder>/config.json`)
+
+Если `config.json` ещё нигде не существует, при первом запуске CookieGate создаёт `~/.config/cookiegate/default/config.json` на основе `config.sample.json`.
+
+## Создание, миграция, переименование и удаление папок Worker \{#creating-migrating-renaming-and-deleting-worker-folders}
+
+Имена папок Worker должны быть строчными слагами, соответствующими `/^[a-z0-9][a-z0-9_-]{0,63}$/` (например, `default`, `staging` или `client-acme`).
+
+```bash
+# Создать новую папку Worker со стартовым config.json
+npx cookiegate worker create staging
+
+# Показать все именованные папки Worker в ~/.config/cookiegate/
+npx cookiegate worker list
+
+# Перенести устаревшие файлы из корня (config.json, .env, wrangler.toml, .wrangler) в именованную папку (по умолчанию: "default")
+npx cookiegate worker migrate
+npx cookiegate worker migrate main
+
+# Переименовать существующую папку Worker
+npx cookiegate worker rename default main
+
+# Удалить папку Worker (запрашивает подтверждение, если не передан -y/--yes)
+npx cookiegate worker delete staging
+npx cookiegate worker delete staging --yes
+```
+
+Команда `npx cookiegate worker create <name>` создаёт `~/.config/cookiegate/<name>/config.json` с уже заполненным полем `settings.worker_name`, равным `<name>`.
+
+Команда `npx cookiegate worker migrate [target]` переносит устаревшие файлы из корня `~/.config/cookiegate/` (`config.json`, `.env`, `wrangler.toml` и `.wrangler`) в `~/.config/cookiegate/<target>/`, не перезаписывая существующие элементы. Если в `<target>` уже есть `config.json` или `.env`, ничего не переносится, и все старые файлы остаются в корне, поэтому `config.json` и его `.env` всегда хранятся вместе.
+
+Команда `npx cookiegate worker delete <name>` удаляет в том числе `.env` этой папки вместе с токеном Cloudflare API, `COOKIEGATE_ADMIN_TOKEN` и другими секретами, которые в нём хранятся. Развёрнутый Worker остаётся в Cloudflare.
+
+## Выбор нужной папки Worker \{#targeting-a-worker-folder}
+
+Передавайте `-w, --worker <name>` в любую команду CLI или указывайте `-c, --config <path>` для произвольного пути к файлу:
+
+```bash
+npx cookiegate validate --worker staging
+npx cookiegate banner list --worker staging
+npx cookiegate deploy --worker staging
+npx cookiegate logs summary --worker staging
+```
+
+В интерактивном меню (`npx cookiegate`), если обнаружено несколько конфигураций, при запуске открывается выбор **папки Worker**, а переключать, создавать, переносить, переименовывать и удалять папки можно в разделах **Switch Worker Folder** и **Manage Worker Folders**.
+
+## Файлы `.env` в каждой папке \{#per-folder-env-files}
+
+Файл `.env` всегда лежит рядом со своим `config.json`. CookieGate читает и сохраняет секреты только в `.env` из той же папки, где находится активный `config.json` (например, `~/.config/cookiegate/<folder>/.env` или `/path/to/.env` для `--config /path/to/config.json`). Он никогда не берёт `.env` из другой папки Worker или из общей папки `~/.config/cookiegate/`.
+
+Когда CookieGate читает `CLOUDFLARE_API_TOKEN` (для `deploy`) или `COOKIEGATE_ADMIN_TOKEN` (для `deploy` и `logs`), приоритет такой: побеждает `.env` рядом с активным `config.json`, а переменная оболочки используется, только если в этом `.env` нет нужного ключа. Параметр `--token` всегда имеет наивысший приоритет. При миграции, переименовании или удалении папки Worker её `.env` переносится или удаляется вместе с `config.json`. При переключении папок Worker в интерактивном меню значения `.env` предыдущей папки сбрасываются, поэтому токен одного Worker никогда не используется для другого.
+
+```text title="~/.config/cookiegate/"
+~/.config/cookiegate/
+├── main/
+│   ├── config.json       # Баннеры и настройки production
+│   ├── .env              # Production COOKIEGATE_ADMIN_TOKEN
+│   ├── wrangler.toml     # Сгенерированный файл (в .gitignore)
+│   └── .wrangler/        # Сгенерированный бандл
+└── client-acme/
+    ├── config.json       # Баннеры и настройки клиента
+    └── .env              # Клиентские CLOUDFLARE_API_TOKEN + COOKIEGATE_ADMIN_TOKEN
+```
+
+:::tip
+Храните `CLOUDFLARE_API_TOKEN` и `COOKIEGATE_ADMIN_TOKEN` в `.env` каждой папки Worker. Чтобы использовать один токен Cloudflare для нескольких Worker без копирования, экспортируйте его в оболочке.
+:::

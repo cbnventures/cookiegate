@@ -1,0 +1,60 @@
+---
+id: terminology
+title: Terminologia
+description: Defina banner, Shadow DOM, Global Privacy Control, versão da política, Worker, Cloudflare KV e pasta de worker na documentação do CookieGate.
+sidebar_position: 4
+keywords:
+  - cookiegate
+  - terminology
+  - glossary
+  - banner
+  - gpc
+  - shadow dom
+  - cloudflare kv
+tags:
+  - reference
+  - glossary
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Definições curtas e práticas para os termos de banners, conformidade, Cloudflare e CLI usados ao longo da documentação do CookieGate.
+
+:::tip[Termos do glossário]
+Ao longo da documentação, verá <Terminology title="Um lembrete rápido, mesmo onde está a ler" to="/docs/reference/terminology">termos destacados</Terminology> com sublinhado pontilhado. Passe o cursor sobre qualquer um deles para um lembrete rápido do significado, ou clique para ir para a definição completa.
+:::
+
+## Banners e consentimento \{#banners-and-consent}
+
+| Termo                        | Também conhecido como    | Definição                                                                                                                                                                                |
+|------------------------------|--------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **banner**                   | aviso de consentimento   | Uma entrada no array `banners` de `config.json`. Define o `id`, `allowed_origins`, estilo visual, etiquetas de rastreio opcionais, texto e fonte da política de privacidade de um site.  |
+| **Shadow DOM**               | raiz DOM isolada         | Fronteira do navegador que separa a marcação e os estilos do banner do CookieGate do CSS do website anfitrião, evitando que os estilos da página distorçam a interface de consentimento. |
+| **excerto de incorporação**  | etiqueta de carregamento | O bloco de callback `window.CookieGateOptions` e a etiqueta `<script>` diferida gerados por `npx cookiegate snippet` que ligam um website a um ID de banner alojado.                     |
+| **registo de consentimento** | entrada de auditoria     | Um objeto JSON anónimo guardado em `CONSENT_LOGS` que regista `banner_id`, `consent_id`, `recorded_at`, `method`, `reason`, `policy_version`, região aproximada e `choices`.             |
+
+## Privacidade e conformidade \{#privacy-and-compliance}
+
+| Termo                           | Também conhecido como  | Definição                                                                                                                                                                                                          |
+|---------------------------------|------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Global Privacy Control**      | GPC                    | Uma preferência do navegador (`navigator.globalPrivacyControl` e `Sec-GPC: 1`) que indica que o rastreio opcional deve manter-se desativado. Respeitada automaticamente quando `honor_gpc` é `true`.               |
+| **versão da política**          | marca de versão        | A string `policy_version` guardada juntamente com cada decisão de visitante. Alterá-la invalida escolhas anteriores guardadas para que os visitantes recorrentes voltem a ser questionados.                        |
+| **região opt-in**               | área regulada          | Um código ISO de país ou país-região em `opt_in_regions` (33 predefinições da UE/EEE, `GB`, `CH` e `CA-QC`) onde `requires_opt_in` é sempre `true`, mesmo no modo `opt-out`.                                       |
+| **predefinição de privacidade** | perfil inicial         | Um de quatro perfis iniciais de privacidade (`strict`, `balanced`, `permissive` ou `custom`) que define regras de consentimento predefinidas em `config.json`; campos explícitos substituem sempre a predefinição. |
+| **início sem rastreio**         | desativado por defeito | O comportamento predefinido (salvo elegibilidade para `opt_out_default_on`) em que novas visitas começam com todas as etiquetas de rastreio opcionais desativadas em `opt-in` e `opt-out` até o visitante decidir. |
+
+## Cloudflare e implementação \{#cloudflare-and-deploy}
+
+| Termo             | Também conhecido como | Definição                                                                                                                                                                        |
+|-------------------|-----------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Worker**        | Cloudflare Worker     | A sua implementação autoalojada do CookieGate na rede edge da Cloudflare que serve `/v1/banner.js`, configurações de banner, políticas de privacidade e endpoints de registos.   |
+| **Cloudflare KV** | `CONSENT_LOGS`        | Namespace chave-valor chamado `<worker_name>-consent-logs` que `npx cookiegate deploy` aprovisiona automaticamente para reter registos anónimos de consentimento por bucket.     |
+| **token da API**  | token Cloudflare      | Credencial Cloudflare com âmbito restrito guardada como `CLOUDFLARE_API_TOKEN` com permissões de edição em Workers Scripts, Workers KV Storage e Workers Routes.                 |
+| **configuração**  | `config.json`         | Ficheiro JSON ignorado pelo Git que contém `settings` e `banners`. Empacotado em `.wrangler/cookiegate/config.json` durante `npx cookiegate generate` e `npx cookiegate deploy`. |
+
+## Registos e CLI \{#logs-and-cli}
+
+| Termo               | Também conhecido como      | Definição                                                                                                                                                                       |
+|---------------------|----------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **pasta de worker** | subdiretório XDG de config | Um diretório com nome em `~/.config/cookiegate/<folder>/` criado com `npx cookiegate worker create <name>` que guarda o `config.json` e o `.env` opcional de um Worker isolado. |
+| **ADMIN_TOKEN**     | token Bearer de admin      | Segredo do Worker sincronizado a partir de `COOKIEGATE_ADMIN_TOKEN` durante `npx cookiegate deploy` que autoriza pedidos `GET /v1/admin/consents` de `npx cookiegate logs`.     |

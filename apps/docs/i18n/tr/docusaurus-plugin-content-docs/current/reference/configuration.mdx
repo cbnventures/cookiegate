@@ -1,0 +1,134 @@
+---
+id: configuration
+title: Yapılandırma
+description: CookieGate'in config.json şemasındaki tüm alanlar, başlangıç config.sample.json varsayılanları ve .env ortam değişkenleri için referans.
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - config.json
+  - configuration
+  - settings
+  - banners
+  - env variables
+tags:
+  - reference
+  - configuration
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Genel Worker ayarlarını, banner bazlı davranışı, kaynakları, tasarımları ve gizlilik politikalarını gitignore ile hariç tutulan `config.json` dosyasında yapılandırın.
+
+## Üst Düzey Yapı \{#top-level-structure}
+
+Her `config.json` (deponun `config.sample.json` dosyasında belgelenmiştir) iki üst düzey anahtar içerir:
+
+- **`settings`** — Worker adı, özel temel alan adı, KV saklama gün sayısı ve banner başına kayıt sınırı.
+- **`banners`** — Her biri benzersiz küçük harfli `id` değerine sahip, boş olmayan <Terminology title="Tek bir sitenin onay istemi, kaynakları ve politika ayarları" to="/docs/reference/terminology#banners-and-consent">banner</Terminology> tanımları dizisi.
+
+```json title="config.json"
+{
+  "settings": {
+    "worker_name": "cookiegate",
+    "base_domain": "consent.example.com",
+    "log_retention_days": 365,
+    "max_records": 20000
+  },
+  "banners": [
+    {
+      "id": "main-site",
+      "name": "Main Website",
+      "entity_name": "Example Organization",
+      "privacy_policy_url": "https://example.com/privacy",
+      "terms_url": "https://example.com/terms",
+      "policy_version": "2026-12-12",
+      "consent_max_age_days": 365,
+      "allowed_origins": ["https://example.com"],
+      "preset": "strict",
+      "default_mode": "opt-in",
+      "unknown_region_mode": "opt-in",
+      "reject_all": "always",
+      "opt_out_default_on": false,
+      "honor_gpc": true,
+      "theme": "auto",
+      "design": "docs-native",
+      "position": "bottom-right"
+    }
+  ]
+}
+```
+
+## `settings` Alanları \{#settings-fields}
+
+| Alan                          | Tür      | Varsayılan              | Açıklama                                                                                                                                                                                                |
+|-------------------------------|----------|-------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `settings.worker_name`        | `string` | `"cookiegate"`          | Cloudflare Worker betik adı ve `<worker_name>-consent-logs` KV ön eki.                                                                                                                                  |
+| `settings.base_domain`        | `string` | `"consent.example.com"` | `npx cookiegate deploy` sırasında Worker'a bağlanan özel ana makine adı. Boş bırakırsanız Worker bunun yerine `https://<worker_name>.<your-subdomain>.workers.dev` adresine dağıtılır.                  |
+| `settings.log_retention_days` | `number` | `365`                   | Onay kayıtlarının süresi dolmadan Cloudflare KV'de saklanacağı gün sayısı. Onay kanıtını daha uzun süre saklamanız gerekiyorsa, örneğin 2 ila 3 yıllık yasal zamanaşımı süresi için, bu değeri artırın. |
+| `settings.max_records`        | `number` | `20000`                 | Budama başlamadan önce banner kovası başına saklanacak en fazla onay kaydı sayısı.                                                                                                                      |
+
+## `banners[]` Alanları \{#banners-fields}
+
+| Alan                      | Tür        | Varsayılan                              | Açıklama                                                                                                                                                                                                                                                          |
+|---------------------------|------------|-----------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `id`                      | `string`   | `"main-site"`                           | `data-banner-id` özniteliğine geçirilen küçük harfli tanımlayıcı (`a-z`, `0-9`, `_`, `-`, en fazla 64 karakter).                                                                                                                                                  |
+| `name`                    | `string`   | `"Main Website"`                        | CLI ve etkileşimli menüde gösterilen dahili görünen ad.                                                                                                                                                                                                           |
+| `entity_name`             | `string`   | `"Example Organization"`                | Banner'da ve barındırılan gizlilik politikası sayfasında gösterilen kuruluş adı.                                                                                                                                                                                  |
+| `allowed_origins`         | `string[]` | `["https://example.com"]`               | CORS ve `POST /v1/consent` için izin verilen tam `https://` veya `http://localhost` kaynakları.                                                                                                                                                                   |
+| `policy_version`          | `string`   | `"2026-12-12"`                          | Kararlarla birlikte saklanan sürüm dizesi; geri dönen ziyaretçilere yeniden sormak için değiştirin.                                                                                                                                                               |
+| `consent_max_age_days`    | `number`   | `365`                                   | Kaydedilen tercihin geçerli kaldığı gün sayısı. Bu sürenin sonunda banner ziyaretçiye yeniden sorar. Tarihsiz kaydedilmiş tercihler bir kez yeniden sorulur.                                                                                                      |
+| `preset`                  | `string`   | `"strict"`                              | Başlangıç gizlilik ön ayarı: `"strict"`, `"balanced"`, `"permissive"` veya `"custom"`. Aşağıdaki açık alanlar her zaman ön ayar varsayılanlarını geçersiz kılar.                                                                                                  |
+| `default_mode`            | `string`   | `"opt-in"` (`strict` üzerinden)         | `"opt-in"` veya `"opt-out"`. `opt_out_default_on` `true` olmadıkça her iki mod da isteğe bağlı etiketleri kapalı başlatır.                                                                                                                                        |
+| `opt_out_default_on`      | `boolean`  | `false`                                 | Yalnızca ilk ve uygun opt-out ziyaretlerinde etiketleri açık başlatır. Kayıtlı seçimler, hariç tutmalar ve dikkate alınan GPC her zaman önceliklidir.                                                                                                             |
+| `opt_in_regions`          | `string[]` | 33 bölge (AB/AEA, `GB`, `CH`, `CA-QC`)  | `opt-out` modunda bile her zaman opt-in gerektiren ISO ülke veya ülke-bölge kodları.                                                                                                                                                                              |
+| `unknown_region_mode`     | `string`   | `"opt-in"`                              | Konum veya Kanada eyaleti bilinmediğinde yedek davranış: `"opt-in"` (güvenli-kapalı) veya `"opt-out"`.                                                                                                                                                            |
+| `honor_gpc`               | `boolean`  | `true`                                  | `true` olduğunda etkin bir Global Privacy Control sinyali isteğe bağlı etiketleri engeller.                                                                                                                                                                       |
+| `theme`                   | `string`   | `"auto"`                                | Varsayılan renk teması: `"auto"`, `"light"` veya `"dark"`.                                                                                                                                                                                                        |
+| `design`                  | `string`   | `"docs-native"`                         | Görsel ön ayar: `minimal-bar`, `floating-card`, `frosted-glass` veya `docs-native`.                                                                                                                                                                               |
+| `position`                | `string`   | `"bottom-right"`                        | Ekran konumu: `bottom-bar`, `bottom-left` veya `bottom-right`.                                                                                                                                                                                                    |
+| `dismissible`             | `boolean`  | `true`                                  | Karar vermeden kapatmaya izin verir; `false` değeri Gizlilik Politikası bağlantısını tıklanabilir tutarken karartılmış arka planlı engelleyici bir `<dialog>` penceresi açar.                                                                                     |
+| `reject_all`              | `string`   | `"always"` (`strict` üzerinden)         | `"always"` Tümünü reddet düğmesini her yerde gösterir; `"as-required"` ilk ekranda yalnızca `requires_opt_in` `true` olduğunda (ve Tercihler içinde) gösterir; `"preferences-only"` yalnızca Tercihler içinde gösterir.                                           |
+| `reject_all_regions`      | `string[]` | —                                       | İsteğe bağlı. `"as-required"` altında ilk ekrandaki Tümünü reddet düğmesini bu kodlarla sınırlar (her kod `opt_in_regions` içinde de bulunmalıdır). Konumu bilinmeyen ziyaretçiler düğmeyi yine görür. Diğer ziyaretçiler Tercihler içinde her şeyi reddedebilir. |
+| `show_location`           | `boolean`  | `false`                                 | İstemin içinde kaba Cloudflare ülke ve bölge kodlarını gösterir (yalnızca görüntüleme amaçlı).                                                                                                                                                                    |
+| `privacy_policy_url`      | `string`   | `"https://example.com/privacy"`         | Harici `https://` gizlilik politikası URL'si. `embedded_privacy_policy` tanımlı değilse zorunludur.                                                                                                                                                               |
+| `embedded_privacy_policy` | `object`   | —                                       | Pencere ve Worker rotasında işlenen satır içi `{ title, body, last_updated }` (`YYYY-MM-DD`).                                                                                                                                                                     |
+| `terms_url`               | `string`   | `"https://example.com/terms"`           | İsteğe bağlı `https://` Kullanım Koşulları bağlantısı.                                                                                                                                                                                                            |
+| `tags`                    | `array`    | `google_analytics`, `microsoft_clarity` | Tercihler içinde gösterilen isteğe bağlı izleme etiketlerinin düz listesi (`{ key, label, description }`, benzersiz anahtarlar).                                                                                                                                  |
+| `banner`                  | `object`   | Standart nötr metin                     | `title`, `description`, `accept_all_label`, `reject_all_label`, `preferences_label` ve `save_label` için özel etiketler.                                                                                                                                          |
+| `default_locale`          | `string`   | `"en"`                                  | Otomatik algılama sayfa veya tarayıcı dili bulamadığında kullanılan varsayılan BCP-47 dil etiketi.                                                                                                                                                                |
+| `translations`            | `object`   | —                                       | BCP-47 dil etiketleriyle anahtarlanmış; `banner`, `tags`, yasal bağlantılar, `embedded_privacy_policy` veya `ui` değerlerini geçersiz kılan isteğe bağlı eşleme.                                                                                                  |
+
+## Gizlilik Ön Ayarları \{#privacy-presets}
+
+Her alanı elle yapılandırmadan tutarlı bir gizlilik varsayılanları kümesi uygulamak için `config.json` içinde (veya `npx cookiegate init` sırasında) bir `preset` seçin. `config.json` içindeki açık alanlar her zaman ön ayarı geçersiz kılar. `preset` tanımlı olmayan bir banner `strict` kullanır; `balanced`, `permissive` veya `custom` değerini açıkça seçin.
+
+| Ön Ayar      | `default_mode` | `opt_out_default_on` | `reject_all`    | `honor_gpc` | `unknown_region_mode` | `dismissible` |
+|--------------|----------------|----------------------|-----------------|-------------|-----------------------|---------------|
+| `strict`     | `"opt-in"`     | `false`              | `"always"`      | `true`      | `"opt-in"`            | `true`        |
+| `balanced`   | `"opt-out"`    | `false`              | `"as-required"` | `true`      | `"opt-in"`            | `true`        |
+| `permissive` | `"opt-out"`    | `true`               | `"as-required"` | `true`      | `"opt-in"`            | `true`        |
+| `custom`     | `"opt-in"`     | `false`              | `"always"`      | `true`      | `"opt-in"`            | `true`        |
+
+:::warning
+`permissive` ön ayarı katı bölgeler dışında seçim yapılmadan önce izlemeyi başlatır; bu da ABD CIPA, oturum kaydı ve opt-out simetrisi riskleri taşır. Sitenizde Microsoft Clarity veya reklam pikselleri kullanıyorsanız `strict` seçin.
+:::
+
+:::info
+Tüm ön ayarlar `honor_gpc: true` değerini korur. Global Privacy Control sinyallerini yok saymak CCPA/CPRA ve diğer ABD eyalet gizlilik yasalarını ihlal edebileceğinden, `honor_gpc` ayarını yalnızca hukuki incelemeniz izin veriyorsa elle kapatın.
+:::
+
+## Yönetici ve Ana Site Ayarları \{#admin-vs-host-site-settings}
+
+CookieGate, merkezi uyumluluk politikasını site bazlı görünümden ayırır:
+
+- **Yalnızca yönetici (`config.json`)** — `allowed_origins`, `policy_version`, `consent_max_age_days`, `preset`, `default_mode`, `opt_in_regions`, `opt_out_default_on`, `reject_all`, `reject_all_regions`, `honor_gpc`, `unknown_region_mode`, `tags` ve `entity_name` yalnızca Worker yapılandırmanız tarafından kontrol edilir ve ana sayfalar tarafından geçersiz kılınamaz.
+- **Ana site görünümü (`window.CookieGateOptions`)** — Siteler `locale`, `translations`, `policy`, `stylesheets`, `customCss`, `styleMode`, `disabledUrls`, `legacyScripts` ve `onChange` seçeneklerinin yanında `theme`, `design`, `position`, `dismissible` ve `showLocation` ayarlarını da geçersiz kılabilir.
+
+## Ortam Değişkenleri (`.env`) \{#environment-variables-env}
+
+Kimlik bilgilerini etkin `config.json` ile aynı klasördeki `.env` dosyasında saklayın (örneğin `~/.config/cookiegate/<folder>/.env`); bkz. [Klasör Bazlı `.env` Dosyaları](/docs/getting-started/multi-worker/#per-folder-env-files). `deploy` ve `logs` sırasında: etkin `config.json` dosyasının yanındaki `.env` önceliklidir; kabuk değişkeni yalnızca o `.env` dosyasında anahtar yoksa kullanılır. CookieGate, `.env` ve `config.json` dosyalarını `0600`, Worker klasörlerini ise `0700` izinleriyle oluşturur; böylece bunları yalnızca sizin kullanıcınız okuyabilir. Her satırı `KEY=value` biçiminde yazın: `export KEY=value` satırları atlanır, tırnak içindeki bir değer `#` içerebilir ve ardından `# yorum` gelebilir, tırnaksız bir değer ise yazıldığı gibi kullanılır. CookieGate, bir Worker `.env` dosyasını yüklerken `NODE_OPTIONS` ve diğer `NODE_*` anahtarlarını yok sayar; atladığı anahtarı ve dosyayı da bildirir.
+
+| Değişken                 | Gereklilik    | Hassas | Amaç                                                                                                              |
+|--------------------------|---------------|--------|-------------------------------------------------------------------------------------------------------------------|
+| `CLOUDFLARE_API_TOKEN`   | `deploy` için | Evet   | Bölge araması, KV oluşturma, Worker yükleme ve gizli anahtar eşitleme için Cloudflare API belirteci.              |
+| `COOKIEGATE_ADMIN_TOKEN` | `logs` için   | Evet   | Worker'a `ADMIN_TOKEN` olarak yüklenen ve `npx cookiegate logs` alt komutları tarafından okunan Bearer belirteci. |

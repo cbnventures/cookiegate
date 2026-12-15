@@ -1,0 +1,111 @@
+---
+id: deployment
+title: Namestitev
+description: Nastavite dovoljenja žetona API za Cloudflare in namestite CookieGate z enim ukazom, ki pripravi KV, domeno po meri ali brezplačen naslov workers.dev in skrivnosti Workerja.
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - namestitev
+  - cloudflare api token
+  - wrangler
+  - consent logs kv
+  - domena po meri
+  - workers.dev
+tags:
+  - getting-started
+  - deployment
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Namestite CookieGate neposredno iz ukazne vrstice s samodejno pripravo Cloudflare KV, usmerjanjem domene po meri ali brezplačnim naslovom workers.dev in sinhronizacijo skrivnosti.
+
+## Zakaj uporabiti `npx cookiegate deploy`? \{#why-use-npx-cookiegate-deploy}
+
+1. Odpravi ročne datoteke `wrangler.toml`, saj vsaka mapa Workerja na zahtevo ustvari svojo izolirano konfiguracijo za namestitev.
+2. Zapakira `config.json` neposredno v Worker prek `createWorker(config)`, zato konfiguracije z več pasicami nikoli ne dosežejo omejitve Cloudflare 5 KB za `[vars]`.
+3. Samodejno pripravi in ponovno uporabi imenski prostor <Terminology title="Shramba ključ-vrednost Cloudflare za anonimne dnevnike soglasij" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> `CONSENT_LOGS`.
+4. Sinhronizira `ADMIN_TOKEN` z nameščenim Workerjem, da ukaz `npx cookiegate logs` deluje takoj po namestitvi.
+
+## Dovoljenja žetona API \{#api-token-permissions}
+
+Ustvarite <Terminology title="Omejena poverilnica Cloudflare, ki jo uporablja npx cookiegate deploy" to="/docs/reference/terminology#cloudflare-and-deploy">žeton API</Terminology> po meri na [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) s temi dovoljenji:
+
+| Obseg   | Vir                | Dostop | Namen                                                                                                       |
+|---------|--------------------|--------|-------------------------------------------------------------------------------------------------------------|
+| Account | Workers Scripts    | Edit   | Naloži zapakiran skript Workerja in sinhronizira skrivnost `ADMIN_TOKEN`.                                   |
+| Account | Workers KV Storage | Edit   | Izpiše obstoječe imenske prostore in ustvari KV `<worker_name>-consent-logs`.                               |
+| Zone    | Workers Routes     | Edit   | Samo za domeno po meri: poišče cono za `settings.base_domain` in poveže domeno. Za workers.dev ni potrebno. |
+
+Deluje tudi žeton API na ravni računa. Na nadzorni plošči Cloudflare odprite **Manage account > Account API tokens** in mu dodelite ista dovoljenja.
+
+`npm run tail` uporablja isti žeton; dovoljenje Workers Scripts: Edit iz žetona za namestitev že zajema pretakanje dnevnikov. Žeton samo za tail potrebuje le Account > Workers Tail > Read. `npm run tail` zažene različico Wranglerja, nameščeno v projektu, nikoli pa tiste, ki jo prenese `npx`.
+
+Žeton shranite kot `CLOUDFLARE_API_TOKEN` v datoteko `.env` v isti mapi kot `config.json` (na primer `~/.config/cookiegate/<folder>/.env`). Med interaktivno namestitvijo prek `npx cookiegate` vas CookieGate za žeton vpraša, če manjka, in ga shrani z dovoljenji datoteke `0600`.
+
+## Domena po meri ali workers.dev \{#custom-domain-or-workersdev}
+
+`settings.base_domain` določa, kje teče vaš <Terminology title="Vaša namestitev CookieGate, ki teče na Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology>:
+
+| `settings.base_domain`                       | Naslov v živo                                        | Kaj naredi namestitev                                                                                      |
+|----------------------------------------------|------------------------------------------------------|------------------------------------------------------------------------------------------------------------|
+| Nastavljen (na primer `consent.example.com`) | `https://consent.example.com`                        | Poišče cono, preveri Workers Routes, doda pot `custom_domain = true` in zapiše `workers_dev = false`.      |
+| Prazen ali manjka                            | `https://<worker_name>.<your-subdomain>.workers.dev` | Poišče vaš račun, preskoči preverjanje cone, preveri poddomeno workers.dev in zapiše `workers_dev = true`. |
+
+Naslov workers.dev je brezplačen in ne zahteva lastne domene. Spletni naslovi ne smejo vsebovati podčrtajev, zato v `settings.worker_name` uporabite vezaje (na primer `my-consent`). Če želite obstoječo mapo Workerja preklopiti na workers.dev, izbrišite domeno po meri:
+
+```bash
+npx cookiegate settings edit --worker main --base-domain ""
+```
+
+Vaš račun Cloudflare mora imeti najprej poddomeno workers.dev. Cloudflare vas prosi, da jo izberete, ko prvič odprete **Workers & Pages** na nadzorni plošči. Če je vaš račun še nima, se namestitev ustavi, preden karkoli ustvari ali naloži, in prikaže povezavo, kjer jo lahko registrirate. Ko poddomena obstaja, znova zaženite namestitev.
+
+Brez domene po meri CookieGate poišče vaš račun prek žetona API. Če želite račun izbrati sami, dodajte `CLOUDFLARE_ACCOUNT_ID=<account-id>` v datoteko `.env` ob `config.json` (ID računa je 32-mestni del za `dash.cloudflare.com/` v naslovu vaše nadzorne plošče). Namestitev ga najprej prebere iz datoteke `.env` v mapi Workerja, nato iz spremenljivke lupine. Kadar je nastavljen, namestitev vedno uporabi ta račun, tudi če žeton dosega samo enega, in se ustavi, če ga žeton ne more doseči. Brez njega namestitev uporabi edini račun, ki ga žeton dosega, ali pa vam v interaktivnih namestitvah prek `npx cookiegate` omogoči izbiro s seznama. Pri domeni po meri namestitev uporabi račun, ki je lastnik cone domene, in `CLOUDFLARE_ACCOUNT_ID` prezre.
+
+Pri domeni po meri namestitev zapiše `workers_dev = false`, zato Worker, ki je odgovarjal tudi na svojem naslovu workers.dev, po naslednji namestitvi tam ne odgovarja več. Preklop z domene po meri na workers.dev stare domene ne odklopi. Namestitev vas na to opomni, če je ne želite več, pa jo lahko odstranite na nadzorni plošči Cloudflare pod **Workers & Pages** > vaš Worker > **Settings** > **Domains & Routes**.
+
+Po vsaki namestitvi CookieGate izpiše naslov v živo in ga shrani v `.wrangler/cookiegate/deployment.json`. Kadar je `settings.base_domain` prazen, `npx cookiegate snippet` in `npx cookiegate logs` uporabljata ta shranjeni naslov workers.dev.
+
+## Kaj naredi `npx cookiegate deploy` \{#what-npx-cookiegate-deploy-does}
+
+```mermaid
+sequenceDiagram
+    participant CLI as cookiegate CLI
+    participant CF as Cloudflare API
+    participant W as Vgrajeni Wrangler
+
+    CLI->>CLI: Preveri config.json
+    CLI->>CF: Preveri CLOUDFLARE_API_TOKEN
+    CLI->>CF: Poišče cono (domena po meri) ali račun (workers.dev) in preveri dovoljenja
+    CLI->>CF: Poišče poddomeno workers.dev (samo workers.dev)
+    CLI->>CF: Poišče ali ustvari <worker_name>-consent-logs KV
+    CLI->>CLI: Zapiše wrangler.toml in .wrangler/cookiegate/{worker.js, config.json}
+    CLI->>W: Namesti Worker + pot custom_domain ali workers_dev
+    W->>CF: Naloži zapakiran skript Workerja
+    CLI->>CF: Sinhronizira skrivnost ADMIN_TOKEN
+    CLI->>CLI: Izpiše in shrani naslov v živo
+```
+
+Vsak korak se izvede samodejno po vrstnem redu:
+
+- **Preverjanje konfiguracije** — Razčleni `config.json` po strogi shemi Zod.
+- **Preverjanje računa in dovoljenj** — Pri domeni po meri pregleda pripone domene `settings.base_domain`, da najde ustrezno cono Cloudflare, in preveri vsa tri dovoljenja žetona. Brez nje poišče vaš račun (ali uporabi `CLOUDFLARE_ACCOUNT_ID`) in preveri dovoljenji Workers Scripts in Workers KV Storage ter se ustavi, če račun nima poddomene workers.dev.
+- **Priprava KV** — Izpiše imenske prostore KV na računu ter ponovno uporabi `<worker_name>-consent-logs`, če obstaja, sicer ga samodejno ustvari.
+- **Ustvarjanje paketa** — Poleg `config.json` zapiše `wrangler.toml` (v `.gitignore`) ter ustvari `.wrangler/cookiegate/worker.js` in `.wrangler/cookiegate/config.json` z uvozom `createWorker(config)`.
+- **Namestitev z Wranglerjem** — Zažene vgrajeni binarni program `wrangler deploy --config` za objavo Workerja in povezavo `settings.base_domain` kot poti `custom_domain = true` z `workers_dev = false` ali vklop `workers_dev = true`, kadar domena po meri ni nastavljena.
+- **Sinhronizacija skrbniškega žetona** — Naloži `COOKIEGATE_ADMIN_TOKEN` kot skrivnost `ADMIN_TOKEN` Workerja. V interaktivnem načinu, če ne obstajata ne `COOKIEGATE_ADMIN_TOKEN` ne oddaljeni `ADMIN_TOKEN`, CookieGate ustvari naključen 32-bajtni šestnajstiški žeton in ga shrani v datoteko `.env` ob `config.json`.
+- **Naslov v živo** — Izpiše `Worker URL:` z naslovom v živo (`https://<settings.base_domain>` ali `https://<worker_name>.<your-subdomain>.workers.dev`) in ga shrani v `.wrangler/cookiegate/deployment.json`.
+
+:::warning
+Pri neinteraktivnih zagonih CLI (`npx cookiegate deploy`) mora biti `CLOUDFLARE_API_TOKEN` že nastavljen v datoteki `.env` ob `config.json` ali kot spremenljivka lupine. `.env` ob aktivnem `config.json` ima prednost, spremenljivka lupine pa se uporabi le, če ta `.env` ključa nima. Če `COOKIEGATE_ADMIN_TOKEN` ni nastavljen in oddaljeni `ADMIN_TOKEN` še ne obstaja, neinteraktivna namestitev izpiše opozorilo in preskoči nalaganje skrivnosti, dokler ne nastavite `COOKIEGATE_ADMIN_TOKEN` ali ne namestite interaktivno.
+:::
+
+## Ustvarjanje datotek brez namestitve \{#generating-files-without-deploying}
+
+Zaženite `npx cookiegate generate`, če želite lokalno pregledati ustvarjeni `wrangler.toml` in paket `.wrangler/cookiegate/` brez povezovanja s Cloudflare:
+
+```bash
+npx cookiegate generate --worker main
+```
+
+Tako `wrangler.toml` kot `.wrangler/` sta v `.gitignore` in se znova ustvarita ob vsakem zagonu `npx cookiegate generate` ali `npx cookiegate deploy`. Ne urejajte ju ročno.

@@ -1,0 +1,134 @@
+---
+id: configuration
+title: Konfiguracija
+description: Pregled vsakega polja v shemi config.json orodja CookieGate, privzetih vrednosti v config.sample.json in okoljskih spremenljivk .env.
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - config.json
+  - konfiguracija
+  - nastavitve
+  - pasice
+  - okoljske spremenljivke
+tags:
+  - reference
+  - configuration
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Nastavite globalne nastavitve Workerja, vedenje posameznih pasic, izvore, sloge in politike zasebnosti v datoteki `config.json` (v `.gitignore`).
+
+## Zgradba najvišje ravni \{#top-level-structure}
+
+Vsaka datoteka `config.json` (dokumentirana v datoteki repozitorija `config.sample.json`) ima dva ključa na najvišji ravni:
+
+- **`settings`** — Ime Workerja, osnovna domena po meri, dnevi hrambe v KV in omejitev zapisov na pasico.
+- **`banners`** — Neprazno polje definicij <Terminology title="Pasica za soglasje, izvori in nastavitve politike za eno spletno mesto" to="/docs/reference/terminology#banners-and-consent">pasic</Terminology>, vsaka z edinstvenim `id` z malimi črkami.
+
+```json title="config.json"
+{
+  "settings": {
+    "worker_name": "cookiegate",
+    "base_domain": "consent.example.com",
+    "log_retention_days": 365,
+    "max_records": 20000
+  },
+  "banners": [
+    {
+      "id": "main-site",
+      "name": "Main Website",
+      "entity_name": "Example Organization",
+      "privacy_policy_url": "https://example.com/privacy",
+      "terms_url": "https://example.com/terms",
+      "policy_version": "2026-12-12",
+      "consent_max_age_days": 365,
+      "allowed_origins": ["https://example.com"],
+      "preset": "strict",
+      "default_mode": "opt-in",
+      "unknown_region_mode": "opt-in",
+      "reject_all": "always",
+      "opt_out_default_on": false,
+      "honor_gpc": true,
+      "theme": "auto",
+      "design": "docs-native",
+      "position": "bottom-right"
+    }
+  ]
+}
+```
+
+## Polja `settings` \{#settings-fields}
+
+| Polje                         | Tip      | Privzeto                | Opis                                                                                                                                                                                                            |
+|-------------------------------|----------|-------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `settings.worker_name`        | `string` | `"cookiegate"`          | Ime skripta Cloudflare Worker in predpona za KV `<worker_name>-consent-logs`.                                                                                                                                   |
+| `settings.base_domain`        | `string` | `"consent.example.com"` | Ime gostitelja po meri, povezano z Workerjem ob `npx cookiegate deploy`. Če ga izpustite, se namestitev izvede na `https://<worker_name>.<your-subdomain>.workers.dev`.                                         |
+| `settings.log_retention_days` | `number` | `365`                   | Število dni hrambe zapisov soglasij v Cloudflare KV pred potekom. Vrednost povečajte, če morate dokaz o soglasju hraniti dlje, na primer zaradi morebitnih pravnih zahtevkov v 2- do 3-letnem zastaralnem roku. |
+| `settings.max_records`        | `number` | `20000`                 | Največje število zapisov soglasij v vedru posamezne pasice pred čiščenjem.                                                                                                                                      |
+
+## Polja `banners[]` \{#banners-fields}
+
+| Polje                     | Tip        | Privzeto                                | Opis                                                                                                                                                                                                                             |
+|---------------------------|------------|-----------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `id`                      | `string`   | `"main-site"`                           | Kratek identifikator z malimi črkami (`a-z`, `0-9`, `_`, `-`, največ 64 znakov), podan v `data-banner-id`.                                                                                                                       |
+| `name`                    | `string`   | `"Main Website"`                        | Interno prikazno ime v CLI in interaktivnem meniju.                                                                                                                                                                              |
+| `entity_name`             | `string`   | `"Example Organization"`                | Ime organizacije, prikazano v pasici in na gostovani strani politike zasebnosti.                                                                                                                                                 |
+| `allowed_origins`         | `string[]` | `["https://example.com"]`               | Točni izvori `https://` ali `http://localhost`, dovoljeni za CORS in `POST /v1/consent`.                                                                                                                                         |
+| `policy_version`          | `string`   | `"2026-12-12"`                          | Niz različice, shranjen z odločitvami; spremenite ga, da povratne obiskovalce znova pozovete.                                                                                                                                    |
+| `consent_max_age_days`    | `number`   | `365`                                   | Število dni, ko shranjena izbira ostane veljavna. Nato pasica obiskovalca ponovno vpraša. Izbire, shranjene brez datuma, se ponovno vprašajo enkrat.                                                                             |
+| `preset`                  | `string`   | `"strict"`                              | Začetna prednastavitev zasebnosti: `"strict"`, `"balanced"`, `"permissive"` ali `"custom"`. Izrecna polja spodaj vedno preglasijo privzete vrednosti prednastavitve.                                                             |
+| `default_mode`            | `string`   | `"opt-in"` (prek `strict`)              | `"opt-in"` ali `"opt-out"`. Oba načina začneta z izklopljenimi izbirnimi oznakami, razen če je `opt_out_default_on` enak `true`.                                                                                                 |
+| `opt_out_default_on`      | `boolean`  | `false`                                 | Zažene oznake samo za prve, ustrezne obiske opt-out. Shranjene izbire, izključitve in upoštevani GPC imajo prednost.                                                                                                             |
+| `opt_in_regions`          | `string[]` | 33 regij (EU/EGP, `GB`, `CH`, `CA-QC`)  | Kode držav ali regij ISO, ki vedno zahtevajo opt-in tudi v načinu `opt-out`.                                                                                                                                                     |
+| `unknown_region_mode`     | `string`   | `"opt-in"`                              | Rezervni način, ko lokacija ali kanadska provinca ni na voljo: `"opt-in"` (varno zaprto) ali `"opt-out"`.                                                                                                                        |
+| `honor_gpc`               | `boolean`  | `true`                                  | Ko je `true`, aktivni signal Global Privacy Control blokira izbirne oznake.                                                                                                                                                      |
+| `theme`                   | `string`   | `"auto"`                                | Privzeta barvna shema: `"auto"`, `"light"` ali `"dark"`.                                                                                                                                                                         |
+| `design`                  | `string`   | `"docs-native"`                         | Vizualna prednastavitev: `minimal-bar`, `floating-card`, `frosted-glass` ali `docs-native`.                                                                                                                                      |
+| `position`                | `string`   | `"bottom-right"`                        | Postavitev na zaslonu: `bottom-bar`, `bottom-left` ali `bottom-right`.                                                                                                                                                           |
+| `dismissible`             | `boolean`  | `true`                                  | Dovoli zaprtje brez odločitve; `false` odpre blokirno okno `<dialog>` z zatemnjenim ozadjem, povezava Politika zasebnosti pa ostane klikljiva.                                                                                   |
+| `reject_all`              | `string`   | `"always"` (prek `strict`)              | `"always"` povsod prikaže Zavrni vse; `"as-required"` ga prikaže na prvem zaslonu samo, ko je `requires_opt_in` enak `true` (in v Nastavitvah); `"preferences-only"` ga prikaže samo v Nastavitvah.                              |
+| `reject_all_regions`      | `string[]` | —                                       | Izbirno. Pri `"as-required"` omeji gumb Zavrni vse na prvem zaslonu na te kode (vsaka mora biti tudi v `opt_in_regions`). Obiskovalci z neznano lokacijo ga še vedno vidijo. Drugi obiskovalci lahko vse zavrnejo v Nastavitvah. |
+| `show_location`           | `boolean`  | `false`                                 | Prikaže grobi kodi države in regije Cloudflare v pasici (samo za prikaz).                                                                                                                                                        |
+| `privacy_policy_url`      | `string`   | `"https://example.com/privacy"`         | Zunanji URL politike zasebnosti `https://`. Obvezen, razen če je nastavljen `embedded_privacy_policy`.                                                                                                                           |
+| `embedded_privacy_policy` | `object`   | —                                       | Vdelani `{ title, body, last_updated }` (`YYYY-MM-DD`), izrisan v oknu in na poti Workerja.                                                                                                                                      |
+| `terms_url`               | `string`   | `"https://example.com/terms"`           | Izbirna povezava `https://` na pogoje uporabe.                                                                                                                                                                                   |
+| `tags`                    | `array`    | `google_analytics`, `microsoft_clarity` | Seznam izbirnih oznak za sledenje, prikazanih v Nastavitvah (`{ key, label, description }`, edinstveni ključi).                                                                                                                  |
+| `banner`                  | `object`   | Standardno nevtralno besedilo           | Napisi po meri za `title`, `description`, `accept_all_label`, `reject_all_label`, `preferences_label` in `save_label`.                                                                                                           |
+| `default_locale`          | `string`   | `"en"`                                  | Privzeta jezikovna oznaka BCP-47, kadar samodejno zaznavanje ne najde jezika strani ali brskalnika.                                                                                                                              |
+| `translations`            | `object`   | —                                       | Izbirni slovar po oznakah BCP-47, ki preglasi `banner`, `tags`, pravne povezave, `embedded_privacy_policy` ali `ui`.                                                                                                             |
+
+## Prednastavitve zasebnosti \{#privacy-presets}
+
+Izberite `preset` v `config.json` (ali med `npx cookiegate init`), da uveljavite usklajen nabor privzetih nastavitev zasebnosti brez ročnega nastavljanja vsakega polja. Izrecna polja v `config.json` vedno preglasijo prednastavitev. Pasica brez `preset` uporablja `strict`; `balanced`, `permissive` ali `custom` izberite izrecno.
+
+| Prednastavitev | `default_mode` | `opt_out_default_on` | `reject_all`    | `honor_gpc` | `unknown_region_mode` | `dismissible` |
+|----------------|----------------|----------------------|-----------------|-------------|-----------------------|---------------|
+| `strict`       | `"opt-in"`     | `false`              | `"always"`      | `true`      | `"opt-in"`            | `true`        |
+| `balanced`     | `"opt-out"`    | `false`              | `"as-required"` | `true`      | `"opt-in"`            | `true`        |
+| `permissive`   | `"opt-out"`    | `true`               | `"as-required"` | `true`      | `"opt-in"`            | `true`        |
+| `custom`       | `"opt-in"`     | `false`              | `"always"`      | `true`      | `"opt-in"`            | `true`        |
+
+:::warning
+Prednastavitev `permissive` zažene sledenje pred izbiro zunaj strogih regij, kar prinaša tveganja glede ameriškega zakona CIPA, snemanja sej in simetrije zavrnitve. Če vaše spletno mesto uporablja Microsoft Clarity ali oglaševalske piksle, izberite `strict`.
+:::
+
+:::info
+Vse prednastavitve ohranjajo `honor_gpc: true`. Nastavitev `honor_gpc` ročno onemogočite samo, če to dovoljuje vaš pravni pregled, saj lahko neupoštevanje signalov Global Privacy Control krši CCPA/CPRA in druge zakone ameriških zveznih držav o zasebnosti.
+:::
+
+## Skrbniške nastavitve in nastavitve gostiteljskega mesta \{#admin-vs-host-site-settings}
+
+CookieGate loči osrednjo politiko skladnosti od prikaza na posameznem spletnem mestu:
+
+- **Samo za skrbnika (`config.json`)** — `allowed_origins`, `policy_version`, `consent_max_age_days`, `preset`, `default_mode`, `opt_in_regions`, `opt_out_default_on`, `reject_all`, `reject_all_regions`, `honor_gpc`, `unknown_region_mode`, `tags` in `entity_name` nadzoruje izključno konfiguracija vašega Workerja in jih gostiteljske strani ne morejo preglasiti.
+- **Prikaz gostiteljskega mesta (`window.CookieGateOptions`)** — Spletna mesta lahko preglasijo `theme`, `design`, `position`, `dismissible` in `showLocation` poleg `locale`, `translations`, `policy`, `stylesheets`, `customCss`, `styleMode`, `disabledUrls`, `legacyScripts` in `onChange`.
+
+## Okoljske spremenljivke (`.env`) \{#environment-variables-env}
+
+Poverilnice shranite v datoteko `.env` v isti mapi kot aktivni `config.json` (na primer `~/.config/cookiegate/<folder>/.env`); glejte [Datoteke `.env` po mapah](/docs/getting-started/multi-worker/#per-folder-env-files). Pri `deploy` in `logs` velja: `.env` ob aktivnem `config.json` ima prednost, spremenljivka lupine pa se uporabi le, če ta `.env` ključa nima. CookieGate zapisuje `.env` in `config.json` z dovoljenji `0600` ter ustvarja mape Workerjev z `0700`, zato jih lahko bere samo vaš uporabnik. Vsako vrstico zapišite kot `KEY=value`: vrstice `export KEY=value` se preskočijo, vrednost v narekovajih lahko vsebuje `#` in ji lahko sledi `# comment`, vrednost brez narekovajev pa se uporabi natanko tako, kot je zapisana. CookieGate pri nalaganju `.env` Workerja prezre `NODE_OPTIONS` in druge ključe `NODE_*` ter navede preskočeni ključ in datoteko.
+
+| Spremenljivka            | Zahtevano   | Občutljivo | Namen                                                                                                  |
+|--------------------------|-------------|------------|--------------------------------------------------------------------------------------------------------|
+| `CLOUDFLARE_API_TOKEN`   | Za `deploy` | Da         | Žeton API za Cloudflare za iskanje cone, pripravo KV, nalaganje Workerja in sinhronizacijo skrivnosti. |
+| `COOKIEGATE_ADMIN_TOKEN` | Za `logs`   | Da         | Žeton Bearer, naložen kot `ADMIN_TOKEN` na Workerju, ki ga berejo podukazi `npx cookiegate logs`.      |

@@ -1,0 +1,62 @@
+---
+id: architecture
+title: Архитектура
+description: Разберете как CookieGate вгражда config.json в Worker-а, без да удря лимита от 5 KB за променливи, и прегледайте всяка HTTP крайна точка на Worker-а.
+sidebar_position: 3
+keywords:
+  - cookiegate
+  - architecture
+  - createWorker
+  - endpoints
+  - wrangler
+  - cloudflare workers
+tags:
+  - reference
+  - architecture
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Разгледайте как CookieGate изгражда самостоятелни Worker пакети от `config.json` и предоставя публичните маршрути за банера и защитената админ крайна точка.
+
+## Вградена конфигурация на Worker-а (`createWorker`) \{#bundled-worker-config-createworker}
+
+Cloudflare Workers налагат лимит от 5 KB за всяка текстова променлива в `[vars]` на `wrangler.toml`, който конфигурациите с множество банери и вградени Markdown политики бързо надвишават.
+
+Вместо да сериализират JSON в `[vars]`, командите `npx cookiegate generate` и `npx cookiegate deploy` създават два генерирани файла в `.wrangler/cookiegate/` до вашия `config.json`:
+
+- **`.wrangler/cookiegate/config.json`** — Валидираното копие на конфигурацията на вашия Worker.
+- **`.wrangler/cookiegate/worker.js`** — Генериран входен модул, който импортира `createWorker` от пакета `cookiegate` и експортира `createWorker(config)`.
+
+```mermaid
+flowchart LR
+    Config[config.json] -->|npx cookiegate generate / deploy| Bundle[.wrangler/cookiegate/worker.js + config.json]
+    Config -->|npx cookiegate generate / deploy| Toml[wrangler.toml]
+    Bundle --> Wrangler[Вграден Wrangler]
+    Toml --> Wrangler
+    Wrangler -->|Разполага пакет + custom_domain| Edge[Cloudflare Edge Worker]
+    Edge -->|Чете/Записва| KV[(CONSENT_LOGS KV)]
+```
+
+Тъй като Wrangler пакетира статичния JSON импорт директно в скрипта на Worker-а, конфигурацията ви се доставя вътре в Worker-а без никакво натоварване за парсване на JSON по време на изпълнение и без лимита от 5 KB за `[vars]`.
+
+## HTTP крайни точки на Worker-а \{#worker-http-endpoints}
+
+Всеки разположен CookieGate <Terminology title="Вашето разполагане на CookieGate в Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> предоставя публични маршрути за банера и една защитена с Bearer токен админ крайна точка:
+
+| Метод  | Път                              | Предназначение                                                                                                                                   |
+|--------|----------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------|
+| `GET`  | `/`                              | Обслужва минималната начална страница за статуса на Worker-а (поддържа се и `HEAD`).                                                             |
+| `GET`  | `/health`                        | Връща `{ ok: true, service: "cookiegate", banner_count }` за проверки за достъпност.                                                             |
+| `GET`  | `/v1/banner.js`                  | Обслужва Shadow DOM скрипта за банера без външни зависимости (`Cache-Control: public, max-age=300`).                                             |
+| `GET`  | `/v1/banners/:id/config`         | Връща публичната конфигурация на банера, приблизителната държава/регион от Cloudflare, `requires_opt_in` и `requires_reject_all` със строг CORS. |
+| `GET`  | `/v1/config?banner_id=:id`       | Псевдоним с query параметър за `/v1/banners/:id/config`.                                                                                         |
+| `GET`  | `/v1/banners/:id/privacy-policy` | Визуализира безопасна самостоятелна HTML страница с политиката или връща `302` пренасочване към `privacy_policy_url`.                            |
+| `POST` | `/v1/consent`                    | Валидира origin, версия на политиката, GPC правила и тялото на заявката, след което записва `ConsentRecord` в KV.                                |
+| `GET`  | `/v1/admin/consents`             | Връща филтрирано JSON обобщение + записи или CSV при оторизация с `Authorization: Bearer <token>`.                                               |
+
+## Граници за произход (Origin) и поверителност \{#origin-and-privacy-boundaries}
+
+- **Строги списъци с разрешени домейни** — `/v1/banners/:id/config` и `POST /v1/consent` проверяват заглавката `Origin` спрямо списъка `allowed_origins` на банера (`https://` или `http://localhost`).
+- **Без URL адреси на страници в заявките** — Задаването на `referrerpolicy="no-referrer"` в `<script>` тага държи посетените URL адреси извън логовете на Worker-а, а `POST /v1/consent` отхвърля всякакви неочаквани JSON ключове.
+- **Shadow DOM изолация** — `/v1/banner.js` се визуализира в изолиран <Terminology title="Изолационна граница в браузъра, която не позволява на CSS стиловете на сайта да влияят на банера" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology> корен със синхронизирани от сайта атрибути `data-cg-theme`, наследени CSS променливи `--cg-*` и изрични `::part(...)` селектори. Незадължителните URL адреси в `stylesheets` се валидират по принципа fail-closed (само `https:` или `http:` от същия origin/localhost), а `customCss` се вмъква строго чрез `textContent`.

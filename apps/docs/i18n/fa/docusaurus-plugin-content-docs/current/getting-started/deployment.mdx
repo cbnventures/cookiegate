@@ -1,0 +1,111 @@
+---
+id: deployment
+title: استقرار
+description: تنظیم مجوزهای توکن Cloudflare API و استقرار CookieGate با یک دستور که KV، دامنه اختصاصی یا نشانی رایگان workers.dev و سکرت‌های Worker را به‌طور خودکار آماده می‌کند.
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - deployment
+  - cloudflare api token
+  - wrangler
+  - consent logs kv
+  - custom domain
+  - workers.dev
+tags:
+  - getting-started
+  - deployment
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+CookieGate را مستقیماً از طریق CLI با آماده‌سازی خودکار Cloudflare KV، مسیریابی دامنه اختصاصی یا نشانی رایگان workers.dev و همگام‌سازی سکرت‌ها مستقر کنید.
+
+## چرا از `npx cookiegate deploy` استفاده کنیم؟ \{#why-use-npx-cookiegate-deploy}
+
+1. نیاز به فایل‌های دستی `wrangler.toml` را از بین می‌برد تا هر پوشه Worker پیکربندی استقرار ایزوله خودش را هنگام نیاز تولید کند.
+2. فایل `config.json` را از طریق `createWorker(config)` مستقیماً در Worker می‌گنجاند تا پیکربندی‌های چندبنری هرگز به محدودیت ۵ کیلوبایتی `[vars]` در Cloudflare برخورد نکنند.
+3. فضای نام <Terminology title="ذخیره‌ساز کلید-مقدار Cloudflare برای نگهداری گزارش‌های ناشناس رضایت" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> با نام `CONSENT_LOGS` را به‌طور خودکار می‌سازد یا از نمونه موجود استفاده می‌کند.
+4. مقدار `ADMIN_TOKEN` را با Worker مستقرشده همگام‌سازی می‌کند تا `npx cookiegate logs` بلافاصله پس از استقرار کار کند.
+
+## مجوزهای API Token \{#api-token-permissions}
+
+یک <Terminology title="اعتبارنامه محدودشده Cloudflare که توسط npx cookiegate deploy استفاده می‌شود" to="/docs/reference/terminology#cloudflare-and-deploy">API token</Terminology> اختصاصی در [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) با این مجوزها بسازید:
+
+| دامنه (Scope) | منبع (Resource)    | دسترسی (Access) | هدف                                                                                                           |
+|---------------|--------------------|-----------------|---------------------------------------------------------------------------------------------------------------|
+| Account       | Workers Scripts    | Edit            | بارگذاری اسکریپت تجمیع‌شده Worker و همگام‌سازی سکرت `ADMIN_TOKEN`.                                            |
+| Account       | Workers KV Storage | Edit            | مشاهده فهرست فضاهای نام موجود و ساخت `<worker_name>-consent-logs` KV.                                         |
+| Zone          | Workers Routes     | Edit            | فقط برای دامنه اختصاصی: یافتن Zone مربوط به `settings.base_domain` و اتصال دامنه. برای workers.dev لازم نیست. |
+
+توکن API سطح حساب (Account API token) هم کار می‌کند. در داشبورد Cloudflare به **Manage account > Account API tokens** بروید و همین مجوزها را به آن بدهید.
+
+دستور `npm run tail` از همان توکن استفاده می‌کند؛ مجوز Workers Scripts: Edit در توکن استقرار، پخش زنده لاگ‌ها را هم پوشش می‌دهد. توکنی که فقط برای tail ساخته می‌شود تنها به Account > Workers Tail > Read نیاز دارد. دستور `npm run tail` همان نسخه Wrangler نصب‌شده در پروژه را اجرا می‌کند و هرگز نسخه‌ای را که `npx` دانلود کرده اجرا نمی‌کند.
+
+توکن را با نام `CLOUDFLARE_API_TOKEN` در فایل `.env` هم‌پوشه با `config.json` خود ذخیره کنید (برای مثال `~/.config/cookiegate/<folder>/.env`). هنگام استقرار تعاملی از طریق `npx cookiegate`، اگر توکن موجود نباشد، CookieGate آن را از شما می‌پرسد و با سطح دسترسی `0600` ذخیره می‌کند.
+
+## دامنه اختصاصی یا workers.dev \{#custom-domain-or-workersdev}
+
+مقدار `settings.base_domain` تعیین می‌کند <Terminology title="استقرار CookieGate شما که روی Cloudflare Workers اجرا می‌شود" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> شما کجا اجرا شود:
+
+| `settings.base_domain`                      | نشانی فعال                                           | کار استقرار                                                                                                                           |
+|---------------------------------------------|------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------|
+| تنظیم‌شده (برای مثال `consent.example.com`) | `https://consent.example.com`                        | Zone را پیدا می‌کند، Workers Routes را بررسی می‌کند، مسیر `custom_domain = true` را اضافه می‌کند و `workers_dev = false` را می‌نویسد. |
+| خالی یا حذف‌شده                             | `https://<worker_name>.<your-subdomain>.workers.dev` | حساب شما را پیدا می‌کند، بررسی Zone را رد می‌کند، زیردامنه workers.dev را بررسی می‌کند و `workers_dev = true` را می‌نویسد.            |
+
+نشانی workers.dev رایگان است و به دامنه شخصی نیاز ندارد. نشانی‌های وب نمی‌توانند زیرخط داشته باشند، پس در `settings.worker_name` از خط تیره استفاده کنید (برای مثال `my-consent`). برای تغییر یک پوشه Worker موجود به workers.dev، دامنه اختصاصی را پاک کنید:
+
+```bash
+npx cookiegate settings edit --worker main --base-domain ""
+```
+
+حساب Cloudflare شما ابتدا به یک زیردامنه workers.dev نیاز دارد. Cloudflare اولین باری که **Workers & Pages** را در داشبورد باز می‌کنید از شما می‌خواهد یکی انتخاب کنید. اگر حساب شما هنوز زیردامنه‌ای ندارد، استقرار پیش از ساخت یا بارگذاری هر چیزی متوقف می‌شود و پیوندی را نشان می‌دهد که می‌توانید در آن یکی ثبت کنید. بعد از ایجاد زیردامنه، استقرار را دوباره اجرا کنید.
+
+بدون دامنه اختصاصی، استقرار حساب شما را از طریق API token پیدا می‌کند. برای انتخاب حساب توسط خودتان، `CLOUDFLARE_ACCOUNT_ID=<account-id>` را به `.env` کنار `config.json` اضافه کنید (شناسه حساب همان بخش ۳۲ نویسه‌ای بعد از `dash.cloudflare.com/` در نشانی داشبورد شماست). استقرار ابتدا آن را از فایل `.env` خودِ همان Worker می‌خواند و اگر آنجا نبود، از یک متغیر شل. وقتی این متغیر تنظیم شده باشد، استقرار همیشه از همان حساب استفاده می‌کند، حتی اگر توکن فقط به یک حساب دسترسی داشته باشد، و اگر توکن به آن دسترسی نداشته باشد متوقف می‌شود. بدون آن، استقرار از تنها حسابی که توکن به آن دسترسی دارد استفاده می‌کند، یا در استقرار تعاملی از طریق `npx cookiegate` به شما اجازه می‌دهد از یک فهرست انتخاب کنید. با دامنه اختصاصی، استقرار از حسابی استفاده می‌کند که مالک Zone دامنه است و `CLOUDFLARE_ACCOUNT_ID` را نادیده می‌گیرد.
+
+با دامنه اختصاصی، استقرار `workers_dev = false` را می‌نویسد؛ پس Workerی که روی نشانی workers.dev خود هم پاسخ می‌داد، بعد از استقرار بعدی دیگر پاسخ نمی‌دهد. تغییر از دامنه اختصاصی به workers.dev دامنه قبلی را جدا نمی‌کند. استقرار این را یادآوری می‌کند و اگر دیگر به آن دامنه نیاز ندارید، می‌توانید آن را در داشبورد Cloudflare از مسیر **Workers & Pages** > Worker خود > **Settings** > **Domains & Routes** حذف کنید.
+
+پس از هر استقرار، CookieGate نشانی فعال را چاپ می‌کند و در `.wrangler/cookiegate/deployment.json` ذخیره می‌کند. وقتی `settings.base_domain` خالی است، `npx cookiegate snippet` و `npx cookiegate logs` از همان نشانی workers.dev ذخیره‌شده استفاده می‌کنند.
+
+## دستور `npx cookiegate deploy` چه کارهایی انجام می‌دهد؟ \{#what-npx-cookiegate-deploy-does}
+
+```mermaid
+sequenceDiagram
+    participant CLI as cookiegate CLI
+    participant CF as Cloudflare API
+    participant W as Packaged Wrangler
+
+    CLI->>CLI: اعتبارسنجی config.json
+    CLI->>CF: بررسی CLOUDFLARE_API_TOKEN
+    CLI->>CF: یافتن Zone (دامنه اختصاصی) یا حساب (workers.dev) و بررسی مجوزها
+    CLI->>CF: جست‌وجوی زیردامنه workers.dev (فقط workers.dev)
+    CLI->>CF: یافتن یا ساخت <worker_name>-consent-logs KV
+    CLI->>CLI: نوشتن wrangler.toml و .wrangler/cookiegate/{worker.js, config.json}
+    CLI->>W: استقرار Worker + مسیر custom_domain یا workers_dev
+    W->>CF: بارگذاری اسکریپت تجمیع‌شده Worker
+    CLI->>CF: همگام‌سازی سکرت ADMIN_TOKEN
+    CLI->>CLI: چاپ و ذخیره نشانی فعال
+```
+
+هر مرحله به‌طور خودکار به ترتیب اجرا می‌شود:
+
+- **اعتبارسنجی پیکربندی** — فایل `config.json` را با شمای سخت‌گیرانه Zod بررسی می‌کند.
+- **بررسی حساب و مجوزها** — با دامنه اختصاصی، پسوندهای دامنه `settings.base_domain` را بررسی می‌کند تا Zone متناظر در Cloudflare را پیدا کند و هر سه مجوز توکن را تأیید می‌کند. بدون دامنه اختصاصی، حساب شما را پیدا می‌کند (یا از `CLOUDFLARE_ACCOUNT_ID` استفاده می‌کند)، مجوزهای Workers Scripts و Workers KV Storage را تأیید می‌کند و اگر حساب زیردامنه workers.dev نداشته باشد متوقف می‌شود.
+- **آماده‌سازی KV** — فضاهای نام KV حساب را فهرست می‌کند و اگر `<worker_name>-consent-logs` موجود باشد از آن استفاده می‌کند، در غیر این صورت به‌طور خودکار آن را می‌سازد.
+- **تولید بسته استقرار** — فایل `wrangler.toml` (موجود در gitignore) را کنار `config.json` می‌نویسد و فایل‌های `.wrangler/cookiegate/worker.js` و `.wrangler/cookiegate/config.json` را با ایمپورت `createWorker(config)` تولید می‌کند.
+- **استقرار با Wrangler** — نسخه همراه بسته `wrangler deploy --config` را برای انتشار Worker و اتصال `settings.base_domain` به‌صورت مسیر `custom_domain = true` همراه با `workers_dev = false` اجرا می‌کند، یا وقتی دامنه اختصاصی تنظیم نشده `workers_dev = true` را فعال می‌کند.
+- **همگام‌سازی توکن ادمین** — مقدار `COOKIEGATE_ADMIN_TOKEN` را به‌عنوان سکرت `ADMIN_TOKEN` روی Worker بارگذاری می‌کند. در حالت تعاملی، اگر نه `COOKIEGATE_ADMIN_TOKEN` و نه یک `ADMIN_TOKEN` روی سرور وجود داشته باشد، CookieGate یک توکن هگز تصادفی ۳۲ بایتی تولید کرده و در `.env` کنار `config.json` ذخیره می‌کند.
+- **نشانی فعال** — عبارت `Worker URL:` را همراه با نشانی فعال (`https://<settings.base_domain>` یا `https://<worker_name>.<your-subdomain>.workers.dev`) چاپ می‌کند و در `.wrangler/cookiegate/deployment.json` ذخیره می‌کند.
+
+:::warning
+در اجراهای غیرتعاملی CLI (`npx cookiegate deploy`)، متغیر `CLOUDFLARE_API_TOKEN` باید از قبل در `.env` کنار `config.json` یا به‌صورت متغیر شل تنظیم شده باشد. فایل `.env` کنار `config.json` فعال اولویت دارد؛ متغیر شل فقط زمانی استفاده می‌شود که آن `.env` این کلید را نداشته باشد. اگر `COOKIEGATE_ADMIN_TOKEN` تنظیم نشده باشد و هنوز `ADMIN_TOKEN` روی سرور وجود نداشته باشد، استقرار غیرتعاملی هشدار می‌دهد و تا زمانی که `COOKIEGATE_ADMIN_TOKEN` را تنظیم کنید یا به‌صورت تعاملی مستقر کنید، از بارگذاری سکرت صرف‌نظر می‌کند.
+:::
+
+## تولید فایل‌ها بدون استقرار \{#generating-files-without-deploying}
+
+دستور `npx cookiegate generate` را اجرا کنید تا `wrangler.toml` و بسته `.wrangler/cookiegate/` تولیدشده را بدون برقراری ارتباط با Cloudflare به‌صورت محلی بررسی کنید:
+
+```bash
+npx cookiegate generate --worker main
+```
+
+هر دو مورد `wrangler.toml` و `.wrangler/` در gitignore قرار دارند و در هر اجرای `npx cookiegate generate` یا `npx cookiegate deploy` دوباره تولید می‌شوند. آن‌ها را به‌صورت دستی ویرایش نکنید.

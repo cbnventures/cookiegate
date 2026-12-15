@@ -1,0 +1,134 @@
+---
+id: configuration
+title: Cấu hình
+description: Tra cứu toàn bộ các trường trong lược đồ config.json của CookieGate, giá trị mặc định trong config.sample.json và biến môi trường .env.
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - config.json
+  - configuration
+  - settings
+  - banners
+  - env variables
+tags:
+  - reference
+  - configuration
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Cấu hình các thiết lập Worker toàn cục, hành vi từng banner, origin được phép, giao diện và chính sách quyền riêng tư trong tệp `config.json` (đã gitignore).
+
+## Cấu trúc cấp cao nhất \{#top-level-structure}
+
+Mỗi tệp `config.json` (được minh họa bởi `config.sample.json` trong kho mã nguồn) gồm hai khóa cấp cao nhất:
+
+- **`settings`** — Tên Worker, tên miền tùy chỉnh, số ngày lưu trữ KV và giới hạn số bản ghi mỗi banner.
+- **`banners`** — Mảng không rỗng chứa các định nghĩa <Terminology title="Hộp thoại đồng ý, origin được phép và thiết lập chính sách của một trang web" to="/docs/reference/terminology#banners-and-consent">banner</Terminology>, mỗi banner có một `id` chữ thường duy nhất.
+
+```json title="config.json"
+{
+  "settings": {
+    "worker_name": "cookiegate",
+    "base_domain": "consent.example.com",
+    "log_retention_days": 365,
+    "max_records": 20000
+  },
+  "banners": [
+    {
+      "id": "main-site",
+      "name": "Main Website",
+      "entity_name": "Example Organization",
+      "privacy_policy_url": "https://example.com/privacy",
+      "terms_url": "https://example.com/terms",
+      "policy_version": "2026-12-12",
+      "consent_max_age_days": 365,
+      "allowed_origins": ["https://example.com"],
+      "preset": "strict",
+      "default_mode": "opt-in",
+      "unknown_region_mode": "opt-in",
+      "reject_all": "always",
+      "opt_out_default_on": false,
+      "honor_gpc": true,
+      "theme": "auto",
+      "design": "docs-native",
+      "position": "bottom-right"
+    }
+  ]
+}
+```
+
+## Các trường trong `settings` \{#settings-fields}
+
+| Trường                        | Kiểu     | Mặc định                | Mô tả                                                                                                                                                                                          |
+|-------------------------------|----------|-------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `settings.worker_name`        | `string` | `"cookiegate"`          | Tên script Cloudflare Worker và tiền tố cho KV `<worker_name>-consent-logs`.                                                                                                                   |
+| `settings.base_domain`        | `string` | `"consent.example.com"` | Tên miền tùy chỉnh gắn với Worker khi chạy `npx cookiegate deploy`. Bỏ trống để triển khai lên `https://<worker_name>.<your-subdomain>.workers.dev`.                                           |
+| `settings.log_retention_days` | `number` | `365`                   | Số ngày lưu giữ bản ghi đồng ý trong Cloudflare KV trước khi hết hạn. Hãy tăng giá trị này nếu bạn cần lưu bằng chứng về sự đồng ý lâu hơn, chẳng hạn theo thời hiệu khởi kiện từ 2 đến 3 năm. |
+| `settings.max_records`        | `number` | `20000`                 | Số bản ghi đồng ý tối đa giữ lại cho mỗi bucket banner trước khi cắt tỉa.                                                                                                                      |
+
+## Các trường trong `banners[]` \{#banners-fields}
+
+| Trường                    | Kiểu       | Mặc định                                 | Mô tả                                                                                                                                                                                                                                                               |
+|---------------------------|------------|------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `id`                      | `string`   | `"main-site"`                            | Slug chữ thường (`a-z`, `0-9`, `_`, `-`, tối đa 64 ký tự) truyền vào `data-banner-id`.                                                                                                                                                                              |
+| `name`                    | `string`   | `"Main Website"`                         | Tên hiển thị nội bộ trong CLI và menu tương tác.                                                                                                                                                                                                                    |
+| `entity_name`             | `string`   | `"Example Organization"`                 | Tên tổ chức hiển thị trên banner và trang chính sách quyền riêng tư được lưu trữ.                                                                                                                                                                                   |
+| `allowed_origins`         | `string[]` | `["https://example.com"]`                | Các origin `https://` hoặc `http://localhost` chính xác được phép cho CORS và `POST /v1/consent`.                                                                                                                                                                   |
+| `policy_version`          | `string`   | `"2026-12-12"`                           | Chuỗi phiên bản lưu kèm quyết định; thay đổi để nhắc khách truy cập chọn lại.                                                                                                                                                                                       |
+| `consent_max_age_days`    | `number`   | `365`                                    | Số ngày lựa chọn đã lưu còn hiệu lực. Sau thời gian đó, banner sẽ hỏi lại khách truy cập. Những lựa chọn được lưu không kèm ngày sẽ được hỏi lại một lần.                                                                                                           |
+| `preset`                  | `string`   | `"strict"`                               | Bộ thiết lập quyền riêng tư khởi đầu: `"strict"`, `"balanced"`, `"permissive"` hoặc `"custom"`. Các trường khai báo rõ bên dưới luôn ghi đè giá trị mặc định của preset.                                                                                            |
+| `default_mode`            | `string`   | `"opt-in"` (qua `strict`)                | `"opt-in"` hoặc `"opt-out"`. Cả hai chế độ đều tắt thẻ tùy chọn lúc đầu trừ khi `opt_out_default_on` là `true`.                                                                                                                                                     |
+| `opt_out_default_on`      | `boolean`  | `false`                                  | Chỉ bật sẵn thẻ cho các lượt truy cập opt-out mới đủ điều kiện. Lựa chọn đã lưu, trang bị loại trừ và GPC được tôn trọng vẫn ưu tiên hơn.                                                                                                                           |
+| `opt_in_regions`          | `string[]` | 33 khu vực (EU/EEA, `GB`, `CH`, `CA-QC`) | Danh sách mã quốc gia hoặc mã quốc gia-khu vực ISO luôn yêu cầu opt-in ngay cả khi ở chế độ `opt-out`.                                                                                                                                                              |
+| `unknown_region_mode`     | `string`   | `"opt-in"`                               | Chế độ dự phòng khi không có thông tin vị trí hoặc tỉnh bang Canada: `"opt-in"` (đóng mặc định) hoặc `"opt-out"`.                                                                                                                                                   |
+| `honor_gpc`               | `boolean`  | `true`                                   | Khi `true`, tín hiệu Global Privacy Control đang bật sẽ chặn các thẻ tùy chọn.                                                                                                                                                                                      |
+| `theme`                   | `string`   | `"auto"`                                 | Chế độ màu mặc định: `"auto"`, `"light"` hoặc `"dark"`.                                                                                                                                                                                                             |
+| `design`                  | `string`   | `"docs-native"`                          | Giao diện có sẵn: `minimal-bar`, `floating-card`, `frosted-glass` hoặc `docs-native`.                                                                                                                                                                               |
+| `position`                | `string`   | `"bottom-right"`                         | Vị trí trên màn hình: `bottom-bar`, `bottom-left` hoặc `bottom-right`.                                                                                                                                                                                              |
+| `dismissible`             | `boolean`  | `true`                                   | Cho phép đóng mà chưa chọn; `false` mở hộp thoại `<dialog>` có nền tối chặn tương tác nhưng vẫn cho bấm liên kết Chính sách quyền riêng tư.                                                                                                                         |
+| `reject_all`              | `string`   | `"always"` (qua `strict`)                | `"always"` hiển thị Từ chối tất cả ở mọi nơi; `"as-required"` chỉ hiển thị ở màn hình đầu khi `requires_opt_in` là `true` (và trong Tùy chỉnh); `"preferences-only"` chỉ hiển thị trong Tùy chỉnh.                                                                  |
+| `reject_all_regions`      | `string[]` | —                                        | Tùy chọn. Với `"as-required"`, chỉ hiển thị Từ chối tất cả ở màn hình đầu cho các mã này (mỗi mã cũng phải có trong `opt_in_regions`). Khách truy cập không xác định được vị trí vẫn thấy nút này. Những khách truy cập khác có thể từ chối tất cả trong Tùy chỉnh. |
+| `show_location`           | `boolean`  | `false`                                  | Hiển thị mã quốc gia và khu vực địa lý khái quát từ Cloudflare trên thông báo (chỉ để hiển thị).                                                                                                                                                                    |
+| `privacy_policy_url`      | `string`   | `"https://example.com/privacy"`          | URL chính sách quyền riêng tư `https://` bên ngoài. Bắt buộc trừ khi đã đặt `embedded_privacy_policy`.                                                                                                                                                              |
+| `embedded_privacy_policy` | `object`   | —                                        | Đối tượng nội tuyến `{ title, body, last_updated }` (`YYYY-MM-DD`) kết xuất trong hộp thoại và tuyến Worker.                                                                                                                                                        |
+| `terms_url`               | `string`   | `"https://example.com/terms"`            | Liên kết Điều khoản sử dụng `https://` tùy chọn.                                                                                                                                                                                                                    |
+| `tags`                    | `array`    | `google_analytics`, `microsoft_clarity`  | Danh sách phẳng các thẻ theo dõi tùy chọn hiển thị trong Tùy chỉnh (`{ key, label, description }`, khóa duy nhất).                                                                                                                                                  |
+| `banner`                  | `object`   | Nội dung trung tính chuẩn                | Nhãn tùy chỉnh cho `title`, `description`, `accept_all_label`, `reject_all_label`, `preferences_label` và `save_label`.                                                                                                                                             |
+| `default_locale`          | `string`   | `"en"`                                   | Mã ngôn ngữ BCP-47 mặc định dùng khi tự động phát hiện không tìm thấy ngôn ngữ trang hoặc trình duyệt.                                                                                                                                                              |
+| `translations`            | `object`   | —                                        | Đối tượng ánh xạ tùy chọn theo mã ngôn ngữ BCP-47 ghi đè `banner`, `tags`, liên kết pháp lý, `embedded_privacy_policy` hoặc `ui`.                                                                                                                                   |
+
+## Các bộ thiết lập quyền riêng tư \{#privacy-presets}
+
+Chọn một `preset` trong `config.json` (hoặc khi chạy `npx cookiegate init`) để áp dụng bộ giá trị quyền riêng tư nhất quán mà không cần cấu hình tay từng trường. Các trường khai báo trực tiếp trong `config.json` luôn ghi đè preset. Banner không có `preset` sẽ dùng `strict`; hãy chọn `balanced`, `permissive` hoặc `custom` một cách tường minh.
+
+| Preset       | `default_mode` | `opt_out_default_on` | `reject_all`    | `honor_gpc` | `unknown_region_mode` | `dismissible` |
+|--------------|----------------|----------------------|-----------------|-------------|-----------------------|---------------|
+| `strict`     | `"opt-in"`     | `false`              | `"always"`      | `true`      | `"opt-in"`            | `true`        |
+| `balanced`   | `"opt-out"`    | `false`              | `"as-required"` | `true`      | `"opt-in"`            | `true`        |
+| `permissive` | `"opt-out"`    | `true`               | `"as-required"` | `true`      | `"opt-in"`            | `true`        |
+| `custom`     | `"opt-in"`     | `false`              | `"always"`      | `true`      | `"opt-in"`            | `true`        |
+
+:::warning
+Preset `permissive` bắt đầu theo dõi trước khi người dùng chọn ở ngoài các khu vực nghiêm ngặt, điều này mang rủi ro về CIPA của Mỹ, ghi lại phiên và tính cân xứng khi từ chối. Hãy dùng `strict` nếu trang web của bạn chạy Microsoft Clarity hoặc pixel quảng cáo.
+:::
+
+:::info
+Mọi preset đều giữ `honor_gpc: true`. Chỉ tắt `honor_gpc` thủ công nếu đánh giá pháp lý của bạn cho phép, vì bỏ qua tín hiệu Global Privacy Control có thể vi phạm CCPA/CPRA và các luật quyền riêng tư cấp bang khác tại Mỹ.
+:::
+
+## Thiết lập Quản trị so với Thiết lập Trang web \{#admin-vs-host-site-settings}
+
+CookieGate tách biệt chính sách tuân thủ trung tâm khỏi phần hiển thị của từng trang web:
+
+- **Chỉ dành cho quản trị (`config.json`)** — `allowed_origins`, `policy_version`, `consent_max_age_days`, `preset`, `default_mode`, `opt_in_regions`, `opt_out_default_on`, `reject_all`, `reject_all_regions`, `honor_gpc`, `unknown_region_mode`, `tags` và `entity_name` chỉ do cấu hình Worker kiểm soát và trang web nhúng không thể ghi đè.
+- **Hiển thị phía trang web (`window.CookieGateOptions`)** — Trang web có thể ghi đè `theme`, `design`, `position`, `dismissible` và `showLocation` cùng với `locale`, `translations`, `policy`, `stylesheets`, `customCss`, `styleMode`, `disabledUrls`, `legacyScripts` và `onChange`.
+
+## Biến môi trường (`.env`) \{#environment-variables-env}
+
+Lưu thông tin xác thực trong `.env` nằm cùng thư mục với `config.json` đang dùng (ví dụ `~/.config/cookiegate/<folder>/.env`); xem [Tệp `.env` theo từng thư mục](/docs/getting-started/multi-worker/#per-folder-env-files). Khi chạy `deploy` và `logs`: `.env` cạnh `config.json` đang dùng được ưu tiên; biến shell chỉ được dùng khi `.env` đó không có khóa tương ứng. CookieGate ghi `.env` và `config.json` với quyền `0600` và tạo thư mục worker với quyền `0700`, nên chỉ người dùng của bạn đọc được. Hãy viết mỗi dòng dạng `KEY=value`: các dòng `export KEY=value` bị bỏ qua, giá trị đặt trong dấu nháy có thể chứa `#` và theo sau là `# comment`, còn giá trị không có dấu nháy được dùng đúng như đã viết. Khi nạp `.env` của worker, CookieGate bỏ qua `NODE_OPTIONS` và các khóa `NODE_*` khác, đồng thời nêu rõ khóa và tệp đã bị bỏ qua.
+
+| Biến                     | Bắt buộc     | Nhạy cảm | Mục đích                                                                                                |
+|--------------------------|--------------|----------|---------------------------------------------------------------------------------------------------------|
+| `CLOUDFLARE_API_TOKEN`   | Cho `deploy` | Có       | Cloudflare API token để tra cứu zone, cấp phát KV, tải lên Worker và đồng bộ secret.                    |
+| `COOKIEGATE_ADMIN_TOKEN` | Cho `logs`   | Có       | Bearer token được tải lên làm `ADMIN_TOKEN` trên Worker và được các lệnh con `npx cookiegate logs` đọc. |

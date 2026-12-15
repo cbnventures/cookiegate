@@ -1,0 +1,154 @@
+{
+  "homepage.showcase.banners.label": {
+    "message": "バナー",
+    "description": "Tab label for the Banners showcase workflow."
+  },
+  "homepage.showcase.banners.heading": {
+    "message": "バナーを追加して埋め込みタグを出力",
+    "description": "Heading for the Banners showcase workflow."
+  },
+  "homepage.showcase.banners.description": {
+    "message": "{configFile} でバナーごとのオリジン、デザイン、プライバシーポリシーを設定し、{snippetCmd} で貼り付けるだけのホストリスナーと遅延読み込みスクリプトタグを出力できます。",
+    "description": "Description of adding a banner and printing its embed snippet."
+  },
+  "homepage.showcase.banners.linkLabel": {
+    "message": "サイトを接続する",
+    "description": "Link label for the Connecting Sites documentation page."
+  },
+  "homepage.showcase.banners.alt": {
+    "message": "CookieGateバナーを追加して埋め込みスニペットを出力する操作画面",
+    "description": "Accessible label for the Banners CLI terminal frame."
+  },
+  "homepage.showcase.cli.label": {
+    "message": "CLI",
+    "description": "Tab label for the CLI showcase workflow."
+  },
+  "homepage.showcase.cli.heading": {
+    "message": "すべてのWorkerとバナーを1つのメニューで管理",
+    "description": "Heading for the interactive CLI showcase workflow."
+  },
+  "homepage.showcase.cli.description": {
+    "message": "引数なしで {cliCmd} を実行すると、Workerフォルダの選択、バナーの編集、直近30日間の同意サマリー確認、Cloudflareへの直接デプロイまで対話的に行えます。",
+    "description": "Description of the interactive CookieGate CLI menu."
+  },
+  "homepage.showcase.cli.linkLabel": {
+    "message": "CLIリファレンスを読む",
+    "description": "Link label for the CLI Reference documentation page."
+  },
+  "homepage.showcase.cli.alt": {
+    "message": "CookieGateの対話型ターミナルメニュー",
+    "description": "Accessible label for the interactive CLI terminal frame."
+  },
+  "homepage.showcase.deploy.label": {
+    "message": "デプロイ",
+    "description": "Tab label for the Deploy showcase workflow."
+  },
+  "homepage.showcase.deploy.heading": {
+    "message": "1コマンドでプロビジョニングからデプロイまで完了",
+    "description": "Heading for the Deploy showcase workflow."
+  },
+  "homepage.showcase.deploy.description": {
+    "message": "デプロイ時にCloudflareトークンとゾーンを検証し、{kvNamespace} KV名前空間の作成、設定のWorkerへのバンドル、カスタムドメインの紐づけ、{adminToken} の同期まで自動で行います。",
+    "description": "Description of provisioning and deploying CookieGate to Cloudflare Workers."
+  },
+  "homepage.showcase.deploy.linkLabel": {
+    "message": "Cloudflareへデプロイ",
+    "description": "Link label for the Deployment documentation page."
+  },
+  "homepage.showcase.deploy.alt": {
+    "message": "CLIからCookieGate WorkerをCloudflareへデプロイする画面",
+    "description": "Accessible label for the Deploy CLI terminal frame."
+  },
+  "homepage.meta.description": {
+    "message": "CIPAスクリプトゲート、GPC対応、プライバシーに配慮したKVログを備えた、あらゆるWebサイト向けのセルフホスト型Cloudflare Workers Cookie・同意バナー",
+    "description": "Homepage meta description for search engines and social previews."
+  },
+  "homepage.meta.title": {
+    "message": "CookieGate - 1つのWorkerですべての同意バナーを管理",
+    "description": "Homepage browser title."
+  },
+  "homepage.hero.eyebrow": {
+    "message": "セルフホスト型Cookie同意管理",
+    "description": "Short eyebrow label above the homepage headline."
+  },
+  "homepage.hero.title": {
+    "message": "1つのWorkerで、すべての同意バナーを。",
+    "description": "Primary homepage headline."
+  },
+  "homepage.hero.tagline": {
+    "message": "運営するすべてのWebサイト向けに、軽量な同意バナーをご自身のCloudflareアカウントでホストできます。任意スクリプトはデフォルトでオフから開始され、Global Privacy Controlにも自動対応。プライバシーに配慮した同意ログもご自身のKV名前空間に保存でき、サードパーティのSaaSスクリプトは一切不要です。",
+    "description": "Homepage summary explaining self-hosted CookieGate banners and privacy defaults."
+  },
+  "homepage.hero.getStarted": {
+    "message": "はじめる",
+    "description": "Primary call to action linking to the Quick Start guide."
+  },
+  "homepage.hero.learnMore": {
+    "message": "詳しく見る",
+    "description": "Secondary call to action linking to the Overview page."
+  },
+  "homepage.features.multiBanner.title": {
+    "message": "マルチバナー配信",
+    "description": "Feature title for hosting multiple website banners from one Worker."
+  },
+  "homepage.features.multiBanner.description": {
+    "message": "1つのWorkerデプロイから複数のWebサイト向けに個別のCookieバナーを配信できます。許可オリジン、文言、デザイン、ポリシーバージョンはサイトごとに設定可能です。",
+    "description": "Feature description for multi-banner hosting."
+  },
+  "homepage.features.zeroTracking.title": {
+    "message": "ゼロトラッキング開始とGPC対応",
+    "description": "Feature title for default-off tracking and Global Privacy Control."
+  },
+  "homepage.features.zeroTracking.description": {
+    "message": "任意タグはデフォルトでオフで開始されます。条件を満たすオプトアウト型バナーでは、Global Privacy Controlを尊重しつつ選択前から開始する設定も可能です。",
+    "description": "Feature description for default-off tracking and GPC."
+  },
+  "homepage.features.isolatedDesigns.title": {
+    "message": "スタイル干渉を防ぐ4種のデザイン",
+    "description": "Feature title for the four Shadow DOM banner designs."
+  },
+  "homepage.features.isolatedDesigns.description": {
+    "message": "minimal-bar、floating-card、frosted-glass、docs-nativeの4種類から選択可能。Shadow DOMコンテナ内に描画されるため、サイト側のCSSでバナーの表示が崩れません。",
+    "description": "Feature description for the four Shadow DOM banner designs."
+  },
+  "homepage.features.embeddedPolicies.title": {
+    "message": "Markdownポリシーの埋め込み",
+    "description": "Feature title for embedded Markdown privacy policies."
+  },
+  "homepage.features.embeddedPolicies.description": {
+    "message": "外部のHTTPSポリシーへリンクするだけでなく、last_updated日付付きのMarkdownを埋め込んで詳細設定モーダル内および /v1/banners/:id/privacy-policy で表示できます。",
+    "description": "Feature description for embedded Markdown privacy policies."
+  },
+  "homepage.features.multiWorker.title": {
+    "message": "XDGフォルダによるマルチWorker管理",
+    "description": "Feature title for multi-worker XDG configuration folders."
+  },
+  "homepage.features.multiWorker.description": {
+    "message": "~/.config/cookiegate/<folder>/ 配下でステージング・本番・クライアント別のWorkerを分離管理。フォルダごとの .env 上書きと共通フォールバック認証情報に対応しています。",
+    "description": "Feature description for multi-worker XDG configuration folders."
+  },
+  "homepage.features.oneCommandDeploy.title": {
+    "message": "1コマンドデプロイとKVログ",
+    "description": "Feature title for one-command deployment and KV consent logs."
+  },
+  "homepage.features.oneCommandDeploy.description": {
+    "message": "wrangler.toml を手動編集せずに npx cookiegate deploy を実行するだけで、CONSENT_LOGS KVの作成、カスタムドメイン設定、ADMIN_TOKENの同期が完了し、数式インジェクション対策済みのCSVログも出力できます。",
+    "description": "Feature description for one-command deployment and KV consent logs."
+  },
+  "homepage.showcase.heading": {
+    "message": "ワークフローを見る",
+    "description": "Heading for the interactive CLI workflow showcase section."
+  },
+  "homepage.showcase.tabsLabel": {
+    "message": "CookieGateのワークフロー",
+    "description": "Accessible label for the showcase workflow tabs."
+  },
+  "homepage.blog.heading": {
+    "message": "ブログ記事",
+    "description": "Heading for the recent blog posts section on the homepage."
+  },
+  "homepage.blog.description": {
+    "message": "リリースノート、デプロイガイド、セルフホスト型Cookie同意管理に関する記事。",
+    "description": "Subtitle for the recent blog posts section on the homepage."
+  }
+}

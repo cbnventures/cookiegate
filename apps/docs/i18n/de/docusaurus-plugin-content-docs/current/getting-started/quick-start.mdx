@@ -1,0 +1,144 @@
+---
+id: quick-start
+title: Schnellstart
+description: Starte die CookieGate-CLI mit npx, erstelle einen Worker-Ordner, passe dein erstes Einwilligungsbanner an, deploye auf Cloudflare und bette das Script-Tag ein.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - schnellstart
+  - npx
+  - deploy
+  - snippet
+  - cloudflare workers
+tags:
+  - getting-started
+  - quickstart
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Starte die CLI mit `npx`, erstelle eine Starter-Konfiguration für dein Banner, deploye deinen Worker auf Cloudflare und füge das Einbettungs-Tag in deine Website ein.
+
+## 1. CLI ausführen \{#1-run-the-cli}
+
+Führe CookieGate direkt mit `npx` aus, ohne etwas zu installieren. Wenn du das Paket lieber global installieren möchtest, macht `npm install -g cookiegate` zusätzlich die Befehle `cookiegate` und die Kurzform `cg` direkt verfügbar.
+
+<Tabs groupId="install-state">
+  <TabItem value="npx" label="npx (ohne Installation)" default>
+
+    ```bash
+    npx cookiegate --version
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="Optionale globale Installation (cookiegate / cg)">
+
+    ```bash
+    npm install -g cookiegate
+    ```
+
+  </TabItem>
+</Tabs>
+
+## 2. Konfigurationsdatei erstellen \{#2-create-a-config-file}
+
+Lege einen benannten <Terminology title="Ein isolierter XDG-Konfigurationsordner unter ~/.config/cookiegate/" to="/docs/reference/terminology#logs-and-cli">Worker-Ordner</Terminology> unter `~/.config/cookiegate/` an oder führe `npx cookiegate init` aus, um im aktuellen Verzeichnis ein Datenschutz-Preset (`balanced`, `strict`, `permissive` oder `custom`) auszuwählen.
+
+<Tabs groupId="install-state">
+  <TabItem value="npx" label="npx (ohne Installation)" default>
+
+    ```bash
+    # Benannten XDG-Worker-Ordner erstellen (~/.config/cookiegate/main/config.json)
+    npx cookiegate worker create main
+
+    # Oder config.json im aktuellen Verzeichnis schreiben
+    npx cookiegate init
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="Optionale globale Installation (cookiegate / cg)">
+
+    ```bash
+    # Benannten XDG-Worker-Ordner erstellen (~/.config/cookiegate/main/config.json)
+    cg worker create main
+
+    # Oder config.json im aktuellen Verzeichnis schreiben
+    cg init
+    ```
+
+  </TabItem>
+</Tabs>
+
+## 3. Domain und Banner konfigurieren \{#3-configure-your-domain-and-banner}
+
+Setze `settings.base_domain` auf den Hostnamen, unter dem dein <Terminology title="Dein CookieGate-Deployment auf Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> erreichbar sein soll (zum Beispiel `consent.example.com`), oder leere ihn mit `--base-domain ""`, um stattdessen deine kostenlose workers.dev-Adresse zu verwenden, und aktualisiere anschließend das Starter-Banner `main-site` mit dem Namen deiner Organisation, der erlaubten Origin und der URL deiner Datenschutzerklärung.
+
+```bash
+npx cookiegate settings edit --worker main --base-domain consent.example.com
+
+npx cookiegate banner edit --worker main \
+  --id main-site \
+  --name "Main Website" \
+  --entity-name "Acme Inc." \
+  --privacy-url https://example.com/privacy \
+  --add-origin https://example.com
+```
+
+:::tip
+Führe `npx cookiegate` ohne Argumente aus, um das interaktive Menü zu öffnen und Einstellungen, Banner sowie Designs über geführte Abfragen zu bearbeiten. Wenn du das Paket global installiert hast, kannst du direkt `cookiegate` oder `cg` nutzen.
+:::
+
+Prüfe die Konfiguration vor dem Deployment:
+
+```bash
+npx cookiegate validate --worker main
+```
+
+## 4. Auf Cloudflare deployen \{#4-deploy-to-cloudflare}
+
+Führe `npx cookiegate deploy` interaktiv (über das Menü) aus oder nachdem du `CLOUDFLARE_API_TOKEN` in deiner `.env`-Datei hinterlegt hast.
+
+```bash
+npx cookiegate deploy --worker main
+```
+
+`npx cookiegate deploy` prüft dein Cloudflare-Token und deine Zone (bei workers.dev dein Konto), legt den <Terminology title="Cloudflare-Key-Value-Speicher für anonyme Einwilligungsprotokolle" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology>-Namespace `<worker_name>-consent-logs` an oder nutzt ihn weiter, erzeugt eine per `.gitignore` ausgeschlossene `wrangler.toml` samt gebündelter Konfiguration neben `config.json`, deployt über das mitgelieferte Wrangler, bindet `settings.base_domain` an (oder aktiviert workers.dev), synchronisiert `ADMIN_TOKEN` und gibt die Live-URL aus.
+
+Die genauen Berechtigungen für das Cloudflare-API-Token findest du unter [Deployment](/docs/getting-started/deployment/).
+
+## 5. Banner auf deiner Website einbetten \{#5-embed-the-banner-on-your-site}
+
+Gib den kopierfertigen Host-Listener und das Script-Tag mit `defer` für dein Banner aus:
+
+```bash
+npx cookiegate snippet --worker main --banner-id main-site
+```
+
+Füge das Snippet in den `<head>`-Bereich deiner Website ein und verknüpfe deine Tag-Loader innerhalb von `onChange`:
+
+```html
+<script>
+  window.CookieGateOptions = {
+    onChange: function (state) {
+      window.setTagEnabled("google_analytics", state.choices["google_analytics"] === true);
+      window.setTagEnabled("microsoft_clarity", state.choices["microsoft_clarity"] === true);
+    },
+  };
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+```
+
+Belasse `referrerpolicy="no-referrer"` am Script-Tag, damit die erste Anfrage niemals die aktuelle Seiten-URL des Besuchers an den Worker sendet.
+
+## Nächste Schritte \{#next-steps}
+
+- **[Deployment](/docs/getting-started/deployment/)** — Konfiguriere Cloudflare-Token-Berechtigungen und die Synchronisierung des `ADMIN_TOKEN`-Secrets.
+- **[Banner und Designs](/docs/features/banners-and-designs/)** — Wähle ein Design-Preset und bette eine Markdown-Datenschutzerklärung ein.
+- **[Websites verbinden](/docs/features/connecting-sites/)** — Schließe sensible URLs aus und binde Docusaurus- oder SPA-Router an.

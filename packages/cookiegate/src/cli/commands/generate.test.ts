@@ -1,8 +1,13 @@
 import {
+  chmodSync,
   existsSync,
+  mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
+  statSync,
+  writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -16,7 +21,7 @@ import {
 } from 'vitest';
 
 import { createDefaultConfig } from '../../lib/schema.js';
-import { saveConfigSync } from './config-io.js';
+import { loadConfigSync, saveConfigSync } from './config-io.js';
 import { generateWranglerToml, getWranglerTomlPath } from './generate.js';
 
 import type {
@@ -72,6 +77,12 @@ describe('CookieGate wrangler.toml and Worker bundle generator', () => {
 
     expect(toml).not.toContain('COOKIEGATE_CONFIG');
 
+    expect(toml).toContain('workers_dev = false');
+
+    expect(toml.indexOf('workers_dev = false')).toBeLessThan(toml.indexOf('routes = ['));
+
+    expect(toml).not.toContain('preview_urls');
+
     const bundleWorkerPath: Cli_Commands_GenerateTest_String = join(tempDir, '.wrangler', 'cookiegate', 'worker.js');
     const bundleConfigPath: Cli_Commands_GenerateTest_String = join(tempDir, '.wrangler', 'cookiegate', 'config.json');
 
@@ -84,6 +95,62 @@ describe('CookieGate wrangler.toml and Worker bundle generator', () => {
     expect(workerJs).toContain('createWorker');
 
     expect(workerJs).toContain('export default createWorker(config);');
+
+    return;
+  });
+
+  it('turns on workers.dev and writes no routes when settings.base_domain is missing', () => {
+    const configPath: Cli_Commands_GenerateTest_String = join(tempDir, 'config.json');
+    const baseConfig: Cli_Commands_GenerateTest_Config = createDefaultConfig();
+
+    saveConfigSync(configPath, {
+      ...baseConfig,
+      settings: {
+        ...baseConfig['settings'],
+        base_domain: undefined,
+      },
+    });
+
+    generateWranglerToml(configPath, getWranglerTomlPath(configPath), 'acc-123', 'kv-456');
+
+    const toml: Cli_Commands_GenerateTest_String = readFileSync(getWranglerTomlPath(configPath), 'utf-8');
+
+    expect(toml).toContain('workers_dev = true');
+
+    expect(toml).not.toContain('preview_urls');
+
+    expect(toml).not.toContain('routes');
+
+    expect(toml).not.toContain('custom_domain');
+
+    expect(toml.indexOf('workers_dev = true')).toBeLessThan(toml.indexOf('[[kv_namespaces]]'));
+
+    return;
+  });
+
+  it('replaces an existing 0644 bundled config.json with a 0600 file and leaves no temporary file behind', () => {
+    const configPath: Cli_Commands_GenerateTest_String = join(tempDir, 'config.json');
+    const bundleDir: Cli_Commands_GenerateTest_String = join(tempDir, '.wrangler', 'cookiegate');
+    const bundleConfigPath: Cli_Commands_GenerateTest_String = join(bundleDir, 'config.json');
+    const config: Cli_Commands_GenerateTest_Config = createDefaultConfig();
+
+    saveConfigSync(configPath, config);
+
+    mkdirSync(bundleDir, { recursive: true });
+
+    writeFileSync(bundleConfigPath, '{}\n', 'utf-8');
+
+    chmodSync(bundleConfigPath, Number.parseInt('644', 8));
+
+    generateWranglerToml(configPath, getWranglerTomlPath(configPath), 'acc-123', 'kv-456');
+
+    if (process.platform !== 'win32') {
+      expect(statSync(bundleConfigPath).mode % 512).toBe(Number.parseInt('600', 8));
+    }
+
+    expect(JSON.parse(readFileSync(bundleConfigPath, 'utf-8'))).toEqual(loadConfigSync(configPath));
+
+    expect(readdirSync(bundleDir).filter((entry) => entry.endsWith('.tmp'))).toEqual([]);
 
     return;
   });

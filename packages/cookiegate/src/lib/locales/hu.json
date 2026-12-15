@@ -1,0 +1,33 @@
+{
+  "ui": {
+    "privacy_policy_link": "Adatvédelmi tájékoztató",
+    "terms_link": "Felhasználási feltételek",
+    "dismiss_label": "Elrejtés",
+    "close_label": "Bezárás",
+    "location_prefix": "Tartózkodási hely",
+    "policy_version_prefix": "Szabályzat verziója",
+    "gpc_notice": "Követés kikapcsolva (Global Privacy Control)",
+    "blocked_notice": "Követés kikapcsolva ezen az oldalon",
+    "required_label": "Szükséges",
+    "last_updated_prefix": "Utoljára frissítve",
+    "privacy_modal_aria_label": "Adatvédelmi beállítások"
+  },
+  "banner": {
+    "title": "Adatvédelmi beállítások",
+    "description": "Tekintse át, mely opcionális sütik és hasonló technológiák aktívak. Az összeset elutasíthatja, vagy egyenként is módosíthatja a beállításokat.",
+    "accept_all_label": "Összes elfogadása",
+    "reject_all_label": "Összes elutasítása",
+    "preferences_label": "Beállítások",
+    "save_label": "Beállítások mentése"
+  },
+  "tags": {
+    "google_analytics": {
+      "label": "Google Analytics",
+      "description": "Oldalmegtekintéseket és forgalmi trendeket mér ezen a webhelyen."
+    },
+    "microsoft_clarity": {
+      "label": "Microsoft Clarity",
+      "description": "Anonimizált kattintásokat és görgetéseket rögzít a webhely használhatóságának javításához."
+    }
+  }
+}

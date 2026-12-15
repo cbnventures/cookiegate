@@ -1,0 +1,133 @@
+---
+id: cli
+title: Sanggunian sa CLI
+description: Sanggunian para sa bawat subcommand ng npx cookiegate, workflow ng interactive menu, flag ng worker folder, opsyon sa pag-filter ng consent log, at mga opsyonal na global alias.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - cli
+  - cg
+  - commands
+  - interactive menu
+  - flags
+tags:
+  - reference
+  - cli
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Patakbuhin ang `npx cookiegate` nang walang ini-install para pamahalaan ang mga worker folder, mag-edit ng mga banner, bumuo ng mga deployment bundle, mag-deploy sa Cloudflare, at mag-audit ng mga consent log. Kung mas gusto mong i-install ito nang global (`npm install -g cookiegate`), maaari mong direktang patakbuhin ang `cookiegate` o ang maikling `cg` alias.
+
+## Interactive Menu \{#interactive-menu}
+
+Patakbuhin ang `npx cookiegate` nang walang argumento para buksan ang may gabay na terminal menu:
+
+<Tabs groupId="install-state">
+  <TabItem value="npx" label="npx (walang install)" default>
+
+    ```bash
+    npx cookiegate
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="Opsyonal na global install (cookiegate / cg)">
+
+    ```bash
+    cg
+    ```
+
+  </TabItem>
+</Tabs>
+
+Kapag may maraming <Terminology title="Isang nakahiwalay na XDG config folder sa ilalim ng ~/.config/cookiegate/" to="/docs/reference/terminology#logs-and-cli">worker folder</Terminology> o lokal na `config.json` file, nagsisimula ang menu sa isang worker folder picker. Mula sa main menu, maaari kang mamahala ng mga banner, tumingin o mag-export ng mga consent log, mag-edit ng mga setting, mag-deploy, lumipat ng worker folder, o mamahala ng mga worker folder (maglipat ng mga lumang config file papunta sa isang worker folder, magpalit ng pangalan, o magbura). Sinusuri ng deploy ang `config.json` at bumubuo ito ng `wrangler.toml` bago mag-upload ng anuman. Para patakbuhin lang ang mga hakbang na iyon, gamitin ang `npx cookiegate validate` o `npx cookiegate generate`.
+
+## Mga Top-Level Command \{#top-level-commands}
+
+Tumatanggap ang bawat direktang command ng `-c, --config <path>` o `-w, --worker <name>` (maliban sa mga `worker` subcommand at sa `init`).
+
+| Command                                    | Paglalarawan                                                                                                                          |
+|--------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------|
+| `npx cookiegate worker list`               | Ilista ang mga pinangalanang XDG worker folder sa ilalim ng `~/.config/cookiegate/`.                                                  |
+| `npx cookiegate worker create <name>`      | Gumawa ng `~/.config/cookiegate/<name>/config.json` na may panimulang banner.                                                         |
+| `npx cookiegate worker migrate [target]`   | Ilipat ang mga lumang root config file sa `~/.config/cookiegate/<target>/` (default: `default`).                                      |
+| `npx cookiegate worker rename <old> <new>` | Palitan ang pangalan ng umiiral na pinangalanang XDG worker folder.                                                                   |
+| `npx cookiegate worker delete <name> [-y]` | Burahin ang isang pinangalanang XDG worker folder (magtatanong muna maliban kung ipinasa ang `-y, --yes`).                            |
+| `npx cookiegate init`                      | Magsulat ng panimulang `config.json` gamit ang preset wizard (`-p, --preset`, `-y, --yes`, `-o, --output`, `-f, --force`).            |
+| `npx cookiegate validate`                  | I-validate ang `config.json` laban sa mahigpit na Zod schema.                                                                         |
+| `npx cookiegate generate`                  | Bumuo ng mga naka-gitignore na `wrangler.toml` at `.wrangler/cookiegate/` bundle file.                                                |
+| `npx cookiegate deploy`                    | I-verify ang token at zone (o account), mag-provision ng KV, bumuo ng bundle, mag-deploy, mag-sync ng token, at i-print ang live URL. |
+| `npx cookiegate banner list`               | Ipakita ang mga naka-configure na banner mula sa aktibong `config.json`.                                                              |
+| `npx cookiegate banner add`                | Magdagdag ng naka-host na banner (kinakailangan ang `--id`, `--name`, `--entity-name`).                                               |
+| `npx cookiegate banner edit`               | I-update ang umiiral na banner gamit ang `--id`.                                                                                      |
+| `npx cookiegate banner remove`             | Mag-alis ng banner gamit ang `--id`.                                                                                                  |
+| `npx cookiegate settings show`             | Ipakita ang `worker_name`, `base_domain`, `log_retention_days`, `max_records`.                                                        |
+| `npx cookiegate settings edit`             | I-update ang mga global `settings` field sa `config.json`.                                                                            |
+| `npx cookiegate snippet`                   | Ilabas ang embed snippet para sa `--banner-id` (opsyonal ang `--endpoint`).                                                           |
+| `npx cookiegate logs summary`              | Ipakita ang 30-araw na bilang at porsyento ng buod ng pahintulot.                                                                     |
+| `npx cookiegate logs list`                 | I-render ang mga na-filter na tala ng pahintulot bilang terminal table.                                                               |
+| `npx cookiegate logs export`               | I-export ang mga na-filter na tala ng pahintulot bilang formula-safe na CSV (`-o, --output`).                                         |
+
+Sabay-sabay na inililipat ng `worker migrate` ang lumang `config.json`, `.env`, `wrangler.toml`, at `.wrangler`. Kung may `config.json` o `.env` na ang target na folder, wala itong ililipat at mananatili sa kinalalagyan ang lahat ng lumang file, kaya hindi kailanman mahihiwalay ang `config.json` sa `.env` nito. Sinasabi nito kung aling mga file ang iniwan at kung bakit, halimbawa `Left config.json, .env, wrangler.toml and .wrangler in "~/.config/cookiegate" because "~/.config/cookiegate/main" already has a config.json.`
+
+Binubura rin ng `worker delete` ang `.env` ng folder, kasama ang Cloudflare API token, `COOKIEGATE_ADMIN_TOKEN`, at anumang iba pang secret na nasa loob nito. Sinasabi ito ng kumpirmasyon, at minamarkahan nito ang folder ng "(currently in use)" kapag ito ang default na ginagamit ng mga command. Mananatili sa Cloudflare ang naka-deploy na Worker.
+
+## Mga Banner Flag (`banner add` at `banner edit`) \{#banner-flags-banner-add-and-banner-edit}
+
+| Flag                                               | Paglalarawan                                                                                                                                                                                      |
+|----------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `--id <id>`                                        | Natatanging lowercase na banner slug (kinakailangan).                                                                                                                                             |
+| `--name <name>`                                    | Panloob na display name na ipinapakita sa CLI at interactive menu.                                                                                                                                |
+| `--entity-name <name>`                             | Pangalan ng organisasyon na ipinapakita sa banner at naka-host na pahina ng patakaran sa privacy.                                                                                                 |
+| `--privacy-url <url>`                              | External na `https://` URL ng patakaran sa privacy.                                                                                                                                               |
+| `--embedded-policy-title <title>`                  | Pamagat para sa inline na Markdown na patakaran sa privacy.                                                                                                                                       |
+| `--embedded-policy-updated <date>`                 | Petsa sa kalendaryo (`YYYY-MM-DD`) para sa inline na Markdown na patakaran sa privacy.                                                                                                            |
+| `--embedded-policy-body <body>`                    | Nilalamang Markdown para sa inline na patakaran sa privacy.                                                                                                                                       |
+| `--terms-url <url>`                                | Opsyonal na `https://` link ng Mga Tuntunin ng Paggamit.                                                                                                                                          |
+| `--policy-version <version>`                       | Version string na naka-save kasama ng mga desisyon; baguhin para tanungin muli ang mga bumabalik na bisita.                                                                                       |
+| `--consent-max-age-days <days>`                    | Bilang ng araw na may bisa ang naka-save na pagpili bago muling magtanong ang banner (default `365`).                                                                                             |
+| `--origin <origin>`                                | Pinapayagang origin para sa `banner add` (maaaring ulitin).                                                                                                                                       |
+| `--add-origin <origin>`                            | Magdagdag ng pinapayagang origin sa `banner edit` (maaaring ulitin).                                                                                                                              |
+| `--remove-origin <origin>`                         | Mag-alis ng pinapayagang origin sa `banner edit` (maaaring ulitin).                                                                                                                               |
+| `--preset <preset>`                                | Panimulang privacy preset: `strict`, `balanced`, `permissive`, o `custom`.                                                                                                                        |
+| `--opt-out-default-on` / `--no-opt-out-default-on` | I-enable o i-disable ang awtomatikong pagsisimula sa mga kwalipikadong opt-out na pagbisita. Naka-default sa off.                                                                                 |
+| `--default-mode <mode>`                            | Mode ng pahintulot: `opt-in` o `opt-out`.                                                                                                                                                         |
+| `--unknown-region-mode <mode>`                     | Fallback kapag hindi kilala ang lokasyon: `opt-in` (fail closed) o `opt-out`.                                                                                                                     |
+| `--theme <theme>`                                  | Default na color scheme: `auto`, `light`, o `dark`.                                                                                                                                               |
+| `--design <design>`                                | Visual preset: `minimal-bar`, `floating-card`, `frosted-glass`, o `docs-native`.                                                                                                                  |
+| `--position <position>`                            | Puwesto: `bottom-bar`, `bottom-left`, o `bottom-right`.                                                                                                                                           |
+| `--dismissible` / `--no-dismissible`               | Payagan ang pagsasara nang hindi nagdedesisyon, o hingin ang pagpili sa isang blocking `<dialog>` modal backdrop.                                                                                 |
+| `--show-location` / `--no-show-location`           | Ipakita o itago ang pangkalahatang code ng bansa at rehiyon mula sa Cloudflare sa prompt.                                                                                                         |
+| `--reject-all <mode>`                              | Ipakita ang Tanggihan lahat nang `always`, `as-required`, o `preferences-only`.                                                                                                                   |
+| `--reject-all-regions <codes>`                     | Mga opt-in na rehiyon na pinaghihiwalay ng kuwit kung saan lumilitaw ang Tanggihan lahat sa unang screen sa ilalim ng `as-required`. Sa `banner edit`, ipasa ang `""` para alisin ang limitasyon. |
+| `--honor-gpc` / `--no-honor-gpc`                   | Igalang o balewalain ang mga signal ng Global Privacy Control (`Sec-GPC: 1`).                                                                                                                     |
+| `--tags <keys>`                                    | Mga opsyonal na tracking tag key na pinaghihiwalay ng kuwit (`banner add` at `banner edit`).                                                                                                      |
+
+## Mga Settings Flag (`settings edit`) \{#settings-flags-settings-edit}
+
+| Flag                          | Paglalarawan                                                                                                                      |
+|-------------------------------|-----------------------------------------------------------------------------------------------------------------------------------|
+| `--worker-name <name>`        | Itakda ang `settings.worker_name`.                                                                                                |
+| `--base-domain <domain>`      | Itakda ang `settings.base_domain` (halimbawa `consent.example.com`). Ipasa ang `""` para alisin ito at mag-deploy sa workers.dev. |
+| `--log-retention-days <days>` | Itakda ang `settings.log_retention_days` (buong bilang ng mga araw).                                                              |
+| `--max-records <count>`       | Itakda ang `settings.max_records` (buong bilang ng limitasyon bawat banner).                                                      |
+
+## Mga Log Filter Flag (`logs summary`, `logs list`, `logs export`) \{#log-filter-flags-logs-summary-logs-list-logs-export}
+
+| Flag                  | Paglalarawan                                                                                                                                      |
+|-----------------------|---------------------------------------------------------------------------------------------------------------------------------------------------|
+| `--file <path>`       | Basahin ang mga tala ng pahintulot mula sa lokal na JSON file sa halip na live na Worker.                                                         |
+| `--endpoint <url>`    | Live na `https://` URL ng Worker (naka-default sa `https://<settings.base_domain>`, o kung wala, sa workers.dev URL na na-save ng huling deploy). |
+| `--token <token>`     | Admin Bearer token (mas mainam ang `COOKIEGATE_ADMIN_TOKEN` sa `.env` kaysa mga CLI flag).                                                        |
+| `--banner-id <id>`    | I-filter ang mga tala para sa isang banner ID.                                                                                                    |
+| `--from <date>`       | Simulang petsa sa UTC (`YYYY-MM-DD` o ISO-8601).                                                                                                  |
+| `--to <date>`         | Katapusang petsa sa UTC (`YYYY-MM-DD` o ISO-8601).                                                                                                |
+| `--method <method>`   | I-filter ayon sa `accept-all`, `reject-all`, `custom`, o `default`.                                                                               |
+| `--reason <reason>`   | I-filter ayon sa `region`, `gpc`, `new-choice-added`, `asked-again`, o `not-all-accepted`.                                                        |
+| `--tag <key>`         | I-filter ayon sa opsyonal na tracking tag key (ipares sa `--state`).                                                                              |
+| `--state <state>`     | Hinging maging `on` o `off` ang `--tag` key.                                                                                                      |
+| `--country <code>`    | I-filter ayon sa pangkalahatang ISO country o country-region code (`US`, `US-CA`, `DE`).                                                          |
+| `--id <prefix>`       | Itugma ang mga talang nagsisimula sa ibinigay na prefix ang anonymous na `consent_id`.                                                            |
+| `-o, --output <path>` | Isulat ang CSV output sa isang file (para sa `logs export` lang).                                                                                 |

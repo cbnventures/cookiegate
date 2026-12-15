@@ -1,0 +1,111 @@
+---
+id: deployment
+title: Dağıtım
+description: Cloudflare API belirteci izinlerini ayarlayın ve KV, özel alan adını veya ücretsiz workers.dev adresini ve Worker gizli anahtarlarını tek komutla sağlayan CookieGate dağıtımını yapın.
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - deployment
+  - cloudflare api token
+  - wrangler
+  - consent logs kv
+  - custom domain
+  - workers.dev
+tags:
+  - getting-started
+  - deployment
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Otomatik Cloudflare KV kurulumu, özel alan adı yönlendirmesi veya ücretsiz workers.dev adresi ve gizli anahtar eşitlemesi ile CookieGate'i doğrudan CLI'den dağıtın.
+
+## Neden `npx cookiegate deploy` Kullanmalısınız? \{#why-use-npx-cookiegate-deploy}
+
+1. Elle `wrangler.toml` dosyası tutma ihtiyacını ortadan kaldırır; her Worker klasörü kendi izole dağıtım yapılandırmasını gerektiğinde otomatik üretir.
+2. `config.json` dosyasını `createWorker(config)` ile doğrudan Worker içine paketler; böylece çoklu banner yapılandırmaları Cloudflare'in 5 KB `[vars]` sınırına asla takılmaz.
+3. `CONSENT_LOGS` <Terminology title="Anonim onay kayıtlarını tutan Cloudflare anahtar-değer deposu" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> ad alanını otomatik olarak oluşturur ve yeniden kullanır.
+4. `ADMIN_TOKEN` değerini dağıtılan Worker'a eşitler; böylece `npx cookiegate logs` komutu dağıtımdan hemen sonra çalışır.
+
+## API Belirteci İzinleri \{#api-token-permissions}
+
+[Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) sayfasından aşağıdaki izinlere sahip özel bir <Terminology title="npx cookiegate deploy tarafından kullanılan kapsamlı Cloudflare kimlik bilgisi" to="/docs/reference/terminology#cloudflare-and-deploy">API belirteci</Terminology> oluşturun:
+
+| Kapsam  | Kaynak             | Erişim | Amaç                                                                                                                    |
+|---------|--------------------|--------|-------------------------------------------------------------------------------------------------------------------------|
+| Account | Workers Scripts    | Edit   | Paketlenmiş Worker betiğini yükler ve `ADMIN_TOKEN` gizli anahtarını eşitler.                                           |
+| Account | Workers KV Storage | Edit   | Mevcut ad alanlarını listeler ve `<worker_name>-consent-logs` KV alanını oluşturur.                                     |
+| Zone    | Workers Routes     | Edit   | Yalnızca özel alan adı için: `settings.base_domain` bölgesini çözümler ve alan adını bağlar. workers.dev için gerekmez. |
+
+Hesap API belirteci de kullanılabilir. Cloudflare panelinde **Manage account > Account API tokens** yoluna gidin ve aynı izinleri verin.
+
+`npm run tail` aynı belirteci kullanır; dağıtım belirtecindeki Workers Scripts: Edit izni günlük akışını (log streaming) zaten kapsar. Yalnızca tail için kullanılacak bir belirteç için Account > Workers Tail > Read izni yeterlidir. `npm run tail`, projeye kurulu Wrangler sürümünü çalıştırır; `npx` ile indirilen bir sürümü asla kullanmaz.
+
+Belirteci, `config.json` ile aynı klasördeki `.env` dosyasına `CLOUDFLARE_API_TOKEN` olarak kaydedin (örneğin `~/.config/cookiegate/<folder>/.env`). `npx cookiegate` üzerinden etkileşimli dağıtım sırasında belirteç eksikse CookieGate bunu sizden ister ve `0600` dosya izinleriyle kaydeder.
+
+## Özel Alan Adı veya workers.dev \{#custom-domain-or-workersdev}
+
+`settings.base_domain`, <Terminology title="Cloudflare Workers üzerinde çalışan CookieGate dağıtımınız" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology>'ınızın nerede çalışacağını belirler:
+
+| `settings.base_domain`                  | Canlı URL                                            | Dağıtım ne yapar                                                                                                   |
+|-----------------------------------------|------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------|
+| Tanımlı (örneğin `consent.example.com`) | `https://consent.example.com`                        | Bölgeyi bulur, Workers Routes iznini denetler, `custom_domain = true` rotası ekler ve `workers_dev = false` yazar. |
+| Boş veya tanımsız                       | `https://<worker_name>.<your-subdomain>.workers.dev` | Hesabınızı bulur, bölge denetimlerini atlar, workers.dev alt alan adını denetler ve `workers_dev = true` yazar.    |
+
+workers.dev adresi ücretsizdir ve size ait bir alan adı gerektirmez. Web adresleri alt çizgi içeremez; bu yüzden `settings.worker_name` içinde tire kullanın (örneğin `my-consent`). Mevcut bir Worker klasörünü workers.dev'e geçirmek için özel alan adını temizleyin:
+
+```bash
+npx cookiegate settings edit --worker main --base-domain ""
+```
+
+Cloudflare hesabınızın önce bir workers.dev alt alan adına sahip olması gerekir. Cloudflare, panelde **Workers & Pages** bölümünü ilk açtığınızda sizden bir alt alan adı seçmenizi ister. Hesabınızda henüz alt alan adı yoksa dağıtım, herhangi bir şey oluşturmadan veya yüklemeden önce durur ve alt alan adı kaydedebileceğiniz bağlantıyı gösterir. Alt alan adı oluştuktan sonra dağıtımı yeniden çalıştırın.
+
+Özel alan adı olmadan dağıtım, hesabınızı API belirteci üzerinden bulur. Hesabı kendiniz seçmek için `config.json` yanındaki `.env` dosyasına `CLOUDFLARE_ACCOUNT_ID=<account-id>` ekleyin (hesap kimliği, panel adresinizde `dash.cloudflare.com/` sonrasında yer alan 32 karakterlik kısımdır). Dağıtım bunu önce Worker'ın kendi `.env` dosyasından, ardından bir kabuk değişkeninden okur. Bu değer ayarlandığında dağıtım, belirteç yalnızca tek hesaba erişse bile her zaman o hesabı kullanır; belirteç o hesaba erişemiyorsa durur. Ayarlanmadığında dağıtım, belirtecin eriştiği tek hesabı kullanır veya `npx cookiegate` üzerinden yapılan etkileşimli dağıtımlarda hesabı bir listeden seçmenizi sağlar. Özel alan adı kullanıldığında dağıtım, alan adının bölgesine sahip hesabı kullanır ve `CLOUDFLARE_ACCOUNT_ID` değerini yok sayar.
+
+Özel alan adı kullanıldığında dağıtım `workers_dev = false` yazar; bu yüzden workers.dev adresinde de yanıt veren bir Worker, sonraki dağıtımdan sonra bu adreste yanıt vermeyi bırakır. Özel alan adından workers.dev'e geçmek eski alan adının bağlantısını kaldırmaz. Dağıtım bunu size hatırlatır; artık istemiyorsanız Cloudflare panelinde **Workers & Pages** > Worker'ınız > **Settings** > **Domains & Routes** yolundan kaldırabilirsiniz.
+
+Her dağıtımdan sonra CookieGate canlı URL'yi yazdırır ve `.wrangler/cookiegate/deployment.json` dosyasına kaydeder. `settings.base_domain` boş olduğunda `npx cookiegate snippet` ve `npx cookiegate logs` komutları kaydedilen bu workers.dev URL'sini kullanır.
+
+## `npx cookiegate deploy` Ne Yapar? \{#what-npx-cookiegate-deploy-does}
+
+```mermaid
+sequenceDiagram
+    participant CLI as cookiegate CLI
+    participant CF as Cloudflare API
+    participant W as Packaged Wrangler
+
+    CLI->>CLI: config.json doğrula
+    CLI->>CF: CLOUDFLARE_API_TOKEN doğrula
+    CLI->>CF: Bölgeyi (özel alan adı) veya hesabı (workers.dev) bul ve izinleri denetle
+    CLI->>CF: workers.dev alt alan adını sorgula (yalnızca workers.dev)
+    CLI->>CF: <worker_name>-consent-logs KV bul veya oluştur
+    CLI->>CLI: wrangler.toml ve .wrangler/cookiegate/{worker.js, config.json} yaz
+    CLI->>W: Worker + custom_domain rotasını veya workers_dev ayarını dağıt
+    W->>CF: Paketlenmiş Worker betiğini yükle
+    CLI->>CF: ADMIN_TOKEN gizli anahtarını eşitle
+    CLI->>CLI: Canlı URL'yi yazdır ve kaydet
+```
+
+Her adım sırayla otomatik olarak çalışır:
+
+- **Yapılandırma doğrulama** — `config.json` dosyasını katı Zod şemasına göre ayrıştırır.
+- **Hesap ve izin denetimi** — Özel alan adı varsa eşleşen Cloudflare bölgesini bulmak için `settings.base_domain` alan adı soneklerini tarar ve üç belirteç izninin tamamını doğrular. Yoksa hesabınızı bulur (veya `CLOUDFLARE_ACCOUNT_ID` değerini kullanır) ve Workers Scripts ile Workers KV Storage izinlerini doğrular ve hesapta workers.dev alt alan adı yoksa durur.
+- **KV oluşturma** — Hesaptaki KV ad alanlarını listeler; `<worker_name>-consent-logs` varsa yeniden kullanır, yoksa otomatik olarak oluşturur.
+- **Paket üretimi** — `config.json` yanına gitignore ile hariç tutulan `wrangler.toml` dosyasını yazar ve `createWorker(config)` içe aktaran `.wrangler/cookiegate/worker.js` ile `.wrangler/cookiegate/config.json` dosyalarını üretir.
+- **Wrangler dağıtımı** — Worker'ı yayımlamak ve `settings.base_domain` adresini `custom_domain = true` rotası olarak `workers_dev = false` ile bağlamak veya özel alan adı yoksa `workers_dev = true` ayarını açmak için paketle birlikte gelen `wrangler deploy --config` aracını çalıştırır.
+- **Yönetici belirteci eşitleme** — `COOKIEGATE_ADMIN_TOKEN` değerini Worker'ın `ADMIN_TOKEN` gizli anahtarı olarak yükler. Etkileşimli modda ne `COOKIEGATE_ADMIN_TOKEN` ne de uzak `ADMIN_TOKEN` varsa, CookieGate 32 baytlık rastgele bir hex belirteç üretir ve `config.json` yanındaki `.env` dosyasına kaydeder.
+- **Canlı URL** — `Worker URL:` satırıyla canlı URL'yi (`https://<settings.base_domain>` veya `https://<worker_name>.<your-subdomain>.workers.dev`) yazdırır ve `.wrangler/cookiegate/deployment.json` dosyasına kaydeder.
+
+:::warning
+Etkileşimsiz CLI çalıştırmalarında (`npx cookiegate deploy`), `CLOUDFLARE_API_TOKEN` zaten `config.json` yanındaki `.env` dosyasında veya bir kabuk değişkeni olarak tanımlı olmalıdır. Etkin `config.json` dosyasının yanındaki `.env` önceliklidir; kabuk değişkeni yalnızca o `.env` dosyasında anahtar yoksa kullanılır. `COOKIEGATE_ADMIN_TOKEN` ayarlanmamışsa ve henüz uzak bir `ADMIN_TOKEN` yoksa, etkileşimsiz dağıtım bir uyarı gösterir ve `COOKIEGATE_ADMIN_TOKEN` ayarlayana ya da etkileşimli dağıtım yapana kadar gizli anahtar yüklemesini atlar.
+:::
+
+## Dağıtmadan Dosyaları Üretme \{#generating-files-without-deploying}
+
+Cloudflare'e bağlanmadan oluşturulan `wrangler.toml` ve `.wrangler/cookiegate/` paketini yerelde incelemek için `npx cookiegate generate` çalıştırın:
+
+```bash
+npx cookiegate generate --worker main
+```
+
+Hem `wrangler.toml` hem de `.wrangler/` gitignore ile hariç tutulur ve her `npx cookiegate generate` veya `npx cookiegate deploy` çalıştırmasında yeniden üretilir. Bu dosyaları elle düzenlemeyin.

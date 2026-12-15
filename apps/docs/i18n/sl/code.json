@@ -1,0 +1,154 @@
+{
+  "homepage.showcase.banners.label": {
+    "message": "Pasice",
+    "description": "Tab label for the Banners showcase workflow."
+  },
+  "homepage.showcase.banners.heading": {
+    "message": "Dodajte pasico in izpišite kodo za vdelavo",
+    "description": "Heading for the Banners showcase workflow."
+  },
+  "homepage.showcase.banners.description": {
+    "message": "V datoteki {configFile} nastavite izvore, sloge in politike zasebnosti za posamezno pasico, nato pa z ukazom {snippetCmd} izpišite pripravljen poslušalec in odloženo oznako skripta.",
+    "description": "Description of adding a banner and printing its embed snippet."
+  },
+  "homepage.showcase.banners.linkLabel": {
+    "message": "Poveži spletno mesto",
+    "description": "Link label for the Connecting Sites documentation page."
+  },
+  "homepage.showcase.banners.alt": {
+    "message": "Dodajanje pasice CookieGate in izpis kode za vdelavo",
+    "description": "Accessible label for the Banners CLI terminal frame."
+  },
+  "homepage.showcase.cli.label": {
+    "message": "CLI",
+    "description": "Tab label for the CLI showcase workflow."
+  },
+  "homepage.showcase.cli.heading": {
+    "message": "En meni za vsak Worker in vsako pasico",
+    "description": "Heading for the interactive CLI showcase workflow."
+  },
+  "homepage.showcase.cli.description": {
+    "message": "Zaženite {cliCmd} brez argumentov, da izberete mapo Workerja, urejate pasice, pregledate 30-dnevne povzetke soglasij ali namestite neposredno na Cloudflare.",
+    "description": "Description of the interactive CookieGate CLI menu."
+  },
+  "homepage.showcase.cli.linkLabel": {
+    "message": "Preberi referenco CLI",
+    "description": "Link label for the CLI Reference documentation page."
+  },
+  "homepage.showcase.cli.alt": {
+    "message": "Interaktivni terminalski meni CookieGate",
+    "description": "Accessible label for the interactive CLI terminal frame."
+  },
+  "homepage.showcase.deploy.label": {
+    "message": "Namestitev",
+    "description": "Tab label for the Deploy showcase workflow."
+  },
+  "homepage.showcase.deploy.heading": {
+    "message": "En ukaz za pripravo in namestitev",
+    "description": "Heading for the Deploy showcase workflow."
+  },
+  "homepage.showcase.deploy.description": {
+    "message": "Namestitev preveri vaš žeton in cono Cloudflare, ustvari imenski prostor KV {kvNamespace}, zapakira vašo konfiguracijo v Worker, poveže domeno po meri in sinhronizira {adminToken}.",
+    "description": "Description of provisioning and deploying CookieGate to Cloudflare Workers."
+  },
+  "homepage.showcase.deploy.linkLabel": {
+    "message": "Namesti na Cloudflare",
+    "description": "Link label for the Deployment documentation page."
+  },
+  "homepage.showcase.deploy.alt": {
+    "message": "Namestitev CookieGate Workerja na Cloudflare iz ukazne vrstice",
+    "description": "Accessible label for the Deploy CLI terminal frame."
+  },
+  "homepage.meta.description": {
+    "message": "Samostojno gostovana pasica za piškotke in soglasje na Cloudflare Workers za katero koli spletno mesto z nadzorom skriptov CIPA, podporo GPC in dnevniki KV, prijaznimi do zasebnosti",
+    "description": "Homepage meta description for search engines and social previews."
+  },
+  "homepage.meta.title": {
+    "message": "CookieGate - En Worker za vsako pasico za soglasje",
+    "description": "Homepage browser title."
+  },
+  "homepage.hero.eyebrow": {
+    "message": "Samostojno gostovano soglasje za piškotke",
+    "description": "Short eyebrow label above the homepage headline."
+  },
+  "homepage.hero.title": {
+    "message": "En Worker za vsako pasico za soglasje.",
+    "description": "Primary homepage headline."
+  },
+  "homepage.hero.tagline": {
+    "message": "Gostite lahke pasice za soglasje za vsa svoja spletna mesta na lastnem računu Cloudflare. Izbirni skripti so privzeto izklopljeni, Global Privacy Control deluje samodejno, dnevniki soglasij, prijazni do zasebnosti, pa ostanejo v vašem imenskem prostoru KV brez skriptov zunanjih ponudnikov SaaS.",
+    "description": "Homepage summary explaining self-hosted CookieGate banners and privacy defaults."
+  },
+  "homepage.hero.getStarted": {
+    "message": "Začni",
+    "description": "Primary call to action linking to the Quick Start guide."
+  },
+  "homepage.hero.learnMore": {
+    "message": "Več informacij",
+    "description": "Secondary call to action linking to the Overview page."
+  },
+  "homepage.features.multiBanner.title": {
+    "message": "Gostovanje več pasic",
+    "description": "Feature title for hosting multiple website banners from one Worker."
+  },
+  "homepage.features.multiBanner.description": {
+    "message": "Strežite ločene pasice za piškotke za več spletnih mest iz ene same namestitve Workerja, vsako s svojimi dovoljenimi izvori, besedilom, slogom in različico politike.",
+    "description": "Feature description for multi-banner hosting."
+  },
+  "homepage.features.zeroTracking.title": {
+    "message": "Začetek brez sledenja in GPC",
+    "description": "Feature title for default-off tracking and Global Privacy Control."
+  },
+  "homepage.features.zeroTracking.description": {
+    "message": "Izbirne oznake so privzeto izklopljene. Ustrezne pasice v načinu opt-out jih lahko zaženejo prej, pri čemer vedno upoštevajo Global Privacy Control.",
+    "description": "Feature description for default-off tracking and GPC."
+  },
+  "homepage.features.isolatedDesigns.title": {
+    "message": "Štirje izolirani slogi",
+    "description": "Feature title for the four Shadow DOM banner designs."
+  },
+  "homepage.features.isolatedDesigns.description": {
+    "message": "Izberite minimal-bar, floating-card, frosted-glass ali docs-native znotraj vsebnika Shadow DOM, da CSS vaše strani nikoli ne pokvari pasice.",
+    "description": "Feature description for the four Shadow DOM banner designs."
+  },
+  "homepage.features.embeddedPolicies.title": {
+    "message": "Vdelane politike v Markdownu",
+    "description": "Feature title for embedded Markdown privacy policies."
+  },
+  "homepage.features.embeddedPolicies.description": {
+    "message": "Povežite zunanjo politiko HTTPS ali vdelajte Markdown z datumom last_updated, ki se prikaže v oknu Nastavitve in na poti /v1/banners/:id/privacy-policy.",
+    "description": "Feature description for embedded Markdown privacy policies."
+  },
+  "homepage.features.multiWorker.title": {
+    "message": "Mape XDG za več Workerjev",
+    "description": "Feature title for multi-worker XDG configuration folders."
+  },
+  "homepage.features.multiWorker.description": {
+    "message": "Upravljajte ločene Workerje za testiranje, produkcijo ali stranke v ~/.config/cookiegate/<folder>/ z lokalnimi preglasitvami .env in skupnimi rezervnimi poverilnicami.",
+    "description": "Feature description for multi-worker XDG configuration folders."
+  },
+  "homepage.features.oneCommandDeploy.title": {
+    "message": "Namestitev z enim ukazom in dnevniki KV",
+    "description": "Feature title for one-command deployment and KV consent logs."
+  },
+  "homepage.features.oneCommandDeploy.description": {
+    "message": "Zaženite npx cookiegate deploy za pripravo KV CONSENT_LOGS, povezavo domene po meri in sinhronizacijo ADMIN_TOKEN brez ročnega urejanja wrangler.toml, nato pa izvozite dnevnike CSV, varne pred formulami.",
+    "description": "Feature description for one-command deployment and KV consent logs."
+  },
+  "homepage.showcase.heading": {
+    "message": "Podrobnejši pogled",
+    "description": "Heading for the interactive CLI workflow showcase section."
+  },
+  "homepage.showcase.tabsLabel": {
+    "message": "Delovni tokovi CookieGate",
+    "description": "Accessible label for the showcase workflow tabs."
+  },
+  "homepage.blog.heading": {
+    "message": "Iz bloga",
+    "description": "Heading for the recent blog posts section on the homepage."
+  },
+  "homepage.blog.description": {
+    "message": "Opombe ob izdajah, vodniki za namestitev in zapiski o samostojno gostovanem soglasju za piškotke.",
+    "description": "Subtitle for the recent blog posts section on the homepage."
+  }
+}

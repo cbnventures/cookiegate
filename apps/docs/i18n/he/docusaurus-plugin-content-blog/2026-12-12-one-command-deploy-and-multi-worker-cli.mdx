@@ -1,0 +1,44 @@
+---
+title: פריסה בפקודה אחת ו-CLI למספר Workers
+description: פרסו את CookieGate בלי לערוך ידנית את wrangler.toml באמצעות הגדרות Worker ארוזות, הקמת KV אוטומטית ותיקיות Worker בתקן XDG.
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cli
+  - npx cookiegate deploy
+  - multi-worker
+  - xdg
+  - wrangler
+tags:
+  - release
+  - cli
+  - deployment
+---
+
+פריסה ידנית של Cloudflare Worker פירושה בדרך כלל להתעסק עם `wrangler.toml`, להעתיק מזהי מרחבי שמות של KV, להריץ `wrangler secret put` ולחשוש ממגבלת ה-5 KB של `[vars]` ב-Cloudflare ברגע שההגדרות גדלות.
+
+ה-CLI של CookieGate (`npx cookiegate`, או `cookiegate` / `cg` בהתקנה גלובלית) מסיר את כל עבודת ההכנה הזו עם פריסות בפקודה אחת ותיקיות XDG מבודדות למספר Workers.
+
+{/* truncate */}
+
+## הגדרות ארוזות ללא מגבלת ה-5 KB של `[vars]` \{#bundled-config-without-the-5-kb-vars-cap}
+
+התקנות ישנות יותר של Cloudflare Workers דחסו לעיתים קרובות מחרוזות JSON של הגדרות לתוך `[vars]`, מה שנשבר ברגע שמארחים כמה באנרים או מטמיעים מדיניות פרטיות מלאה ב-Markdown.
+
+במקום זאת, `npx cookiegate generate` ו-`npx cookiegate deploy` מייצרים את `.wrangler/cookiegate/config.json` ואת `.wrangler/cookiegate/worker.js` שקורא ל-`createWorker(config)`. Wrangler אורז את המודול הזה ישירות בתוך ה-Worker שמועלה, משאיר את `wrangler.toml` מוחרג מ-Git ומבטל לחלוטין את תקרת ה-5 KB של משתני הסביבה.
+
+## פקודה אחת מאימות ועד דומיין פעיל \{#one-command-from-validation-to-live-domain}
+
+הרצת `npx cookiegate deploy` מטפלת אוטומטית בכל מחזור ההקמה:
+
+1. מאמתת את `config.json` ובודקת את `settings.base_domain`.
+2. מאמתת את `CLOUDFLARE_API_TOKEN`, מאתרת את ה-zone ב-Cloudflare ובודקת הרשאות Workers Scripts, KV Storage ו-Workers Routes.
+3. משתמשת מחדש או יוצרת את מרחב השמות `<worker_name>-consent-logs` ב-KV ומחברת אותו כ-`CONSENT_LOGS`.
+4. מייצרת את `wrangler.toml`, פורסת באמצעות Wrangler המובנה בחבילה, מחברת את הדומיין המותאם אישית ומסנכרנת את `ADMIN_TOKEN`.
+
+## הפרדה בין Workers של Staging, Production ולקוחות \{#separate-staging-production-and-client-workers}
+
+בעזרת `npx cookiegate worker create <name>`, כל פריסה מקבלת תיקייה משלה תחת `~/.config/cookiegate/<name>/` עם `config.json` משלה ועקיפות `.env` אופציונליות, תוך שימוש בברירת המחדל המשותפת ב-`~/.config/cookiegate/.env`.
+
+ראו את מדריכי [הפריסה](/docs/getting-started/deployment/) ו-[תיקיות למספר Workers](/docs/getting-started/multi-worker/) כדי להגדיר את תיקיית ה-Worker הראשונה שלכם.

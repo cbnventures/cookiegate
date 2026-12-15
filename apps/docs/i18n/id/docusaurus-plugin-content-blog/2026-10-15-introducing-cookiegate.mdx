@@ -1,0 +1,38 @@
+---
+title: Memperkenalkan CookieGate
+description: Jalankan prompt cookie dan persetujuan multi-banner untuk semua situs web Anda di satu Cloudflare Worker self-hosted tanpa skrip SaaS pihak ketiga.
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cookie consent
+  - cloudflare workers
+  - self-hosted
+  - privacy
+tags:
+  - release
+  - privacy
+  - cloudflare workers
+---
+
+Setiap kali kami meluncurkan situs dokumentasi atau aplikasi web baru, kami selalu menemui hambatan yang sama: menambahkan banner persetujuan cookie berarti harus membayar per domain untuk skrip pihak ketiga yang berat atau menyalin-tempel modal yang rapuh ke setiap repositori.
+
+Kami membangun **CookieGate** untuk menggantikan pola tersebut dengan satu Cloudflare Worker milik Anda sendiri.
+
+{/* truncate */}
+
+## Satu Worker untuk Setiap Banner Situs \{#one-worker-for-every-site-banner}
+
+Alih-alih mengelola dasbor SaaS terpisah atau langganan per domain, CookieGate membaca satu file `config.json` dan menyajikan banner berbeda berdasarkan `data-banner-id`.
+
+Setiap banner memiliki daftar izin `allowed_origins`, desain visual, teks, tag pelacakan opsional, aturan regional, dan sumber kebijakan privasinya sendiri. Menambahkan situs baru cukup dengan menambah satu entri banner, menjalankan `npx cookiegate deploy`, lalu menempelkan tag `<script>` deferred yang ringkas.
+
+## Dibangun di Dalam Shadow DOM \{#built-inside-shadow-dom}
+
+Prompt persetujuan sering rusak ketika stylesheet situs host menimpa padding tombol, kontras tautan, atau aturan z-index.
+
+CookieGate menyajikan `/v1/banner.js` tanpa dependensi runtime pihak ketiga dan merender keempat desain bawaan (`minimal-bar`, `floating-card`, `frosted-glass`, dan `docs-native`) di dalam kontainer Shadow DOM terisolasi yang otomatis menyesuaikan dengan skema warna terang dan gelap.
+
+## Mulai dengan Satu Perintah \{#start-with-one-command}
+
+Jalankan CLI langsung dengan `npx cookiegate` (atau instal secara global jika Anda mau), buat folder Worker, lalu ikuti [Panduan Cepat](/docs/getting-started/quick-start/) untuk men-deploy banner pertama Anda dalam beberapa menit.

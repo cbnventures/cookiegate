@@ -1,0 +1,60 @@
+---
+id: terminology
+title: 术语表
+description: 阐释 CookieGate 文档中常用的横幅、Shadow DOM、全球隐私控制（GPC）、政策版本、Worker、Cloudflare KV 和 Worker 目录等核心术语。
+sidebar_position: 4
+keywords:
+  - cookiegate
+  - terminology
+  - glossary
+  - banner
+  - gpc
+  - shadow dom
+  - cloudflare kv
+tags:
+  - reference
+  - glossary
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+CookieGate 文档中涉及横幅、合规、Cloudflare 与 CLI 的核心术语简明释义。
+
+:::tip[术语提示]
+在阅读文档时，您会看到带有虚线下划线的 <Terminology title="在您阅读时提供即时的简短说明" to="/docs/reference/terminology">高亮术语</Terminology>。将鼠标悬停在术语上即可查看简短解释，点击可跳转至本页完整定义。
+:::
+
+## 横幅与同意 \{#banners-and-consent}
+
+| 术语                        | 别称       | 定义                                                                                                                             |
+|---------------------------|----------|--------------------------------------------------------------------------------------------------------------------------------|
+| **横幅（banner）**            | 同意提示     | `config.json` 中 `banners` 数组的一个条目，定义单个站点的 `id`、`allowed_origins`、视觉设计、可选追踪标签、文案和隐私政策来源。                                        |
+| **Shadow DOM**            | 隔离 DOM 根 | 浏览器提供的样式与节点隔离边界，将 CookieGate 的横幅结构与样式同宿主站点的 CSS 隔离开来，防止页面样式破坏同意界面。                                                             |
+| **嵌入代码片段（embed snippet）** | 宿主加载标签   | 由 `npx cookiegate snippet` 输出的 `window.CookieGateOptions` 回调块与延迟加载 `<script>` 标签，用于将网站接入已托管的横幅 ID。                             |
+| **同意记录（consent record）**  | 审计日志条目   | 存储在 `CONSENT_LOGS` 中的匿名 JSON 对象，记录 `banner_id`、`consent_id`、`recorded_at`、`method`、`reason`、`policy_version`、粗粒度地区和 `choices`。 |
+
+## 隐私与合规 \{#privacy-and-compliance}
+
+| 术语                                     | 别称    | 定义                                                                                                                                 |
+|----------------------------------------|-------|------------------------------------------------------------------------------------------------------------------------------------|
+| **全球隐私控制（Global Privacy Control，GPC）** | GPC   | 浏览器隐私偏好信号（`navigator.globalPrivacyControl` 与 `Sec-GPC: 1`），表明必须关闭可选追踪。当 `honor_gpc` 为 `true` 时自动生效。                                |
+| **政策版本（policy version）**               | 版本戳   | 随每次访客决策一起保存的 `policy_version` 字符串。修改该值会使旧选择失效，从而促使回访访客重新确认。                                                                        |
+| **Opt-in 地区（opt-in region）**           | 受监管地区 | `opt_in_regions` 中的 ISO 国家或国家-地区代码（默认包含 33 个 EU/EEA 地区、`GB`、`CH` 和 `CA-QC`）；即使在 `opt-out` 模式下，这些地区的 `requires_opt_in` 也始终为 `true`。 |
+| **隐私预设（privacy preset）**               | 初始方案  | 四种内置初始隐私配置之一（`strict`、`balanced`、`permissive` 或 `custom`），用于设定 `config.json` 的默认同意规则；显式字段始终覆盖预设值。                                  |
+| **零追踪启动（zero-tracking start）**         | 默认关闭  | 默认行为（除非符合 `opt_out_default_on` 条件）：无论是 `opt-in` 还是 `opt-out` 模式，首次访问时所有可选追踪标签均保持关闭，直至访客做出选择。                                       |
+
+## Cloudflare 与部署 \{#cloudflare-and-deploy}
+
+| 术语                    | 别称                | 定义                                                                                                                                                      |
+|-----------------------|-------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Worker**            | Cloudflare Worker | 您自托管在 Cloudflare 边缘网络上的 CookieGate 实例，负责提供 `/v1/banner.js`、横幅配置、隐私政策及同意日志接口。                                                                            |
+| **Cloudflare KV**     | `CONSENT_LOGS`    | 由 `npx cookiegate deploy` 自动创建的键值命名空间 `<worker_name>-consent-logs`，按横幅存储桶保存匿名同意记录。                                                                      |
+| **API 令牌（API token）** | Cloudflare 令牌     | 保存为 `CLOUDFLARE_API_TOKEN` 的受限 Cloudflare 凭据，需具备 Workers Scripts、Workers KV Storage 和 Workers Routes 的编辑权限。                                             |
+| **配置文件（config）**      | `config.json`     | 已加入 `.gitignore` 的 JSON 文件，包含 `settings` 与 `banners`。在运行 `npx cookiegate generate` 和 `npx cookiegate deploy` 时会被打包到 `.wrangler/cookiegate/config.json`。 |
+
+## 日志与 CLI \{#logs-and-cli}
+
+| 术语                           | 别称            | 定义                                                                                                                                |
+|------------------------------|---------------|-----------------------------------------------------------------------------------------------------------------------------------|
+| **Worker 目录（worker folder）** | XDG 配置子目录     | 通过 `npx cookiegate worker create <name>` 在 `~/.config/cookiegate/<folder>/` 下创建的命名目录，用于存放单个独立 Worker 的 `config.json` 与可选 `.env`。  |
+| **ADMIN_TOKEN**              | 管理员 Bearer 令牌 | 执行 `npx cookiegate deploy` 时从 `COOKIEGATE_ADMIN_TOKEN` 同步到 Worker 的密钥，用于校验来自 `npx cookiegate logs` 的 `GET /v1/admin/consents` 请求。 |

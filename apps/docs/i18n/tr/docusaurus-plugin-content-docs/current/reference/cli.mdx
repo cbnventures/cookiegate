@@ -1,0 +1,133 @@
+---
+id: cli
+title: CLI Referansı
+description: Tüm npx cookiegate alt komutları, etkileşimli menü iş akışı, Worker klasörü bayrağı, onay kaydı filtreleme seçenekleri ve isteğe bağlı global takma adlar için referans.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - cli
+  - cg
+  - commands
+  - interactive menu
+  - flags
+tags:
+  - reference
+  - cli
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Worker klasörlerini yönetmek, banner'ları düzenlemek, dağıtım paketleri üretmek, Cloudflare'e dağıtmak ve onay kayıtlarını denetlemek için hiçbir şey kurmadan `npx cookiegate` çalıştırın. Global kurulumu tercih ederseniz (`npm install -g cookiegate`), doğrudan `cookiegate` veya kısa `cg` takma adını çalıştırabilirsiniz.
+
+## Etkileşimli Menü \{#interactive-menu}
+
+Adım adım yönlendirmeli terminal menüsünü açmak için `npx cookiegate` komutunu argümansız çalıştırın:
+
+<Tabs groupId="install-state">
+  <TabItem value="npx" label="npx (kurulumsuz)" default>
+
+    ```bash
+    npx cookiegate
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="İsteğe bağlı global kurulum (cookiegate / cg)">
+
+    ```bash
+    cg
+    ```
+
+  </TabItem>
+</Tabs>
+
+Birden fazla <Terminology title="~/.config/cookiegate/ altında izole edilmiş XDG yapılandırma klasörü" to="/docs/reference/terminology#logs-and-cli">Worker klasörü</Terminology> veya yerel `config.json` dosyası bulunduğunda menü bir Worker klasörü seçiciyle açılır. Ana menüden banner'ları yönetebilir, onay kayıtlarını görüntüleyebilir veya dışa aktarabilir, ayarları düzenleyebilir, dağıtım yapabilir, Worker klasörleri arasında geçiş yapabilir veya Worker klasörlerini yönetebilirsiniz (eski yapılandırma dosyalarını bir Worker klasörüne taşıma, yeniden adlandırma veya silme). Dağıtım, herhangi bir şey yüklemeden önce `config.json` dosyasını denetler ve `wrangler.toml` dosyasını üretir. Yalnızca bu adımları çalıştırmak için `npx cookiegate validate` veya `npx cookiegate generate` komutunu kullanın.
+
+## Üst Düzey Komutlar \{#top-level-commands}
+
+Her doğrudan komut (`worker` alt komutları ve `init` hariç) `-c, --config <path>` veya `-w, --worker <name>` kabul eder.
+
+| Komut                                      | Açıklama                                                                                                                       |
+|--------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------|
+| `npx cookiegate worker list`               | `~/.config/cookiegate/` altındaki adlandırılmış XDG Worker klasörlerini listeler.                                              |
+| `npx cookiegate worker create <name>`      | Başlangıç banner'ıyla `~/.config/cookiegate/<name>/config.json` oluşturur.                                                     |
+| `npx cookiegate worker migrate [target]`   | Eski kök yapılandırma dosyalarını `~/.config/cookiegate/<target>/` klasörüne taşır (varsayılan: `default`).                    |
+| `npx cookiegate worker rename <old> <new>` | Mevcut adlandırılmış bir XDG Worker klasörünü yeniden adlandırır.                                                              |
+| `npx cookiegate worker delete <name> [-y]` | Adlandırılmış bir XDG Worker klasörünü siler (`-y, --yes` verilmedikçe onay ister).                                            |
+| `npx cookiegate init`                      | Ön ayar sihirbazı üzerinden başlangıç `config.json` yazar (`-p, --preset`, `-y, --yes`, `-o, --output`, `-f, --force`).        |
+| `npx cookiegate validate`                  | `config.json` dosyasını katı Zod şemasına göre doğrular.                                                                       |
+| `npx cookiegate generate`                  | Gitignore ile hariç tutulan `wrangler.toml` ve `.wrangler/cookiegate/` paket dosyalarını üretir.                               |
+| `npx cookiegate deploy`                    | Belirteci ve bölgeyi (veya hesabı) doğrular, KV oluşturur, paketi üretir, dağıtır, belirteci eşitler ve canlı URL'yi yazdırır. |
+| `npx cookiegate banner list`               | Etkin `config.json` içinde yapılandırılmış banner'ları yazdırır.                                                               |
+| `npx cookiegate banner add`                | Barındırılan yeni bir banner ekler (`--id`, `--name`, `--entity-name` zorunludur).                                             |
+| `npx cookiegate banner edit`               | Mevcut bir banner'ı `--id` ile günceller.                                                                                      |
+| `npx cookiegate banner remove`             | Bir banner'ı `--id` ile kaldırır.                                                                                              |
+| `npx cookiegate settings show`             | `worker_name`, `base_domain`, `log_retention_days` ve `max_records` değerlerini yazdırır.                                      |
+| `npx cookiegate settings edit`             | `config.json` içindeki genel `settings` alanlarını günceller.                                                                  |
+| `npx cookiegate snippet`                   | `--banner-id` için yerleştirme kodunu yazdırır (isteğe bağlı `--endpoint`).                                                    |
+| `npx cookiegate logs summary`              | 30 günlük onay özeti sayılarını ve yüzdelerini yazdırır.                                                                       |
+| `npx cookiegate logs list`                 | Filtrelenmiş onay kayıtlarını terminal tablosu olarak gösterir.                                                                |
+| `npx cookiegate logs export`               | Filtrelenmiş onay kayıtlarını formül enjeksiyonuna karşı güvenli CSV olarak dışa aktarır (`-o, --output`).                     |
+
+`worker migrate`, eski `config.json`, `.env`, `wrangler.toml` ve `.wrangler` öğelerini birlikte taşır. Hedef klasörde zaten bir `config.json` veya `.env` varsa hiçbir şey taşımaz ve eski dosyaların hepsini yerinde bırakır; böylece bir `config.json` hiçbir zaman `.env` dosyasından ayrı kalmaz. Geride bıraktığı dosyaları ve nedenini bildirir, örneğin `Left config.json, .env, wrangler.toml and .wrangler in "~/.config/cookiegate" because "~/.config/cookiegate/main" already has a config.json.`
+
+`worker delete`, klasörün `.env` dosyasını da, içindeki Cloudflare API belirteci, `COOKIEGATE_ADMIN_TOKEN` ve diğer gizli anahtarlarla birlikte siler. Onay istemi bunu belirtir ve komutlar klasörü varsayılan olarak kullanıyorsa klasörü "(currently in use)" olarak işaretler. Dağıtılmış Worker, Cloudflare'de kalır.
+
+## Banner Bayrakları (`banner add` ve `banner edit`) \{#banner-flags-banner-add-and-banner-edit}
+
+| Bayrak                                             | Açıklama                                                                                                                                                         |
+|----------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `--id <id>`                                        | Benzersiz küçük harfli banner tanımlayıcısı (zorunlu).                                                                                                           |
+| `--name <name>`                                    | CLI ve etkileşimli menüde gösterilen dahili görünen ad.                                                                                                          |
+| `--entity-name <name>`                             | Banner'da ve barındırılan gizlilik politikası sayfasında gösterilen kuruluş adı.                                                                                 |
+| `--privacy-url <url>`                              | Harici `https://` gizlilik politikası URL'si.                                                                                                                    |
+| `--embedded-policy-title <title>`                  | Satır içi Markdown gizlilik politikası başlığı.                                                                                                                  |
+| `--embedded-policy-updated <date>`                 | Satır içi Markdown gizlilik politikası takvim tarihi (`YYYY-MM-DD`).                                                                                             |
+| `--embedded-policy-body <body>`                    | Satır içi Markdown gizlilik politikası gövdesi.                                                                                                                  |
+| `--terms-url <url>`                                | İsteğe bağlı `https://` Kullanım Koşulları bağlantısı.                                                                                                           |
+| `--policy-version <version>`                       | Kararlarla birlikte kaydedilen sürüm dizesi; geri dönen ziyaretçilere yeniden sormak için artırın.                                                               |
+| `--consent-max-age-days <days>`                    | Kaydedilen tercihin banner yeniden sormadan önce geçerli kaldığı gün sayısı (varsayılan `365`).                                                                  |
+| `--origin <origin>`                                | `banner add` için izin verilen kaynak (tekrarlanabilir).                                                                                                         |
+| `--add-origin <origin>`                            | `banner edit` içinde izin verilen kaynak ekler (tekrarlanabilir).                                                                                                |
+| `--remove-origin <origin>`                         | `banner edit` içinde izin verilen kaynağı kaldırır (tekrarlanabilir).                                                                                            |
+| `--preset <preset>`                                | Başlangıç gizlilik ön ayarı: `strict`, `balanced`, `permissive` veya `custom`.                                                                                   |
+| `--opt-out-default-on` / `--no-opt-out-default-on` | Uygun opt-out ziyaretlerinde otomatik başlatmayı açar veya kapatır. Varsayılan olarak kapalıdır.                                                                 |
+| `--default-mode <mode>`                            | Onay modu: `opt-in` veya `opt-out`.                                                                                                                              |
+| `--unknown-region-mode <mode>`                     | Konum bilinmediğinde yedek davranış: `opt-in` (güvenli-kapalı) veya `opt-out`.                                                                                   |
+| `--theme <theme>`                                  | Varsayılan renk teması: `auto`, `light` veya `dark`.                                                                                                             |
+| `--design <design>`                                | Görsel ön ayar: `minimal-bar`, `floating-card`, `frosted-glass` veya `docs-native`.                                                                              |
+| `--position <position>`                            | Konum: `bottom-bar`, `bottom-left` veya `bottom-right`.                                                                                                          |
+| `--dismissible` / `--no-dismissible`               | Karar vermeden kapatmaya izin verir veya karartılmış engelleyici `<dialog>` penceresinde seçim zorunlu kılar.                                                    |
+| `--show-location` / `--no-show-location`           | İstemin içinde kaba Cloudflare ülke ve bölge kodlarını gösterir veya gizler.                                                                                     |
+| `--reject-all <mode>`                              | Tümünü reddet düğmesi görünürlüğü: `always`, `as-required` veya `preferences-only`.                                                                              |
+| `--reject-all-regions <codes>`                     | `as-required` altında ilk ekranda Tümünü reddet düğmesini gösteren, virgülle ayrılmış opt-in bölgeleri. `banner edit` içinde sınırı kaldırmak için `""` geçirin. |
+| `--honor-gpc` / `--no-honor-gpc`                   | Global Privacy Control (`Sec-GPC: 1`) sinyallerini dikkate alır veya yok sayar.                                                                                  |
+| `--tags <keys>`                                    | Virgülle ayrılmış isteğe bağlı izleme etiketi anahtarları (`banner add` ve `banner edit`).                                                                       |
+
+## Ayar Bayrakları (`settings edit`) \{#settings-flags-settings-edit}
+
+| Bayrak                        | Açıklama                                                                                                                      |
+|-------------------------------|-------------------------------------------------------------------------------------------------------------------------------|
+| `--worker-name <name>`        | `settings.worker_name` değerini ayarlar.                                                                                      |
+| `--base-domain <domain>`      | `settings.base_domain` değerini ayarlar (örneğin `consent.example.com`). Temizleyip workers.dev'e dağıtmak için `""` geçirin. |
+| `--log-retention-days <days>` | `settings.log_retention_days` değerini ayarlar (tam sayı gün).                                                                |
+| `--max-records <count>`       | `settings.max_records` değerini ayarlar (banner başına tam sayı sınır).                                                       |
+
+## Kayıt Filtreleme Bayrakları (`logs summary`, `logs list`, `logs export`) \{#log-filter-flags-logs-summary-logs-list-logs-export}
+
+| Bayrak                | Açıklama                                                                                                                          |
+|-----------------------|-----------------------------------------------------------------------------------------------------------------------------------|
+| `--file <path>`       | Canlı bir Worker yerine yerel bir JSON dosyasından onay kayıtlarını okur.                                                         |
+| `--endpoint <url>`    | Canlı Worker `https://` URL'si (varsayılan: `https://<settings.base_domain>`, yoksa son dağıtımda kaydedilen workers.dev URL'si). |
+| `--token <token>`     | Yönetici Bearer belirteci (CLI bayrağı yerine `.env` içinde `COOKIEGATE_ADMIN_TOKEN` tercih edin).                                |
+| `--banner-id <id>`    | Kayıtları tek bir banner kimliğine göre filtreler.                                                                                |
+| `--from <date>`       | Alt UTC tarih sınırı (`YYYY-MM-DD` veya ISO-8601).                                                                                |
+| `--to <date>`         | Üst UTC tarih sınırı (`YYYY-MM-DD` veya ISO-8601).                                                                                |
+| `--method <method>`   | `accept-all`, `reject-all`, `custom` veya `default` değerine göre filtreler.                                                      |
+| `--reason <reason>`   | `region`, `gpc`, `new-choice-added`, `asked-again` veya `not-all-accepted` değerine göre filtreler.                               |
+| `--tag <key>`         | İsteğe bağlı izleme etiketi anahtarına göre filtreler (`--state` ile birlikte kullanılır).                                        |
+| `--state <state>`     | `--tag` anahtarının `on` veya `off` olmasını şart koşar.                                                                          |
+| `--country <code>`    | Kaba ISO ülke veya ülke-bölge koduna göre filtreler (`US`, `US-CA`, `DE`).                                                        |
+| `--id <prefix>`       | Anonim `consent_id` değeri verilen ön ekle başlayan kayıtları eşleştirir.                                                         |
+| `-o, --output <path>` | CSV çıktısını bir dosyaya yazar (yalnızca `logs export`).                                                                         |

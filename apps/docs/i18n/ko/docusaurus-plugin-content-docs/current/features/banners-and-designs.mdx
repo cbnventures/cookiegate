@@ -1,0 +1,168 @@
+---
+id: banners-and-designs
+title: 배너 및 디자인
+description: 4가지 Shadow DOM 배너 디자인 중 하나를 선택하고, 프롬프트 위치와 모달 동작을 구성하며, 외부 링크 또는 내장 Markdown 개인정보 처리방침을 연결하세요.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - banners
+  - designs
+  - shadow dom
+  - privacy policy
+  - preferences
+tags:
+  - features
+  - designs
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+import minimalBarPreview from './_assets_/banners-and-designs-1.png';
+import floatingCardPreview from './_assets_/banners-and-designs-2.png';
+import frostedGlassPreview from './_assets_/banners-and-designs-3.png';
+import docsNativePreview from './_assets_/banners-and-designs-4.png';
+import preferencesPreview from './_assets_/banners-and-designs-5.png';
+import policyModalPreview from './_assets_/banners-and-designs-6.png';
+
+시각적 프리셋을 선택하고, 화면에 프롬프트가 표시되는 방식을 제어하며, 배너마다 외부 HTTPS 링크 또는 내장 Markdown 개인정보 처리방침을 연결할 수 있습니다.
+
+## 내장 Shadow DOM 디자인을 사용하는 이유 \{#why-use-built-in-shadow-dom-designs}
+
+1. <Terminology title="사이트 CSS가 배너에 영향을 주지 않도록 차단하는 브라우저 격리 경계" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology> 컨테이너 내부에 배너 스타일을 격리하므로 호스트 사이트의 CSS가 버튼 레이아웃이나 명암비를 깨뜨리지 않습니다.
+2. 별도의 외부 CSS 프레임워크 없이 라이트/다크 색상 테마에 자동으로 맞춰집니다.
+3. `config.json`의 각 <Terminology title="한 사이트의 동의 프롬프트, 출처 및 정책 설정" to="/docs/reference/terminology#banners-and-consent">배너</Terminology>마다 디자인, 위치, 문구, 모달 동작을 독립적으로 지정할 수 있습니다.
+
+## 내장 4가지 디자인 \{#four-built-in-designs}
+
+`config.json`에서 배너별로 `design`을 지정하거나 `npx cookiegate banner edit --id <id> --design <name>`으로 변경할 수 있습니다.
+
+### Minimal Bar (`minimal-bar`) \{#minimal-bar-minimal-bar}
+
+가로형 액션 버튼이 간결하게 배치된 전체 너비 하단 바입니다.
+
+<img src={minimalBarPreview} alt="Minimal Bar 쿠키 동의 배너 미리보기" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Floating Card (`floating-card`) \{#floating-card-floating-card}
+
+여백이 깔끔하고 은은한 입체감이 적용된 모서리 플로팅 카드입니다.
+
+<img src={floatingCardPreview} alt="Floating Card 쿠키 동의 배너 미리보기" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Frosted Glass (`frosted-glass`) \{#frosted-glass-frosted-glass}
+
+배경 페이지 위로 블러 효과가 적용된 반투명 유리 스타일 카드입니다.
+
+<img src={frostedGlassPreview} alt="Frosted Glass 쿠키 동의 배너 미리보기" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Docs Native (`docs-native`) \{#docs-native-docs-native}
+
+기술 문서 옆에 자연스럽게 어우러지도록 디자인된 기본 컴팩트 카드입니다.
+
+<img src={docsNativePreview} alt="Docs Native 쿠키 동의 배너 미리보기" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### 상세 설정 패널 \{#preferences-panel}
+
+**상세 설정**을 클릭하면 설정된 각 추적 태그의 개별 토글이 펼쳐지며, `reject_all` 설정과 관계없이 항상 거부 제어 버튼이 포함됩니다.
+
+<img src={preferencesPreview} alt="CookieGate 상세 설정 패널 미리보기" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### 내장 개인정보 처리방침 모달 \{#embedded-privacy-policy-modal}
+
+**개인정보 처리방침**을 클릭하면 `last_updated` 날짜와 상단 고정 **닫기** 버튼이 포함된 스크롤 가능한 모달 안에 렌더링된 Markdown 정책이 열립니다.
+
+<img src={policyModalPreview} alt="CookieGate 내장 Markdown 개인정보 처리방침 모달 미리보기" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+## 라이트 및 다크 모드 \{#light-and-dark-mode}
+
+CookieGate는 기본적으로 사이트의 활성 색상 모드와 자동 동기화되며(`config.json`의 `theme: "auto"`), 중앙 설정이나 호스트 사이트에서 특정 테마로 고정할 수도 있습니다.
+
+- **자동 감지 (`theme: "auto"`)** — `<html data-theme>`, `<html data-color-mode>`, `<html class="dark">` / `<html class="light">`를 먼저 확인한 뒤 `prefers-color-scheme`으로 폴백합니다.
+- **실시간 호스트 동기화** — `<html>`의 `MutationObserver`와 `matchMedia` 리스너가 방문자의 사이트 테마 전환을 즉시 감지해 Shadow DOM 내부의 `data-cg-theme="light" | "dark"`를 업데이트합니다.
+- **관리자 기본값 또는 호스트 재정의** — `config.json`의 배너에서 `theme`(`"auto"`, `"light"`, `"dark"`)을 설정하거나, 호스트 페이지에서 `window.CookieGateOptions.theme`으로 재정의하거나, 런타임에 `window.CookieGate.setTheme('light' | 'dark' | 'auto')`를 호출할 수 있습니다.
+
+## 사이트 스타일 주입 및 커스텀 테마 \{#site-style-injection-and-custom-themes}
+
+4가지 내장 디자인은 모두 라이트/다크 모드에서 바로 동작하며, 호스트 사이트에서 스타일을 덧입히거나 완전히 교체할 수도 있습니다.
+
+- **CSS 커스텀 속성** — `:root` 또는 `#cookiegate-root`에 변수를 지정하면 Shadow DOM 경계를 넘어 상속됩니다. `--cg-bg`, `--cg-surface`, `--cg-fg`, `--cg-muted`, `--cg-accent`, `--cg-accent-fg`, `--cg-border`, `--cg-radius`, `--cg-shadow`, `--cg-font`, `--cg-mask-bg`, `--cg-glass-bg`, `--cg-btn-bg`, `--cg-btn-hover`, `--cg-btn-hover-border`, `--cg-btn-border`, `--cg-toggle-off-bg`, `--cg-toggle-knob`, `--cg-toggle-border`, `--cg-focus`, `--cg-focus-width`, `--cg-focus-offset`. 지정하지 않은 변수는 내장 스타일을 그대로 유지합니다. `--cg-focus-width`와 `--cg-focus-offset`에는 `2px` 같은 길이 값을 사용하세요. 잘못된 값을 지정하면 포커스 링이 사라집니다.
+- **Shadow Parts (`::part`)** — 호스트 CSS에서 `#cookiegate-root::part(...)`로 요소를 직접 지정할 수 있습니다. `root`, `mask`, `card`, `header`, `title`, `description`, `location`, `links`, `actions`, `button`, `button-accept`, `button-reject`, `button-preferences`, `button-save`, `preferences`, `tag`, `toggle`, `policy-version`, `link`(모든 링크, 추가로 `link-policy`, `link-privacy`, `link-terms`, `link-dismiss`), `modal`, `modal-header`, `modal-title`, `modal-body`, `modal-close`
+- **디자인 및 위치 속성** — 호스트 요소(`#cookiegate-root`)에는 `data-cg-design`(`docs-native`, `minimal-bar`, `floating-card`, `frosted-glass`)과 `data-cg-position`(`bottom-right`, `bottom-left`, `bottom-bar`) 속성이 지정되며, 값은 호스트 옵션, 없으면 관리자 설정, 둘 다 없으면 `docs-native` 및 `bottom-right` 순으로 정해지고 배너가 다시 그려지거나 **상세 설정**이 열릴 때마다 최신 상태로 유지됩니다. 특정 디자인이나 위치만 지정하려면 `[id="cookiegate-root"][data-cg-design="frosted-glass"]::part(card)` 같은 선택자를 사용하되, 이 선택자는 `#cookiegate-root` 규칙보다 명시도가 낮으므로 일반 규칙도 `[id="cookiegate-root"]::part(…)` 형식으로 작성하세요.
+- **주입된 CSS 및 스타일시트** — `window.CookieGateOptions`에 `customCss`(`textContent`로 삽입), `stylesheets`(스타일시트 URL 배열), `styleMode`를 전달할 수 있습니다.
+  - `'extend'`(기본값)는 CookieGate의 내장 테마를 먼저 불러온 뒤 그 위에 `stylesheets`와 `customCss`를 덧입힙니다.
+  - `'replace'`는 내장 시각적 스킨을 제외하고(`[hidden]` 및 `box-sizing: border-box`만 유지) 사이트에서 처음부터 완전한 디자인을 제공할 수 있게 합니다.
+  - 스타일시트 URL은 fail-closed 방식으로 검증되며, `https:` URL과 동일 출처 또는 `localhost` / `127.0.0.1`의 `http:` URL만 허용되고 `javascript:`, `data:`, `blob:` 및 잘못된 URL은 차단됩니다.
+- **호버 및 포커스** — 호버 및 포커스 상태는 `--cg-btn-hover`, `--cg-btn-hover-border`, `--cg-focus`, `--cg-focus-width`, `--cg-focus-offset`을 사용합니다. 호버와 포커스가 계속 동작하도록 색상은 이 변수로 지정하세요. `::part(button)` 규칙(예: `background` 또는 `color`)은 버튼에 호버하거나 포커스가 있을 때도 적용됩니다. 페이지 규칙이 배너의 `:hover` 및 `:focus-visible` 스타일보다 우선하기 때문입니다. 직접 작성한 `::part(button):hover` 및 `::part(button):focus-visible` 규칙과 함께 사용하세요.
+- **규칙 우선순위** — 배너를 직접 대상으로 하는 페이지 규칙(`#cookiegate-root { … }` 및 `#cookiegate-root::part(…)`)은 내장 스타일, `stylesheets`, `customCss`보다 우선합니다. `:root`에만 지정한 변수는 배너 안으로 상속되기만 하므로, `customCss`가 `:host`나 배너 내부에서 지정한 변수가 우선합니다. `customCss`가 우선하게 하려면 `customCss` 안에서 `.cg-wrap, .cg-mask, .cg-modal-backdrop`에 변수를 지정하거나 `customCss` 선언에 `!important`를 붙이세요.
+
+```js
+window.CookieGateOptions = {
+  theme: 'auto', // 'auto' | 'light' | 'dark'
+  styleMode: 'extend', // 'extend' | 'replace'
+  stylesheets: ['/assets/cookiegate-theme.css'],
+  customCss: '.cg-card { border-radius: 16px; }',
+  onChange: function (state) {
+    window.setTagEnabled('google_analytics', state.choices['google_analytics'] === true);
+  },
+};
+```
+
+## 다국어(i18n) 및 RTL 지원 \{#multi-language-i18n-and-rtl}
+
+CookieGate는 배너, 태그, 법적 링크, 내장 UI 문구의 다국어화와 자동 우측에서 좌측(RTL) 레이아웃 미러링을 지원합니다.
+
+- **자동 로케일 감지 (`locale: 'auto'`)** — 다음 우선순위로 언어를 결정합니다. 명시적 `CookieGateOptions.locale` / `window.CookieGate.setLocale(tag)` -> 호스트 `<html lang="...">`(`MutationObserver`로 실시간 감시) -> `navigator.languages` / `navigator.language` -> 배너 `default_locale`(`"en"`).
+- **정확 일치 후 기본 언어 폴백** — 정규화된 전체 BCP-47 태그(예: `fr-ca`)를 먼저 찾고, 없으면 기본 언어 서브태그(`fr`)로, 그래도 없으면 기본 배너 문구로 폴백합니다.
+- **내장 UI 문구** — 36개 로케일 파일로 34개 언어(포르투갈어와 중국어는 각각 `pt-BR`/`pt-PT`, `zh-Hans`/`zh-Hant` 두 가지)에 대한 기본 레이블(개인정보 처리방침, 이용약관, 닫기, 위치, 정책 버전, 필수, GPC/차단 안내, 최종 업데이트)을 제공합니다. 지원 코드는 `ar`, `bg`, `bn`, `cs`, `da`, `de`, `en`, `es`, `et`, `fa`, `fil`, `fr`, `he`, `hi`, `hu`, `id`, `is`, `it`, `ja`, `ko`, `nb`, `nl`, `pl`, `pt-BR`, `pt-PT`, `ru`, `sl`, `sr`, `sv`, `tk`, `tr`, `uk`, `ur`, `vi`, `zh-Hans`, `zh-Hant`입니다. 그 외 언어는 영어로 폴백합니다.
+- **설정 및 호스트 재정의** — `config.json`에서 배너별로 `default_locale`과 `translations`를 정의하거나, 사이트(예: Docusaurus i18n)에서 `CookieGateOptions.translations`를 전달해 로케일별 `banner`, `tags`, `privacy_policy_url`, `terms_url`, `embedded_privacy_policy`, `ui` 레이블을 재정의할 수 있습니다.
+- **RTL 레이아웃 미러링** — `ar`, `he`, `fa`, `ur` 언어에서는 Shadow DOM 래퍼에 `lang`과 `dir="rtl"`을 자동으로 설정해 텍스트 흐름, 목록, 토글 스위치가 자연스럽게 반전됩니다.
+- **개인정보 보호 로깅** — `/v1/consent` 페이로드는 변경되지 않으며 브라우저 로케일이나 언어 헤더는 Cloudflare KV로 전송되지 않습니다.
+
+```js
+window.CookieGateOptions = {
+  locale: 'auto', // 'auto' or BCP-47 tag (e.g. 'fr', 'fr-CA', 'ar')
+  translations: {
+    fr: {
+      banner: {
+        title: 'Vos choix de confidentialité',
+        accept_all_label: 'Tout accepter',
+        reject_all_label: 'Tout refuser',
+      },
+      tags: {
+        google_analytics: { label: 'Google Analytics', description: 'Mesure anonyme des visites.' },
+      },
+    },
+  },
+  onChange: function (state) {
+    window.setTagEnabled('google_analytics', state.choices['google_analytics'] === true);
+  },
+};
+```
+
+## 프롬프트 위치 및 동작 \{#prompt-placement-and-behavior}
+
+`config.json` 또는 `npx cookiegate banner edit`로 배너별 위치와 상호작용 규칙을 설정합니다.
+
+```bash
+npx cookiegate banner edit --id main-site \
+  --design docs-native \
+  --position bottom-right \
+  --no-dismissible \
+  --show-location \
+  --reject-all as-required
+```
+
+- **위치 (`position`)** — 프롬프트를 `bottom-bar`, `bottom-left`, `bottom-right`(기본값 `bottom-right`) 중 하나에 배치합니다.
+- **닫기 허용 및 배경 마스크 (`dismissible`)** — 기본값은 `true`(배경 마스크 없음)입니다. `false`(`--no-dismissible`)로 설정하면 어두운 차단 배경이 있는 네이티브 `<dialog>` 모달로 열려 방문자가 페이지를 이용하기 전에 선택하도록 요구합니다. 동의 전에도 개인정보 처리방침 링크는 클릭할 수 있습니다.
+- **거부 버튼 (`reject_all`)** — `"always"`(`strict` 프리셋 기본값)는 모든 지역에서 첫 화면에 **모두 거부** 버튼을 표시하며, `"as-required"`(`balanced`에서 사용)는 `requires_opt_in`이 `true`일 때만 첫 화면에 표시하고 **상세 설정** 내부에도 표시합니다. `"preferences-only"`로 설정하면 첫 화면에서는 숨기고 **상세 설정** 내부에만 유지합니다. `reject_all_regions`를 추가하면 `"as-required"`에서 첫 화면 버튼을 일부 opt-in 지역으로 제한할 수 있습니다.
+- **위치 표시 (`show_location`)** — 기본값은 `false`입니다. `true`로 설정하면 요청에서 감지된 Cloudflare의 대략적인 국가 및 지역 코드를 표시합니다(표시 전용).
+- **호스트 사이트 재정의** — 각 페이지는 `config.json`의 컴플라이언스 설정에 영향을 주지 않고 `window.CookieGateOptions`에서 `theme`, `design`, `position`, `dismissible`, `showLocation`을 재정의할 수 있습니다.
+
+## 개인정보 처리방침 모드 \{#privacy-policy-modes}
+
+모든 배너에는 `privacy_policy_url`과 `embedded_privacy_policy` 중 최소 하나가 필요합니다.
+
+- **외부 URL (`privacy_policy_url`)** — `https://` URL이어야 합니다. 내장 정책이 설정되지 않은 경우 `/v1/banners/:id/privacy-policy`에 접속하면 해당 URL로 `302` 리디렉션됩니다.
+- **내장 Markdown (`embedded_privacy_policy`)** — `YYYY-MM-DD` 형식의 날짜와 함께 `{ title, body, last_updated }`를 제공합니다. CookieGate는 배너 모달 안에 정책을 렌더링하고 `/v1/banners/:id/privacy-policy`에서 이스케이프 처리된 라이트/다크 대응 HTML 페이지를 제공합니다.
+
+:::tip
+`last_updated`만 변경하면 저장된 선택을 초기화하지 않고 모달에 표시되는 날짜만 갱신됩니다. 재방문자에게 다시 동의를 받아야 할 때는 `policy_version`을 변경하세요.
+:::

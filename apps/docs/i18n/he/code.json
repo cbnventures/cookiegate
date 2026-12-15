@@ -1,0 +1,154 @@
+{
+  "homepage.showcase.banners.label": {
+    "message": "באנרים",
+    "description": "Tab label for the Banners showcase workflow."
+  },
+  "homepage.showcase.banners.heading": {
+    "message": "הוסיפו באנר והפיקו את תג ההטמעה שלו",
+    "description": "Heading for the Banners showcase workflow."
+  },
+  "homepage.showcase.banners.description": {
+    "message": "הגדירו לכל באנר מקורות מורשים (origins), עיצוב ומדיניות פרטיות בקובץ {configFile}, ואז הפיקו קטע מאזין מוכן להדבקה ותג סקריפט בטעינה מושהית (defer) באמצעות {snippetCmd}.",
+    "description": "Description of adding a banner and printing its embed snippet."
+  },
+  "homepage.showcase.banners.linkLabel": {
+    "message": "חיבור אתר",
+    "description": "Link label for the Connecting Sites documentation page."
+  },
+  "homepage.showcase.banners.alt": {
+    "message": "הוספת באנר של CookieGate והפקת קטע ההטמעה שלו",
+    "description": "Accessible label for the Banners CLI terminal frame."
+  },
+  "homepage.showcase.cli.label": {
+    "message": "CLI",
+    "description": "Tab label for the CLI showcase workflow."
+  },
+  "homepage.showcase.cli.heading": {
+    "message": "תפריט אחד לכל Worker ולכל באנר",
+    "description": "Heading for the interactive CLI showcase workflow."
+  },
+  "homepage.showcase.cli.description": {
+    "message": "הריצו {cliCmd} ללא ארגומנטים כדי לבחור תיקיית Worker, לערוך באנרים, לצפות בסיכומי הסכמות של 30 יום, או לפרוס ישירות ל-Cloudflare.",
+    "description": "Description of the interactive CookieGate CLI menu."
+  },
+  "homepage.showcase.cli.linkLabel": {
+    "message": "למדריך ה-CLI המלא",
+    "description": "Link label for the CLI Reference documentation page."
+  },
+  "homepage.showcase.cli.alt": {
+    "message": "התפריט האינטראקטיבי של CookieGate במסוף",
+    "description": "Accessible label for the interactive CLI terminal frame."
+  },
+  "homepage.showcase.deploy.label": {
+    "message": "פריסה",
+    "description": "Tab label for the Deploy showcase workflow."
+  },
+  "homepage.showcase.deploy.heading": {
+    "message": "פקודה אחת להקמה ולפריסה",
+    "description": "Heading for the Deploy showcase workflow."
+  },
+  "homepage.showcase.deploy.description": {
+    "message": "פקודת הפריסה מאמתת את הטוקן וה-zone שלכם ב-Cloudflare, יוצרת את מרחב השמות {kvNamespace} ב-KV, מטמיעה את ההגדרות בתוך ה-Worker, מחברת את הדומיין המותאם אישית ומסנכרנת את {adminToken}.",
+    "description": "Description of provisioning and deploying CookieGate to Cloudflare Workers."
+  },
+  "homepage.showcase.deploy.linkLabel": {
+    "message": "פריסה ל-Cloudflare",
+    "description": "Link label for the Deployment documentation page."
+  },
+  "homepage.showcase.deploy.alt": {
+    "message": "פריסת Worker של CookieGate ל-Cloudflare דרך ה-CLI",
+    "description": "Accessible label for the Deploy CLI terminal frame."
+  },
+  "homepage.meta.description": {
+    "message": "באנר עוגיות והסכמה באירוח עצמי על Cloudflare Workers לכל אתר, עם חסימת סקריפטים לפי CIPA, תמיכה ב-GPC ולוגים שומרי פרטיות ב-KV",
+    "description": "Homepage meta description for search engines and social previews."
+  },
+  "homepage.meta.title": {
+    "message": "CookieGate - Worker אחד לכל באנר הסכמה",
+    "description": "Homepage browser title."
+  },
+  "homepage.hero.eyebrow": {
+    "message": "הסכמה לעוגיות באירוח עצמי",
+    "description": "Short eyebrow label above the homepage headline."
+  },
+  "homepage.hero.title": {
+    "message": "Worker אחד לכל באנר הסכמה.",
+    "description": "Primary homepage headline."
+  },
+  "homepage.hero.tagline": {
+    "message": "ארחו באנרי הסכמה קלילים לכל האתרים שלכם בחשבון ה-Cloudflare שלכם. סקריפטים אופציונליים מתחילים כבויים כברירת מחדל, Global Privacy Control פועל אוטומטית, ולוגי הסכמה שומרי פרטיות נשמרים ב-KV שלכם ללא שום סקריפט SaaS צד שלישי.",
+    "description": "Homepage summary explaining self-hosted CookieGate banners and privacy defaults."
+  },
+  "homepage.hero.getStarted": {
+    "message": "התחלה מהירה",
+    "description": "Primary call to action linking to the Quick Start guide."
+  },
+  "homepage.hero.learnMore": {
+    "message": "למידע נוסף",
+    "description": "Secondary call to action linking to the Overview page."
+  },
+  "homepage.features.multiBanner.title": {
+    "message": "אירוח מרובה באנרים",
+    "description": "Feature title for hosting multiple website banners from one Worker."
+  },
+  "homepage.features.multiBanner.description": {
+    "message": "הפעילו באנרי עוגיות נפרדים למספר אתרים מתוך פריסת Worker אחת, כאשר לכל באנר יש מקורות מורשים, נוסח, עיצוב וגרסת מדיניות משלו.",
+    "description": "Feature description for multi-banner hosting."
+  },
+  "homepage.features.zeroTracking.title": {
+    "message": "התחלה ללא מעקב ו-GPC",
+    "description": "Feature title for default-off tracking and Global Privacy Control."
+  },
+  "homepage.features.zeroTracking.description": {
+    "message": "תגים אופציונליים מתחילים כבויים כברירת מחדל. באנרי opt-out מתאימים יכולים להפעיל אותם מוקדם יותר תוך כיבוד Global Privacy Control.",
+    "description": "Feature description for default-off tracking and GPC."
+  },
+  "homepage.features.isolatedDesigns.title": {
+    "message": "ארבעה עיצובים מבודדים",
+    "description": "Feature title for the four Shadow DOM banner designs."
+  },
+  "homepage.features.isolatedDesigns.description": {
+    "message": "בחרו בין minimal-bar, floating-card, frosted-glass או docs-native בתוך Shadow DOM מבודד, כך שה-CSS של האתר שלכם לעולם לא ישבור את הבאנר.",
+    "description": "Feature description for the four Shadow DOM banner designs."
+  },
+  "homepage.features.embeddedPolicies.title": {
+    "message": "מדיניות Markdown מוטמעת",
+    "description": "Feature title for embedded Markdown privacy policies."
+  },
+  "homepage.features.embeddedPolicies.description": {
+    "message": "קשרו למדיניות HTTPS חיצונית או הטמיעו Markdown עם תאריך last_updated, שיוצג בחלונית ההעדפות ובנתיב /v1/banners/:id/privacy-policy.",
+    "description": "Feature description for embedded Markdown privacy policies."
+  },
+  "homepage.features.multiWorker.title": {
+    "message": "תיקיות XDG למספר Workers",
+    "description": "Feature title for multi-worker XDG configuration folders."
+  },
+  "homepage.features.multiWorker.description": {
+    "message": "נהלו Workers נפרדים לסביבות staging, production או לקוחות תחת ~/.config/cookiegate/<folder>/ עם קובצי .env ייעודיים ופרטי גישה משותפים כברירת מחדל.",
+    "description": "Feature description for multi-worker XDG configuration folders."
+  },
+  "homepage.features.oneCommandDeploy.title": {
+    "message": "פריסה בפקודה אחת ולוגים ב-KV",
+    "description": "Feature title for one-command deployment and KV consent logs."
+  },
+  "homepage.features.oneCommandDeploy.description": {
+    "message": "הריצו npx cookiegate deploy כדי להקים את CONSENT_LOGS ב-KV, לחבר דומיין מותאם אישית ולסנכרן את ADMIN_TOKEN בלי לערוך ידנית את wrangler.toml, ואז ייצאו לוגים בקובץ CSV מוגן מהזרקת נוסחאות.",
+    "description": "Feature description for one-command deployment and KV consent logs."
+  },
+  "homepage.showcase.heading": {
+    "message": "מבט מקרוב",
+    "description": "Heading for the interactive CLI workflow showcase section."
+  },
+  "homepage.showcase.tabsLabel": {
+    "message": "תהליכי עבודה ב-CookieGate",
+    "description": "Accessible label for the showcase workflow tabs."
+  },
+  "homepage.blog.heading": {
+    "message": "מהבלוג",
+    "description": "Heading for the recent blog posts section on the homepage."
+  },
+  "homepage.blog.description": {
+    "message": "הערות גרסה, מדריכי פריסה ותובנות על ניהול הסכמה לעוגיות באירוח עצמי.",
+    "description": "Subtitle for the recent blog posts section on the homepage."
+  }
+}

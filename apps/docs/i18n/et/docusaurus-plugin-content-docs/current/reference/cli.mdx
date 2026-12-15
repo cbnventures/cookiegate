@@ -1,0 +1,133 @@
+---
+id: cli
+title: CLI teatmik
+description: Ülevaade kõigist npx cookiegate alamkäskudest, interaktiivsest menüüst, workeri kausta lippudest, nõusolekulogide filtritest ja valikulistest globaalsetest aliastest.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - cli
+  - cg
+  - commands
+  - interactive menu
+  - flags
+tags:
+  - reference
+  - cli
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Käivita `npx cookiegate` ilma midagi paigaldamata, et hallata workeri kaustu, muuta bännereid, genereerida juurutuspakke, juurutada Cloudflare'i ja auditeerida nõusolekulogisid. Kui eelistad globaalset paigaldust (`npm install -g cookiegate`), saad otse kasutada käsku `cookiegate` või lühikest aliast `cg`.
+
+## Interaktiivne menüü \{#interactive-menu}
+
+Käivita `npx cookiegate` ilma argumentideta, et avada juhendatud terminalimenüü:
+
+<Tabs groupId="install-state">
+  <TabItem value="npx" label="npx (paigalduseta)" default>
+
+    ```bash
+    npx cookiegate
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="Valikuline globaalne paigaldus (cookiegate / cg)">
+
+    ```bash
+    cg
+    ```
+
+  </TabItem>
+</Tabs>
+
+Kui leidub mitu <Terminology title="Isoleeritud XDG seadistuskaust asukohas ~/.config/cookiegate/" to="/docs/reference/terminology#logs-and-cli">workeri kausta</Terminology> või lokaalset `config.json` faili, algab menüü workeri kausta valijaga. Peamenüüst saad hallata bännereid, vaadata või eksportida nõusolekulogisid, muuta seadeid, juurutada, vahetada workeri kausta või hallata workeri kaustu (viia vanad konfiguratsioonifailid workeri kausta, nimetada ümber või kustutada). Juurutamine kontrollib enne üleslaadimist `config.json` faili ja genereerib `wrangler.toml` faili. Ainult nende sammude käivitamiseks kasuta käsku `npx cookiegate validate` või `npx cookiegate generate`.
+
+## Peamised käsud \{#top-level-commands}
+
+Iga otsekäsk aktsepteerib lippe `-c, --config <path>` või `-w, --worker <name>` (välja arvatud `worker` alamkäsud ja `init`).
+
+| Käsk                                       | Kirjeldus                                                                                                                          |
+|--------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------|
+| `npx cookiegate worker list`               | Loetleb nimega XDG workeri kaustad asukohas `~/.config/cookiegate/`.                                                               |
+| `npx cookiegate worker create <name>`      | Loob faili `~/.config/cookiegate/<name>/config.json` koos esialgse bänneriga.                                                      |
+| `npx cookiegate worker migrate [target]`   | Teisaldab vanad juurkausta konfiguratsioonifailid kausta `~/.config/cookiegate/<target>/` (vaikimisi `default`).                   |
+| `npx cookiegate worker rename <old> <new>` | Nimetab olemasoleva nimega XDG workeri kausta ümber.                                                                               |
+| `npx cookiegate worker delete <name> [-y]` | Kustutab nimega XDG workeri kausta (küsib kinnitust, kui ei anta `-y, --yes`).                                                     |
+| `npx cookiegate init`                      | Kirjutab esialgse `config.json` faili eelseadistuse viisardi kaudu (`-p, --preset`, `-y, --yes`, `-o, --output`, `-f, --force`).   |
+| `npx cookiegate validate`                  | Valideerib `config.json` faili range Zod-skeemi vastu.                                                                             |
+| `npx cookiegate generate`                  | Loob gitist välja jäetud `wrangler.toml` ja `.wrangler/cookiegate/` pakifailid.                                                    |
+| `npx cookiegate deploy`                    | Kontrollib tõendit ja tsooni (või kontot), loob KV-nimeruumi, genereerib paki, juurutab, sünkroonib tõendi ja kuvab avaliku URL-i. |
+| `npx cookiegate banner list`               | Kuvab aktiivses `config.json` failis seadistatud bännerid.                                                                         |
+| `npx cookiegate banner add`                | Lisab majutatud bänneri (`--id`, `--name`, `--entity-name` on kohustuslikud).                                                      |
+| `npx cookiegate banner edit`               | Uuendab olemasolevat bännerit `--id` järgi.                                                                                        |
+| `npx cookiegate banner remove`             | Eemaldab bänneri `--id` järgi.                                                                                                     |
+| `npx cookiegate settings show`             | Kuvab väljad `worker_name`, `base_domain`, `log_retention_days` ja `max_records`.                                                  |
+| `npx cookiegate settings edit`             | Uuendab failis `config.json` globaalseid `settings` välju.                                                                         |
+| `npx cookiegate snippet`                   | Väljastab manustuskoodi bännerile `--banner-id` (valikuline `--endpoint`).                                                         |
+| `npx cookiegate logs summary`              | Kuvab 30 päeva nõusolekukokkuvõtte arvud ja protsendid.                                                                            |
+| `npx cookiegate logs list`                 | Kuvab filtreeritud nõusolekukirjed terminalitabelina.                                                                              |
+| `npx cookiegate logs export`               | Ekspordib filtreeritud nõusolekukirjed valemikindla CSV-na (`-o, --output`).                                                       |
+
+`worker migrate` teisaldab vana `config.json`, `.env`, `wrangler.toml` ja `.wrangler` koos. Kui sihtkaustas on juba `config.json` või `.env`, ei teisalda see midagi ja jätab kõik vanad failid paigale, nii et `config.json` ei jää kunagi oma `.env` failist lahku. See nimetab maha jäetud failid ja põhjuse, näiteks `Left config.json, .env, wrangler.toml and .wrangler in "~/.config/cookiegate" because "~/.config/cookiegate/main" already has a config.json.`
+
+`worker delete` eemaldab ka kausta `.env` faili koos selles olevate Cloudflare'i API-tõendi, `COOKIEGATE_ADMIN_TOKEN` väärtuse ja muude saladustega. Kinnitus ütleb seda välja ning märgib kausta tekstiga "(currently in use)", kui käsud kasutavad seda vaikimisi. Juurutatud Worker jääb Cloudflare'i.
+
+## Bänneri lipud (`banner add` ja `banner edit`) \{#banner-flags-banner-add-and-banner-edit}
+
+| Lipp                                               | Kirjeldus                                                                                                                                                         |
+|----------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `--id <id>`                                        | Unikaalne väiketähtedes bänneri tunnus (kohustuslik).                                                                                                             |
+| `--name <name>`                                    | Sisemine kuvatav nimi CLI-s ja interaktiivses menüüs.                                                                                                             |
+| `--entity-name <name>`                             | Organisatsiooni nimi, mida kuvatakse bänneris ja majutatud privaatsuspoliitika lehel.                                                                             |
+| `--privacy-url <url>`                              | Väline `https://` privaatsuspoliitika URL.                                                                                                                        |
+| `--embedded-policy-title <title>`                  | Manustatud Markdown-privaatsuspoliitika pealkiri.                                                                                                                 |
+| `--embedded-policy-updated <date>`                 | Kalendrikuupäev (`YYYY-MM-DD`) manustatud Markdown-privaatsuspoliitika jaoks.                                                                                     |
+| `--embedded-policy-body <body>`                    | Manustatud privaatsuspoliitika Markdown-sisu.                                                                                                                     |
+| `--terms-url <url>`                                | Valikuline `https://` kasutustingimuste link.                                                                                                                     |
+| `--policy-version <version>`                       | Otsustega koos salvestatav versioonistring; muuda seda, et naasvatelt külastajatelt uuesti küsida.                                                                |
+| `--consent-max-age-days <days>`                    | Päevade arv, mille jooksul salvestatud valik kehtib, enne kui bänner uuesti küsib (vaikimisi `365`).                                                              |
+| `--origin <origin>`                                | Lubatud päritolu käsule `banner add` (korratav).                                                                                                                  |
+| `--add-origin <origin>`                            | Lisab lubatud päritolu käsuga `banner edit` (korratav).                                                                                                           |
+| `--remove-origin <origin>`                         | Eemaldab lubatud päritolu käsuga `banner edit` (korratav).                                                                                                        |
+| `--preset <preset>`                                | Algne privaatsuseelseadistus: `strict`, `balanced`, `permissive` või `custom`.                                                                                    |
+| `--opt-out-default-on` / `--no-opt-out-default-on` | Lubab või keelab automaatse käivitamise sobivatel opt-out külastustel. Vaikimisi väljas.                                                                          |
+| `--default-mode <mode>`                            | Nõusolekurežiim: `opt-in` või `opt-out`.                                                                                                                          |
+| `--unknown-region-mode <mode>`                     | Varurežiim tundmatu asukoha korral: `opt-in` (fail-closed) või `opt-out`.                                                                                         |
+| `--theme <theme>`                                  | Vaikimisi värviskeem: `auto`, `light` või `dark`.                                                                                                                 |
+| `--design <design>`                                | Visuaalne kujundus: `minimal-bar`, `floating-card`, `frosted-glass` või `docs-native`.                                                                            |
+| `--position <position>`                            | Paigutus: `bottom-bar`, `bottom-left` või `bottom-right`.                                                                                                         |
+| `--dismissible` / `--no-dismissible`               | Lubab sulgemise ilma otsustamata või nõuab valikut blokeeriva `<dialog>` modaaltaustaga.                                                                          |
+| `--show-location` / `--no-show-location`           | Kuvab või peidab aknas Cloudflare'i ligikaudsed riigi- ja piirkonnakoodid.                                                                                        |
+| `--reject-all <mode>`                              | Kuvab nupu Keeldu kõigist režiimis `always`, `as-required` või `preferences-only`.                                                                                |
+| `--reject-all-regions <codes>`                     | Komadega eraldatud opt-in piirkonnad, kus režiimis `as-required` kuvatakse Keeldu kõigist esimesel ekraanil. Käsus `banner edit` anna `""`, et piirang eemaldada. |
+| `--honor-gpc` / `--no-honor-gpc`                   | Austab või eirab Global Privacy Control (`Sec-GPC: 1`) signaale.                                                                                                  |
+| `--tags <keys>`                                    | Komadega eraldatud valikuliste jälgimismärgendite võtmed (`banner add` ja `banner edit`).                                                                         |
+
+## Seadete lipud (`settings edit`) \{#settings-flags-settings-edit}
+
+| Lipp                          | Kirjeldus                                                                                                                        |
+|-------------------------------|----------------------------------------------------------------------------------------------------------------------------------|
+| `--worker-name <name>`        | Määrab `settings.worker_name`.                                                                                                   |
+| `--base-domain <domain>`      | Määrab `settings.base_domain` (näiteks `consent.example.com`). Anna `""`, et see tühjendada ja juurutada workers.dev aadressile. |
+| `--log-retention-days <days>` | Määrab `settings.log_retention_days` (täisarv päevades).                                                                         |
+| `--max-records <count>`       | Määrab `settings.max_records` (täisarvuline ülempiir bänneri kohta).                                                             |
+
+## Logifiltri lipud (`logs summary`, `logs list`, `logs export`) \{#log-filter-flags-logs-summary-logs-list-logs-export}
+
+| Lipp                  | Kirjeldus                                                                                                                           |
+|-----------------------|-------------------------------------------------------------------------------------------------------------------------------------|
+| `--file <path>`       | Loeb nõusolekukirjed töötava Workeri asemel lokaalsest JSON-failist.                                                                |
+| `--endpoint <url>`    | Töötava Workeri `https://` URL (vaikimisi `https://<settings.base_domain>`, muidu viimase juurutamise salvestatud workers.dev URL). |
+| `--token <token>`     | Administraatori Bearer-tõend (eelista CLI lipule `.env` failis muutujat `COOKIEGATE_ADMIN_TOKEN`).                                  |
+| `--banner-id <id>`    | Filtreerib kirjed ühe bänneri ID järgi.                                                                                             |
+| `--from <date>`       | Alumine UTC ajapiir (`YYYY-MM-DD` või ISO-8601).                                                                                    |
+| `--to <date>`         | Ülemine UTC ajapiir (`YYYY-MM-DD` või ISO-8601).                                                                                    |
+| `--method <method>`   | Filtreerib väärtuse `accept-all`, `reject-all`, `custom` või `default` järgi.                                                       |
+| `--reason <reason>`   | Filtreerib väärtuse `region`, `gpc`, `new-choice-added`, `asked-again` või `not-all-accepted` järgi.                                |
+| `--tag <key>`         | Filtreerib valikulise jälgimismärgendi võtme järgi (kasuta koos lipuga `--state`).                                                  |
+| `--state <state>`     | Nõuab, et `--tag` võti oleks olekus `on` või `off`.                                                                                 |
+| `--country <code>`    | Filtreerib ligikaudse ISO riigi- või riigi-piirkonna koodi järgi (`US`, `US-CA`, `DE`).                                             |
+| `--id <prefix>`       | Otsib kirjeid, mille anonüümne `consent_id` algab antud eesliitega.                                                                 |
+| `-o, --output <path>` | Kirjutab CSV-väljundi faili (ainult `logs export`).                                                                                 |

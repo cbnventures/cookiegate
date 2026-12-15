@@ -1,0 +1,96 @@
+---
+id: consent-logs
+title: 同意ログ
+description: 個人情報を収集せずに匿名の同意決定をCloudflare KVへ保存し、直近30日間のサマリー確認、絞り込み、数式インジェクション対策済みCSV出力を行います。
+sidebar_position: 4
+keywords:
+  - cookiegate
+  - consent logs
+  - cloudflare kv
+  - csv export
+  - admin token
+  - audit trail
+tags:
+  - features
+  - logs
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+匿名の <Terminology title="CONSENT_LOGS KVに書き込まれる匿名のJSON監査エントリ" to="/docs/reference/terminology#banners-and-consent">同意記録</Terminology> をご自身の <Terminology title="匿名の同意ログを保存するCloudflareのキーバリューストア" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> 名前空間に保存し、CLIまたは対話メニューから直近30日間の集計割合の確認や数式インジェクション対策済みCSVレポートのエクスポートを行えます。
+
+## プライバシーに配慮したKVスキーマ \{#privacy-safe-kv-schema}
+
+`CONSENT_LOGS` がバインドされている場合（`npx cookiegate deploy` により `<worker_name>-consent-logs` として自動作成）、Workerはバナーごとに `consent_bucket:<banner_id>` キー配下へ、`settings.log_retention_days`（デフォルト `365` 日）に一致する有効期限TTL付きで記録を保存します。 これは同意ログの保管期間として一般的な12か月に合わせたものです。同意の証跡をより長く保管する必要がある場合（法的請求に備える2〜3年の期間など）は、値を大きくしてください。すでに独自の値を設定している設定ファイルでは、その値がそのまま維持されます。
+
+バケット内の件数が `settings.max_records`（デフォルト `20000`）を超えると、期限切れエントリから順に削除し、続いて各ブラウザの最新決定を保持したまま上書きされた古い記録を削除します。
+
+| フィールド            | 説明                                                                                 |
+|------------------|------------------------------------------------------------------------------------|
+| `id`             | 個別のログエントリに対してサーバー側で生成されるUUID。                                                      |
+| `banner_id`      | 決定を受け取ったバナーのスラッグ。                                                                  |
+| `consent_id`     | ブラウザ側で生成され、バナーキー配下の `localStorage` に保存される匿名のUUID v4。                               |
+| `recorded_at`    | ISO-8601 UTCタイムスタンプ（クライアント時刻がサーバー時刻の24時間以内ならクライアント時刻、それ以外はサーバーUTC）。                |
+| `method`         | `accept-all`、`reject-all`、`custom`、`default` のいずれか。                                |
+| `reason`         | 空文字列、または `region`、`gpc`、`new-choice-added`、`asked-again`、`not-all-accepted` のいずれか。 |
+| `policy_version` | 決定時点で有効だった `policy_version` 文字列。                                                   |
+| `country`        | Cloudflareの大まかな2文字国コード（取得不可の場合は空）。                                                 |
+| `region`         | Cloudflareの大まかな地域コード（取得不可の場合は空）。                                                   |
+| `choices`        | 設定済みタグキーに対する `true`、`false`、`null` のマップ。                                           |
+
+:::info
+`POST /v1/consent` は未定義のペイロードキーを拒否します。IPアドレス、メールアドレス、User-Agentヘッダー、訪問ページURLは一切収集されず、KVにも書き込まれません。
+:::
+
+## `ADMIN_TOKEN` による認証 \{#authentication-with-admin_token}
+
+`GET /v1/admin/consents` には、Workerの `ADMIN_TOKEN` シークレットと一致する `Authorization: Bearer <token>` が必要です。
+
+- `npx cookiegate deploy` は、アクティブな `.env` ファイルの `COOKIEGATE_ADMIN_TOKEN` をWorkerの `ADMIN_TOKEN` シークレットへ自動同期します。
+- `npx cookiegate logs` はアクティブなWorkerフォルダの `.env`（または共有ルートの `.env`）から `COOKIEGATE_ADMIN_TOKEN` を読み込み、`--endpoint` はデフォルトで `https://<settings.base_domain>`（カスタムドメインがない場合は、直近のデプロイで保存されたworkers.devのURL）を使用するため、コマンドラインで `--token` や `--endpoint` を指定する場面はほとんどありません。
+
+:::warning
+管理シークレットがシェル履歴に残らないよう、コマンドラインで直接 `--token` を渡すのは避けてください。代わりに `0600` パーミッションの `.env` ファイルへ `COOKIEGATE_ADMIN_TOKEN` を保存してください。
+:::
+
+## 直近30日間のサマリーを表示する \{#viewing-30-day-summaries}
+
+`npx cookiegate logs summary` を実行すると、絞り込んだレコードに対する直近30日間の件数と小数第1位までの割合を集計します。
+
+```bash
+npx cookiegate logs summary --worker main --banner-id main-site
+```
+
+サマリーは決定内容を次の3つのグループに分類します。
+
+- **Accept all（すべて同意）** — 全項目同意の件数と割合。
+- **Everything off（すべてオフ）** — 合算の件数と割合、および **Reject all（すべて拒否）**・**Region（地域デフォルト）**・**GPC（GPCデフォルト）** の内訳。
+- **Own choices（個別選択）** — タグ単位のカスタム選択。
+
+## レコードの絞り込みと一覧表示 \{#filtering-and-listing-records}
+
+`logs` の3つのサブコマンド（`summary`、`list`、`export`）はすべて共通のフィルターフラグを受け付けます。
+
+```bash
+npx cookiegate logs list --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --country US-CA \
+  --tag google_analytics \
+  --state on
+```
+
+本番Workerではなくオフラインバックアップを確認する場合は `--file ./records.json` を指定します。
+
+## 数式インジェクション対策済みCSVエクスポート \{#formula-safe-csv-export}
+
+絞り込んだ同意レコードを標準出力またはファイルへエクスポートします。
+
+```bash
+npx cookiegate logs export --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --output consent-log.csv
+```
+
+スプレッドシートの数式開始文字（`=`、`+`、`-`、`@`、タブ、改行）で始まるセルには、RFC 4180クォート処理の前にシングルクォートが付与されるため、Excel・Numbers・Google スプレッドシートで安全に開けます。

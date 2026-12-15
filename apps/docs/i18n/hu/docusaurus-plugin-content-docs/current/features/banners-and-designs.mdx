@@ -1,0 +1,168 @@
+---
+id: banners-and-designs
+title: Bannerek és dizájnok
+description: Válassz négy Shadow DOM bannerdizájn közül, állítsd be a megjelenés helyét és az ablak viselkedését, és csatolj külső vagy beágyazott Markdown adatvédelmi tájékoztatót.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - banners
+  - designs
+  - shadow dom
+  - privacy policy
+  - preferences
+tags:
+  - features
+  - designs
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+import minimalBarPreview from './_assets_/banners-and-designs-1.png';
+import floatingCardPreview from './_assets_/banners-and-designs-2.png';
+import frostedGlassPreview from './_assets_/banners-and-designs-3.png';
+import docsNativePreview from './_assets_/banners-and-designs-4.png';
+import preferencesPreview from './_assets_/banners-and-designs-5.png';
+import policyModalPreview from './_assets_/banners-and-designs-6.png';
+
+Válassz vizuális sablont, szabályozd, hogyan jelenjen meg az értesítés a képernyőn, és adj meg külső HTTPS-linket vagy beágyazott Markdown adatvédelmi tájékoztatót minden bannerhez.
+
+## Miért érdemes beépített Shadow DOM dizájnokat használni? \{#why-use-built-in-shadow-dom-designs}
+
+1. Elszigeteli a banner stílusait egy <Terminology title="Böngésző izolációs határ, amely megakadályozza, hogy az oldal CSS-e befolyásolja a bannert" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology> konténerben, így az oldal saját CSS-e soha nem töri szét a gombok elrendezését vagy kontrasztját.
+2. Automatikusan alkalmazkodik a világos és sötét színsémákhoz, külső CSS-keretrendszerek nélkül.
+3. Lehetővé teszi, hogy a `config.json` minden egyes <Terminology title="Egy webhely hozzájárulási ablaka, engedélyezett eredetei és szabályzatbeállításai" to="/docs/reference/terminology#banners-and-consent">bannere</Terminology> önállóan válasszon dizájnt, elhelyezést, szövegezést és ablakviselkedést.
+
+## Négy beépített dizájn \{#four-built-in-designs}
+
+Állítsd be a `design` értéket bannerenként a `config.json` fájlban, vagy az `npx cookiegate banner edit --id <id> --design <name>` paranccsal.
+
+### Minimal Bar (`minimal-bar`) \{#minimal-bar-minimal-bar}
+
+Teljes szélességű alsó sáv kompakt, vízszintesen elrendezett műveletgombokkal.
+
+<img src={minimalBarPreview} alt="Minimal Bar sütihozzájárulási banner előnézet" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Floating Card (`floating-card`) \{#floating-card-floating-card}
+
+Kiemelt sarokkártya tiszta térközökkel és finom mélységhatással.
+
+<img src={floatingCardPreview} alt="Floating Card sütihozzájárulási banner előnézet" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Frosted Glass (`frosted-glass`) \{#frosted-glass-frosted-glass}
+
+Áttetsző felület háttérelmosással a mögötte lévő oldal felett.
+
+<img src={frostedGlassPreview} alt="Frosted Glass sütihozzájárulási banner előnézet" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Docs Native (`docs-native`) \{#docs-native-docs-native}
+
+Az alapértelmezett kompakt kártya, amely kifejezetten műszaki dokumentációk mellé lett tervezve.
+
+<img src={docsNativePreview} alt="Docs Native sütihozzájárulási banner előnézet" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Beállítások panel \{#preferences-panel}
+
+A **Beállítások** gombra kattintva megnyílnak a beállított követési tagek egyedi kapcsolói, és a `reject_all` beállítástól függetlenül mindig elérhetők az elutasítási vezérlők is.
+
+<img src={preferencesPreview} alt="CookieGate Beállítások panel előnézet" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Beágyazott adatvédelmi tájékoztató ablak \{#embedded-privacy-policy-modal}
+
+Az **Adatvédelmi tájékoztató** linkre kattintva megnyílik a megjelenített Markdown-szabályzat egy görgethető ablakban, a `last_updated` dátummal és egy rögzített fejlécbeli **Bezárás** gombbal.
+
+<img src={policyModalPreview} alt="CookieGate beágyazott Markdown adatvédelmi tájékoztató ablak előnézet" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+## Világos és sötét mód \{#light-and-dark-mode}
+
+A CookieGate alapértelmezetten szinkronizál a webhelyed aktív színmódjával (`theme: "auto"` a `config.json` fájlban), de központilag vagy oldalanként rögzíthetsz egy adott színsémát is:
+
+- **Automatikus felismerés (`theme: "auto"`)** – Először a `<html data-theme>`, `<html data-color-mode>` és `<html class="dark">` / `<html class="light">` értékeket ellenőrzi, majd tartalékként a `prefers-color-scheme` beállítást használja.
+- **Élő szinkronizálás az oldallal** – Egy `MutationObserver` a `<html>` elemen és egy `matchMedia` figyelő azonnal frissíti a `data-cg-theme="light" | "dark"` attribútumot a Shadow DOM-on belül, amint a látogató témát vált a webhelyeden.
+- **Adminisztrátori alapértelmezés vagy oldaloldali felülírás** – Állítsd be a `theme` (`"auto"`, `"light"` vagy `"dark"`) értéket a banneren a `config.json` fájlban, írd felül az oldalon a `window.CookieGateOptions.theme` beállítással, vagy hívd meg futás közben a `window.CookieGate.setTheme('light' | 'dark' | 'auto')` metódust.
+
+## Oldaloldali stílusinjektálás és egyéni témák \{#site-style-injection-and-custom-themes}
+
+Mind a négy beépített dizájn azonnal működik világos és sötét módban is, emellett a webhelyedről rétegezhetsz rájuk saját stílusokat, vagy teljesen lecserélheted őket:
+
+- **Egyéni CSS-tulajdonságok** – Állíts be változókat a `:root` vagy a `#cookiegate-root` elemen, hogy átöröklődjenek a Shadow DOM határán: `--cg-bg`, `--cg-surface`, `--cg-fg`, `--cg-muted`, `--cg-accent`, `--cg-accent-fg`, `--cg-border`, `--cg-radius`, `--cg-shadow`, `--cg-font`, `--cg-mask-bg`, `--cg-glass-bg`, `--cg-btn-bg`, `--cg-btn-hover`, `--cg-btn-hover-border`, `--cg-btn-border`, `--cg-toggle-off-bg`, `--cg-toggle-knob`, `--cg-toggle-border`, `--cg-focus`, `--cg-focus-width` és `--cg-focus-offset`. A be nem állított változók megtartják a beépített megjelenést. A `--cg-focus-width` és a `--cg-focus-offset` változóhoz hosszértéket adj meg (például `2px`); érvénytelen érték esetén eltűnik a fókuszkeret.
+- **Shadow Partok (`::part`)** – Célozz meg elemeket közvetlenül a webhely CSS-éből a `#cookiegate-root::part(...)` szelektorral: `root`, `mask`, `card`, `header`, `title`, `description`, `location`, `links`, `actions`, `button`, `button-accept`, `button-reject`, `button-preferences`, `button-save`, `preferences`, `tag`, `toggle`, `policy-version`, `link` (minden link, továbbá `link-policy`, `link-privacy`, `link-terms` és `link-dismiss`), `modal`, `modal-header`, `modal-title`, `modal-body` és `modal-close`.
+- **Dizájn- és pozícióattribútumok** – A gazdaelem (`#cookiegate-root`) hordozza a `data-cg-design` (`docs-native`, `minimal-bar`, `floating-card` vagy `frosted-glass`) és a `data-cg-position` (`bottom-right`, `bottom-left` vagy `bottom-bar`) attribútumot, amelyek értéke az oldaloldali opcióból, ennek hiányában az adminisztrátori beállításból, egyébként a `docs-native` és `bottom-right` alapértelmezésből származik, és amelyek naprakészek maradnak, valahányszor a banner újrarajzolódik, vagy megnyílik a **Beállítások** panel. Egy adott dizájnt vagy pozíciót például a `[id="cookiegate-root"][data-cg-design="frosted-glass"]::part(card)` szelektorral célozhatsz meg; ennek specificitása kisebb, mint a `#cookiegate-root` szabályoké, ezért az általános szabályaidat is `[id="cookiegate-root"]::part(…)` formában írd.
+- **Injektált CSS és stíluslapok** – Add meg a `customCss` (`textContent` útján beszúrva), `stylesheets` (stíluslap-URL-ek tömbje) és `styleMode` opciókat a `window.CookieGateOptions` objektumban:
+  - Az `'extend'` (alapértelmezett) először a CookieGate beépített témáját tölti be, majd erre rétegzi a `stylesheets` és `customCss` stílusokat.
+  - A `'replace'` kihagyja a beépített vizuális megjelenést (csak a `[hidden]` és `box-sizing: border-box` szabályokat tartja meg), így a webhelyed teljesen a nulláról adhat meg saját dizájnt.
+  - A stíluslap-URL-ek fail-closed módon ellenőrződnek: csak `https:` URL-ek, valamint azonos eredetű vagy `localhost` / `127.0.0.1` `http:` URL-ek csatolhatók; a `javascript:`, `data:`, `blob:` és az érvénytelen URL-eket a rendszer elutasítja.
+- **Hover és fókusz** – A hover- és fókuszállapotok a `--cg-btn-hover`, `--cg-btn-hover-border`, `--cg-focus`, `--cg-focus-width` és `--cg-focus-offset` változókat használják. A színeket ezekkel a változókkal állítsd be, hogy a hover és a fókusz továbbra is működjön. Egy `::part(button)` szabály (például `background` vagy `color`) akkor is érvényes, amikor a gomb fölé viszik az egeret, vagy a gomb fókuszban van, mert az oldal szabályai felülírják a banner `:hover` és `:focus-visible` stílusait. Párosítsd saját `::part(button):hover` és `::part(button):focus-visible` szabályokkal.
+- **Melyik szabály győz** – Az oldalad azon szabályai, amelyek közvetlenül a bannert célozzák (`#cookiegate-root { … }` és `#cookiegate-root::part(…)`), felülírják a beépített stílusokat, a `stylesheets` és a `customCss` stílusait. A csak a `:root` elemen beállított változók egyszerűen átöröklődnek a bannerbe, ezért az a változó, amelyet a `customCss` a `:host` elemen vagy a banneren belül állít be, felülírja őket. Ha azt szeretnéd, hogy a `customCss` döntsön, a `customCss`-en belül a `.cg-wrap, .cg-mask, .cg-modal-backdrop` elemeken állítsd be a változókat, vagy jelöld meg a `customCss` deklarációját `!important` jelzővel.
+
+```js
+window.CookieGateOptions = {
+  theme: 'auto', // 'auto' | 'light' | 'dark'
+  styleMode: 'extend', // 'extend' | 'replace'
+  stylesheets: ['/assets/cookiegate-theme.css'],
+  customCss: '.cg-card { border-radius: 16px; }',
+  onChange: function (state) {
+    window.setTagEnabled('google_analytics', state.choices['google_analytics'] === true);
+  },
+};
+```
+
+## Többnyelvűség (i18n) és RTL \{#multi-language-i18n-and-rtl}
+
+A CookieGate támogatja a lokalizált bannereket, tageket, jogi linkeket és beépített felületi elemeket, automatikus jobbról balra (RTL) tükrözéssel:
+
+- **Automatikus nyelvfelismerés (`locale: 'auto'`)** – Prioritási sorrendben dől el: explicit `CookieGateOptions.locale` / `window.CookieGate.setLocale(tag)` -> az oldal `<html lang="...">` attribútuma (élőben figyelve `MutationObserver` segítségével) -> `navigator.languages` / `navigator.language` -> a banner `default_locale` értéke (`"en"`).
+- **Pontos kódról elsődleges nyelvre váltás** – Először a normalizált teljes BCP-47 kódot keresi (például `fr-ca`), majd az elsődleges nyelvi alkódot (`fr`), végül visszalép a banner alapszövegére.
+- **Beépített felületi szövegek** – Alapértelmezett címkéket tartalmaz (Adatvédelmi tájékoztató, Felhasználási feltételek, Elrejtés, Bezárás, Tartózkodási hely, Szabályzat verziója, Szükséges, GPC-/tiltási értesítések, Utoljára frissítve) 34 nyelvre, 36 nyelvi fájlban (a portugálhoz és a kínaihoz két-két fájl tartozik: `pt-BR`/`pt-PT` és `zh-Hans`/`zh-Hant`): `ar`, `bg`, `bn`, `cs`, `da`, `de`, `en`, `es`, `et`, `fa`, `fil`, `fr`, `he`, `hi`, `hu`, `id`, `is`, `it`, `ja`, `ko`, `nb`, `nl`, `pl`, `pt-BR`, `pt-PT`, `ru`, `sl`, `sr`, `sv`, `tk`, `tr`, `uk`, `ur`, `vi`, `zh-Hans`, `zh-Hant`. Minden más nyelv esetén az angol szöveg a tartalék.
+- **Konfigurációs és oldaloldali felülírások** – Adj meg `default_locale` és `translations` beállításokat bannerenként a `config.json` fájlban, vagy add át a `CookieGateOptions.translations` objektumot a webhelyedről (például Docusaurus i18n-ből) a `banner`, `tags`, `privacy_policy_url`, `terms_url`, `embedded_privacy_policy` vagy `ui` feliratok nyelvenkénti felülírásához.
+- **RTL elrendezés tükrözése** – Automatikusan beállítja a `lang` és a `dir="rtl"` attribútumokat a Shadow DOM gyökérelemen `ar`, `he`, `fa` és `ur` nyelveknél, így a szövegfolyam, a listák és a kapcsolók tisztán tükröződnek.
+- **Adatvédelembarát naplózás** – A `/v1/consent` adatcsomagok változatlanok maradnak, és sosem küldenek böngészőnyelvet vagy nyelvi fejléceket a Cloudflare KV-be.
+
+```js
+window.CookieGateOptions = {
+  locale: 'auto', // 'auto' or BCP-47 tag (e.g. 'fr', 'fr-CA', 'ar')
+  translations: {
+    fr: {
+      banner: {
+        title: 'Vos choix de confidentialité',
+        accept_all_label: 'Tout accepter',
+        reject_all_label: 'Tout refuser',
+      },
+      tags: {
+        google_analytics: { label: 'Google Analytics', description: 'Mesure anonyme des visites.' },
+      },
+    },
+  },
+  onChange: function (state) {
+    window.setTagEnabled('google_analytics', state.choices['google_analytics'] === true);
+  },
+};
+```
+
+## Elhelyezés és viselkedés \{#prompt-placement-and-behavior}
+
+Állítsd be az elhelyezési és interakciós szabályokat bannerenként a `config.json` fájlban vagy az `npx cookiegate banner edit` paranccsal:
+
+```bash
+npx cookiegate banner edit --id main-site \
+  --design docs-native \
+  --position bottom-right \
+  --no-dismissible \
+  --show-location \
+  --reject-all as-required
+```
+
+- **Pozíció (`position`)** – Helyezd el az értesítést a `bottom-bar`, `bottom-left` vagy `bottom-right` pozícióban (alapértelmezés: `bottom-right`).
+- **Bezárhatóság és háttérmaszk (`dismissible`)** – Alapértelmezés: `true` (nincs háttérmaszk). Állítsd `false` értékre (`--no-dismissible`), ha a bannert natív `<dialog>` modális ablakban, sötétített blokkoló háttérrel szeretnéd megnyitni, így a látogatóknak dönteniük kell az oldal használata előtt; az Adatvédelmi tájékoztató link a hozzájárulás előtt is kattintható marad.
+- **Elutasítás gomb (`reject_all`)** – Az `"always"` (alapértelmezett, a `strict` sablonból) mindenhol megjeleníti az **Összes elutasítása** gombot az első képernyőn, míg az `"as-required"` (a `balanced` sablon használja) csak akkor mutatja az első képernyőn, ha a `requires_opt_in` értéke `true`, a **Beállítások** panelen viszont mindig. Állítsd `"preferences-only"` értékre, ha el szeretnéd rejteni az első képernyőn, miközben a **Beállítások** panelen megmarad. A `reject_all_regions` megadásával az `"as-required"` esetén az első képernyős gombot az opt-in régióid egy részére korlátozhatod.
+- **Tartózkodási hely megjelenítése (`show_location`)** – Alapértelmezés: `false`. Ha `true`, megjeleníti a kéréshez felismert hozzávetőleges Cloudflare ország- és régiókódot (csak megjelenítésre).
+- **Oldaloldali felülírások** – Az oldalak a `window.CookieGateOptions` objektumban felülírhatják a `theme`, `design`, `position`, `dismissible` és `showLocation` értékeket anélkül, hogy ez a `config.json` megfelelőségi beállításait érintené.
+
+## Adatvédelmi tájékoztató módok \{#privacy-policy-modes}
+
+Minden bannerhez kötelező legalább a `privacy_policy_url` vagy az `embedded_privacy_policy` megadása.
+
+- **Külső URL (`privacy_policy_url`)** – Kötelezően `https://` URL. A `/v1/banners/:id/privacy-policy` megnyitása `302` átirányítást ad erre az URL-re, ha nincs beágyazott szabályzat megadva.
+- **Beágyazott Markdown (`embedded_privacy_policy`)** – Adj meg egy `{ title, body, last_updated }` objektumot `YYYY-MM-DD` formátumú dátummal. A CookieGate megjeleníti a szabályzatot a banner ablakában, és egy biztonságosan escape-elt, világos/sötét módra reagáló HTML-oldalt is kiszolgál a `/v1/banners/:id/privacy-policy` útvonalon.
+
+:::tip
+A `last_updated` frissítése módosítja az ablakban megjelenő dátumot a mentett választások törlése nélkül. Akkor módosítsd a `policy_version` értéket, ha azt szeretnéd, hogy a visszatérő látogatóknak újra dönteniük kelljen.
+:::

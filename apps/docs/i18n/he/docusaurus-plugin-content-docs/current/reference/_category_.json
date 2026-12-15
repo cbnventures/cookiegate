@@ -1,0 +1,9 @@
+{
+  "label": "מדריך טכני",
+  "position": 4,
+  "collapsible": true,
+  "collapsed": true,
+  "link": {
+    "type": "generated-index"
+  }
+}

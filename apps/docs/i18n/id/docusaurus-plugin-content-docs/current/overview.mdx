@@ -1,0 +1,79 @@
+---
+id: overview
+title: Ringkasan
+description: Jalankan banner cookie dan persetujuan ringan untuk beberapa situs web dari satu Cloudflare Worker self-hosted tanpa skrip SaaS pihak ketiga.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - overview
+  - cookie banner
+  - consent management
+  - cloudflare workers
+  - gpc
+  - self-hosted
+tags:
+  - overview
+  - getting-started
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Jalankan banner cookie dan persetujuan ringan untuk setiap situs di akun Cloudflare Anda sendiri, tanpa memuat skrip persetujuan pihak ketiga.
+
+## Apa Itu CookieGate? \{#what-is-this}
+
+**CookieGate** berjalan sebagai Cloudflare <Terminology title="Deployment CookieGate Anda yang berjalan di Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> self-hosted yang menyajikan satu atau lebih banner persetujuan cookie dari satu <Terminology title="File JSON yang di-gitignore berisi pengaturan dan daftar banner Anda" to="/docs/reference/terminology#cloudflare-and-deploy">konfigurasi</Terminology>.
+
+Pelacakan opsional nonaktif secara default, <Terminology title="Header privasi browser yang memberi sinyal agar tidak melacak atau menjual data" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> bekerja secara otomatis, dan catatan persetujuan anonim tersimpan di namespace <Terminology title="Penyimpanan key-value Cloudflare yang menyimpan log persetujuan anonim" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> milik Anda sendiri. Anda dapat mengelola banner, memeriksa ringkasan 30 hari, dan melakukan deploy dengan `npx cookiegate` tanpa perlu menginstal apa pun.
+
+## Mengapa Menggunakan CookieGate? \{#why-use-cookiegate}
+
+1. Menyajikan banner untuk beberapa situs dari satu deployment Worker sehingga Anda dapat mengelola origin, teks, dan versi kebijakan di satu tempat.
+2. Menjaga tag pelacakan opsional (seperti Google Analytics dan Microsoft Clarity) tetap nonaktif secara default dan menerapkan pilihan tersimpan per tag.
+3. Mematuhi <Terminology title="Header privasi browser yang memberi sinyal agar tidak melacak atau menjual data" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> (`Sec-GPC: 1`) secara otomatis tanpa skrip browser tambahan.
+4. Menyimpan catatan persetujuan anonim di namespace <Terminology title="Penyimpanan key-value Cloudflare yang menyimpan log persetujuan anonim" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> milik Anda tanpa mengumpulkan alamat IP, email, user agent, atau URL halaman.
+5. Melakukan deploy dengan satu perintah `npx cookiegate deploy` yang menyiapkan penyimpanan KV, memasang domain kustom Anda (atau alamat workers.dev gratis), dan menyinkronkan `ADMIN_TOKEN` tanpa mengedit `wrangler.toml` secara manual.
+
+## Kemampuan Utama \{#key-capabilities}
+
+- **Hosting multi-banner** — Definisikan beberapa <Terminology title="Prompt persetujuan, origin, dan pengaturan kebijakan untuk satu situs" to="/docs/reference/terminology#banners-and-consent">banner</Terminology> dalam satu `config.json`, masing-masing dengan `allowed_origins`, desain, tag pelacakan, dan `policy_version` sendiri.
+- **Mulai tanpa pelacakan** — Secara default, tag opsional dimulai dalam keadaan nonaktif di kedua mode. Atur [`opt_out_default_on`](./features/consent-and-compliance.mdx) ke `true` per banner `opt-out` khusus untuk kunjungan baru yang memenuhi syarat. Status default tidak pernah dicatat sebagai persetujuan.
+- **Empat desain terisolasi** — Pilih `minimal-bar`, `floating-card`, `frosted-glass`, atau `docs-native` di dalam kontainer <Terminology title="Batas isolasi browser agar CSS situs tidak memengaruhi tampilan banner" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology> tanpa dependensi runtime.
+- **Kebijakan Markdown sematan** — Tautkan kebijakan privasi HTTPS eksternal atau sematkan Markdown yang dirender di dalam modal Preferensi dan di `/v1/banners/:id/privacy-policy`.
+- **Folder XDG multi-worker** — Pisahkan Worker produksi, staging, atau klien di `~/.config/cookiegate/<folder>/` dengan override `.env` per folder.
+- **Log ramah privasi dan CLI** — Filter ringkasan persetujuan 30 hari dan ekspor file CSV yang aman dari injeksi formula melalui menu interaktif atau perintah CLI langsung.
+
+## Cara Kerja \{#how-it-works}
+
+```mermaid
+flowchart LR
+    Visitor[Site Visitor] --> Site[Your Website]
+    Site -->|Loads /v1/banner.js| Worker[CookieGate Worker]
+    Worker -->|Returns banner config + region| Site
+    Visitor -->|Accepts, rejects, or customizes| Site
+    Site -->|Starts or stops optional tags| Tags[Tracking Tags]
+    Site -->|POST /v1/consent| Worker
+    Worker -->|Stores anonymous record| KV[(CONSENT_LOGS KV)]
+```
+
+Saat pengunjung membuka halaman Anda, skrip deferred `/v1/banner.js` mengambil pengaturan publik banner dan wilayah kasar Cloudflare dari <Terminology title="Deployment CookieGate Anda yang berjalan di Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> Anda.
+
+Tag opsional tetap nonaktif sampai CookieGate melaporkan izin melalui `window.CookieGateOptions.onChange` atau `window.CookieGate.subscribe()`. Ketika pengunjung menyimpan pilihannya, browser mengirim keputusan anonim ke `POST /v1/consent`, yang menulis catatan ramah privasi ke <Terminology title="Penyimpanan key-value Cloudflare yang menyimpan log persetujuan anonim" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology>.
+
+:::info
+CookieGate menyajikan banner persetujuan, rute kebijakan, dan API log persetujuan Anda. Situs web Anda tetap menyajikan halamannya sendiri dan menjalankan atau menghentikan skrip opsional sebagai respons terhadap callback persetujuan CookieGate.
+:::
+
+## Yang Anda Butuhkan \{#what-you-will-need}
+
+- **Node.js** — v22, v24, atau v26.
+- **Akun Cloudflare** — Paket gratis sudah mencakup Workers dan Workers KV untuk sebagian besar situs.
+- **Domain di Cloudflare (opsional)** — Subdomain seperti `consent.example.com` pada zona di akun Cloudflare Anda untuk `settings.base_domain`. Tanpa domain, CookieGate berjalan di alamat `workers.dev` gratis.
+- **Token API Cloudflare** — Dengan cakupan Workers Scripts, Workers KV Storage, dan (dengan domain kustom) Workers Routes (dibuat saat [Deployment](/docs/getting-started/deployment/)).
+
+## Langkah Selanjutnya \{#next-steps}
+
+- **[Panduan Cepat](/docs/getting-started/quick-start/)** — Jalankan CLI dengan `npx`, buat banner pertama Anda, deploy Worker, dan sematkan di situs Anda.
+- **[Deployment](/docs/getting-started/deployment/)** — Tinjau izin token API Cloudflare yang dibutuhkan dan apa saja yang disiapkan oleh `npx cookiegate deploy`.
+- **[Folder Multi-Worker](/docs/getting-started/multi-worker/)** — Kelola Worker dan kredensial terpisah di bawah `~/.config/cookiegate/`.
+- **[Banner dan Desain](/docs/features/banners-and-designs/)** — Lihat pratinjau keempat desain dan atur kebijakan privasi.

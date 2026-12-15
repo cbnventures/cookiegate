@@ -1,0 +1,133 @@
+---
+id: cli
+title: Справочник CLI
+description: Полный справочник подкоманд npx cookiegate, интерактивного меню, флагов папок Worker, параметров фильтрации журналов согласий и необязательных глобальных псевдонимов.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - cli
+  - cg
+  - commands
+  - interactive menu
+  - flags
+tags:
+  - reference
+  - cli
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Запускайте `npx cookiegate` без установки, чтобы управлять папками Worker, редактировать баннеры, собирать бандлы для деплоя, разворачивать в Cloudflare и проверять журналы согласий. Если вы предпочитаете глобальную установку (`npm install -g cookiegate`), можно запускать напрямую `cookiegate` или короткий псевдоним `cg`.
+
+## Интерактивное меню \{#interactive-menu}
+
+Запустите `npx cookiegate` без аргументов, чтобы открыть пошаговое меню в терминале:
+
+<Tabs groupId="install-state">
+  <TabItem value="npx" label="npx (без установки)" default>
+
+    ```bash
+    npx cookiegate
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="Глобальная установка по желанию (cookiegate / cg)">
+
+    ```bash
+    cg
+    ```
+
+  </TabItem>
+</Tabs>
+
+Когда обнаружено несколько <Terminology title="Изолированная папка конфигурации XDG в ~/.config/cookiegate/" to="/docs/reference/terminology#logs-and-cli">папок Worker</Terminology> или локальных файлов `config.json`, меню открывается с выбора папки Worker. Из главного меню можно управлять баннерами, просматривать или экспортировать журналы согласий, менять настройки, выполнять развёртывание, переключаться между папками Worker или управлять ими (переносить старые файлы конфигурации в папку Worker, переименовывать или удалять). Перед загрузкой развёртывание проверяет `config.json` и генерирует `wrangler.toml`. Чтобы выполнить только эти шаги, используйте `npx cookiegate validate` или `npx cookiegate generate`.
+
+## Команды верхнего уровня \{#top-level-commands}
+
+Каждая прямая команда принимает `-c, --config <path>` или `-w, --worker <name>` (кроме подкоманд `worker` и `init`).
+
+| Команда                                    | Описание                                                                                                                          |
+|--------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------|
+| `npx cookiegate worker list`               | Показать список именованных папок XDG Worker в `~/.config/cookiegate/`.                                                           |
+| `npx cookiegate worker create <name>`      | Создать `~/.config/cookiegate/<name>/config.json` со стартовым баннером.                                                          |
+| `npx cookiegate worker migrate [target]`   | Перенести устаревшие корневые файлы конфигурации в `~/.config/cookiegate/<target>/` (по умолчанию `default`).                     |
+| `npx cookiegate worker rename <old> <new>` | Переименовать существующую именованную папку XDG Worker.                                                                          |
+| `npx cookiegate worker delete <name> [-y]` | Удалить именованную папку XDG Worker (запрашивает подтверждение, если не указан `-y, --yes`).                                     |
+| `npx cookiegate init`                      | Создать стартовый `config.json` через мастер пресетов (`-p, --preset`, `-y, --yes`, `-o, --output`, `-f, --force`).               |
+| `npx cookiegate validate`                  | Проверить `config.json` по строгой схеме Zod.                                                                                     |
+| `npx cookiegate generate`                  | Сгенерировать добавленный в `.gitignore` файл `wrangler.toml` и файлы бандла `.wrangler/cookiegate/`.                             |
+| `npx cookiegate deploy`                    | Проверить токен и зону (или аккаунт), создать KV, собрать бандл, развернуть Worker, синхронизировать токен и вывести рабочий URL. |
+| `npx cookiegate banner list`               | Вывести настроенные баннеры из активного `config.json`.                                                                           |
+| `npx cookiegate banner add`                | Добавить баннер (обязательны `--id`, `--name`, `--entity-name`).                                                                  |
+| `npx cookiegate banner edit`               | Обновить существующий баннер по `--id`.                                                                                           |
+| `npx cookiegate banner remove`             | Удалить баннер по `--id`.                                                                                                         |
+| `npx cookiegate settings show`             | Показать `worker_name`, `base_domain`, `log_retention_days` и `max_records`.                                                      |
+| `npx cookiegate settings edit`             | Обновить глобальные поля `settings` в `config.json`.                                                                              |
+| `npx cookiegate snippet`                   | Вывести код для вставки для `--banner-id` (необязательно `--endpoint`).                                                           |
+| `npx cookiegate logs summary`              | Показать сводку согласий за 30 дней в количестве и процентах.                                                                     |
+| `npx cookiegate logs list`                 | Вывести отфильтрованные записи согласий в виде таблицы в терминале.                                                               |
+| `npx cookiegate logs export`               | Экспортировать отфильтрованные записи согласий в безопасный CSV (`-o, --output`).                                                 |
+
+`worker migrate` переносит старые `config.json`, `.env`, `wrangler.toml` и `.wrangler` вместе. Если в целевой папке уже есть `config.json` или `.env`, команда ничего не переносит и оставляет все старые файлы на месте, поэтому `config.json` никогда не окажется отдельно от своего `.env`. Команда называет оставленные файлы и причину, например `Left config.json, .env, wrangler.toml and .wrangler in "~/.config/cookiegate" because "~/.config/cookiegate/main" already has a config.json.`
+
+`worker delete` удаляет и `.env` папки вместе с API-токеном Cloudflare, `COOKIEGATE_ADMIN_TOKEN` и другими секретами в нём. Запрос подтверждения предупреждает об этом и помечает папку «(currently in use)», если команды используют её по умолчанию. Развёрнутый Worker остаётся на Cloudflare.
+
+## Флаги баннеров (`banner add` и `banner edit`) \{#banner-flags-banner-add-and-banner-edit}
+
+| Флаг                                               | Описание                                                                                                                                                          |
+|----------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `--id <id>`                                        | Уникальный строчный слаг баннера (обязательно).                                                                                                                   |
+| `--name <name>`                                    | Внутреннее отображаемое название в CLI и интерактивном меню.                                                                                                      |
+| `--entity-name <name>`                             | Название организации, отображаемое в баннере и на размещённой странице политики конфиденциальности.                                                               |
+| `--privacy-url <url>`                              | Внешний `https://` URL политики конфиденциальности.                                                                                                               |
+| `--embedded-policy-title <title>`                  | Заголовок для встроенной Markdown-политики конфиденциальности.                                                                                                    |
+| `--embedded-policy-updated <date>`                 | Календарная дата (`YYYY-MM-DD`) для встроенной Markdown-политики конфиденциальности.                                                                              |
+| `--embedded-policy-body <body>`                    | Текст в формате Markdown для встроенной политики конфиденциальности.                                                                                              |
+| `--terms-url <url>`                                | Необязательная `https://` ссылка на условия использования.                                                                                                        |
+| `--policy-version <version>`                       | Строка версии, сохраняемая с решениями; увеличьте её, чтобы повторно запросить выбор у вернувшихся посетителей.                                                   |
+| `--consent-max-age-days <days>`                    | Сколько дней сохранённый выбор остаётся действительным, прежде чем баннер снова запросит согласие (по умолчанию `365`).                                           |
+| `--origin <origin>`                                | Разрешённый источник для `banner add` (можно указывать несколько раз).                                                                                            |
+| `--add-origin <origin>`                            | Добавить разрешённый источник в `banner edit` (можно указывать несколько раз).                                                                                    |
+| `--remove-origin <origin>`                         | Удалить разрешённый источник в `banner edit` (можно указывать несколько раз).                                                                                     |
+| `--preset <preset>`                                | Стартовый пресет конфиденциальности: `strict`, `balanced`, `permissive` или `custom`.                                                                             |
+| `--opt-out-default-on` / `--no-opt-out-default-on` | Включить или выключить автозапуск тегов при подходящих opt-out-визитах. По умолчанию выключено.                                                                   |
+| `--default-mode <mode>`                            | Режим согласия: `opt-in` или `opt-out`.                                                                                                                           |
+| `--unknown-region-mode <mode>`                     | Поведение при неизвестном местоположении: `opt-in` (безопасный режим, fail-closed) или `opt-out`.                                                                 |
+| `--theme <theme>`                                  | Цветовая схема по умолчанию: `auto`, `light` или `dark`.                                                                                                          |
+| `--design <design>`                                | Визуальный пресет: `minimal-bar`, `floating-card`, `frosted-glass` или `docs-native`.                                                                             |
+| `--position <position>`                            | Расположение: `bottom-bar`, `bottom-left` или `bottom-right`.                                                                                                     |
+| `--dismissible` / `--no-dismissible`               | Разрешить закрытие без выбора или требовать выбор в блокирующем модальном `<dialog>` с подложкой.                                                                 |
+| `--show-location` / `--no-show-location`           | Показать или скрыть приблизительные коды страны и региона Cloudflare в баннере.                                                                                   |
+| `--reject-all <mode>`                              | Показ кнопки «Отклонить все»: `always`, `as-required` или `preferences-only`.                                                                                     |
+| `--reject-all-regions <codes>`                     | Opt-in-регионы через запятую, в которых «Отклонить все» показывается на первом экране при `as-required`. В `banner edit` передайте `""`, чтобы снять ограничение. |
+| `--honor-gpc` / `--no-honor-gpc`                   | Учитывать или игнорировать сигналы Global Privacy Control (`Sec-GPC: 1`).                                                                                         |
+| `--tags <keys>`                                    | Ключи необязательных тегов отслеживания через запятую (`banner add` и `banner edit`).                                                                             |
+
+## Флаги настроек (`settings edit`) \{#settings-flags-settings-edit}
+
+| Флаг                          | Описание                                                                                                                         |
+|-------------------------------|----------------------------------------------------------------------------------------------------------------------------------|
+| `--worker-name <name>`        | Задать `settings.worker_name`.                                                                                                   |
+| `--base-domain <domain>`      | Задать `settings.base_domain` (например, `consent.example.com`). Передайте `""`, чтобы очистить его и развернуть на workers.dev. |
+| `--log-retention-days <days>` | Задать `settings.log_retention_days` (целое число дней).                                                                         |
+| `--max-records <count>`       | Задать `settings.max_records` (целое число записей на баннер).                                                                   |
+
+## Флаги фильтрации журналов (`logs summary`, `logs list`, `logs export`) \{#log-filter-flags-logs-summary-logs-list-logs-export}
+
+| Флаг                  | Описание                                                                                                                            |
+|-----------------------|-------------------------------------------------------------------------------------------------------------------------------------|
+| `--file <path>`       | Читать записи согласий из локального JSON-файла вместо живого Worker.                                                               |
+| `--endpoint <url>`    | `https://` URL живого Worker (по умолчанию `https://<settings.base_domain>`, иначе URL workers.dev, сохранённый последним деплоем). |
+| `--token <token>`     | Bearer-токен администратора (предпочтительнее хранить `COOKIEGATE_ADMIN_TOKEN` в `.env`).                                           |
+| `--banner-id <id>`    | Отфильтровать записи по одному идентификатору баннера.                                                                              |
+| `--from <date>`       | Нижняя граница времени UTC (`YYYY-MM-DD` или ISO-8601).                                                                             |
+| `--to <date>`         | Верхняя граница времени UTC (`YYYY-MM-DD` или ISO-8601).                                                                            |
+| `--method <method>`   | Фильтр по `accept-all`, `reject-all`, `custom` или `default`.                                                                       |
+| `--reason <reason>`   | Фильтр по `region`, `gpc`, `new-choice-added`, `asked-again` или `not-all-accepted`.                                                |
+| `--tag <key>`         | Фильтр по ключу необязательного тега отслеживания (используется вместе с `--state`).                                                |
+| `--state <state>`     | Требовать, чтобы тег `--tag` имел состояние `on` или `off`.                                                                         |
+| `--country <code>`    | Фильтр по приблизительному ISO-коду страны или страны-региона (`US`, `US-CA`, `DE`).                                                |
+| `--id <prefix>`       | Найти записи, чей анонимный `consent_id` начинается с указанного префикса.                                                          |
+| `-o, --output <path>` | Записать вывод CSV в файл (только для `logs export`).                                                                               |

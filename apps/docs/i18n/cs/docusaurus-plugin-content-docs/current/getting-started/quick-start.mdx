@@ -1,0 +1,144 @@
+---
+id: quick-start
+title: Rychlý start
+description: Spusťte CookieGate CLI přes npx, vytvořte složku Workeru, upravte svůj první cookie banner, nasaďte jej na Cloudflare a vložte skript na svůj web.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - rychlý start
+  - npx
+  - nasazení
+  - snippet
+  - cloudflare workers
+tags:
+  - getting-started
+  - quickstart
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Spusťte CLI přes `npx`, vytvořte výchozí konfiguraci banneru, nasaďte Worker na Cloudflare a vložte kód banneru do svého webu.
+
+## 1. Spuštění CLI \{#1-run-the-cli}
+
+Spusťte CookieGate přímo přes `npx` bez jakékoli instalace. Pokud dáváte přednost globální instalaci, příkaz `npm install -g cookiegate` zpřístupní přímo příkazy `cookiegate` a zkrácený `cg`.
+
+<Tabs groupId="install-state">
+  <TabItem value="npx" label="npx (bez instalace)" default>
+
+    ```bash
+    npx cookiegate --version
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="Volitelná globální instalace (cookiegate / cg)">
+
+    ```bash
+    npm install -g cookiegate
+    ```
+
+  </TabItem>
+</Tabs>
+
+## 2. Vytvoření konfiguračního souboru \{#2-create-a-config-file}
+
+Vytvořte pojmenovanou <Terminology title="Izolovaná konfigurační složka XDG pod ~/.config/cookiegate/" to="/docs/reference/terminology#logs-and-cli">složku Workeru</Terminology> pod `~/.config/cookiegate/`, nebo spusťte `npx cookiegate init` a vyberte výchozí předvolbu soukromí (`balanced`, `strict`, `permissive` nebo `custom`) v aktuálním adresáři.
+
+<Tabs groupId="install-state">
+  <TabItem value="npx" label="npx (bez instalace)" default>
+
+    ```bash
+    # Vytvoření pojmenované XDG složky Workeru (~/.config/cookiegate/main/config.json)
+    npx cookiegate worker create main
+
+    # Nebo vytvoření config.json v aktuálním adresáři
+    npx cookiegate init
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="Volitelná globální instalace (cookiegate / cg)">
+
+    ```bash
+    # Vytvoření pojmenované XDG složky Workeru (~/.config/cookiegate/main/config.json)
+    cg worker create main
+
+    # Nebo vytvoření config.json v aktuálním adresáři
+    cg init
+    ```
+
+  </TabItem>
+</Tabs>
+
+## 3. Nastavení domény a banneru \{#3-configure-your-domain-and-banner}
+
+Nastavte `settings.base_domain` na doménu, na které váš <Terminology title="Vaše nasazení CookieGate běžící na Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> poběží (například `consent.example.com`), nebo ji vymažte pomocí `--base-domain ""` a použijte místo ní bezplatnou adresu workers.dev, a poté aktualizujte výchozí banner `main-site` o název vaší organizace, povolený origin a URL zásad ochrany osobních údajů.
+
+```bash
+npx cookiegate settings edit --worker main --base-domain consent.example.com
+
+npx cookiegate banner edit --worker main \
+  --id main-site \
+  --name "Main Website" \
+  --entity-name "Acme Inc." \
+  --privacy-url https://example.com/privacy \
+  --add-origin https://example.com
+```
+
+:::tip
+Spuštěním `npx cookiegate` bez argumentů otevřete interaktivní menu, ve kterém upravíte nastavení, bannery i vzhledy pomocí průvodce. Pokud máte balíček nainstalovaný globálně, můžete rovnou spustit `cookiegate` nebo `cg`.
+:::
+
+Před nasazením konfiguraci zkontrolujte:
+
+```bash
+npx cookiegate validate --worker main
+```
+
+## 4. Nasazení na Cloudflare \{#4-deploy-to-cloudflare}
+
+Spusťte `npx cookiegate deploy` interaktivně (z menu) nebo po nastavení `CLOUDFLARE_API_TOKEN` v souboru `.env`.
+
+```bash
+npx cookiegate deploy --worker main
+```
+
+Příkaz `npx cookiegate deploy` ověří váš Cloudflare token a zónu (u workers.dev účet), vytvoří nebo znovu použije jmenný prostor <Terminology title="Úložiště klíč-hodnota Cloudflare pro anonymní protokoly souhlasů" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> `<worker_name>-consent-logs`, vygeneruje Gitem ignorovaný `wrangler.toml` a zabalenou konfiguraci vedle `config.json`, nasadí Worker pomocí přibaleného Wrangleru, připojí `settings.base_domain` (nebo zapne workers.dev), synchronizuje `ADMIN_TOKEN` a vypíše adresu po nasazení.
+
+Přesná oprávnění Cloudflare API tokenu najdete v průvodci [Nasazení](/docs/getting-started/deployment/).
+
+## 5. Vložení banneru na web \{#5-embed-the-banner-on-your-site}
+
+Vypište připravený listener pro hostitelský web a odložený skript pro svůj banner:
+
+```bash
+npx cookiegate snippet --worker main --banner-id main-site
+```
+
+Vložte tento kód do sekce `<head>` vašeho webu a v callbacku `onChange` propojte spouštění jednotlivých tagů:
+
+```html
+<script>
+  window.CookieGateOptions = {
+    onChange: function (state) {
+      window.setTagEnabled("google_analytics", state.choices["google_analytics"] === true);
+      window.setTagEnabled("microsoft_clarity", state.choices["microsoft_clarity"] === true);
+    },
+  };
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+```
+
+Ponechte u skriptu atribut `referrerpolicy="no-referrer"`, aby úvodní požadavek nikdy neposílal Workeru URL stránky návštěvníka.
+
+## Další kroky \{#next-steps}
+
+- **[Nasazení](/docs/getting-started/deployment/)** — Nastavte oprávnění Cloudflare tokenu a synchronizaci tajného klíče `ADMIN_TOKEN`.
+- **[Bannery a vzhledy](/docs/features/banners-and-designs/)** — Vyberte vizuální styl a vložte zásady ochrany osobních údajů v Markdownu.
+- **[Propojení webů](/docs/features/connecting-sites/)** — Vylučte citlivé adresy URL a propojte Docusaurus nebo SPA routery.

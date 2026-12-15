@@ -1,0 +1,96 @@
+---
+id: consent-logs
+title: Журналы согласий
+description: Сохраняйте анонимные решения о согласии в Cloudflare KV без персональных данных, просматривайте сводки за 30 дней, фильтруйте записи и экспортируйте безопасные CSV-файлы.
+sidebar_position: 4
+keywords:
+  - cookiegate
+  - consent logs
+  - cloudflare kv
+  - csv export
+  - admin token
+  - audit trail
+tags:
+  - features
+  - logs
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Храните анонимные <Terminology title="Анонимная JSON-запись аудита в KV CONSENT_LOGS" to="/docs/reference/terminology#banners-and-consent">записи о согласии</Terminology> в собственном пространстве имён <Terminology title="Хранилище ключ-значение Cloudflare для анонимных журналов согласий" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology>, просматривайте 30-дневные сводки в процентах и экспортируйте безопасные для таблиц CSV-отчёты из CLI или интерактивного меню.
+
+## Анонимная схема хранения в KV \{#privacy-safe-kv-schema}
+
+Когда привязано пространство имён `CONSENT_LOGS` (автоматически создаётся командой `npx cookiegate deploy` как `<worker_name>-consent-logs`), Worker хранит записи для каждого баннера под ключом `consent_bucket:<banner_id>` со сроком жизни TTL, равным `settings.log_retention_days` (по умолчанию `365` дней). Это соответствует распространённому сроку хранения журналов согласий в 12 месяцев. Увеличьте значение, если подтверждение согласия нужно хранить дольше, например на срок исковой давности в 2–3 года. Конфигурация, в которой уже задано собственное значение, сохраняет его.
+
+Когда бакет превышает `settings.max_records` (по умолчанию `20000`), очистка сначала удаляет просроченные записи, а затем удаляет самые старые записи, сохраняя последнее решение каждого браузера.
+
+| Поле             | Описание                                                                                                    |
+|------------------|-------------------------------------------------------------------------------------------------------------|
+| `id`             | Сгенерированный сервером UUID отдельной записи журнала.                                                     |
+| `banner_id`      | Слаг баннера, получившего решение.                                                                          |
+| `consent_id`     | Анонимный UUID v4, созданный браузером и сохранённый в `localStorage` под ключом баннера.                   |
+| `recorded_at`    | Метка времени ISO-8601 UTC (время клиента в пределах 24 часов от серверного, иначе серверное время UTC).    |
+| `method`         | Одно из значений: `accept-all`, `reject-all`, `custom` или `default`.                                       |
+| `reason`         | Пустая строка или одно из значений: `region`, `gpc`, `new-choice-added`, `asked-again`, `not-all-accepted`. |
+| `policy_version` | Активная строка `policy_version` на момент принятия решения.                                                |
+| `country`        | Приблизительный двухбуквенный код страны Cloudflare (пусто, если недоступен).                               |
+| `region`         | Приблизительный код региона Cloudflare (пусто, если недоступен).                                            |
+| `choices`        | Карта ключей настроенных тегов со значениями `true`, `false` или `null`.                                    |
+
+:::info
+`POST /v1/consent` отклоняет неизвестные поля в теле запроса. IP-адреса, адреса электронной почты, заголовки User-Agent и URL посещённых страниц никогда не собираются и не записываются в KV.
+:::
+
+## Аутентификация с `ADMIN_TOKEN` \{#authentication-with-admin_token}
+
+Эндпоинт `GET /v1/admin/consents` требует заголовок `Authorization: Bearer <token>`, совпадающий с секретом `ADMIN_TOKEN` в Worker.
+
+- Команда `npx cookiegate deploy` автоматически синхронизирует `COOKIEGATE_ADMIN_TOKEN` из активного файла `.env` с секретом `ADMIN_TOKEN` в Worker.
+- Команда `npx cookiegate logs` читает `COOKIEGATE_ADMIN_TOKEN` из `.env` активной папки Worker (или общего корневого `.env`) и по умолчанию использует `--endpoint`, равный `https://<settings.base_domain>` (а без своего домена — URL workers.dev, сохранённый последним деплоем), поэтому передавать `--token` или `--endpoint` вручную требуется редко.
+
+:::warning
+Избегайте передачи `--token` напрямую в командах оболочки, чтобы секрет администратора не попадал в историю терминала. Храните `COOKIEGATE_ADMIN_TOKEN` в файле `.env` с правами `0600`.
+:::
+
+## Просмотр сводок за 30 дней \{#viewing-30-day-summaries}
+
+Запустите `npx cookiegate logs summary`, чтобы рассчитать количество решений и доли в процентах (с точностью до десятых) за скользящие 30 дней по отфильтрованным записям:
+
+```bash
+npx cookiegate logs summary --worker main --banner-id main-site
+```
+
+Сводка делит решения на три группы:
+
+- **Принять все** — Количество и процент полных согласий.
+- **Всё выключено** — Общее количество и процент с разбивкой на **Отклонить все**, значение по умолчанию для **Региона** и значение по умолчанию по **GPC**.
+- **Свой выбор** — Индивидуальные настройки отдельных тегов.
+
+## Фильтрация и просмотр записей \{#filtering-and-listing-records}
+
+Все три подкоманды `logs` (`summary`, `list` и `export`) принимают одинаковые флаги фильтрации:
+
+```bash
+npx cookiegate logs list --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --country US-CA \
+  --tag google_analytics \
+  --state on
+```
+
+Чтобы проверить офлайн-копию вместо живого Worker, передайте `--file ./records.json`.
+
+## Безопасный экспорт в CSV \{#formula-safe-csv-export}
+
+Экспортируйте отфильтрованные записи согласий в stdout или в файл:
+
+```bash
+npx cookiegate logs export --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --output consent-log.csv
+```
+
+Любая ячейка, начинающаяся с символов формул электронных таблиц (`=`, `+`, `-`, `@`, табуляции или перевода строки), предваряется одинарной кавычкой перед экранированием по RFC 4180, поэтому экспортированные файлы безопасно открываются в Excel, Numbers и Google Sheets.

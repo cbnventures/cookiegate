@@ -1,0 +1,38 @@
+---
+title: Vorstellung von CookieGate
+description: Hoste Multi-Banner-Cookie- und Einwilligungshinweise für all deine Websites auf einem selbstgehosteten Cloudflare Worker – ganz ohne Drittanbieter-SaaS-Skripte.
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cookie-einwilligung
+  - cloudflare workers
+  - selbstgehostet
+  - datenschutz
+tags:
+  - release
+  - privacy
+  - cloudflare workers
+---
+
+Jedes Mal, wenn wir eine neue Dokumentationsseite oder Web-App gestartet haben, stießen wir auf dasselbe Problem: Ein Cookie-Einwilligungsbanner einzubauen hieß entweder pro Domain für ein schweres Drittanbieter-Skript zu zahlen oder ein fragiles Modal in jedes Repository zu kopieren.
+
+Wir haben **CookieGate** gebaut, um diesen Aufwand durch einen einzigen Cloudflare Worker zu ersetzen, der dir selbst gehört.
+
+{/* truncate */}
+
+## Ein Worker für jedes Website-Banner \{#one-worker-for-every-site-banner}
+
+Statt separate SaaS-Dashboards oder Abos pro Domain zu verwalten, liest CookieGate eine einzige `config.json`-Datei und liefert über `data-banner-id` getrennte Banner aus.
+
+Jedes Banner besitzt seine eigene `allowed_origins`-Allowlist, sein eigenes Design, eigene Texte, optionale Tracking-Tags, regionale Regeln und eine eigene Quelle für die Datenschutzerklärung. Eine neue Website hinzuzufügen bedeutet nur einen weiteren Banner-Eintrag, ein `npx cookiegate deploy` und ein kleines `<script>`-Tag mit `defer`.
+
+## Isoliert im Shadow DOM gebaut \{#built-inside-shadow-dom}
+
+Einwilligungshinweise gehen oft kaputt, wenn die Stylesheets der Host-Website Button-Abstände, Link-Kontraste oder `z-index`-Regeln überschreiben.
+
+CookieGate liefert `/v1/banner.js` ganz ohne Drittanbieter-Laufzeitabhängigkeiten aus und rendert alle vier integrierten Designs (`minimal-bar`, `floating-card`, `frosted-glass` und `docs-native`) in einem isolierten Shadow-DOM-Container, der sich automatisch an helle und dunkle Farbschemata anpasst.
+
+## Start mit einem einzigen Befehl \{#start-with-one-command}
+
+Starte die CLI direkt mit `npx cookiegate` (oder installiere sie auf Wunsch global), erstelle einen Worker-Ordner und folge dem [Schnellstart](/docs/getting-started/quick-start/), um dein erstes Banner in wenigen Minuten zu deployen.

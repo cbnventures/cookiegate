@@ -1,0 +1,133 @@
+---
+id: cli
+title: Tài liệu CLI
+description: Tra cứu toàn bộ lệnh con của npx cookiegate, quy trình menu tương tác, cờ thư mục worker, tùy chọn lọc nhật ký đồng ý và bí danh cài toàn cục tùy chọn.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - cli
+  - cg
+  - commands
+  - interactive menu
+  - flags
+tags:
+  - reference
+  - cli
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Chạy `npx cookiegate` mà không cần cài đặt gì để quản lý thư mục worker, chỉnh sửa banner, tạo gói triển khai, triển khai lên Cloudflare và kiểm tra nhật ký đồng ý. Nếu muốn cài đặt toàn cục (`npm install -g cookiegate`), bạn có thể gọi trực tiếp `cookiegate` hoặc bí danh ngắn `cg`.
+
+## Menu tương tác \{#interactive-menu}
+
+Chạy `npx cookiegate` không kèm tham số để mở menu dòng lệnh có hướng dẫn:
+
+<Tabs groupId="install-state">
+  <TabItem value="npx" label="npx (không cần cài đặt)" default>
+
+    ```bash
+    npx cookiegate
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="Cài đặt toàn cục tùy chọn (cookiegate / cg)">
+
+    ```bash
+    cg
+    ```
+
+  </TabItem>
+</Tabs>
+
+Khi có nhiều <Terminology title="Thư mục cấu hình XDG tách biệt nằm trong ~/.config/cookiegate/" to="/docs/reference/terminology#logs-and-cli">thư mục worker</Terminology> hoặc tệp `config.json` cục bộ, menu sẽ mở đầu bằng trình chọn thư mục worker. Từ menu chính, bạn có thể quản lý banner, xem hoặc xuất nhật ký đồng ý, chỉnh sửa thiết lập, triển khai, chuyển thư mục worker hoặc quản lý thư mục worker (chuyển các tệp cấu hình cũ vào một thư mục worker, đổi tên hoặc xóa). Bước triển khai sẽ kiểm tra `config.json` và tạo `wrangler.toml` trước khi tải bất cứ thứ gì lên. Nếu chỉ muốn chạy riêng các bước đó, hãy dùng `npx cookiegate validate` hoặc `npx cookiegate generate`.
+
+## Các lệnh cấp cao nhất \{#top-level-commands}
+
+Mọi lệnh trực tiếp đều nhận `-c, --config <path>` hoặc `-w, --worker <name>` (trừ các lệnh con của `worker` và lệnh `init`).
+
+| Lệnh                                       | Mô tả                                                                                                                    |
+|--------------------------------------------|--------------------------------------------------------------------------------------------------------------------------|
+| `npx cookiegate worker list`               | Liệt kê các thư mục worker XDG có tên trong `~/.config/cookiegate/`.                                                     |
+| `npx cookiegate worker create <name>`      | Tạo `~/.config/cookiegate/<name>/config.json` kèm một banner khởi đầu.                                                   |
+| `npx cookiegate worker migrate [target]`   | Chuyển các tệp cấu hình cũ ở thư mục gốc vào `~/.config/cookiegate/<target>/` (mặc định: `default`).                     |
+| `npx cookiegate worker rename <old> <new>` | Đổi tên một thư mục worker XDG đã đặt tên.                                                                               |
+| `npx cookiegate worker delete <name> [-y]` | Xóa một thư mục worker XDG đã đặt tên (có hỏi xác nhận, trừ khi truyền `-y, --yes`).                                     |
+| `npx cookiegate init`                      | Tạo `config.json` khởi đầu qua trình hướng dẫn preset (`-p, --preset`, `-y, --yes`, `-o, --output`, `-f, --force`).      |
+| `npx cookiegate validate`                  | Kiểm tra `config.json` theo lược đồ Zod nghiêm ngặt.                                                                     |
+| `npx cookiegate generate`                  | Xuất tệp `wrangler.toml` (đã gitignore) và gói `.wrangler/cookiegate/`.                                                  |
+| `npx cookiegate deploy`                    | Xác minh token và zone (hoặc tài khoản), cấp phát KV, tạo gói triển khai, triển khai, đồng bộ token và in URL hoạt động. |
+| `npx cookiegate banner list`               | In danh sách các banner đã cấu hình từ `config.json` đang dùng.                                                          |
+| `npx cookiegate banner add`                | Thêm một banner mới (bắt buộc `--id`, `--name`, `--entity-name`).                                                        |
+| `npx cookiegate banner edit`               | Cập nhật một banner hiện có theo `--id`.                                                                                 |
+| `npx cookiegate banner remove`             | Xóa một banner theo `--id`.                                                                                              |
+| `npx cookiegate settings show`             | In `worker_name`, `base_domain`, `log_retention_days`, `max_records`.                                                    |
+| `npx cookiegate settings edit`             | Cập nhật các trường `settings` toàn cục trong `config.json`.                                                             |
+| `npx cookiegate snippet`                   | In đoạn mã nhúng cho `--banner-id` (tùy chọn `--endpoint`).                                                              |
+| `npx cookiegate logs summary`              | In số lượng và tỷ lệ tóm tắt đồng ý trong 30 ngày.                                                                       |
+| `npx cookiegate logs list`                 | Hiển thị các bản ghi đồng ý đã lọc dưới dạng bảng trên terminal.                                                         |
+| `npx cookiegate logs export`               | Xuất các bản ghi đồng ý đã lọc ra CSV chống chèn công thức (`-o, --output`).                                             |
+
+`worker migrate` chuyển `config.json`, `.env`, `wrangler.toml` và `.wrangler` cũ cùng lúc. Nếu thư mục đích đã có `config.json` hoặc `.env`, lệnh sẽ không chuyển gì và giữ nguyên mọi tệp cũ tại chỗ, nhờ đó `config.json` không bao giờ bị tách khỏi `.env`. Lệnh nêu rõ các tệp đã bỏ lại và lý do, ví dụ `Left config.json, .env, wrangler.toml and .wrangler in "~/.config/cookiegate" because "~/.config/cookiegate/main" already has a config.json.`
+
+`worker delete` cũng xóa `.env` của thư mục, trong đó có Cloudflare API token, `COOKIEGATE_ADMIN_TOKEN` và mọi secret khác. Lời nhắc xác nhận có nêu điều này, và đánh dấu thư mục là "(currently in use)" khi các lệnh dùng thư mục đó theo mặc định. Worker đã triển khai vẫn còn trên Cloudflare.
+
+## Các cờ của Banner (`banner add` và `banner edit`) \{#banner-flags-banner-add-and-banner-edit}
+
+| Cờ                                                 | Mô tả                                                                                                                                                                   |
+|----------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `--id <id>`                                        | Slug chữ thường duy nhất của banner (bắt buộc).                                                                                                                         |
+| `--name <name>`                                    | Tên hiển thị nội bộ trong CLI và menu tương tác.                                                                                                                        |
+| `--entity-name <name>`                             | Tên tổ chức hiển thị trên banner và trang chính sách quyền riêng tư được lưu trữ.                                                                                       |
+| `--privacy-url <url>`                              | URL chính sách quyền riêng tư `https://` bên ngoài.                                                                                                                     |
+| `--embedded-policy-title <title>`                  | Tiêu đề cho chính sách quyền riêng tư Markdown nhúng sẵn.                                                                                                               |
+| `--embedded-policy-updated <date>`                 | Ngày theo lịch (`YYYY-MM-DD`) cho chính sách quyền riêng tư Markdown nhúng sẵn.                                                                                         |
+| `--embedded-policy-body <body>`                    | Nội dung Markdown cho chính sách quyền riêng tư nhúng sẵn.                                                                                                              |
+| `--terms-url <url>`                                | Liên kết Điều khoản sử dụng `https://` tùy chọn.                                                                                                                        |
+| `--policy-version <version>`                       | Chuỗi phiên bản lưu kèm quyết định; tăng giá trị này để nhắc khách truy cập chọn lại.                                                                                   |
+| `--consent-max-age-days <days>`                    | Số ngày lựa chọn đã lưu còn hiệu lực trước khi banner hỏi lại (mặc định `365`).                                                                                         |
+| `--origin <origin>`                                | Origin được phép khi dùng `banner add` (có thể lặp lại nhiều lần).                                                                                                      |
+| `--add-origin <origin>`                            | Thêm một origin được phép khi dùng `banner edit` (có thể lặp lại).                                                                                                      |
+| `--remove-origin <origin>`                         | Xóa một origin được phép khi dùng `banner edit` (có thể lặp lại).                                                                                                       |
+| `--preset <preset>`                                | Bộ thiết lập quyền riêng tư khởi đầu: `strict`, `balanced`, `permissive` hoặc `custom`.                                                                                 |
+| `--opt-out-default-on` / `--no-opt-out-default-on` | Bật hoặc tắt việc tự động chạy ở các lượt truy cập opt-out đủ điều kiện. Mặc định tắt.                                                                                  |
+| `--default-mode <mode>`                            | Chế độ đồng ý: `opt-in` hoặc `opt-out`.                                                                                                                                 |
+| `--unknown-region-mode <mode>`                     | Chế độ dự phòng khi không rõ vị trí: `opt-in` (đóng mặc định) hoặc `opt-out`.                                                                                           |
+| `--theme <theme>`                                  | Chế độ màu mặc định: `auto`, `light` hoặc `dark`.                                                                                                                       |
+| `--design <design>`                                | Giao diện có sẵn: `minimal-bar`, `floating-card`, `frosted-glass` hoặc `docs-native`.                                                                                   |
+| `--position <position>`                            | Vị trí hiển thị: `bottom-bar`, `bottom-left` hoặc `bottom-right`.                                                                                                       |
+| `--dismissible` / `--no-dismissible`               | Cho phép đóng mà chưa chọn, hoặc yêu cầu chọn trong hộp thoại `<dialog>` có nền tối chặn tương tác.                                                                     |
+| `--show-location` / `--no-show-location`           | Hiển thị hoặc ẩn mã quốc gia và khu vực địa lý khái quát từ Cloudflare trên thông báo.                                                                                  |
+| `--reject-all <mode>`                              | Hiển thị nút Từ chối tất cả theo chế độ `always`, `as-required` hoặc `preferences-only`.                                                                                |
+| `--reject-all-regions <codes>`                     | Danh sách khu vực opt-in phân tách bằng dấu phẩy, nơi nút Từ chối tất cả hiển thị ở màn hình đầu khi dùng `as-required`. Với `banner edit`, truyền `""` để bỏ giới hạn. |
+| `--honor-gpc` / `--no-honor-gpc`                   | Tôn trọng hoặc bỏ qua tín hiệu Global Privacy Control (`Sec-GPC: 1`).                                                                                                   |
+| `--tags <keys>`                                    | Danh sách khóa thẻ theo dõi tùy chọn phân tách bằng dấu phẩy (`banner add` và `banner edit`).                                                                           |
+
+## Các cờ của Settings (`settings edit`) \{#settings-flags-settings-edit}
+
+| Cờ                            | Mô tả                                                                                                       |
+|-------------------------------|-------------------------------------------------------------------------------------------------------------|
+| `--worker-name <name>`        | Đặt `settings.worker_name`.                                                                                 |
+| `--base-domain <domain>`      | Đặt `settings.base_domain` (ví dụ `consent.example.com`). Truyền `""` để xóa và triển khai lên workers.dev. |
+| `--log-retention-days <days>` | Đặt `settings.log_retention_days` (số nguyên ngày).                                                         |
+| `--max-records <count>`       | Đặt `settings.max_records` (số nguyên giới hạn cho mỗi banner).                                             |
+
+## Các cờ lọc nhật ký (`logs summary`, `logs list`, `logs export`) \{#log-filter-flags-logs-summary-logs-list-logs-export}
+
+| Cờ                    | Mô tả                                                                                                                                            |
+|-----------------------|--------------------------------------------------------------------------------------------------------------------------------------------------|
+| `--file <path>`       | Đọc bản ghi đồng ý từ tệp JSON cục bộ thay vì Worker đang chạy.                                                                                  |
+| `--endpoint <url>`    | URL `https://` của Worker đang chạy (mặc định `https://<settings.base_domain>`, nếu không thì URL workers.dev đã lưu ở lần triển khai gần nhất). |
+| `--token <token>`     | Admin Bearer token (nên dùng `COOKIEGATE_ADMIN_TOKEN` trong `.env` thay vì truyền qua cờ CLI).                                                   |
+| `--banner-id <id>`    | Lọc bản ghi theo một mã banner cụ thể.                                                                                                           |
+| `--from <date>`       | Mốc UTC bắt đầu (`YYYY-MM-DD` hoặc ISO-8601).                                                                                                    |
+| `--to <date>`         | Mốc UTC kết thúc (`YYYY-MM-DD` hoặc ISO-8601).                                                                                                   |
+| `--method <method>`   | Lọc theo `accept-all`, `reject-all`, `custom` hoặc `default`.                                                                                    |
+| `--reason <reason>`   | Lọc theo `region`, `gpc`, `new-choice-added`, `asked-again` hoặc `not-all-accepted`.                                                             |
+| `--tag <key>`         | Lọc theo khóa thẻ theo dõi tùy chọn (dùng kèm `--state`).                                                                                        |
+| `--state <state>`     | Yêu cầu khóa `--tag` có trạng thái `on` hoặc `off`.                                                                                              |
+| `--country <code>`    | Lọc theo mã quốc gia hoặc mã quốc gia-khu vực ISO khái quát (`US`, `US-CA`, `DE`).                                                               |
+| `--id <prefix>`       | Khớp các bản ghi có `consent_id` ẩn danh bắt đầu bằng tiền tố đã cho.                                                                            |
+| `-o, --output <path>` | Ghi kết quả CSV ra tệp (chỉ dùng cho `logs export`).                                                                                             |

@@ -1,0 +1,70 @@
+---
+id: troubleshooting
+title: عیب‌یابی
+description: برطرف کردن مشکلات رایج استقرار CookieGate، توکن Cloudflare API، مبدأ CORS، توکن ADMIN_TOKEN، بازنویسی GPC و مستثنی‌سازی مسیرهای SPA.
+sidebar_position: 5
+keywords:
+  - cookiegate
+  - troubleshooting
+  - errors
+  - cors
+  - api token
+  - admin token
+tags:
+  - reference
+  - troubleshooting
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+تشخیص و رفع خطاهای رایج راه‌اندازی، استقرار، فهرست مجاز مبدأها و گزارش‌های رضایت.
+
+## خطای `This Cloudflare account has no workers.dev subdomain yet` \{#this-cloudflare-account-has-no-workersdev-subdomain-yet}
+
+وقتی `settings.base_domain` خالی است، `npx cookiegate deploy` Worker را در `https://<worker_name>.<your-subdomain>.workers.dev` منتشر می‌کند و این کار به یک زیردامنه workers.dev در حساب Cloudflare شما نیاز دارد. استقرار پیش از ساخت یا بارگذاری هر چیزی وجود زیردامنه را بررسی می‌کند، پس وقتی اینجا متوقف شود هیچ چیزی در حساب شما تغییر نمی‌کند.
+
+- پیوند موجود در پیام (`https://dash.cloudflare.com/<account-id>/workers/onboarding`) را باز کنید، یک زیردامنه ثبت کنید و دوباره `npx cookiegate deploy` را اجرا کنید.
+- یا به‌جای آن روی دامنه خودتان مستقر کنید: نام هاست را از طریق `npx cookiegate settings edit --base-domain consent.example.com` (یا درون `config.json`) تنظیم کنید و مطمئن شوید دامنه ریشه (`example.com`) از قبل به‌عنوان یک Zone در حساب Cloudflare شما وجود دارد.
+
+## خطای `Your Cloudflare API token can access several accounts` \{#your-cloudflare-api-token-can-access-several-accounts}
+
+بدون دامنه اختصاصی، استقرار حساب شما را از طریق API token پیدا می‌کند. وقتی توکن به بیش از یک حساب دسترسی دارد، استقرار غیرتعاملی نمی‌تواند حدس بزند کدام حساب را استفاده کند.
+
+- `CLOUDFLARE_ACCOUNT_ID=<account-id>` را به `.env` کنار `config.json` خود اضافه کنید. خطا شناسه همه حساب‌هایی را که توکن به آن‌ها دسترسی دارد فهرست می‌کند.
+- یا `npx cookiegate` را اجرا کنید و از منو مستقر کنید تا حساب را از یک فهرست انتخاب کنید.
+- اگر استقرار اعلام کرد `CLOUDFLARE_ACCOUNT_ID` شناسه حساب معتبری نیست، بررسی کنید که شناسه ۳۲ نویسه‌ای (فقط 0-9 و a-f) از نشانی داشبورد شما باشد.
+- اگر استقرار اعلام کرد `CLOUDFLARE_ACCOUNT_ID` حسابی نیست که این API token به آن دسترسی دارد، شناسه را اصلاح کنید (پیام ۴ نویسه آخر آن را نشان می‌دهد) یا از توکنی برای آن حساب استفاده کنید.
+- اگر استقرار اعلام کرد این API token به هیچ حساب Cloudflare دسترسی ندارد، `CLOUDFLARE_ACCOUNT_ID` کمکی نمی‌کند. توکن را در [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) ویرایش کنید و به حسابی که باید CookieGate را اجرا کند دسترسی بدهید.
+
+## نبود مجوزهای کافی روی توکن Cloudflare API \{#missing-cloudflare-api-token-permissions}
+
+اگر `npx cookiegate deploy` پیام `Cloudflare API token needs these permissions:` را نشان می‌دهد، صفحه [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) را باز کنید و مطمئن شوید <Terminology title="اعتبارنامه محدودشده Cloudflare که توسط npx cookiegate deploy استفاده می‌شود" to="/docs/reference/terminology#cloudflare-and-deploy">API token</Terminology> شما این دسترسی‌ها را دارد:
+
+- `Account > Workers Scripts > Edit`
+- `Account > Workers KV Storage > Edit`
+- `Zone > Workers Routes > Edit` (فقط برای دامنه اختصاصی، محدودشده به Zone دربرگیرنده `settings.base_domain`)
+
+## بنر نمایش داده نمی‌شود یا CORS با خطا مواجه می‌شود \{#banner-does-not-appear-or-cors-fails}
+
+مسیرهای `/v1/banners/:id/config` و `POST /v1/consent` فقط مبدأهایی (origins) را می‌پذیرند که در آرایه `allowed_origins` آن بنر فهرست شده‌اند.
+
+- بررسی کنید که پروتکل، نام هاست و پورت دقیقاً با `window.location.origin` سایت شما مطابقت داشته باشد (برای مثال `https://docs.example.com` یا `http://localhost:3000`، بدون اسلش پایانی).
+- مطمئن شوید مقدار `data-banner-id` روی تگ `<script>` شما با یک `id` در `config.json` مطابقت دارد و سپس دوباره `npx cookiegate deploy` را اجرا کنید.
+
+## دستور `npx cookiegate logs` خطای `401 Unauthorized` برمی‌گرداند \{#npx-cookiegate-logs-returns-401-unauthorized}
+
+مسیر `GET /v1/admin/consents` هدر `Authorization: Bearer <token>` را در برابر سکرت `ADMIN_TOKEN` روی Worker بررسی می‌کند.
+
+- بررسی کنید که `COOKIEGATE_ADMIN_TOKEN` در فایل `.env` کنار `config.json` فعال یا به‌صورت متغیر شل تنظیم شده باشد.
+- دستور `npx cookiegate deploy` را دوباره اجرا کنید تا سکرت `ADMIN_TOKEN` روی Worker با `COOKIEGATE_ADMIN_TOKEN` محلی شما همگام شود.
+
+## تگ‌های اختیاری پس از کلیک روی «پذیرش همه» همچنان خاموش می‌مانند \{#optional-tags-stay-off-after-clicking-accept-all}
+
+دو مکانیزم حفاظتی داخلی حریم خصوصی به‌طور عمدی پذیرش ذخیره‌شده را بازنویسی می‌کنند:
+
+- **Global Privacy Control** — اگر مرورگر `navigator.globalPrivacyControl === true` یا `Sec-GPC: 1` ارسال کند و `honor_gpc` برابر `true` باشد، CookieGate تگ‌های اختیاری را خاموش نگه می‌دارد.
+- **نشانی‌های مستثنی‌شده** — اگر مسیر فعلی با یکی از ورودی‌های `window.CookieGateOptions.disabledUrls` مطابقت داشته باشد، تگ‌های اختیاری به‌صورت محلی خاموش می‌مانند تا زمانی که بازدیدکننده به یک مسیر مجاز برود.
+
+## مسیریاب SPA سفارشی دوباره `disabledUrls` را بررسی نمی‌کند \{#custom-spa-router-does-not-re-check-disabledurls}
+
+CookieGate به‌طور خودکار `history.pushState`، `history.replaceState`، `popstate` و `hashchange` را رهگیری می‌کند. اگر یک مسیریاب سفارشی نماها را بدون استفاده از History API تغییر می‌دهد، پس از هر جابه‌جایی مسیر `window.CookieGate.refresh()` را فراخوانی کنید.

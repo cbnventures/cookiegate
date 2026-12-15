@@ -1,0 +1,96 @@
+---
+id: consent-logs
+title: گزارش‌های رضایت
+description: ثبت تصمیم‌های ناشناس رضایت در Cloudflare KV بدون داده‌های شخصی (PII)، مشاهده خلاصه‌های ۳۰ روزه، فیلتر کردن رکوردها و خروجی CSV ایمن در برابر تزریق فرمول.
+sidebar_position: 4
+keywords:
+  - cookiegate
+  - consent logs
+  - cloudflare kv
+  - csv export
+  - admin token
+  - audit trail
+tags:
+  - features
+  - logs
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+<Terminology title="رکورد ممیزی ناشناس JSON که در CONSENT_LOGS KV نوشته می‌شود" to="/docs/reference/terminology#banners-and-consent">سوابق رضایت</Terminology> ناشناس را در فضای نام <Terminology title="ذخیره‌ساز کلید-مقدار Cloudflare برای نگهداری گزارش‌های ناشناس رضایت" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> خودتان ذخیره کنید، درصدهای خلاصه ۳۰ روزه را بررسی کنید و گزارش‌های CSV ایمن در برابر تزریق فرمول را از طریق CLI یا منوی تعاملی خروجی بگیرید.
+
+## شمای KV حافظ حریم خصوصی \{#privacy-safe-kv-schema}
+
+وقتی `CONSENT_LOGS` متصل است (که به‌طور خودکار توسط `npx cookiegate deploy` با نام `<worker_name>-consent-logs` ساخته می‌شود)، Worker رکوردهای هر بنر را زیر کلید `consent_bucket:<banner_id>` با زمان انقضای (TTL) مطابق با `settings.log_retention_days` (پیش‌فرض `365` روز) ذخیره می‌کند. این مقدار با بازه رایج 12 ماهه برای نگهداری سوابق رضایت مطابقت دارد. اگر برای مدت طولانی‌تری به مدرک رضایت نیاز دارید، مثلاً برای بازه ۲ تا ۳ ساله طرح دعاوی حقوقی، این مقدار را افزایش دهید. پیکربندی‌ای که از پیش مقدار خودش را تعیین کرده باشد، همان مقدار را حفظ می‌کند.
+
+وقتی یک باکت از `settings.max_records` (پیش‌فرض `20000`) فراتر رود، پاک‌سازی ابتدا رکوردهای منقضی‌شده را حذف می‌کند و سپس ردیف‌های جایگزین‌شده قدیمی‌تر را حذف می‌کند و درعین‌حال جدیدترین تصمیم هر مرورگر را نگه می‌دارد.
+
+| فیلد             | توضیح                                                                                              |
+|------------------|----------------------------------------------------------------------------------------------------|
+| `id`             | شناسه UUID تولیدشده توسط سرور برای هر رکورد گزارش.                                                 |
+| `banner_id`      | اسلاگ بنری که تصمیم را دریافت کرده است.                                                            |
+| `consent_id`     | شناسه ناشناس UUID v4 تولیدشده توسط مرورگر که در `localStorage` زیر کلید بنر ذخیره می‌شود.          |
+| `recorded_at`    | برچسب زمانی ISO-8601 UTC (زمان کلاینت در بازه ۲۴ ساعته زمان سرور، در غیر این صورت UTC سرور).       |
+| `method`         | یکی از مقادیر `accept-all`، `reject-all`، `custom` یا `default`.                                   |
+| `reason`         | رشته خالی یا یکی از مقادیر `region`، `gpc`، `new-choice-added`، `asked-again`، `not-all-accepted`. |
+| `policy_version` | رشته `policy_version` فعال در لحظه ثبت تصمیم.                                                      |
+| `country`        | کد کلی دوحرفی کشور از Cloudflare (در صورت نبود، خالی).                                             |
+| `region`         | کد کلی منطقه از Cloudflare (در صورت نبود، خالی).                                                   |
+| `choices`        | نگاشت کلیدهای تگ پیکربندی‌شده به `true`، `false` یا `null`.                                        |
+
+:::info
+مسیر `POST /v1/consent` کلیدهای ناشناخته در بدنه درخواست را رد می‌کند. آدرس‌های IP، نشانی‌های ایمیل، هدرهای User-Agent و نشانی صفحات بازدیدشده هرگز جمع‌آوری یا در KV نوشته نمی‌شوند.
+:::
+
+## احراز هویت با `ADMIN_TOKEN` \{#authentication-with-admin_token}
+
+مسیر `GET /v1/admin/consents` نیازمند هدر `Authorization: Bearer <token>` مطابق با سکرت `ADMIN_TOKEN` روی Worker است.
+
+- دستور `npx cookiegate deploy` مقدار `COOKIEGATE_ADMIN_TOKEN` را از فایل `.env` فعال شما به‌طور خودکار با سکرت `ADMIN_TOKEN` روی Worker همگام‌سازی می‌کند.
+- دستور `npx cookiegate logs` مقدار `COOKIEGATE_ADMIN_TOKEN` را از `.env` پوشه Worker فعال شما (یا `.env` ریشه مشترک) می‌خواند و `--endpoint` را به‌طور پیش‌فرض روی `https://<settings.base_domain>` (یا بدون دامنه اختصاصی، نشانی workers.dev ذخیره‌شده در آخرین استقرار) قرار می‌دهد؛ بنابراین به‌ندرت نیاز به ارسال `--token` یا `--endpoint` در خط فرمان دارید.
+
+:::warning
+از وارد کردن مستقیم `--token` در دستورات پوسته (shell) خودداری کنید تا سکرت ادمین شما در تاریخچه ترمینال ثبت نشود. به‌جای آن `COOKIEGATE_ADMIN_TOKEN` را در فایل `.env` با سطح دسترسی `0600` ذخیره کنید.
+:::
+
+## مشاهده خلاصه‌های ۳۰ روزه \{#viewing-30-day-summaries}
+
+دستور `npx cookiegate logs summary` را اجرا کنید تا تعداد و درصدها (با یک رقم اعشار) در ۳۰ روز گذشته را روی رکوردهای فیلترشده محاسبه کند:
+
+```bash
+npx cookiegate logs summary --worker main --banner-id main-site
+```
+
+این خلاصه تصمیم‌ها را به سه گروه تقسیم می‌کند:
+
+- **پذیرش همه (Accept all)** — تعداد و درصد پذیرش کامل.
+- **همه خاموش (Everything off)** — تعداد و درصد کل که به تفکیک **رد همه (Reject all)**، پیش‌فرض **منطقه (Region)** و پیش‌فرض **GPC** شکسته می‌شود.
+- **انتخاب‌های سفارشی (Own choices)** — انتخاب‌های اختصاصی برای هر تگ.
+
+## فیلتر کردن و فهرست کردن رکوردها \{#filtering-and-listing-records}
+
+هر سه زیردستور `logs` (`summary`، `list` و `export`) پرچم‌های فیلتر یکسانی می‌پذیرند:
+
+```bash
+npx cookiegate logs list --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --country US-CA \
+  --tag google_analytics \
+  --state on
+```
+
+برای بررسی یک نسخه پشتیبان آفلاین به‌جای Worker زنده، از `--file ./records.json` استفاده کنید.
+
+## خروجی CSV ایمن در برابر تزریق فرمول \{#formula-safe-csv-export}
+
+رکوردهای رضایت فیلترشده را در خروجی استاندارد (stdout) یا یک فایل ذخیره کنید:
+
+```bash
+npx cookiegate logs export --worker main \
+  --banner-id main-site \
+  --from 2026-12-01 \
+  --output consent-log.csv
+```
+
+در هر سلولی که با کاراکترهای فرمول صفحه‌گسترده (`=`، `+`، `-`، `@`، تب یا خط جدید) شروع شود، پیش از قالب‌بندی استاندارد RFC 4180 یک علامت آپاستروف (`'`) در ابتدای آن قرار می‌گیرد تا فایل‌های خروجی با ایمنی کامل در Excel، Numbers و Google Sheets باز شوند.

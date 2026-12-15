@@ -1,0 +1,70 @@
+---
+id: troubleshooting
+title: استكشاف الأخطاء وإصلاحها
+description: حل المشكلات الشائعة في نشر CookieGate ورمز Cloudflare API وأصل CORS وADMIN_TOKEN وتجاوز GPC واستبعاد مسارات SPA.
+sidebar_position: 5
+keywords:
+  - cookiegate
+  - troubleshooting
+  - errors
+  - cors
+  - api token
+  - admin token
+tags:
+  - reference
+  - troubleshooting
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+شخّص وأصلح الأخطاء الشائعة في الإعداد والنشر وقوائم الأصول المسموح بها وسجلات الموافقة.
+
+## `This Cloudflare account has no workers.dev subdomain yet` \{#this-cloudflare-account-has-no-workersdev-subdomain-yet}
+
+عندما يكون `settings.base_domain` فارغاً، ينشر `npx cookiegate deploy` الـ Worker على `https://<worker_name>.<your-subdomain>.workers.dev`، وهذا يتطلب نطاقاً فرعياً (subdomain) لـ workers.dev في حسابك على Cloudflare. يتحقق النشر من وجوده قبل أن ينشئ أي شيء أو يرفعه، لذا لا يتغير شيء في حسابك عندما يتوقف هنا.
+
+- افتح الرابط الوارد في الرسالة (`https://dash.cloudflare.com/<account-id>/workers/onboarding`) وسجّل نطاقاً فرعياً، ثم شغّل `npx cookiegate deploy` مرة أخرى.
+- أو انشر على نطاقك الخاص بدلاً من ذلك: اضبط اسم المضيف عبر `npx cookiegate settings edit --base-domain consent.example.com` (أو داخل `config.json`) وتأكّد من أن النطاق الرئيسي (`example.com`) موجود بالفعل كمنطقة (Zone) في حسابك على Cloudflare.
+
+## `Your Cloudflare API token can access several accounts` \{#your-cloudflare-api-token-can-access-several-accounts}
+
+من دون نطاق مخصص، يحدد النشر حسابك عبر رمز API. وعندما يستطيع الرمز الوصول إلى أكثر من حساب، لا يمكن للنشر غير التفاعلي أن يخمّن أيّها يستخدم.
+
+- أضف `CLOUDFLARE_ACCOUNT_ID=<account-id>` إلى ملف `.env` المجاور لملف `config.json`. يعرض الخطأ كل معرّفات الحسابات التي يصل إليها الرمز.
+- أو شغّل `npx cookiegate` وانشر من القائمة لاختيار الحساب من قائمة منسدلة.
+- إذا أبلغ النشر بأن `CLOUDFLARE_ACCOUNT_ID` ليس معرّف حساب صالحاً، فتحقق من أنه المعرّف المكوّن من 32 حرفاً (من 0-9 وa-f فقط) الوارد في عنوان لوحة التحكم.
+- إذا أبلغ النشر بأن `CLOUDFLARE_ACCOUNT_ID` ليس حساباً يستطيع رمز API هذا الوصول إليه، فصحّح المعرّف (تعرض الرسالة آخر 4 أحرف منه) أو استخدم رمزاً خاصاً بذلك الحساب.
+- إذا أبلغ النشر بأن رمز API هذا لا يستطيع الوصول إلى أي حساب Cloudflare، فلن يفيدك `CLOUDFLARE_ACCOUNT_ID`. عدّل الرمز في [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) وامنحه الوصول إلى الحساب الذي يجب أن يشغّل CookieGate.
+
+## نقص صلاحيات رمز Cloudflare API \{#missing-cloudflare-api-token-permissions}
+
+إذا ظهرت في `npx cookiegate deploy` الرسالة `Cloudflare API token needs these permissions:`، افتح [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) وتحقّق من أن <Terminology title="بيانات اعتماد Cloudflare محددة الصلاحيات يستخدمها npx cookiegate deploy" to="/docs/reference/terminology#cloudflare-and-deploy">رمز API</Terminology> يمنح هذه الصلاحيات:
+
+- `Account > Workers Scripts > Edit`
+- `Account > Workers KV Storage > Edit`
+- `Zone > Workers Routes > Edit` (للنطاق المخصص فقط، ومحددة بالمنطقة التي تحتوي على `settings.base_domain`)
+
+## الشريط لا يظهر أو يفشل CORS \{#banner-does-not-appear-or-cors-fails}
+
+لا يسمح المساران `/v1/banners/:id/config` و`POST /v1/consent` إلا بالأصول المدرجة في مصفوفة `allowed_origins` الخاصة بذلك الشريط.
+
+- تحقّق من تطابق البروتوكول واسم المضيف والمنفذ تماماً مع `window.location.origin` في موقعك (مثلاً `https://docs.example.com` أو `http://localhost:3000` دون شرطة مائلة ختامية).
+- تأكّد من تطابق `data-banner-id` في وسم `<script>` مع أحد معرّفات `id` في `config.json`، ثم أعد تشغيل `npx cookiegate deploy`.
+
+## `npx cookiegate logs` يعيد `401 Unauthorized` \{#npx-cookiegate-logs-returns-401-unauthorized}
+
+يتحقق `GET /v1/admin/consents` من ترويسة `Authorization: Bearer <token>` مقابل سر `ADMIN_TOKEN` في Worker.
+
+- تأكّد من ضبط `COOKIEGATE_ADMIN_TOKEN` في ملف `.env` المجاور لملف `config.json` النشط، أو كمتغير في الصدفة (shell).
+- أعد تشغيل `npx cookiegate deploy` حتى يطابق سر `ADMIN_TOKEN` في Worker قيمة `COOKIEGATE_ADMIN_TOKEN` المحلية.
+
+## الوسوم الاختيارية تبقى متوقفة بعد النقر على قبول الكل \{#optional-tags-stay-off-after-clicking-accept-all}
+
+تتجاوز حمايتان مدمجتان للخصوصية القبول المحفوظ عمداً:
+
+- **Global Privacy Control** — إذا أرسل المتصفح `navigator.globalPrivacyControl === true` أو `Sec-GPC: 1` وكان `honor_gpc` بقيمة `true`، يُبقي CookieGate الوسوم الاختيارية متوقفة.
+- **الروابط المستبعدة** — إذا طابق المسار الحالي أحد المدخلات في `window.CookieGateOptions.disabledUrls`، تبقى الوسوم الاختيارية متوقفة محلياً حتى ينتقل الزائر إلى مسار مسموح به.
+
+## موجّه SPA مخصص لا يعيد فحص `disabledUrls` \{#custom-spa-router-does-not-re-check-disabledurls}
+
+يلتقط CookieGate تلقائياً `history.pushState` و`history.replaceState` و`popstate` و`hashchange`. وإذا كان موجّه مخصص يبدّل الواجهات دون استخدام History API، استدعِ `window.CookieGate.refresh()` بعد كل انتقال بين المسارات.

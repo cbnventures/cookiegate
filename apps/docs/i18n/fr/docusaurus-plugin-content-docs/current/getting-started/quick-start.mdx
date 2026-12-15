@@ -1,0 +1,144 @@
+---
+id: quick-start
+title: Démarrage rapide
+description: Lancez la CLI CookieGate avec npx, créez un dossier de Worker, personnalisez votre première bannière de consentement, déployez sur Cloudflare et intégrez la balise script.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - démarrage rapide
+  - npx
+  - déploiement
+  - extrait
+  - cloudflare workers
+tags:
+  - getting-started
+  - quickstart
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Lancez la CLI avec `npx`, créez une configuration de bannière de départ, déployez votre Worker sur Cloudflare et collez la balise d'intégration sur votre site.
+
+## 1. Lancer la CLI \{#1-run-the-cli}
+
+Exécutez CookieGate directement avec `npx` sans rien installer. Si vous préférez une installation globale, `npm install -g cookiegate` met également à disposition les commandes `cookiegate` et son alias court `cg`.
+
+<Tabs groupId="install-state">
+  <TabItem value="npx" label="npx (sans installation)" default>
+
+    ```bash
+    npx cookiegate --version
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="Installation globale facultative (cookiegate / cg)">
+
+    ```bash
+    npm install -g cookiegate
+    ```
+
+  </TabItem>
+</Tabs>
+
+## 2. Créer un fichier de configuration \{#2-create-a-config-file}
+
+Créez un <Terminology title="Un dossier de configuration XDG isolé sous ~/.config/cookiegate/" to="/docs/reference/terminology#logs-and-cli">dossier de Worker</Terminology> nommé dans `~/.config/cookiegate/`, ou exécutez `npx cookiegate init` pour choisir un préréglage de confidentialité (`balanced`, `strict`, `permissive` ou `custom`) dans votre répertoire courant.
+
+<Tabs groupId="install-state">
+  <TabItem value="npx" label="npx (sans installation)" default>
+
+    ```bash
+    # Create a named XDG worker folder (~/.config/cookiegate/main/config.json)
+    npx cookiegate worker create main
+
+    # Or write config.json in the current directory
+    npx cookiegate init
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="Installation globale facultative (cookiegate / cg)">
+
+    ```bash
+    # Create a named XDG worker folder (~/.config/cookiegate/main/config.json)
+    cg worker create main
+
+    # Or write config.json in the current directory
+    cg init
+    ```
+
+  </TabItem>
+</Tabs>
+
+## 3. Configurer votre domaine et votre bannière \{#3-configure-your-domain-and-banner}
+
+Définissez `settings.base_domain` avec le nom d'hôte où sera hébergé votre <Terminology title="Votre déploiement CookieGate exécuté sur Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> (par exemple `consent.example.com`), ou effacez-le avec `--base-domain ""` pour utiliser plutôt votre adresse workers.dev gratuite, puis mettez à jour la bannière de départ `main-site` avec le nom de votre organisation, l'origine autorisée et l'URL de votre politique de confidentialité.
+
+```bash
+npx cookiegate settings edit --worker main --base-domain consent.example.com
+
+npx cookiegate banner edit --worker main \
+  --id main-site \
+  --name "Main Website" \
+  --entity-name "Acme Inc." \
+  --privacy-url https://example.com/privacy \
+  --add-origin https://example.com
+```
+
+:::tip
+Exécutez `npx cookiegate` sans argument pour ouvrir le menu interactif et modifier les paramètres, les bannières et les designs via des invites guidées. Si vous avez installé le paquet globalement, vous pouvez lancer `cookiegate` ou `cg` directement.
+:::
+
+Validez la configuration avant de déployer :
+
+```bash
+npx cookiegate validate --worker main
+```
+
+## 4. Déployer sur Cloudflare \{#4-deploy-to-cloudflare}
+
+Lancez `npx cookiegate deploy` de façon interactive (via le menu) ou après avoir défini `CLOUDFLARE_API_TOKEN` dans votre fichier `.env`.
+
+```bash
+npx cookiegate deploy --worker main
+```
+
+`npx cookiegate deploy` vérifie votre jeton et votre zone Cloudflare (ou votre compte pour workers.dev), crée ou réutilise l'espace de noms <Terminology title="Stockage clé-valeur Cloudflare hébergeant les journaux de consentement anonymes" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> `<worker_name>-consent-logs`, génère un fichier `wrangler.toml` ignoré par Git et la configuration empaquetée à côté de `config.json`, déploie via Wrangler intégré, associe `settings.base_domain` (ou active workers.dev), synchronise `ADMIN_TOKEN` et affiche l'URL en ligne.
+
+Consultez [Déploiement](/docs/getting-started/deployment/) pour connaître les autorisations exactes du jeton API Cloudflare.
+
+## 5. Intégrer la bannière sur votre site \{#5-embed-the-banner-on-your-site}
+
+Générez l'extrait prêt à coller (écouteur d'hôte et balise script différée) pour votre bannière :
+
+```bash
+npx cookiegate snippet --worker main --banner-id main-site
+```
+
+Collez l'extrait dans la balise `<head>` de votre site et branchez le chargement de chaque balise dans `onChange` :
+
+```html
+<script>
+  window.CookieGateOptions = {
+    onChange: function (state) {
+      window.setTagEnabled("google_analytics", state.choices["google_analytics"] === true);
+      window.setTagEnabled("microsoft_clarity", state.choices["microsoft_clarity"] === true);
+    },
+  };
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+```
+
+Conservez `referrerpolicy="no-referrer"` sur la balise script afin que la requête initiale ne transmette jamais l'URL de la page visitée au Worker.
+
+## Étapes suivantes \{#next-steps}
+
+- **[Déploiement](/docs/getting-started/deployment/)** — Configurez les autorisations du jeton Cloudflare et la synchronisation du secret `ADMIN_TOKEN`.
+- **[Bannières et designs](/docs/features/banners-and-designs/)** — Choisissez un style visuel et intégrez une politique de confidentialité en Markdown.
+- **[Connecter des sites](/docs/features/connecting-sites/)** — Excluez les URL sensibles et intégrez CookieGate avec Docusaurus ou des routeurs SPA.

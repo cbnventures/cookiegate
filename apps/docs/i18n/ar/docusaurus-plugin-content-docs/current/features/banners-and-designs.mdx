@@ -1,0 +1,168 @@
+---
+id: banners-and-designs
+title: الأشرطة والتصاميم
+description: اختر من بين أربعة تصاميم لأشرطة Shadow DOM، واضبط موضع النافذة وسلوكها المنبثق، وأرفق سياسات خصوصية خارجية أو مدمجة بصيغة Markdown.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - banners
+  - designs
+  - shadow dom
+  - privacy policy
+  - preferences
+tags:
+  - features
+  - designs
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+import minimalBarPreview from './_assets_/banners-and-designs-1.png';
+import floatingCardPreview from './_assets_/banners-and-designs-2.png';
+import frostedGlassPreview from './_assets_/banners-and-designs-3.png';
+import docsNativePreview from './_assets_/banners-and-designs-4.png';
+import preferencesPreview from './_assets_/banners-and-designs-5.png';
+import policyModalPreview from './_assets_/banners-and-designs-6.png';
+
+اختر تصميماً جاهزاً، وتحكّم في كيفية ظهور نافذة الموافقة على الشاشة، وأضف رابط HTTPS خارجياً أو سياسة خصوصية مدمجة بصيغة Markdown لكل شريط.
+
+## لماذا تستخدم تصاميم Shadow DOM المدمجة؟ \{#why-use-built-in-shadow-dom-designs}
+
+1. تعزل أنماط الشريط داخل حاوية <Terminology title="حدود عزل في المتصفح تمنع أنماط CSS للموقع من التأثير على الشريط" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology> حتى لا تؤثر أنماط CSS للموقع المضيف على تخطيط الأزرار أو تباين الألوان.
+2. تتكيّف تلقائياً مع الوضعين الفاتح والداكن دون أي أطر عمل CSS خارجية.
+3. تتيح لكل <Terminology title="نافذة الموافقة والنطاقات وإعدادات السياسة لموقع واحد" to="/docs/reference/terminology#banners-and-consent">شريط</Terminology> في `config.json` اختيار تصميمه وموضعه ونصوصه وسلوكه المنبثق بشكل مستقل.
+
+## التصاميم الأربعة المدمجة \{#four-built-in-designs}
+
+اضبط `design` لكل شريط في `config.json` أو عبر `npx cookiegate banner edit --id <id> --design <name>`.
+
+### الشريط المبسط (`minimal-bar`) \{#minimal-bar-minimal-bar}
+
+شريط سفلي بعرض كامل مع أزرار إجراءات أفقية مدمجة.
+
+<img src={minimalBarPreview} alt="معاينة شريط موافقة ملفات تعريف الارتباط بتصميم Minimal Bar" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### البطاقة العائمة (`floating-card`) \{#floating-card-floating-card}
+
+بطاقة زاوية مرتفعة بمسافات واضحة وظل خفيف.
+
+<img src={floatingCardPreview} alt="معاينة شريط موافقة ملفات تعريف الارتباط بتصميم Floating Card" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### الزجاج المصنفر (`frosted-glass`) \{#frosted-glass-frosted-glass}
+
+سطح شبه شفاف بتأثير ضبابية للخلفية فوق محتوى الصفحة.
+
+<img src={frostedGlassPreview} alt="معاينة شريط موافقة ملفات تعريف الارتباط بتصميم Frosted Glass" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### تصميم التوثيق الأصلي (`docs-native`) \{#docs-native-docs-native}
+
+البطاقة المدمجة الافتراضية المصممة لتنسجم بسلاسة بجانب التوثيق التقني.
+
+<img src={docsNativePreview} alt="معاينة شريط موافقة ملفات تعريف الارتباط بتصميم Docs Native" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### لوحة التفضيلات \{#preferences-panel}
+
+يؤدي النقر على **التفضيلات** إلى توسيع مفاتيح تبديل مسطّحة لكل وسم تتبع مهيأ، وتضم دائماً خيارات الرفض بغض النظر عن إعداد `reject_all`.
+
+<img src={preferencesPreview} alt="معاينة لوحة التفضيلات في CookieGate" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### نافذة سياسة الخصوصية المدمجة \{#embedded-privacy-policy-modal}
+
+يؤدي النقر على **سياسة الخصوصية** إلى فتح نص Markdown المصيّر داخل نافذة قابلة للتمرير تعرض تاريخ `last_updated` وزر **إغلاق** ثابتاً في الترويسة.
+
+<img src={policyModalPreview} alt="معاينة نافذة سياسة الخصوصية المدمجة بصيغة Markdown في CookieGate" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+## الوضع الفاتح والوضع الداكن \{#light-and-dark-mode}
+
+يزامن CookieGate مظهره مع وضع الألوان النشط في موقعك افتراضياً (`theme: "auto"` في `config.json`) أو يتيح لك تثبيت مظهر محدد مركزياً أو لكل موقع مضيف:
+
+- **التحديد التلقائي (`theme: "auto"`)** — يتحقق من `<html data-theme>` و`<html data-color-mode>` و`<html class="dark">` / `<html class="light">` أولاً، ثم يرجع إلى `prefers-color-scheme`.
+- **مزامنة فورية مع الموقع المضيف** — يحدّث مراقب `MutationObserver` على `<html>` ومستمع `matchMedia` السمة `data-cg-theme="light" | "dark"` داخل Shadow DOM فور تبديل الزائر لمظهر موقعك.
+- **الإعداد الافتراضي للمشرف أو تجاوز الموقع المضيف** — اضبط `theme` (`"auto"` أو `"light"` أو `"dark"`) على الشريط في `config.json`، أو تجاوزه في صفحة مضيفة عبر `window.CookieGateOptions.theme`، أو استدعِ `window.CookieGate.setTheme('light' | 'dark' | 'auto')` أثناء التشغيل.
+
+## حقن أنماط الموقع والمظاهر المخصصة \{#site-style-injection-and-custom-themes}
+
+تعمل التصاميم الأربعة المدمجة مباشرة في الوضعين الفاتح والداكن، ويمكنك إضافة أنماط فوقها أو استبدالها بالكامل من موقعك المضيف:
+
+- **متغيرات CSS المخصصة** — اضبط المتغيرات على `:root` أو `#cookiegate-root` لتوريثها عبر حدود Shadow DOM: `--cg-bg` و`--cg-surface` و`--cg-fg` و`--cg-muted` و`--cg-accent` و`--cg-accent-fg` و`--cg-border` و`--cg-radius` و`--cg-shadow` و`--cg-font` و`--cg-mask-bg` و`--cg-glass-bg` و`--cg-btn-bg` و`--cg-btn-hover` و`--cg-btn-hover-border` و`--cg-btn-border` و`--cg-toggle-off-bg` و`--cg-toggle-knob` و`--cg-toggle-border` و`--cg-focus` و`--cg-focus-width` و`--cg-focus-offset`. المتغيرات غير المضبوطة تحتفظ بالمظهر المدمج. استخدم أطوالاً مثل `2px` لـ`--cg-focus-width` و`--cg-focus-offset`؛ فالقيمة غير الصالحة تُزيل حلقة التركيز.
+- **أجزاء Shadow (`::part`)** — استهدف العناصر مباشرة من CSS الموقع المضيف عبر `#cookiegate-root::part(...)`: `root` و`mask` و`card` و`header` و`title` و`description` و`location` و`links` و`actions` و`button` و`button-accept` و`button-reject` و`button-preferences` و`button-save` و`preferences` و`tag` و`toggle` و`policy-version` و`link` (لكل رابط، إضافةً إلى `link-policy` و`link-privacy` و`link-terms` و`link-dismiss`) و`modal` و`modal-header` و`modal-title` و`modal-body` و`modal-close`.
+- **سمات التصميم والموضع** — يحمل العنصر المضيف (`#cookiegate-root`) السمة `data-cg-design` (`docs-native` أو `minimal-bar` أو `floating-card` أو `frosted-glass`) والسمة `data-cg-position` (`bottom-right` أو `bottom-left` أو `bottom-bar`)، وتأخذ كل منهما قيمة خيار الموقع المضيف، وإلا فإعداد المشرف، وإلا `docs-native` و`bottom-right`، وتبقى محدَّثة كلما أُعيد رسم الشريط أو فُتحت **التفضيلات**. استهدف تصميماً أو موضعاً بعينه بمحدِّد مثل `[id="cookiegate-root"][data-cg-design="frosted-glass"]::part(card)`؛ لكن خصوصيته (specificity) أدنى من قواعد `#cookiegate-root`، لذا اكتب قواعدك العامة أيضاً بالصيغة `[id="cookiegate-root"]::part(…)`.
+- **CSS المحقون وملفات الأنماط** — مرّر `customCss` (يُدرج عبر `textContent`) و`stylesheets` (مصفوفة روابط ملفات أنماط) و`styleMode` في `window.CookieGateOptions`:
+  - `'extend'` (الافتراضي) يحمّل مظهر CookieGate المدمج أولاً، ثم يضيف فوقه `stylesheets` و`customCss`.
+  - `'replace'` يحذف المظهر المرئي المدمج (ويُبقي فقط على `[hidden]` و`box-sizing: border-box`) لتتمكن من تقديم تصميم كامل من الصفر.
+  - يُتحقق من روابط ملفات الأنماط بأسلوب الإغلاق الآمن (fail-closed): لا يُقبل إلا روابط `https:` أو روابط `http:` من نفس الأصل أو `localhost` / `127.0.0.1`، وتُرفض روابط `javascript:` و`data:` و`blob:` والروابط غير الصالحة.
+- **التمرير والتركيز** — تقرأ حالتا التمرير والتركيز المتغيرات `--cg-btn-hover` و`--cg-btn-hover-border` و`--cg-focus` و`--cg-focus-width` و`--cg-focus-offset`. اضبط الألوان عبر هذه المتغيرات ليظل التمرير والتركيز يعملان. تنطبق قاعدة `::part(button)` (مثل `background` أو `color`) أيضاً أثناء التمرير فوق الزر أو تركيزه، لأن قواعد الصفحة لها الأولوية على أنماط `:hover` و`:focus-visible` في الشريط. أرفقها بقاعدتيك الخاصتين `::part(button):hover` و`::part(button):focus-visible`.
+- **أي قاعدة تُطبَّق** — قواعد صفحتك التي تستهدف الشريط مباشرة (`#cookiegate-root { … }` و`#cookiegate-root::part(…)`) لها الأولوية على الأنماط المدمجة و`stylesheets` و`customCss`. أما المتغيرات المضبوطة على `:root` فقط فتنتقل إلى داخل الشريط لا أكثر، لذا فالمتغير الذي يضبطه `customCss` على `:host` أو داخل الشريط له الأولوية عليها. لتترك القرار لـ`customCss`، اضبط المتغيرات على `.cg-wrap, .cg-mask, .cg-modal-backdrop` داخل `customCss`، أو أضف `!important` إلى التصريح في `customCss`.
+
+```js
+window.CookieGateOptions = {
+  theme: 'auto', // 'auto' | 'light' | 'dark'
+  styleMode: 'extend', // 'extend' | 'replace'
+  stylesheets: ['/assets/cookiegate-theme.css'],
+  customCss: '.cg-card { border-radius: 16px; }',
+  onChange: function (state) {
+    window.setTagEnabled('google_analytics', state.choices['google_analytics'] === true);
+  },
+};
+```
+
+## تعدد اللغات (i18n) واتجاه RTL \{#multi-language-i18n-and-rtl}
+
+يدعم CookieGate ترجمة الأشرطة والوسوم والروابط القانونية وعناصر الواجهة المدمجة مع عكس تلقائي للتخطيط من اليمين إلى اليسار (RTL):
+
+- **الاكتشاف التلقائي للغة (`locale: 'auto'`)** — يُحسم بترتيب الأولوية: `CookieGateOptions.locale` الصريح / `window.CookieGate.setLocale(tag)` ثم `<html lang="...">` في الموقع المضيف (مراقَب فورياً عبر `MutationObserver`) ثم `navigator.languages` / `navigator.language` ثم `default_locale` للشريط (`"en"`).
+- **التطابق الدقيق ثم اللغة الأساسية** — يطابق وسم BCP-47 الكامل المطبّع أولاً (مثلاً `fr-ca`)، ثم رمز اللغة الأساسي (`fr`)، ثم يرجع إلى نصوص الشريط الأساسية.
+- **عناصر الواجهة المدمجة** — يضم تسميات افتراضية (سياسة الخصوصية، الشروط والأحكام، إخفاء، إغلاق، الموقع الجغرافي، إصدار السياسة، مطلوب، إشعارات GPC/الحظر، آخر تحديث) لـ 34 لغة في 36 ملف لغة (للبرتغالية والصينية ملفان لكل منهما: `pt-BR`/`pt-PT` و`zh-Hans`/`zh-Hant`): `ar`, `bg`, `bn`, `cs`, `da`, `de`, `en`, `es`, `et`, `fa`, `fil`, `fr`, `he`, `hi`, `hu`, `id`, `is`, `it`, `ja`, `ko`, `nb`, `nl`, `pl`, `pt-BR`, `pt-PT`, `ru`, `sl`, `sr`, `sv`, `tk`, `tr`, `uk`, `ur`, `vi`, `zh-Hans`, `zh-Hant`. وأي لغة أخرى ترجع إلى الإنجليزية.
+- **تجاوزات الإعدادات والموقع المضيف** — عرّف `default_locale` و`translations` لكل شريط في `config.json`، أو مرّر `CookieGateOptions.translations` من موقعك (مثل Docusaurus i18n) لتجاوز `banner` أو `tags` أو `privacy_policy_url` أو `terms_url` أو `embedded_privacy_policy` أو تسميات `ui` لكل لغة.
+- **عكس تخطيط RTL** — يضبط `lang` و`dir="rtl"` تلقائياً على حاوية Shadow DOM للغات `ar` و`he` و`fa` و`ur` بحيث ينعكس اتجاه النص والقوائم ومفاتيح التبديل بسلاسة.
+- **تسجيل مراعٍ للخصوصية** — تبقى حمولات `/v1/consent` دون تغيير ولا تُرسل لغة المتصفح أو ترويسات اللغة إلى Cloudflare KV أبداً.
+
+```js
+window.CookieGateOptions = {
+  locale: 'auto', // 'auto' or BCP-47 tag (e.g. 'fr', 'fr-CA', 'ar')
+  translations: {
+    fr: {
+      banner: {
+        title: 'Vos choix de confidentialité',
+        accept_all_label: 'Tout accepter',
+        reject_all_label: 'Tout refuser',
+      },
+      tags: {
+        google_analytics: { label: 'Google Analytics', description: 'Mesure anonyme des visites.' },
+      },
+    },
+  },
+  onChange: function (state) {
+    window.setTagEnabled('google_analytics', state.choices['google_analytics'] === true);
+  },
+};
+```
+
+## موضع النافذة وسلوكها \{#prompt-placement-and-behavior}
+
+اضبط موضع النافذة وقواعد التفاعل لكل شريط عبر `config.json` أو `npx cookiegate banner edit`:
+
+```bash
+npx cookiegate banner edit --id main-site \
+  --design docs-native \
+  --position bottom-right \
+  --no-dismissible \
+  --show-location \
+  --reject-all as-required
+```
+
+- **الموضع (`position`)** — ضع النافذة في `bottom-bar` أو `bottom-left` أو `bottom-right` (الافتراضي `bottom-right`).
+- **إمكانية الإغلاق والخلفية المعتمة (`dismissible`)** — قيمته الافتراضية `true` (دون طبقة حجب خلفية). اضبطه على `false` (`--no-dismissible`) لفتح الشريط داخل نافذة `<dialog>` أصلية مع خلفية معتمة تحجب التفاعل حتى يختار الزائر قبل استخدام الصفحة؛ ويبقى رابط سياسة الخصوصية قابلاً للنقر قبل الموافقة.
+- **زر الرفض (`reject_all`)** — يعرض `"always"` (الافتراضي، من القالب `strict`) زر **رفض الكل** على الشاشة الأولى في كل مكان، بينما يعرضه `"as-required"` (المستخدم في `balanced`) على الشاشة الأولى فقط عندما تكون `requires_opt_in` بقيمة `true` وداخل **التفضيلات**. اضبط `"preferences-only"` لإخفائه من الشاشة الأولى مع إبقائه داخل **التفضيلات**. أضف `reject_all_regions` لقصر ظهور الزر على الشاشة الأولى في وضع `"as-required"` على بعض مناطق الموافقة المسبقة لديك.
+- **عرض الموقع الجغرافي (`show_location`)** — قيمته الافتراضية `false`. عند ضبطه على `true`، يعرض رمز الدولة والمنطقة التقريبي المكتشف من Cloudflare للطلب (للعرض فقط).
+- **تجاوزات الموقع المضيف** — يمكن للصفحات تجاوز `theme` و`design` و`position` و`dismissible` و`showLocation` في `window.CookieGateOptions` دون التأثير على إعدادات الامتثال في `config.json`.
+
+## أوضاع سياسة الخصوصية \{#privacy-policy-modes}
+
+يتطلب كل شريط وجود أحد الحقلين `privacy_policy_url` أو `embedded_privacy_policy` على الأقل.
+
+- **رابط خارجي (`privacy_policy_url`)** — يجب أن يكون رابط `https://`. وعند زيارة `/v1/banners/:id/privacy-policy` يعيد توجيهاً `302` إلى ذلك الرابط إذا لم تُضبط سياسة مدمجة.
+- **نص Markdown مدمج (`embedded_privacy_policy`)** — وفّر `{ title, body, last_updated }` مع تاريخ تقويمي بصيغة `YYYY-MM-DD`. يصيّر CookieGate السياسة داخل نافذة الشريط ويقدّم صفحة HTML مُرمّزة بأمان تدعم الوضعين الفاتح والداكن على المسار `/v1/banners/:id/privacy-policy`.
+
+:::tip
+تحديث `last_updated` يجدّد التاريخ المعروض داخل النافذة دون إعادة ضبط الخيارات المحفوظة. غيّر `policy_version` عندما يحتاج الزوار العائدون إلى اتخاذ قرارهم مجدداً.
+:::

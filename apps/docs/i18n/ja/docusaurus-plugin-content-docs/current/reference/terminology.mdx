@@ -1,0 +1,60 @@
+---
+id: terminology
+title: 用語集
+description: CookieGateドキュメント全体で使われるバナー、Shadow DOM、Global Privacy Control、ポリシーバージョン、Worker、Cloudflare KV、Workerフォルダなどの用語を定義します。
+sidebar_position: 4
+keywords:
+  - cookiegate
+  - terminology
+  - glossary
+  - banner
+  - gpc
+  - shadow dom
+  - cloudflare kv
+tags:
+  - reference
+  - glossary
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+CookieGateのドキュメント全体で使われるバナー、コンプライアンス、Cloudflare、CLIに関する用語の簡潔な定義です。
+
+:::tip[用語チップ]
+ドキュメント内では、点線の下線が付いた <Terminology title="読み進めているその場で意味を確認できる簡易ヒント" to="/docs/reference/terminology">強調用語</Terminology> が登場します。カーソルを合わせると簡単な説明が表示され、クリックするとこの用語集の該当箇所へ移動します。
+:::
+
+## バナーと同意 \{#banners-and-consent}
+
+| 用語                       | 別名        | 定義                                                                                                                                   |
+|--------------------------|-----------|--------------------------------------------------------------------------------------------------------------------------------------|
+| **バナー（banner）**          | 同意プロンプト   | `config.json` の `banners` 配列内の1エントリ。サイトの `id`、`allowed_origins`、デザイン、任意トラッキングタグ、文言、プライバシーポリシーのソースを定義します。                             |
+| **Shadow DOM**           | 隔離DOMルート  | CookieGateのバナーのマークアップとスタイルをホストサイトのCSSから分離し、ページ側のスタイルで同意UIが崩れないようにするブラウザの仕組みです。                                                       |
+| **埋め込みスニペット**            | ホストローダータグ | `npx cookiegate snippet` で出力される `window.CookieGateOptions` コールバックと遅延 `<script>` タグ。Webサイトをホスト済みバナーIDへ接続します。                          |
+| **同意記録（consent record）** | 監査ログエントリ  | `CONSENT_LOGS` に保存される匿名JSONオブジェクト。`banner_id`、`consent_id`、`recorded_at`、`method`、`reason`、`policy_version`、大まかな地域、`choices` を記録します。 |
+
+## プライバシーとコンプライアンス \{#privacy-and-compliance}
+
+| 用語                         | 別名          | 定義                                                                                                                               |
+|----------------------------|-------------|----------------------------------------------------------------------------------------------------------------------------------|
+| **Global Privacy Control** | GPC         | 任意トラッキングをオフに保つよう伝えるブラウザ設定（`navigator.globalPrivacyControl` および `Sec-GPC: 1`）。`honor_gpc` が `true` のとき自動で尊重されます。                  |
+| **ポリシーバージョン**              | バージョンスタンプ   | 訪問者の同意決定と一緒に保存される `policy_version` 文字列。変更すると過去の保存済み選択が無効になり、再訪問者に再確認を求めます。                                                       |
+| **オプトイン地域**                | 規制対象地域      | `opt_in_regions` に含まれるISO国コードまたは国-地域コード（デフォルトはEU/EEA・`GB`・`CH`・`CA-QC`の33地域）。`opt-out` モードでも常に `requires_opt_in` が `true` になります。 |
+| **プライバシープリセット**            | スタータープロファイル | `config.json` のデフォルト同意ルールをまとめて設定する4種類のプロファイル（`strict`、`balanced`、`permissive`、`custom`）。明示フィールドは常にプリセットより優先されます。                 |
+| **ゼロトラッキング開始**             | デフォルトオフ     | 初回訪問時に（`opt_out_default_on` の対象条件を満たさない限り）`opt-in`・`opt-out` のどちらのモードでも訪問者が選択するまで全任意タグをオフで開始するデフォルト動作です。                         |
+
+## Cloudflareとデプロイ \{#cloudflare-and-deploy}
+
+| 用語                 | 別名                | 定義                                                                                                                                                    |
+|--------------------|-------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Worker**         | Cloudflare Worker | Cloudflareのエッジネットワーク上で稼働するセルフホスト型CookieGateデプロイ。`/v1/banner.js`、バナー設定、プライバシーポリシー、同意ログエンドポイントを配信します。                                                   |
+| **Cloudflare KV**  | `CONSENT_LOGS`    | `npx cookiegate deploy` が自動作成する `<worker_name>-consent-logs` という名前のキーバリュー名前空間。バナーバケットごとに匿名の同意記録を保持します。                                                |
+| **APIトークン**        | Cloudflareトークン    | Workers Scripts、Workers KV Storage、Workers RoutesのEdit権限を持ち、`CLOUDFLARE_API_TOKEN` として保存されるスコープ限定Cloudflare認証情報です。                                    |
+| **設定ファイル（config）** | `config.json`     | `settings` と `banners` を収めるgitignore対象JSONファイル。`npx cookiegate generate` および `npx cookiegate deploy` 時に `.wrangler/cookiegate/config.json` へバンドルされます。 |
+
+## ログとCLI \{#logs-and-cli}
+
+| 用語              | 別名            | 定義                                                                                                                                      |
+|-----------------|---------------|-----------------------------------------------------------------------------------------------------------------------------------------|
+| **Workerフォルダ**  | XDG設定サブディレクトリ | `npx cookiegate worker create <name>` で `~/.config/cookiegate/<folder>/` に作成される名前付きディレクトリ。独立したWorkerの `config.json` と任意の `.env` を保持します。 |
+| **ADMIN_TOKEN** | 管理Bearerトークン  | `npx cookiegate deploy` 時に `COOKIEGATE_ADMIN_TOKEN` から同期されるWorkerシークレット。`npx cookiegate logs` からの `GET /v1/admin/consents` リクエストを認証します。 |

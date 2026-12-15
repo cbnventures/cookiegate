@@ -1,0 +1,79 @@
+---
+id: overview
+title: Yfirlit
+description: Hýstu létta vafraköku- og samþykkisborða fyrir mörg vefsvæði úr einum sjálfhýstum Cloudflare Worker án skrifta frá þriðja aðila.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - overview
+  - cookie banner
+  - consent management
+  - cloudflare workers
+  - gpc
+  - self-hosted
+tags:
+  - overview
+  - getting-started
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Hýstu létta vafraköku- og samþykkisborða fyrir öll vefsvæðin þín á þínum eigin Cloudflare-reikningi án þess að hlaða inn samþykkisskriftum frá þriðja aðila.
+
+## Hvað er þetta? \{#what-is-this}
+
+**CookieGate** keyrir sem sjálfhýstur Cloudflare <Terminology title="CookieGate-dreifingin þín sem keyrir á Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> sem birtir einn eða fleiri vafrakökuborða úr einni <Terminology title="JSON-stillingaskráin (í .gitignore) sem geymir stillingar og borða" to="/docs/reference/terminology#cloudflare-and-deploy">stillingaskrá</Terminology>.
+
+Sjálfgefið er slökkt á valfrjálsri rakningu, <Terminology title="Persónuverndarhaus í vafra sem gefur til kynna að hafna eigi rakningu eða sölu gagna" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> virkar sjálfkrafa og nafnlausar samþykkisskrár geymast í þínu eigin <Terminology title="Lykil-gildis geymsla hjá Cloudflare sem geymir nafnlausa samþykkisannála" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology>-nafnrými. Þú stýrir borðum, skoðar 30 daga yfirlit og dreifir með `npx cookiegate` án þess að setja neitt upp.
+
+## Hvers vegna að nota CookieGate? \{#why-use-cookiegate}
+
+1. Hýsir marga vefborða úr einni Worker-uppsetningu svo þú heldur utan um leyfileg upprunalén, texta og útgáfur stefna á einum stað.
+2. Heldur valfrjálsum rakningarmerkjum (eins og Google Analytics og Microsoft Clarity) slökktum sjálfgefið og beitir vistuðu vali fyrir hvert merki.
+3. Virðir <Terminology title="Persónuverndarhaus í vafra sem gefur til kynna að hafna eigi rakningu eða sölu gagna" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> (`Sec-GPC: 1`) sjálfkrafa án viðbótarskrifta í vafra.
+4. Geymir nafnlausar samþykkisskrár í þínu eigin <Terminology title="Lykil-gildis geymsla hjá Cloudflare sem geymir nafnlausa samþykkisannála" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology>-nafnrými án þess að safna IP-tölum, netföngum, vafrakennistrengjum (user agents) eða slóðum síðna.
+5. Dreifir með einni `npx cookiegate deploy`-skipun sem setur upp KV-geymslu, tengir sérsniðna lénið þitt (eða ókeypis workers.dev-vistfang) og samstillir `ADMIN_TOKEN` án þess að handbreyta `wrangler.toml`.
+
+## Helstu eiginleikar \{#key-capabilities}
+
+- **Hýsing margra borða** — Skilgreindu marga <Terminology title="Samþykkisgluggi, leyfileg upprunalén og stefnustillingar fyrir eitt vefsvæði" to="/docs/reference/terminology#banners-and-consent">borða</Terminology> í einni `config.json`-skrá, hvern með sín `allowed_origins`, útlit, rakningarmerki og `policy_version`.
+- **Engin rakning í upphafi** — Sjálfgefið byrja valfrjáls merki slökkt í báðum hömum. Stilltu [`opt_out_default_on`](./features/consent-and-compliance.mdx) á `true` fyrir `opt-out`-borða þar sem slíkt er heimilt við fyrstu heimsókn. Sjálfgefið ástand er aldrei skráð sem samþykki.
+- **Fjögur einangruð útlit** — Veldu `minimal-bar`, `floating-card`, `frosted-glass` eða `docs-native` inni í <Terminology title="Einangrunarmörk í vafra sem halda CSS vefsins frá borðanum" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology>-íláti án keyrslutímaháðra pakka.
+- **Innfelldar Markdown-stefnur** — Tengdu við ytri HTTPS-persónuverndarstefnu eða felldu inn Markdown sem birtist í stillingarglugganum og á `/v1/banners/:id/privacy-policy`.
+- **XDG-möppur fyrir marga Workers** — Haltu aðskildum framleiðslu-, prófunar- eða viðskiptavina-Workers undir `~/.config/cookiegate/<folder>/` með sértækum `.env`-yfirskrifum.
+- **Persónuverndarvænir annálar og CLI** — Síaðu 30 daga samþykkisyfirlit og flyttu út öruggar CSV-skrár úr gagnvirku valmyndinni eða beint með skipanalínuskipunum.
+
+## Hvernig þetta virkar \{#how-it-works}
+
+```mermaid
+flowchart LR
+    Visitor[Gestur á vef] --> Site[Vefsvæðið þitt]
+    Site -->|Hleður /v1/banner.js| Worker[CookieGate Worker]
+    Worker -->|Skilar borðastillingum + svæði| Site
+    Visitor -->|Samþykkir, hafnar eða sérsníður| Site
+    Site -->|Ræsir eða stöðvar valfrjáls merki| Tags[Rakningarmerki]
+    Site -->|POST /v1/consent| Worker
+    Worker -->|Geymir nafnlausa færslu| KV[(CONSENT_LOGS KV)]
+```
+
+Þegar gestur hleður inn síðunni þinni sækir seinkaða `/v1/banner.js` skriftan opinberar stillingar borðans og grófa svæðisstaðsetningu frá Cloudflare hjá <Terminology title="CookieGate-dreifingin þín sem keyrir á Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker-num</Terminology> þínum.
+
+Valfrjáls merki haldast slökkt þar til CookieGate tilkynnir um leyfi í gegnum `window.CookieGateOptions.onChange` eða `window.CookieGate.subscribe()`. Þegar gestur vistar val sitt sendir vafrinn nafnlausa ákvörðun á `POST /v1/consent`, sem skrifar persónuverndarvæna færslu í <Terminology title="Lykil-gildis geymsla hjá Cloudflare sem geymir nafnlausa samþykkisannála" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology>.
+
+:::info
+CookieGate hýsir samþykkisborðana þína, stefnuslóðina og API fyrir samþykkisannála. Vefsvæðið þitt sjálft heldur áfram að hýsa sínar eigin síður og ræsir eða stöðvar valfrjálsar skriftur í samræmi við samþykkisköll CookieGate.
+:::
+
+## Það sem þú þarft \{#what-you-will-need}
+
+- **Node.js** — v22, v24 eða v26.
+- **Cloudflare-reikningur** — Ókeypis áskriftin dugir fyrir Workers og Workers KV á flestum vefsvæðum.
+- **Lén á Cloudflare (valfrjálst)** — Undirlén eins og `consent.example.com` á lénsvæði í Cloudflare-reikningnum þínum fyrir `settings.base_domain`. Án þess keyrir CookieGate á ókeypis `workers.dev`-vistfangi.
+- **Cloudflare API-lykill** — Með heimildum fyrir Workers Scripts, Workers KV Storage og (með sérsniðnu léni) Workers Routes (búinn til í [Dreifingu](/docs/getting-started/deployment/)).
+
+## Næstu skref \{#next-steps}
+
+- **[Flýtileiðbeiningar](/docs/getting-started/quick-start/)** — Keyrðu skipanalínuna með `npx`, búðu til fyrsta borðann, dreifðu Worker-num og felldu hann inn á vefinn þinn.
+- **[Dreifing](/docs/getting-started/deployment/)** — Skoðaðu nauðsynlegar heimildir Cloudflare API-lykils og hvað `npx cookiegate deploy` setur upp.
+- **[Möppur fyrir marga Workers](/docs/getting-started/multi-worker/)** — Haltu utan um aðskilda Workers og aðgangsupplýsingar undir `~/.config/cookiegate/`.
+- **[Borðar og útlit](/docs/features/banners-and-designs/)** — Forskoðaðu öll fjögur útlitsafbrigðin og stilltu persónuverndarstefnur.

@@ -1,0 +1,43 @@
+---
+title: Yzarlamasyz başlangyç, GPC we gizlinlik taýdan howpsuz KV žurnallary
+description: CookieGate-iň täze girişlerde hökmany däl yzarlamany nähili öçürilen saklaýandygy, Global Privacy Control-y awtomatik berjaý edýändigi we şahsy maglumatlarsyz razylygy bellige alýandygy.
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cipa
+  - gpc
+  - consent logs
+  - cloudflare kv
+  - privacy
+tags:
+  - privacy
+  - compliance
+  - architecture
+---
+
+Ilki yzarlama skriptlerini ýükläp, soňra rugsat soraýan razylyk banneri öz maksadyny puja çykarýar. CookieGate has berk düzgün esasynda döredildi: banneriň `opt-in` ýa-da `opt-out` tertibinde bolmagyna garamazdan, hökmany däl yzarlama başlangyçda öçürilen bolýar.
+
+{/* truncate */}
+
+## Näme üçin täze girişler başlangyçda öçürilen başlaýar \{#why-fresh-visits-start-off-by-default}
+
+1.0.0 wersiýasy `opt_out_default_on: true` bilen laýyk gelýän opt-out girişler üçin her banner boýunça kadadan çykma goşýar. Aşakdakylar başlangyç sazlamany düşündirýär.
+
+Işjeň `banner_id` we `policy_version` üçin gabat gelýän ýatda saklanan saýlawy bolmadyk ilkinji girişde `window.CookieGateOptions.onChange` ähli hökmany däl yzarlama teglerini öçürilen hökmünde habar berýär.
+
+Google Analytics, Microsoft Clarity we islendik ýörite yzarlama tegleri diňe myhman açyk saýlaw edende ýa-da gabat gelýän ýatda saklanan karar bilen gaýdyp gelende işläp başlaýar. Eger `disabledUrls` arkaly `/checkout` ýaly duýgur sahypalary aýyrsaňyz, CookieGate girilen URL-leri hiç haçan Worker-e ibermezden şol ugurlarda hökmany däl tegleri ýerli derejede öçürilen saklaýar.
+
+## Awtomatik Global Privacy Control \{#automatic-global-privacy-control}
+
+`honor_gpc` işjeň bolanda, CookieGate hem brauzerde `navigator.globalPrivacyControl`, hem-de talapda `Sec-GPC: 1` barlaýar.
+
+Eger myhmanyň brauzeri GPC iberýän bolsa, `localStorage`-da öňki ýatda saklanan razylyk bar bolsa-da, hökmany däl tegler öçürilen galýar. Netijede ýazylýan razylyk ýazgysy 30 günlük jemlemeler GPC tarapyndan näçe girişiň goralandygyny takyk görkezer ýaly `method: "default"` we `reason: "gpc"` bellige alýar.
+
+## Şahsy maglumatlary ýygnamazdan audit yzlary \{#audit-trails-without-collecting-pii}
+
+Laýyklyk toparlary köplenç žurnal ammaryny başga bir şahsy maglumat jogapkärçiligine öwürmezden razylyk derejeleriniň subutnamasyna mätäç bolýarlar.
+
+Cloudflare KV-de `CONSENT_LOGS` çatylanda, `POST /v1/consent` näbelli maglumat açarlaryny berk ret edýär we diňe anonim UUID (`consent_id`), wagt belligini, usuly, sebäbi, `policy_version`, umumy Cloudflare ýurt/sebit koduny we her teg boýunça saýlawlary ýazýar. IP salgylary, e-poçtalar, ulanyjy agentleri we sahypa URL-leri hiç haçan saklanmaýar.
+
+Doly shema we CSV eksport baýdaklary üçin [Razylyk we laýyklyk](/docs/features/consent-and-compliance/) hem-de [Razylyk žurnallary](/docs/features/consent-logs/) sahypalaryny okaň.

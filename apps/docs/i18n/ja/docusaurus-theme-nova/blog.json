@@ -1,0 +1,10 @@
+{
+  "layout.heading": {
+    "message": "ブログ",
+    "description": "The blog list page heading"
+  },
+  "layout.description": {
+    "message": "リリースノートとセルフホスト型同意管理ガイド",
+    "description": "The blog list page description below the heading"
+  }
+}

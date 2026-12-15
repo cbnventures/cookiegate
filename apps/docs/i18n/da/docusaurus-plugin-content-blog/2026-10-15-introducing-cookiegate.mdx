@@ -1,0 +1,38 @@
+---
+title: Introduktion til CookieGate
+description: Host cookie- og samtykkebannere til flere websites på én selvhostet Cloudflare Worker uden tredjeparts SaaS-scripts.
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cookie consent
+  - cloudflare workers
+  - self-hosted
+  - privacy
+tags:
+  - release
+  - privacy
+  - cloudflare workers
+---
+
+Hver gang vi lancerede et nyt dokumentationssite eller en ny webapp, stødte vi på den samme friktion: At tilføje et cookiesamtykkebanner betød enten at betale pr. domæne for et tungt tredjepartsscript eller at kopiere en skrøbelig modal ind i hvert eneste repository.
+
+Vi byggede **CookieGate** for at erstatte det mønster med én enkelt Cloudflare Worker, du selv ejer.
+
+{/* truncate */}
+
+## Én Worker til hvert websitebanner \{#one-worker-for-every-site-banner}
+
+I stedet for at administrere separate SaaS-dashboards eller abonnementer pr. domæne læser CookieGate én `config.json`-fil og leverer særskilte bannere ud fra `data-banner-id`.
+
+Hvert banner har sin egen `allowed_origins`-tilladelsesliste, sit eget visuelle design, egne tekster, valgfrie sporingstags, regionale regler og kilde til privatlivspolitik. At tilføje et nyt website betyder blot at tilføje én bannerpost, køre `npx cookiegate deploy` og indsætte et lille udskudt `<script>`-tag.
+
+## Bygget inde i Shadow DOM \{#built-inside-shadow-dom}
+
+Samtykkebannere går ofte i stykker, når værtswebsitets stylesheets tilsidesætter knapmargener, linkkontrast eller z-index-regler.
+
+CookieGate leverer `/v1/banner.js` uden tredjeparts runtime-afhængigheder og gengiver alle fire indbyggede designs (`minimal-bar`, `floating-card`, `frosted-glass` og `docs-native`) i en isoleret Shadow DOM-container, som automatisk tilpasser sig lyse og mørke farvetemaer.
+
+## Kom i gang med én kommando \{#start-with-one-command}
+
+Kør CLI'en direkte med `npx cookiegate` (eller installér den globalt, hvis du foretrækker det), opret en Worker-mappe og følg guiden [Hurtig start](/docs/getting-started/quick-start/) for at udrulle dit første banner på få minutter.

@@ -1,0 +1,133 @@
+---
+id: cli
+title: CLI-reference
+description: Reference over hver npx cookiegate-underkommando, interaktiv menu, Worker-mappeflag, filterindstillinger til samtykkelogs og valgfrie globale aliaser.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - cli
+  - cg
+  - commands
+  - interactive menu
+  - flags
+tags:
+  - reference
+  - cli
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Kør `npx cookiegate` uden at installere noget for at administrere Worker-mapper, redigere bannere, generere udrulningsbundles, udrulle til Cloudflare og revidere samtykkelogs. Hvis du foretrækker en global installation (`npm install -g cookiegate`), kan du køre `cookiegate` eller det korte alias `cg` direkte.
+
+## Interaktiv menu \{#interactive-menu}
+
+Kør `npx cookiegate` uden argumenter for at åbne den guidede terminalmenu:
+
+<Tabs groupId="install-state">
+  <TabItem value="npx" label="npx (ingen installation)" default>
+
+    ```bash
+    npx cookiegate
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="Valgfri global installation (cookiegate / cg)">
+
+    ```bash
+    cg
+    ```
+
+  </TabItem>
+</Tabs>
+
+Når der findes flere <Terminology title="En isoleret XDG-konfigurationsmappe under ~/.config/cookiegate/" to="/docs/reference/terminology#logs-and-cli">Worker-mapper</Terminology> eller lokale `config.json`-filer, starter menuen med en vælger til Worker-mapper. Fra hovedmenuen kan du administrere bannere, se eller eksportere samtykkelogs, redigere indstillinger, udrulle, skifte Worker-mappe eller administrere Worker-mapper (flytte gamle konfigurationsfiler ind i en Worker-mappe, omdøbe eller slette). Udrulning kontrollerer `config.json` og genererer `wrangler.toml`, før noget uploades. Hvis du kun vil køre de trin, skal du bruge `npx cookiegate validate` eller `npx cookiegate generate`.
+
+## Kommandoer på øverste niveau \{#top-level-commands}
+
+Hver direkte kommando accepterer `-c, --config <path>` eller `-w, --worker <name>` (undtagen `worker`-underkommandoer og `init`).
+
+| Kommando                                   | Beskrivelse                                                                                                            |
+|--------------------------------------------|------------------------------------------------------------------------------------------------------------------------|
+| `npx cookiegate worker list`               | Vis navngivne XDG Worker-mapper under `~/.config/cookiegate/`.                                                         |
+| `npx cookiegate worker create <name>`      | Opret `~/.config/cookiegate/<name>/config.json` med et startbanner.                                                    |
+| `npx cookiegate worker migrate [target]`   | Flyt gamle konfigurationsfiler fra roden til `~/.config/cookiegate/<target>/` (standard: `default`).                   |
+| `npx cookiegate worker rename <old> <new>` | Omdøb en eksisterende navngivet XDG Worker-mappe.                                                                      |
+| `npx cookiegate worker delete <name> [-y]` | Slet en navngivet XDG Worker-mappe (beder om bekræftelse, medmindre `-y, --yes` er angivet).                           |
+| `npx cookiegate init`                      | Skriv en start-`config.json` via forudindstillingsguiden (`-p, --preset`, `-y, --yes`, `-o, --output`, `-f, --force`). |
+| `npx cookiegate validate`                  | Validér `config.json` mod det strenge Zod-skema.                                                                       |
+| `npx cookiegate generate`                  | Generér gitignored `wrangler.toml` og `.wrangler/cookiegate/`-bundlefiler.                                             |
+| `npx cookiegate deploy`                    | Verificér token og zone (eller konto), klargør KV, generér bundle, udrul, synkronisér token og udskriv live-URL'en.    |
+| `npx cookiegate banner list`               | Udskriv konfigurerede bannere fra den aktive `config.json`.                                                            |
+| `npx cookiegate banner add`                | Tilføj et hostet banner (`--id`, `--name`, `--entity-name` påkrævet).                                                  |
+| `npx cookiegate banner edit`               | Opdatér et eksisterende banner efter `--id`.                                                                           |
+| `npx cookiegate banner remove`             | Fjern et banner efter `--id`.                                                                                          |
+| `npx cookiegate settings show`             | Udskriv `worker_name`, `base_domain`, `log_retention_days` og `max_records`.                                           |
+| `npx cookiegate settings edit`             | Opdatér globale `settings`-felter i `config.json`.                                                                     |
+| `npx cookiegate snippet`                   | Udskriv indlejringskoden for `--banner-id` (valgfrit `--endpoint`).                                                    |
+| `npx cookiegate logs summary`              | Udskriv 30-dages samtykkeoversigt med antal og procenter.                                                              |
+| `npx cookiegate logs list`                 | Vis filtrerede samtykkeposter som en terminaltabel.                                                                    |
+| `npx cookiegate logs export`               | Eksportér filtrerede samtykkeposter som formelsikker CSV (`-o, --output`).                                             |
+
+`worker migrate` flytter den gamle `config.json`, `.env`, `wrangler.toml` og `.wrangler` samlet. Hvis målmappen allerede har en `config.json` eller `.env`, flytter den ingenting og lader alle de gamle filer blive, hvor de er, så en `config.json` aldrig havner adskilt fra sin `.env`. Den nævner de filer, den lod ligge, og hvorfor, for eksempel `Left config.json, .env, wrangler.toml and .wrangler in "~/.config/cookiegate" because "~/.config/cookiegate/main" already has a config.json.`
+
+`worker delete` fjerner også mappens `.env` med Cloudflare API-tokenet, `COOKIEGATE_ADMIN_TOKEN` og eventuelle andre hemmeligheder i den. Bekræftelsen oplyser det og markerer mappen med "(currently in use)", når kommandoer bruger den som standard. Den udrullede Worker forbliver på Cloudflare.
+
+## Bannerflag (`banner add` og `banner edit`) \{#banner-flags-banner-add-and-banner-edit}
+
+| Flag                                               | Beskrivelse                                                                                                                                   |
+|----------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------|
+| `--id <id>`                                        | Unik banner-slug med små bogstaver (påkrævet).                                                                                                |
+| `--name <name>`                                    | Internt visningsnavn, der vises i CLI'en og den interaktive menu.                                                                             |
+| `--entity-name <name>`                             | Organisationsnavn, der vises i banneret og på den hostede privatlivspolitikside.                                                              |
+| `--privacy-url <url>`                              | Ekstern `https://`-URL til privatlivspolitik.                                                                                                 |
+| `--embedded-policy-title <title>`                  | Titel til en indlejret Markdown-privatlivspolitik.                                                                                            |
+| `--embedded-policy-updated <date>`                 | Kalenderdato (`YYYY-MM-DD`) til en indlejret Markdown-privatlivspolitik.                                                                      |
+| `--embedded-policy-body <body>`                    | Markdown-indhold til en indlejret privatlivspolitik.                                                                                          |
+| `--terms-url <url>`                                | Valgfrit `https://`-link til brugsbetingelser.                                                                                                |
+| `--policy-version <version>`                       | Versionsstreng gemt sammen med beslutninger; hæv den for at spørge tilbagevendende besøgende igen.                                            |
+| `--consent-max-age-days <days>`                    | Antal dage et gemt valg forbliver gyldigt, før banneret spørger igen (standard `365`).                                                        |
+| `--origin <origin>`                                | Tilladt oprindelse til `banner add` (kan gentages).                                                                                           |
+| `--add-origin <origin>`                            | Tilføj en tilladt oprindelse i `banner edit` (kan gentages).                                                                                  |
+| `--remove-origin <origin>`                         | Fjern en tilladt oprindelse i `banner edit` (kan gentages).                                                                                   |
+| `--preset <preset>`                                | Privatlivsforudindstilling: `strict`, `balanced`, `permissive` eller `custom`.                                                                |
+| `--opt-out-default-on` / `--no-opt-out-default-on` | Aktivér eller deaktivér automatisk start ved kvalificerede opt-out-besøg. Slået fra som standard.                                             |
+| `--default-mode <mode>`                            | Samtykketilstand: `opt-in` eller `opt-out`.                                                                                                   |
+| `--unknown-region-mode <mode>`                     | Fallback når placering er ukendt: `opt-in` (fail-closed) eller `opt-out`.                                                                     |
+| `--theme <theme>`                                  | Standard farveskema: `auto`, `light` eller `dark`.                                                                                            |
+| `--design <design>`                                | Visuel forudindstilling: `minimal-bar`, `floating-card`, `frosted-glass` eller `docs-native`.                                                 |
+| `--position <position>`                            | Placering: `bottom-bar`, `bottom-left` eller `bottom-right`.                                                                                  |
+| `--dismissible` / `--no-dismissible`               | Tillad lukning uden valg, eller kræv et valg i en blokerende `<dialog>`-modal med nedtonet baggrund.                                          |
+| `--show-location` / `--no-show-location`           | Vis eller skjul grove Cloudflare-lande- og regionskoder i banneret.                                                                           |
+| `--reject-all <mode>`                              | Vis Afvis alle `always`, `as-required` eller `preferences-only`.                                                                              |
+| `--reject-all-regions <codes>`                     | Kommaseparerede opt-in-regioner, der viser Afvis alle på første skærm under `as-required`. I `banner edit` fjerner du begrænsningen med `""`. |
+| `--honor-gpc` / `--no-honor-gpc`                   | Respektér eller ignorér Global Privacy Control-signaler (`Sec-GPC: 1`).                                                                       |
+| `--tags <keys>`                                    | Kommaseparerede nøgler til valgfrie sporingstags (`banner add` og `banner edit`).                                                             |
+
+## Indstillingsflag (`settings edit`) \{#settings-flags-settings-edit}
+
+| Flag                          | Beskrivelse                                                                                                              |
+|-------------------------------|--------------------------------------------------------------------------------------------------------------------------|
+| `--worker-name <name>`        | Sæt `settings.worker_name`.                                                                                              |
+| `--base-domain <domain>`      | Sæt `settings.base_domain` (for eksempel `consent.example.com`). Angiv `""` for at rydde det og udrulle til workers.dev. |
+| `--log-retention-days <days>` | Sæt `settings.log_retention_days` (heltal i dage).                                                                       |
+| `--max-records <count>`       | Sæt `settings.max_records` (heltal for loft pr. banner).                                                                 |
+
+## Filterflag til logs (`logs summary`, `logs list`, `logs export`) \{#log-filter-flags-logs-summary-logs-list-logs-export}
+
+| Flag                  | Beskrivelse                                                                                                                             |
+|-----------------------|-----------------------------------------------------------------------------------------------------------------------------------------|
+| `--file <path>`       | Læs samtykkeposter fra en lokal JSON-fil i stedet for en live Worker.                                                                   |
+| `--endpoint <url>`    | Live Worker `https://`-URL (standard er `https://<settings.base_domain>`, ellers den workers.dev-URL, som den seneste udrulning gemte). |
+| `--token <token>`     | Admin Bearer-token (foretræk `COOKIEGATE_ADMIN_TOKEN` i `.env` frem for CLI-flag).                                                      |
+| `--banner-id <id>`    | Filtrér poster for ét banner-ID.                                                                                                        |
+| `--from <date>`       | Nedre UTC-grænse (`YYYY-MM-DD` eller ISO-8601).                                                                                         |
+| `--to <date>`         | Øvre UTC-grænse (`YYYY-MM-DD` eller ISO-8601).                                                                                          |
+| `--method <method>`   | Filtrér efter `accept-all`, `reject-all`, `custom` eller `default`.                                                                     |
+| `--reason <reason>`   | Filtrér efter `region`, `gpc`, `new-choice-added`, `asked-again` eller `not-all-accepted`.                                              |
+| `--tag <key>`         | Filtrér efter nøgle til valgfrit sporingstag (kombinér med `--state`).                                                                  |
+| `--state <state>`     | Kræv at `--tag`-nøglen er `on` eller `off`.                                                                                             |
+| `--country <code>`    | Filtrér efter grov ISO-lande- eller lande-regionskode (`US`, `US-CA`, `DE`).                                                            |
+| `--id <prefix>`       | Match poster, hvis anonyme `consent_id` starter med det angivne præfiks.                                                                |
+| `-o, --output <path>` | Skriv CSV-output til en fil (kun `logs export`).                                                                                        |

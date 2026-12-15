@@ -1,0 +1,38 @@
+---
+title: Bemutatjuk a CookieGate-et
+description: Üzemeltess többbanneres süti- és hozzájárulási értesítéseket az összes webhelyedhez egyetlen saját üzemeltetésű Cloudflare Workerből, külső SaaS-scriptek nélkül.
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cookie consent
+  - cloudflare workers
+  - self-hosted
+  - privacy
+tags:
+  - release
+  - privacy
+  - cloudflare workers
+---
+
+Minden alkalommal, amikor új dokumentációs oldalt vagy webalkalmazást indítottunk, ugyanabba a problémába ütköztünk: egy sütihozzájárulási banner hozzáadása vagy domainenkénti fizetést jelentett egy nehézkes külső scriptért, vagy egy törékeny modális ablak másolgatását minden egyes repositoryba.
+
+A **CookieGate**-et azért építettük meg, hogy ezt a mintát egyetlen, saját tulajdonú Cloudflare Workerrel váltsuk ki.
+
+{/* truncate */}
+
+## Egy Worker minden webhely banneréhez \{#one-worker-for-every-site-banner}
+
+Külön SaaS-kezelőfelületek vagy domainenkénti előfizetések helyett a CookieGate egyetlen `config.json` fájlt olvas be, és a `data-banner-id` alapján szolgál ki különálló bannereket.
+
+Minden bannernek megvan a saját `allowed_origins` engedélylistája, dizájnja, szövegezése, opcionális követési tagjei, regionális szabályai és adatvédelmi tájékoztató forrása. Egy új webhely felvétele annyiból áll, hogy hozzáadsz egy bannerbejegyzést, lefuttatod az `npx cookiegate deploy` parancsot, és beillesztesz egy rövid, késleltetett `<script>` taget.
+
+## Shadow DOM-ra építve \{#built-inside-shadow-dom}
+
+A hozzájárulási ablakok gyakran szétesnek, amikor a webhely saját stíluslapjai felülírják a gombok belső margóját, a linkek kontrasztját vagy a z-index szabályokat.
+
+A CookieGate a `/v1/banner.js` fájlt külső futásidejű függőségek nélkül szolgálja ki, és mind a négy beépített dizájnt (`minimal-bar`, `floating-card`, `frosted-glass` és `docs-native`) egy elszigetelt Shadow DOM konténerben jeleníti meg, amely automatikusan alkalmazkodik a világos és sötét színsémákhoz.
+
+## Indulás egyetlen paranccsal \{#start-with-one-command}
+
+Futtasd a CLI-t közvetlenül az `npx cookiegate` paranccsal (vagy telepítsd globálisan, ha úgy kényelmesebb), hozz létre egy Worker-mappát, és kövesd a [Gyors kezdés](/docs/getting-started/quick-start/) útmutatót, hogy néhány percen belül telepítsd az első banneredet.

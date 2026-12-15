@@ -1,0 +1,33 @@
+{
+  "ui": {
+    "privacy_policy_link": "Политика конфиденциальности",
+    "terms_link": "Условия использования",
+    "dismiss_label": "Скрыть",
+    "close_label": "Закрыть",
+    "location_prefix": "Местоположение",
+    "policy_version_prefix": "Версия политики",
+    "gpc_notice": "Отслеживание отключено (Global Privacy Control)",
+    "blocked_notice": "Отслеживание отключено на этой странице",
+    "required_label": "Обязательно",
+    "last_updated_prefix": "Последнее обновление",
+    "privacy_modal_aria_label": "Настройки конфиденциальности"
+  },
+  "banner": {
+    "title": "Настройки конфиденциальности",
+    "description": "Посмотрите, какие необязательные файлы cookie и аналогичные технологии активны. Вы можете отклонить все или изменить отдельные настройки.",
+    "accept_all_label": "Принять все",
+    "reject_all_label": "Отклонить все",
+    "preferences_label": "Настройки",
+    "save_label": "Сохранить настройки"
+  },
+  "tags": {
+    "google_analytics": {
+      "label": "Google Analytics",
+      "description": "Учитывает просмотры страниц и динамику посещаемости сайта."
+    },
+    "microsoft_clarity": {
+      "label": "Microsoft Clarity",
+      "description": "Записывает обезличенные клики и прокрутку страниц, помогая улучшать удобство сайта."
+    }
+  }
+}

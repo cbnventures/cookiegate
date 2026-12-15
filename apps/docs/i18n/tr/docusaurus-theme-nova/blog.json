@@ -1,0 +1,10 @@
+{
+  "layout.heading": {
+    "message": "Blog",
+    "description": "The blog list page heading"
+  },
+  "layout.description": {
+    "message": "Sürüm notları ve kendi barındırdığınız çerez onayı kılavuzları",
+    "description": "The blog list page description below the heading"
+  }
+}

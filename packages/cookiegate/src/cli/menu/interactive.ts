@@ -1,6 +1,11 @@
 import { existsSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
-import { dirname, join, resolve } from 'node:path';
+import {
+  basename,
+  dirname,
+  join,
+  resolve,
+} from 'node:path';
 
 import {
   Bootstrap,
@@ -15,11 +20,19 @@ import {
   exportConsentRecordsCsv,
   filterConsentRecords,
 } from '../../lib/consent-log.js';
-import { APP_NAME, CONFIG_FILE_NAME } from '../../lib/item.js';
+import {
+  APP_NAME,
+  CONFIG_FILE_NAME,
+  DEFAULT_WORKER_FOLDER,
+  workerFolderNameRule,
+} from '../../lib/item.js';
 import { getPackageVersion } from '../../lib/package-runtime.js';
 import {
+  bannerPresets,
+  collectBannerWarnings,
   createDefaultBanner,
   createDefaultConfig,
+  defaultConsentMaxAgeDays,
   defaultTags,
   findBannerById,
   isValidHttpsUrl,
@@ -32,21 +45,29 @@ import {
   formatSummaryText,
   loadConfigFile,
   loadConsentRecords,
-  runValidate,
   saveConfigFile,
 } from '../commands.js';
 import {
   createWorkerFolder,
+  deleteWorkerFolder,
   discoverConfigDirs,
-  isValidWorkerFolder,
+  getDeleteWorkerFolderPrompt,
+  getMigrateSkippedMessage,
+  getWorkerFolderName,
+  hasLegacyRootConfig,
+  listWorkerFolders,
   loadEnvForConfig,
+  migrateLegacyRootConfig,
+  readEnvValue,
+  renameWorkerFolder,
   resolveActiveConfigPath,
 } from '../commands/config-io.js';
 import { deploy } from '../commands/deploy.js';
-import { generateWranglerToml, getWranglerTomlPath } from '../commands/generate.js';
+import { resolveDefaultEndpoint } from '../commands/endpoint.js';
 
 import type {
   Cli_Menu_Interactive_Banner,
+  Cli_Menu_Interactive_BannerPresetChoices,
   Cli_Menu_Interactive_Boolean,
   Cli_Menu_Interactive_CancelState,
   Cli_Menu_Interactive_Config,
@@ -55,6 +76,7 @@ import type {
   Cli_Menu_Interactive_Design,
   Cli_Menu_Interactive_Filters,
   Cli_Menu_Interactive_Method,
+  Cli_Menu_Interactive_MigrateResult,
   Cli_Menu_Interactive_Mode,
   Cli_Menu_Interactive_Number,
   Cli_Menu_Interactive_OptionalBanner,
@@ -66,18 +88,49 @@ import type {
   Cli_Menu_Interactive_OptionalTag,
   Cli_Menu_Interactive_Options,
   Cli_Menu_Interactive_Position,
+  Cli_Menu_Interactive_Preset,
   Cli_Menu_Interactive_PromptQuestions,
   Cli_Menu_Interactive_PromptResult,
   Cli_Menu_Interactive_Reason,
   Cli_Menu_Interactive_Records,
+  Cli_Menu_Interactive_RejectAll,
   Cli_Menu_Interactive_String,
   Cli_Menu_Interactive_StringList,
   Cli_Menu_Interactive_Summary,
   Cli_Menu_Interactive_Tags,
+  Cli_Menu_Interactive_Theme,
   Cli_Menu_Interactive_Unknown,
+  Cli_Menu_Interactive_UnknownRegionMode,
   Cli_Menu_Interactive_ValidationResult,
   Cli_Menu_Interactive_VoidPromise,
 } from '../../types/cli/menu/interactive.d.ts';
+
+/**
+ * Interactive - Banner Preset Choices.
+ *
+ * Privacy preset choices shared by the add and edit banner prompts, with the
+ * strict default listed first to match "init".
+ *
+ * @since 1.1.0
+ */
+export const bannerPresetChoices: Cli_Menu_Interactive_BannerPresetChoices = [
+  {
+    title: 'Strict (default): opt-in everywhere, best for Clarity or ad pixels',
+    value: 'strict',
+  },
+  {
+    title: 'Balanced (opt-in for EU/UK/Quebec, off until chosen elsewhere)',
+    value: 'balanced',
+  },
+  {
+    title: 'Permissive (default-on outside strict regions; CIPA & opt-out symmetry risks)',
+    value: 'permissive',
+  },
+  {
+    title: 'Custom',
+    value: 'custom',
+  },
+];
 
 /**
  * Interactive - Ask Prompts.
@@ -229,30 +282,30 @@ async function runManageBannersMenu(configPath: Cli_Menu_Interactive_String): Cl
     const answer: Cli_Menu_Interactive_OptionalPromptResult = await askPrompts({
       type: 'select',
       name: 'action',
-      message: 'Manage Banners',
+      message: chalk.cyan('Manage Banners'),
       choices: [
         {
-          title: 'List banners',
-          value: 'list',
-        },
-        {
-          title: 'Create banner',
+          title: 'Add',
           value: 'create',
         },
         {
-          title: 'Modify banner',
+          title: 'List',
+          value: 'list',
+        },
+        {
+          title: 'Edit',
           value: 'modify',
         },
         {
-          title: 'Remove banner',
+          title: 'Remove',
           value: 'remove',
         },
         {
-          title: 'Show embed snippet',
+          title: 'Show Embed Snippet',
           value: 'snippet',
         },
         {
-          title: 'Back',
+          title: chalk.dim('Go back'),
           value: 'back',
         },
       ],
@@ -285,25 +338,45 @@ async function runManageBannersMenu(configPath: Cli_Menu_Interactive_String): Cl
         {
           type: 'text',
           name: 'id',
-          message: 'Banner ID slug (e.g. docs-site)',
+          message: 'Banner ID slug (e.g. docs-site):',
           initial: 'new-site',
         },
         {
           type: 'text',
           name: 'name',
-          message: 'Banner display name',
+          message: 'Banner display name:',
           initial: 'New Site',
         },
         {
           type: 'text',
           name: 'entity_name',
-          message: 'Entity name',
+          message: 'Entity name:',
           initial: 'Example Organization',
         },
         {
           type: 'select',
+          name: 'theme',
+          message: 'Default theme:',
+          choices: [
+            {
+              title: 'Auto (follow site/OS theme)',
+              value: 'auto',
+            },
+            {
+              title: 'Light',
+              value: 'light',
+            },
+            {
+              title: 'Dark',
+              value: 'dark',
+            },
+          ],
+        },
+        {
+          type: 'select',
           name: 'design',
-          message: 'Banner design',
+          message: 'Banner design:',
+          initial: 3,
           choices: [
             {
               title: 'Minimal Bar',
@@ -326,7 +399,7 @@ async function runManageBannersMenu(configPath: Cli_Menu_Interactive_String): Cl
         {
           type: 'select',
           name: 'position',
-          message: 'Banner position',
+          message: 'Banner position:',
           choices: [
             {
               title: 'Bottom right',
@@ -345,57 +418,84 @@ async function runManageBannersMenu(configPath: Cli_Menu_Interactive_String): Cl
         {
           type: 'text',
           name: 'allowed_origins',
-          message: 'Allowed origins (comma-separated)',
+          message: 'Allowed origins (comma-separated):',
           initial: 'https://example.com',
         },
         {
           type: 'text',
           name: 'privacy_policy_url',
-          message: 'Privacy policy URL (optional if embedding policy)',
+          message: 'Privacy policy URL (optional if embedding policy):',
           initial: 'https://example.com/privacy',
         },
         {
           type: 'text',
           name: 'embedded_title',
-          message: 'Embedded privacy policy title (optional)',
+          message: 'Embedded privacy policy title (optional):',
           initial: '',
         },
         {
           type: 'text',
           name: 'embedded_body',
-          message: 'Embedded privacy policy body (optional)',
+          message: 'Embedded privacy policy body (optional):',
           initial: '',
         },
         {
           type: (prev: Cli_Menu_Interactive_Unknown): Cli_Menu_Interactive_OptionalPromptType => ((typeof prev === 'string' && prev.trim() !== '') ? 'text' : null),
           name: 'last_updated',
-          message: 'Embedded policy last updated (YYYY-MM-DD)',
+          message: 'Embedded policy last updated (YYYY-MM-DD):',
           initial: new Date().toISOString().slice(0, 10),
           validate: validateLastUpdatedDate,
         },
         {
           type: 'text',
           name: 'terms_url',
-          message: 'Terms URL (optional)',
+          message: 'Terms URL (optional):',
           initial: '',
         },
         {
           type: 'text',
           name: 'policy_version',
-          message: 'Policy version',
+          message: 'Policy version:',
           initial: new Date().toISOString().slice(0, 10),
         },
         {
           type: 'select',
+          name: 'preset',
+          message: 'Privacy preset:',
+          choices: bannerPresetChoices,
+        },
+        {
+          type: 'select',
           name: 'default_mode',
-          message: 'Default mode',
+          message: 'Default mode:',
+          initial: (_prev: Cli_Menu_Interactive_Unknown, values: Cli_Menu_Interactive_PromptResult): Cli_Menu_Interactive_Number => {
+            const presetKey: Cli_Menu_Interactive_String = (typeof values['preset'] === 'string' && Object.hasOwn(bannerPresets, values['preset']) === true) ? values['preset'] : 'strict';
+
+            return (bannerPresets[presetKey as Cli_Menu_Interactive_Preset]['default_mode'] === 'opt-out') ? 1 : 0;
+          },
           choices: [
             {
               title: 'Opt-in (strict)',
               value: 'opt-in',
             },
             {
-              title: 'Opt-out (opt-in for EU/EEA/GB/CA-QC)',
+              title: 'Opt-out (opt-in for EU/EEA/GB/CH/CA-QC)',
+              value: 'opt-out',
+            },
+          ],
+        },
+        {
+          type: 'select',
+          name: 'unknown_region_mode',
+          message: 'When visitor location is unknown:',
+          initial: 0,
+          choices: [
+            {
+              title: 'Opt-in (recommended, fail closed)',
+              value: 'opt-in',
+            },
+            {
+              title: 'Opt-out',
               value: 'opt-out',
             },
           ],
@@ -403,14 +503,8 @@ async function runManageBannersMenu(configPath: Cli_Menu_Interactive_String): Cl
         {
           type: 'confirm',
           name: 'dismissible',
-          message: 'Allow dismissal without a choice?',
+          message: 'Allow dismissal without a choice? (No dims and blocks the page)',
           initial: true,
-        },
-        {
-          type: (prev: Cli_Menu_Interactive_Unknown): Cli_Menu_Interactive_OptionalPromptType => ((prev === false) ? null : 'confirm'),
-          name: 'mask',
-          message: 'Dim the site?',
-          initial: false,
         },
         {
           type: 'confirm',
@@ -419,10 +513,21 @@ async function runManageBannersMenu(configPath: Cli_Menu_Interactive_String): Cl
           initial: false,
         },
         {
+          type: 'number',
+          name: 'consent_max_age_days',
+          message: `Days a saved choice stays valid before the banner asks again (default ${defaultConsentMaxAgeDays}):`,
+          initial: defaultConsentMaxAgeDays,
+          min: 1,
+        },
+        {
           type: 'select',
           name: 'reject_all',
-          message: 'Show Reject all on the first screen',
-          initial: 0,
+          message: 'Where to show the Reject all button:',
+          initial: (_prev: Cli_Menu_Interactive_Unknown, values: Cli_Menu_Interactive_PromptResult): Cli_Menu_Interactive_Number => {
+            const presetKey: Cli_Menu_Interactive_String = (typeof values['preset'] === 'string' && Object.hasOwn(bannerPresets, values['preset']) === true) ? values['preset'] : 'strict';
+
+            return (bannerPresets[presetKey as Cli_Menu_Interactive_Preset]['reject_all'] === 'as-required') ? 1 : 0;
+          },
           choices: [
             {
               title: 'Always',
@@ -432,13 +537,27 @@ async function runManageBannersMenu(configPath: Cli_Menu_Interactive_String): Cl
               title: 'As required',
               value: 'as-required',
             },
+            {
+              title: 'Preferences only',
+              value: 'preferences-only',
+            },
           ],
+        },
+        {
+          type: (prev: Cli_Menu_Interactive_Unknown): Cli_Menu_Interactive_OptionalPromptType => ((prev === 'as-required') ? 'text' : null),
+          name: 'reject_all_regions',
+          message: 'Opt-in regions with Reject all on the first screen (comma-separated, blank for all):',
+          initial: '',
         },
         {
           type: 'confirm',
           name: 'opt_out_default_on',
           message: 'Start optional tags on for eligible opt-out visits?',
-          initial: false,
+          initial: (_prev: Cli_Menu_Interactive_Unknown, values: Cli_Menu_Interactive_PromptResult): Cli_Menu_Interactive_Boolean => {
+            const presetKey: Cli_Menu_Interactive_String = (typeof values['preset'] === 'string' && Object.hasOwn(bannerPresets, values['preset']) === true) ? values['preset'] : 'strict';
+
+            return bannerPresets[presetKey as Cli_Menu_Interactive_Preset]['opt_out_default_on'];
+          },
         },
         {
           type: 'confirm',
@@ -449,7 +568,7 @@ async function runManageBannersMenu(configPath: Cli_Menu_Interactive_String): Cl
         {
           type: 'text',
           name: 'tags',
-          message: 'Tag keys (comma-separated)',
+          message: 'Tag keys (comma-separated):',
           initial: defaultTags.map((tag) => tag['key']).join(', '),
         },
       ]);
@@ -492,18 +611,22 @@ async function runManageBannersMenu(configPath: Cli_Menu_Interactive_String): Cl
         };
       });
 
+      const createdRejectAllRegions: Cli_Menu_Interactive_StringList = parseCommaList((typeof created['reject_all_regions'] === 'string') ? created['reject_all_regions'] : '');
       const banner: Cli_Menu_Interactive_Banner = createDefaultBanner({
         id: created['id'].trim(),
         name: (typeof created['name'] === 'string') ? created['name'].trim() : 'New Site',
         entity_name: (typeof created['entity_name'] === 'string') ? created['entity_name'].trim() : 'Example Organization',
+        theme: (created['theme'] as Cli_Menu_Interactive_Theme) ?? 'auto',
         design: (created['design'] as Cli_Menu_Interactive_Design) ?? 'docs-native',
         position: (created['position'] as Cli_Menu_Interactive_Position) ?? 'bottom-right',
         allowed_origins: parseCommaList((typeof created['allowed_origins'] === 'string') ? created['allowed_origins'] : 'https://example.com'),
         privacy_policy_url: (privacyUrl !== '') ? privacyUrl : undefined,
-        mask: created['dismissible'] === false || created['mask'] === true,
+        preset: (created['preset'] as Cli_Menu_Interactive_Preset) ?? 'strict',
         dismissible: created['dismissible'] !== false,
         show_location: created['show_location'] === true,
-        reject_all: (created['reject_all'] === 'as-required') ? 'as-required' : 'always',
+        consent_max_age_days: (typeof created['consent_max_age_days'] === 'number') ? created['consent_max_age_days'] : defaultConsentMaxAgeDays,
+        reject_all: (created['reject_all'] as Cli_Menu_Interactive_RejectAll) ?? 'always',
+        ...((createdRejectAllRegions.length > 0) ? { reject_all_regions: createdRejectAllRegions } : {}),
         embedded_privacy_policy: (embeddedTitle !== '' && embeddedBody !== '') ? {
           title: embeddedTitle,
           body: embeddedBody,
@@ -511,7 +634,8 @@ async function runManageBannersMenu(configPath: Cli_Menu_Interactive_String): Cl
         } : undefined,
         terms_url: (termsUrl !== '') ? termsUrl : undefined,
         policy_version: policyVersion,
-        default_mode: (created['default_mode'] as Cli_Menu_Interactive_Mode) ?? 'opt-in',
+        default_mode: (created['default_mode'] as Cli_Menu_Interactive_Mode) ?? 'opt-out',
+        unknown_region_mode: (created['unknown_region_mode'] as Cli_Menu_Interactive_UnknownRegionMode) ?? 'opt-in',
         opt_out_default_on: created['opt_out_default_on'] === true,
         honor_gpc: created['honor_gpc'] !== false,
         ...((createdTags.length > 0) ? { tags: createdTags } : {}),
@@ -526,6 +650,10 @@ async function runManageBannersMenu(configPath: Cli_Menu_Interactive_String): Cl
           ],
         });
 
+        for (const warning of collectBannerWarnings(banner)) {
+          Logger.warn(warning);
+        }
+
         Logger.info(`Created banner "${banner['id']}".`);
       } catch (error) {
         Logger.error(`Unable to create banner: ${formatError(error)}`);
@@ -538,11 +666,17 @@ async function runManageBannersMenu(configPath: Cli_Menu_Interactive_String): Cl
       const pick: Cli_Menu_Interactive_OptionalPromptResult = await askPrompts({
         type: 'select',
         name: 'id',
-        message: 'Select banner to modify',
-        choices: config['banners'].map((banner) => ({
-          title: `${banner['id']} (${banner['name']})`,
-          value: banner['id'],
-        })),
+        message: 'Select banner to edit:',
+        choices: [
+          ...config['banners'].map((banner) => ({
+            title: `${banner['id']} (${banner['name']})`,
+            value: banner['id'],
+          })),
+          {
+            title: chalk.dim('Go back'),
+            value: '__back__',
+          },
+        ],
       });
 
       if (pick === undefined) {
@@ -551,7 +685,7 @@ async function runManageBannersMenu(configPath: Cli_Menu_Interactive_String): Cl
 
       const targetId: Cli_Menu_Interactive_OptionalString = (typeof pick['id'] === 'string') ? pick['id'] : undefined;
 
-      if (targetId === undefined) {
+      if (targetId === undefined || targetId === '__back__') {
         continue;
       }
 
@@ -561,6 +695,12 @@ async function runManageBannersMenu(configPath: Cli_Menu_Interactive_String): Cl
         continue;
       }
 
+      const themeValues: Cli_Menu_Interactive_StringList = [
+        'auto',
+        'light',
+        'dark',
+      ];
+      const presetValues: Cli_Menu_Interactive_StringList = bannerPresetChoices.map((choice) => choice['value']);
       const designValues: Cli_Menu_Interactive_StringList = [
         'minimal-bar',
         'floating-card',
@@ -576,6 +716,11 @@ async function runManageBannersMenu(configPath: Cli_Menu_Interactive_String): Cl
         'opt-in',
         'opt-out',
       ];
+      const rejectAllValues: Cli_Menu_Interactive_StringList = [
+        'always',
+        'as-required',
+        'preferences-only',
+      ];
       const currentUpdated: Cli_Menu_Interactive_String = (current['embedded_privacy_policy'] === undefined) ? '' : (current['embedded_privacy_policy']['last_updated'] ?? '');
       const currentEmbeddedTitle: Cli_Menu_Interactive_String = (current['embedded_privacy_policy'] !== undefined) ? current['embedded_privacy_policy']['title'] : '';
       const currentEmbeddedBody: Cli_Menu_Interactive_String = (current['embedded_privacy_policy'] !== undefined) ? current['embedded_privacy_policy']['body'] : '';
@@ -583,19 +728,39 @@ async function runManageBannersMenu(configPath: Cli_Menu_Interactive_String): Cl
         {
           type: 'text',
           name: 'name',
-          message: 'Name',
+          message: 'Name:',
           initial: current['name'],
         },
         {
           type: 'text',
           name: 'entity_name',
-          message: 'Entity name',
+          message: 'Entity name:',
           initial: current['entity_name'],
         },
         {
           type: 'select',
+          name: 'theme',
+          message: 'Theme:',
+          initial: findChoiceIndex(themeValues, current['theme']),
+          choices: [
+            {
+              title: 'Auto',
+              value: 'auto',
+            },
+            {
+              title: 'Light',
+              value: 'light',
+            },
+            {
+              title: 'Dark',
+              value: 'dark',
+            },
+          ],
+        },
+        {
+          type: 'select',
           name: 'design',
-          message: 'Design',
+          message: 'Design:',
           initial: findChoiceIndex(designValues, current['design']),
           choices: [
             {
@@ -619,7 +784,7 @@ async function runManageBannersMenu(configPath: Cli_Menu_Interactive_String): Cl
         {
           type: 'select',
           name: 'position',
-          message: 'Position',
+          message: 'Position:',
           initial: findChoiceIndex(positionValues, current['position']),
           choices: [
             {
@@ -639,51 +804,74 @@ async function runManageBannersMenu(configPath: Cli_Menu_Interactive_String): Cl
         {
           type: 'text',
           name: 'privacy_policy_url',
-          message: 'Privacy policy URL (blank to clear)',
+          message: 'Privacy policy URL (blank to clear):',
           initial: current['privacy_policy_url'] ?? '',
         },
         {
           type: 'text',
           name: 'embedded_title',
-          message: 'Embedded policy title (blank to clear)',
+          message: 'Embedded policy title (blank to clear):',
           initial: currentEmbeddedTitle,
         },
         {
           type: 'text',
           name: 'embedded_body',
-          message: 'Embedded policy body (blank to clear)',
+          message: 'Embedded policy body (blank to clear):',
           initial: currentEmbeddedBody,
         },
         {
           type: (prev: Cli_Menu_Interactive_Unknown): Cli_Menu_Interactive_OptionalPromptType => ((typeof prev === 'string' && prev.trim() !== '') ? 'text' : null),
           name: 'last_updated',
-          message: 'Embedded policy last updated (YYYY-MM-DD)',
+          message: 'Embedded policy last updated (YYYY-MM-DD):',
           initial: (currentUpdated !== '') ? currentUpdated : new Date().toISOString().slice(0, 10),
           validate: validateLastUpdatedDate,
         },
         {
           type: 'text',
           name: 'terms_url',
-          message: 'Terms URL (blank to clear)',
+          message: 'Terms URL (blank to clear):',
           initial: current['terms_url'] ?? '',
         },
         {
           type: 'text',
           name: 'policy_version',
-          message: 'Policy version',
+          message: 'Policy version:',
           initial: current['policy_version'],
         },
         {
           type: 'text',
           name: 'allowed_origins',
-          message: 'Allowed origins (comma-separated)',
+          message: 'Allowed origins (comma-separated):',
           initial: current['allowed_origins'].join(', '),
         },
         {
           type: 'select',
+          name: 'preset',
+          message: 'Privacy preset:',
+          initial: findChoiceIndex(presetValues, current['preset']),
+          choices: bannerPresetChoices,
+        },
+        {
+          type: 'select',
           name: 'default_mode',
-          message: 'Default mode',
+          message: 'Default mode:',
           initial: findChoiceIndex(modeValues, current['default_mode']),
+          choices: [
+            {
+              title: 'Opt-in',
+              value: 'opt-in',
+            },
+            {
+              title: 'Opt-out',
+              value: 'opt-out',
+            },
+          ],
+        },
+        {
+          type: 'select',
+          name: 'unknown_region_mode',
+          message: 'When visitor location is unknown:',
+          initial: findChoiceIndex(modeValues, current['unknown_region_mode']),
           choices: [
             {
               title: 'Opt-in',
@@ -698,14 +886,8 @@ async function runManageBannersMenu(configPath: Cli_Menu_Interactive_String): Cl
         {
           type: 'confirm',
           name: 'dismissible',
-          message: 'Allow dismissal without a choice?',
+          message: 'Allow dismissal without a choice? (No dims and blocks the page)',
           initial: current['dismissible'],
-        },
-        {
-          type: (prev: Cli_Menu_Interactive_Unknown): Cli_Menu_Interactive_OptionalPromptType => ((prev === false) ? null : 'confirm'),
-          name: 'mask',
-          message: 'Dim the site?',
-          initial: current['mask'],
         },
         {
           type: 'confirm',
@@ -714,10 +896,17 @@ async function runManageBannersMenu(configPath: Cli_Menu_Interactive_String): Cl
           initial: current['show_location'],
         },
         {
+          type: 'number',
+          name: 'consent_max_age_days',
+          message: `Days a saved choice stays valid before the banner asks again (default ${defaultConsentMaxAgeDays}):`,
+          initial: current['consent_max_age_days'],
+          min: 1,
+        },
+        {
           type: 'select',
           name: 'reject_all',
-          message: 'Show Reject all on the first screen',
-          initial: (current['reject_all'] === 'as-required') ? 1 : 0,
+          message: 'Where to show the Reject all button:',
+          initial: findChoiceIndex(rejectAllValues, current['reject_all']),
           choices: [
             {
               title: 'Always',
@@ -727,7 +916,17 @@ async function runManageBannersMenu(configPath: Cli_Menu_Interactive_String): Cl
               title: 'As required',
               value: 'as-required',
             },
+            {
+              title: 'Preferences only',
+              value: 'preferences-only',
+            },
           ],
+        },
+        {
+          type: (prev: Cli_Menu_Interactive_Unknown): Cli_Menu_Interactive_OptionalPromptType => ((prev === 'as-required') ? 'text' : null),
+          name: 'reject_all_regions',
+          message: 'Opt-in regions with Reject all on the first screen (comma-separated, blank for all):',
+          initial: (current['reject_all_regions'] ?? []).join(', '),
         },
         {
           type: 'confirm',
@@ -744,7 +943,7 @@ async function runManageBannersMenu(configPath: Cli_Menu_Interactive_String): Cl
         {
           type: 'text',
           name: 'tags',
-          message: 'Tag keys (comma-separated)',
+          message: 'Tag keys (comma-separated):',
           initial: current['tags'].map((tag) => tag['key']).join(', '),
         },
       ]);
@@ -792,13 +991,15 @@ async function runManageBannersMenu(configPath: Cli_Menu_Interactive_String): Cl
         ...current,
         name: (typeof edited['name'] === 'string') ? edited['name'].trim() : current['name'],
         entity_name: (typeof edited['entity_name'] === 'string') ? edited['entity_name'].trim() : current['entity_name'],
+        theme: (edited['theme'] as Cli_Menu_Interactive_Theme) ?? current['theme'],
         design: (edited['design'] as Cli_Menu_Interactive_Design) ?? current['design'],
         position: (edited['position'] as Cli_Menu_Interactive_Position) ?? current['position'],
         privacy_policy_url: (privacyUrl !== '') ? privacyUrl : undefined,
-        mask: edited['dismissible'] === false || edited['mask'] === true,
+        preset: (edited['preset'] as Cli_Menu_Interactive_Preset) ?? current['preset'],
         dismissible: edited['dismissible'] !== false,
         show_location: edited['show_location'] === true,
-        reject_all: (edited['reject_all'] === 'as-required') ? 'as-required' : 'always',
+        consent_max_age_days: (typeof edited['consent_max_age_days'] === 'number') ? edited['consent_max_age_days'] : current['consent_max_age_days'],
+        reject_all: (edited['reject_all'] as Cli_Menu_Interactive_RejectAll) ?? current['reject_all'],
         embedded_privacy_policy: (embeddedTitle !== '' && embeddedBody !== '') ? {
           title: embeddedTitle,
           body: embeddedBody,
@@ -808,16 +1009,31 @@ async function runManageBannersMenu(configPath: Cli_Menu_Interactive_String): Cl
         policy_version: (typeof edited['policy_version'] === 'string') ? edited['policy_version'].trim() : current['policy_version'],
         allowed_origins: parseCommaList((typeof edited['allowed_origins'] === 'string') ? edited['allowed_origins'] : current['allowed_origins'].join(', ')),
         default_mode: (edited['default_mode'] as Cli_Menu_Interactive_Mode) ?? current['default_mode'],
+        unknown_region_mode: (edited['unknown_region_mode'] as Cli_Menu_Interactive_UnknownRegionMode) ?? current['unknown_region_mode'],
         opt_out_default_on: (typeof edited['opt_out_default_on'] === 'boolean') ? edited['opt_out_default_on'] : current['opt_out_default_on'],
         honor_gpc: (typeof edited['honor_gpc'] === 'boolean') ? edited['honor_gpc'] : current['honor_gpc'],
         tags: (updatedTags.length > 0) ? updatedTags : current['tags'],
       };
+
+      if (typeof edited['reject_all_regions'] === 'string') {
+        const editedRejectAllRegions: Cli_Menu_Interactive_StringList = parseCommaList(edited['reject_all_regions']);
+
+        if (editedRejectAllRegions.length > 0) {
+          Reflect.set(updatedBanner, 'reject_all_regions', editedRejectAllRegions);
+        } else {
+          Reflect.deleteProperty(updatedBanner, 'reject_all_regions');
+        }
+      }
 
       try {
         await saveConfigFile(configPath, {
           ...config,
           banners: config['banners'].map((banner) => ((banner['id'] === targetId) ? updatedBanner : banner)),
         });
+
+        for (const warning of collectBannerWarnings(updatedBanner)) {
+          Logger.warn(warning);
+        }
 
         Logger.info(`Updated banner "${targetId}".`);
       } catch (error) {
@@ -831,11 +1047,17 @@ async function runManageBannersMenu(configPath: Cli_Menu_Interactive_String): Cl
       const pick: Cli_Menu_Interactive_OptionalPromptResult = await askPrompts({
         type: 'select',
         name: 'id',
-        message: 'Select banner to remove',
-        choices: config['banners'].map((banner) => ({
-          title: `${banner['id']} (${banner['name']})`,
-          value: banner['id'],
-        })),
+        message: 'Select banner to remove:',
+        choices: [
+          ...config['banners'].map((banner) => ({
+            title: `${banner['id']} (${banner['name']})`,
+            value: banner['id'],
+          })),
+          {
+            title: chalk.dim('Go back'),
+            value: '__back__',
+          },
+        ],
       });
 
       if (pick === undefined) {
@@ -844,7 +1066,7 @@ async function runManageBannersMenu(configPath: Cli_Menu_Interactive_String): Cl
 
       const targetId: Cli_Menu_Interactive_OptionalString = (typeof pick['id'] === 'string') ? pick['id'] : undefined;
 
-      if (targetId === undefined) {
+      if (targetId === undefined || targetId === '__back__') {
         continue;
       }
 
@@ -874,24 +1096,41 @@ async function runManageBannersMenu(configPath: Cli_Menu_Interactive_String): Cl
     }
 
     if (action === 'snippet') {
-      const defaultEndpoint: Cli_Menu_Interactive_String = (config['settings']['base_domain'] !== undefined && config['settings']['base_domain'].trim() !== '') ? `https://${config['settings']['base_domain'].trim()}` : 'https://consent.example.com';
-      const pick: Cli_Menu_Interactive_OptionalPromptResult = await askPrompts([
-        {
-          type: 'select',
-          name: 'id',
-          message: 'Select banner',
-          choices: config['banners'].map((banner) => ({
+      const defaultEndpoint: Cli_Menu_Interactive_String = resolveDefaultEndpoint(config, configPath) ?? 'https://consent.example.com';
+      const bannerPick: Cli_Menu_Interactive_OptionalPromptResult = await askPrompts({
+        type: 'select',
+        name: 'id',
+        message: 'Select banner:',
+        choices: [
+          ...config['banners'].map((banner) => ({
             title: `${banner['id']} (${banner['name']})`,
             value: banner['id'],
           })),
-        },
-        {
-          type: 'text',
-          name: 'endpoint',
-          message: 'Hosted Worker HTTPS URL',
-          initial: defaultEndpoint,
-        },
-      ]);
+          {
+            title: chalk.dim('Go back'),
+            value: '__back__',
+          },
+        ],
+      });
+
+      if (
+        bannerPick === undefined
+        || typeof bannerPick['id'] !== 'string'
+        || bannerPick['id'] === '__back__'
+      ) {
+        continue;
+      }
+
+      const endpointAnswer: Cli_Menu_Interactive_OptionalPromptResult = await askPrompts({
+        type: 'text',
+        name: 'endpoint',
+        message: 'Hosted Worker HTTPS URL:',
+        initial: defaultEndpoint,
+      });
+      const pick: Cli_Menu_Interactive_OptionalPromptResult = (endpointAnswer === undefined) ? undefined : {
+        id: bannerPick['id'],
+        endpoint: endpointAnswer['endpoint'],
+      };
 
       if (
         pick !== undefined
@@ -934,14 +1173,15 @@ async function runManageBannersMenu(configPath: Cli_Menu_Interactive_String): Cl
 async function runConsentLogViewer(options: Cli_Menu_Interactive_Options): Cli_Menu_Interactive_VoidPromise {
   let file: Cli_Menu_Interactive_OptionalString = options['file'];
   let endpoint: Cli_Menu_Interactive_OptionalString = options['endpoint'];
-  let token: Cli_Menu_Interactive_OptionalString = options['token'] ?? process.env['COOKIEGATE_ADMIN_TOKEN'];
+  const configDir: Cli_Menu_Interactive_OptionalString = (options['config'] !== undefined) ? dirname(resolve(options['config'])) : undefined;
+  let token: Cli_Menu_Interactive_OptionalString = options['token'] ?? readEnvValue('COOKIEGATE_ADMIN_TOKEN', configDir);
 
   if (endpoint !== undefined) {
     if (token === undefined || token.trim() === '') {
       const tokenPrompt: Cli_Menu_Interactive_OptionalPromptResult = await askPrompts({
         type: 'password',
         name: 'token',
-        message: 'ADMIN_TOKEN (masked)',
+        message: 'ADMIN_TOKEN (masked):',
       });
 
       if (tokenPrompt === undefined) {
@@ -956,10 +1196,10 @@ async function runConsentLogViewer(options: Cli_Menu_Interactive_Options): Cli_M
     const sourceAnswer: Cli_Menu_Interactive_OptionalPromptResult = await askPrompts({
       type: 'select',
       name: 'source',
-      message: 'Select consent log source',
+      message: chalk.cyan('Consent Logs'),
       choices: [
         {
-          title: 'Local JSON file',
+          title: 'Local JSON File',
           value: 'file',
         },
         {
@@ -967,7 +1207,7 @@ async function runConsentLogViewer(options: Cli_Menu_Interactive_Options): Cli_M
           value: 'endpoint',
         },
         {
-          title: 'Back',
+          title: chalk.dim('Go back'),
           value: 'back',
         },
       ],
@@ -987,7 +1227,7 @@ async function runConsentLogViewer(options: Cli_Menu_Interactive_Options): Cli_M
       const filePrompt: Cli_Menu_Interactive_OptionalPromptResult = await askPrompts({
         type: 'text',
         name: 'file',
-        message: 'Path to consent log JSON file',
+        message: 'Path to consent log JSON file:',
       });
 
       if (filePrompt === undefined) {
@@ -1002,9 +1242,7 @@ async function runConsentLogViewer(options: Cli_Menu_Interactive_Options): Cli_M
         try {
           const loadedConfig: Cli_Menu_Interactive_Config = await loadConfigFile(options['config']);
 
-          if (loadedConfig['settings']['base_domain'] !== undefined && loadedConfig['settings']['base_domain'].trim() !== '') {
-            defaultEndpoint = `https://${loadedConfig['settings']['base_domain'].trim()}`;
-          }
+          defaultEndpoint = resolveDefaultEndpoint(loadedConfig, options['config']);
         } catch {
           // Leave initial endpoint empty when config cannot be read.
         }
@@ -1015,13 +1253,13 @@ async function runConsentLogViewer(options: Cli_Menu_Interactive_Options): Cli_M
         {
           type: 'text',
           name: 'endpoint',
-          message: 'Worker HTTPS URL',
+          message: 'Worker HTTPS URL:',
           ...((defaultEndpoint !== undefined) ? { initial: defaultEndpoint } : {}),
         },
         {
           type: (hasSavedToken === true) ? null : 'password',
           name: 'token',
-          message: 'ADMIN_TOKEN (masked)',
+          message: 'ADMIN_TOKEN (masked):',
         },
       ]);
 
@@ -1100,7 +1338,7 @@ async function runConsentLogViewer(options: Cli_Menu_Interactive_Options): Cli_M
     const nav: Cli_Menu_Interactive_OptionalPromptResult = await askPrompts({
       type: 'select',
       name: 'action',
-      message: `Consent Logs (${filtered.length} matching)`,
+      message: chalk.cyan(`Consent Logs (${filtered.length} matching)`),
       choices: [
         {
           title: 'Filter by Banner ID',
@@ -1115,7 +1353,7 @@ async function runConsentLogViewer(options: Cli_Menu_Interactive_Options): Cli_M
           value: 'method',
         },
         {
-          title: 'Filter by Tag (on/off)',
+          title: 'Filter by Tag (On/Off)',
           value: 'tag',
         },
         {
@@ -1123,11 +1361,11 @@ async function runConsentLogViewer(options: Cli_Menu_Interactive_Options): Cli_M
           value: 'country',
         },
         {
-          title: 'Drill down by Consent ID prefix',
+          title: 'Drill Down by Consent ID Prefix',
           value: 'consent_id',
         },
         {
-          title: 'Reset all filters',
+          title: 'Reset All Filters',
           value: 'reset',
         },
         {
@@ -1135,7 +1373,7 @@ async function runConsentLogViewer(options: Cli_Menu_Interactive_Options): Cli_M
           value: 'export',
         },
         {
-          title: 'Back',
+          title: chalk.dim('Go back'),
           value: 'back',
         },
       ],
@@ -1162,7 +1400,7 @@ async function runConsentLogViewer(options: Cli_Menu_Interactive_Options): Cli_M
       const res: Cli_Menu_Interactive_OptionalPromptResult = await askPrompts({
         type: 'text',
         name: 'bannerId',
-        message: 'Banner ID (blank to clear)',
+        message: 'Banner ID (blank to clear):',
       });
 
       if (res === undefined) {
@@ -1181,12 +1419,12 @@ async function runConsentLogViewer(options: Cli_Menu_Interactive_Options): Cli_M
         {
           type: 'text',
           name: 'from',
-          message: 'From date (YYYY-MM-DD, blank to clear)',
+          message: 'From date (YYYY-MM-DD, blank to clear):',
         },
         {
           type: 'text',
           name: 'to',
-          message: 'To date (YYYY-MM-DD, blank to clear)',
+          message: 'To date (YYYY-MM-DD, blank to clear):',
         },
       ]);
 
@@ -1207,7 +1445,7 @@ async function runConsentLogViewer(options: Cli_Menu_Interactive_Options): Cli_M
         {
           type: 'select',
           name: 'method',
-          message: 'Select method',
+          message: 'Select method:',
           choices: [
             {
               title: 'Any',
@@ -1234,7 +1472,7 @@ async function runConsentLogViewer(options: Cli_Menu_Interactive_Options): Cli_M
         {
           type: 'select',
           name: 'reason',
-          message: 'Select reason',
+          message: 'Select reason:',
           choices: [
             {
               title: 'Any',
@@ -1291,12 +1529,12 @@ async function runConsentLogViewer(options: Cli_Menu_Interactive_Options): Cli_M
         {
           type: 'text',
           name: 'tag',
-          message: 'Tag key (e.g. google_analytics)',
+          message: 'Tag key (e.g. google_analytics):',
         },
         {
           type: 'select',
           name: 'state',
-          message: 'State',
+          message: 'State:',
           choices: [
             {
               title: 'On',
@@ -1326,7 +1564,7 @@ async function runConsentLogViewer(options: Cli_Menu_Interactive_Options): Cli_M
       const res: Cli_Menu_Interactive_OptionalPromptResult = await askPrompts({
         type: 'text',
         name: 'country',
-        message: 'Country or Country-Region (e.g. US or US-CA)',
+        message: 'Country or Country-Region (e.g. US or US-CA):',
       });
 
       if (res === undefined) {
@@ -1344,7 +1582,7 @@ async function runConsentLogViewer(options: Cli_Menu_Interactive_Options): Cli_M
       const res: Cli_Menu_Interactive_OptionalPromptResult = await askPrompts({
         type: 'text',
         name: 'prefix',
-        message: 'Consent ID prefix (8-char or full UUID)',
+        message: 'Consent ID prefix (8-char or full UUID):',
       });
 
       if (res === undefined) {
@@ -1363,7 +1601,7 @@ async function runConsentLogViewer(options: Cli_Menu_Interactive_Options): Cli_M
       const res: Cli_Menu_Interactive_OptionalPromptResult = await askPrompts({
         type: 'text',
         name: 'output',
-        message: 'CSV output file path',
+        message: 'CSV output file path:',
         initial: defaultName,
       });
 
@@ -1403,25 +1641,25 @@ async function runSettingsMenu(configPath: Cli_Menu_Interactive_String): Cli_Men
     {
       type: 'text',
       name: 'worker_name',
-      message: 'Worker name',
+      message: 'Worker name:',
       initial: config['settings']['worker_name'],
     },
     {
       type: 'text',
       name: 'base_domain',
-      message: 'Base domain (e.g. consent.example.com)',
+      message: 'Custom domain (e.g. consent.example.com), or leave empty to use your free workers.dev address:',
       initial: config['settings']['base_domain'] ?? '',
     },
     {
       type: 'number',
       name: 'log_retention_days',
-      message: 'Log retention days (default 1095)',
+      message: 'Log retention days (default 365):',
       initial: config['settings']['log_retention_days'],
     },
     {
       type: 'number',
       name: 'max_records',
-      message: 'Max retained records (default 20000)',
+      message: 'Max retained records (default 20000):',
       initial: config['settings']['max_records'],
     },
   ]);
@@ -1456,34 +1694,50 @@ async function runSettingsMenu(configPath: Cli_Menu_Interactive_String): Cli_Men
 /**
  * Interactive - Pick Or Create Worker Config.
  *
- * Presents discovered config directories (working directory, project root,
- * XDG root, and named worker folders) plus an option to create a new named
- * XDG worker folder validated by CookieGate.
+ * Lists discovered worker folders by name (marking the current one), an option
+ * to create a new named XDG worker folder, and Exit at startup or Go back when
+ * switching away from the current worker folder.
  *
- * @param {Cli_Menu_Interactive_StringList} configDirs - Config dirs.
+ * @param {Cli_Menu_Interactive_StringList} configDirs          - Config dirs.
+ * @param {Cli_Menu_Interactive_String}     [currentConfigPath] - Current config path.
  *
  * @returns {Promise<Cli_Menu_Interactive_OptionalString>}
  *
  * @since 1.0.0
  */
-async function pickOrCreateWorkerConfig(configDirs: Cli_Menu_Interactive_StringList): Cli_Menu_Interactive_OptionalStringPromise {
+async function pickOrCreateWorkerConfig(configDirs: Cli_Menu_Interactive_StringList, currentConfigPath?: Cli_Menu_Interactive_String): Cli_Menu_Interactive_OptionalStringPromise {
   const pick: Cli_Menu_Interactive_OptionalPromptResult = await askPrompts({
     type: 'select',
     name: 'target',
-    message: chalk.cyan('Select CookieGate worker folder'),
+    message: chalk.cyan('Select a worker folder'),
     choices: [
-      ...configDirs.map((dir) => ({
-        title: join(dir, CONFIG_FILE_NAME),
-        value: join(dir, CONFIG_FILE_NAME),
-      })),
+      ...configDirs.map((dir) => {
+        const configPath: Cli_Menu_Interactive_String = join(dir, CONFIG_FILE_NAME);
+        const folderName: Cli_Menu_Interactive_OptionalString = getWorkerFolderName(configPath);
+        const label: Cli_Menu_Interactive_String = (folderName === undefined) ? configPath : `${folderName} (${dir})`;
+        const current: Cli_Menu_Interactive_Boolean = currentConfigPath !== undefined && resolve(currentConfigPath) === resolve(configPath);
+
+        return {
+          title: (current === true) ? `${label} (current)` : label,
+          value: configPath,
+        };
+      }),
       {
         title: '+ Create new worker folder',
         value: '__create__',
       },
+      {
+        title: chalk.dim((currentConfigPath === undefined) ? 'Exit' : 'Go back'),
+        value: '__back__',
+      },
     ],
   });
 
-  if (pick === undefined || typeof pick['target'] !== 'string') {
+  if (
+    pick === undefined
+    || typeof pick['target'] !== 'string'
+    || pick['target'] === '__back__'
+  ) {
     return undefined;
   }
 
@@ -1494,16 +1748,20 @@ async function pickOrCreateWorkerConfig(configDirs: Cli_Menu_Interactive_StringL
   const folderAnswer: Cli_Menu_Interactive_OptionalPromptResult = await askPrompts({
     type: 'text',
     name: 'folderName',
-    message: 'New worker folder name (lowercase slug, e.g. client-a)',
+    message: 'New worker folder name (for example, client-a):',
     validate: (value) => {
-      if (typeof value !== 'string' || isValidWorkerFolder(value.trim()) === false) {
-        return 'Use lowercase letters, digits, hyphens, or underscores starting with a letter or digit.';
+      if (typeof value !== 'string' || Bootstrap.isValidConfigSubdirName(value.trim()) === false) {
+        return workerFolderNameRule;
       }
 
-      const candidateConfig: Cli_Menu_Interactive_String = join(Bootstrap.getConfigDir(APP_NAME), value.trim(), CONFIG_FILE_NAME);
+      try {
+        const candidateConfig: Cli_Menu_Interactive_String = join(Bootstrap.getConfigSubdirPath(APP_NAME, value.trim()), CONFIG_FILE_NAME);
 
-      if (existsSync(candidateConfig) === true) {
-        return `Worker folder "${value.trim()}" already exists.`;
+        if (existsSync(candidateConfig) === true) {
+          return `Worker folder "${value.trim()}" already exists.`;
+        }
+      } catch (error) {
+        return formatError(error);
       }
 
       return true;
@@ -1517,7 +1775,7 @@ async function pickOrCreateWorkerConfig(configDirs: Cli_Menu_Interactive_StringL
   try {
     const createdPath: Cli_Menu_Interactive_String = createWorkerFolder(folderAnswer['folderName'].trim());
 
-    Logger.info(`Created worker folder config at ${createdPath}.`);
+    Logger.info(`Created worker folder config at "${createdPath}".`);
 
     return createdPath;
   } catch (error) {
@@ -1528,11 +1786,265 @@ async function pickOrCreateWorkerConfig(configDirs: Cli_Menu_Interactive_StringL
 }
 
 /**
+ * Interactive - Manage Worker Folders.
+ *
+ * Opens the worker folder management submenu for moving old root config
+ * files, renaming a worker folder, or deleting a folder with confirmation.
+ *
+ * @param {Cli_Menu_Interactive_String} activeConfigPath - Active config path.
+ *
+ * @returns {Cli_Menu_Interactive_OptionalStringPromise}
+ *
+ * @since 1.1.0
+ */
+async function manageWorkerFolders(activeConfigPath: Cli_Menu_Interactive_String): Cli_Menu_Interactive_OptionalStringPromise {
+  const legacyPresent: Cli_Menu_Interactive_Boolean = hasLegacyRootConfig();
+  const actionChoice: Cli_Menu_Interactive_OptionalPromptResult = await askPrompts({
+    type: 'select',
+    name: 'action',
+    message: chalk.cyan('Manage Worker Folders'),
+    choices: [
+      {
+        title: (legacyPresent === true) ? 'Move Old Config Files into a Worker Folder (old files found)' : 'Move Old Config Files into a Worker Folder',
+        value: 'migrate',
+      },
+      {
+        title: 'Rename Worker Folder',
+        value: 'rename',
+      },
+      {
+        title: 'Delete Worker Folder',
+        value: 'delete',
+      },
+      {
+        title: chalk.dim('Go back'),
+        value: 'back',
+      },
+    ],
+  });
+
+  if (
+    actionChoice === undefined
+    || typeof actionChoice['action'] !== 'string'
+    || actionChoice['action'] === 'back'
+  ) {
+    return undefined;
+  }
+
+  const action: Cli_Menu_Interactive_String = actionChoice['action'];
+
+  if (action === 'migrate') {
+    if (legacyPresent === false) {
+      Logger.info('No old config files found to move.');
+
+      return undefined;
+    }
+
+    const targetAnswer: Cli_Menu_Interactive_OptionalPromptResult = await askPrompts({
+      type: 'text',
+      name: 'targetFolder',
+      message: 'Worker folder to move the old files into:',
+      initial: DEFAULT_WORKER_FOLDER,
+      validate: (value) => {
+        if (typeof value !== 'string' || Bootstrap.isValidConfigSubdirName(value.trim()) === false) {
+          return workerFolderNameRule;
+        }
+
+        try {
+          Bootstrap.getConfigSubdirPath(APP_NAME, value.trim());
+        } catch (error) {
+          return formatError(error);
+        }
+
+        return true;
+      },
+    });
+
+    if (targetAnswer === undefined || typeof targetAnswer['targetFolder'] !== 'string') {
+      return undefined;
+    }
+
+    try {
+      const result: Cli_Menu_Interactive_MigrateResult = migrateLegacyRootConfig(targetAnswer['targetFolder'].trim());
+
+      if (result['moved'].length > 0) {
+        Logger.info(`Moved ${result['moved'].join(', ')} into "${result['targetPath']}".`);
+      }
+
+      if (result['skipped'].length > 0) {
+        Logger.warn(getMigrateSkippedMessage(result));
+      }
+
+      if (result['moved'].length === 0 && result['skipped'].length === 0) {
+        Logger.info('No old config files found to move.');
+
+        return undefined;
+      }
+
+      const migratedConfig: Cli_Menu_Interactive_String = join(result['targetPath'], CONFIG_FILE_NAME);
+
+      if (existsSync(migratedConfig) === true) {
+        if (resolve(migratedConfig) !== resolve(activeConfigPath)) {
+          Logger.info(`Switched active worker config to "${migratedConfig}".`);
+        }
+
+        return migratedConfig;
+      }
+
+      return undefined;
+    } catch (error) {
+      Logger.error(`Unable to move old config files: ${formatError(error)}`);
+
+      return undefined;
+    }
+  }
+
+  const folders: Cli_Menu_Interactive_StringList = listWorkerFolders();
+
+  if (folders.length === 0) {
+    Logger.info('No named worker folders found.');
+
+    return undefined;
+  }
+
+  if (action === 'rename') {
+    const pickFolder: Cli_Menu_Interactive_OptionalPromptResult = await askPrompts({
+      type: 'select',
+      name: 'folderDir',
+      message: chalk.cyan('Select a worker folder to rename'),
+      choices: folders.map((folderDir) => ({
+        title: `${basename(folderDir)} (${folderDir})`,
+        value: folderDir,
+      })),
+    });
+
+    if (pickFolder === undefined || typeof pickFolder['folderDir'] !== 'string') {
+      return undefined;
+    }
+
+    const oldFolderDir: Cli_Menu_Interactive_String = pickFolder['folderDir'];
+    const oldName: Cli_Menu_Interactive_String = basename(oldFolderDir);
+    const newNameAnswer: Cli_Menu_Interactive_OptionalPromptResult = await askPrompts({
+      type: 'text',
+      name: 'newName',
+      message: `New name for "${oldName}":`,
+      validate: (value) => {
+        if (typeof value !== 'string' || Bootstrap.isValidConfigSubdirName(value.trim()) === false) {
+          return workerFolderNameRule;
+        }
+
+        if (value.trim() === oldName) {
+          return `Folder is already named "${oldName}".`;
+        }
+
+        try {
+          const candidateDir: Cli_Menu_Interactive_String = Bootstrap.getConfigSubdirPath(APP_NAME, value.trim());
+
+          if (existsSync(candidateDir) === true) {
+            return `Worker folder "${value.trim()}" already exists.`;
+          }
+        } catch (error) {
+          return formatError(error);
+        }
+
+        return true;
+      },
+    });
+
+    if (newNameAnswer === undefined || typeof newNameAnswer['newName'] !== 'string') {
+      return undefined;
+    }
+
+    const newName: Cli_Menu_Interactive_String = newNameAnswer['newName'].trim();
+
+    try {
+      const newDir: Cli_Menu_Interactive_String = renameWorkerFolder(oldName, newName);
+
+      Logger.info(`Renamed worker folder "${oldName}" to "${newName}" at "${newDir}".`);
+
+      if (dirname(resolve(activeConfigPath)) === resolve(oldFolderDir)) {
+        const renamedConfig: Cli_Menu_Interactive_String = join(newDir, CONFIG_FILE_NAME);
+
+        if (resolve(renamedConfig) !== resolve(activeConfigPath)) {
+          Logger.info(`Switched active worker config to "${renamedConfig}".`);
+        }
+
+        return renamedConfig;
+      }
+
+      return undefined;
+    } catch (error) {
+      Logger.error(`Unable to rename worker folder: ${formatError(error)}`);
+
+      return undefined;
+    }
+  }
+
+  if (action === 'delete') {
+    const pickFolder: Cli_Menu_Interactive_OptionalPromptResult = await askPrompts({
+      type: 'select',
+      name: 'folderDir',
+      message: chalk.cyan('Select a worker folder to delete'),
+      choices: folders.map((folderDir) => ({
+        title: (dirname(resolve(activeConfigPath)) === resolve(folderDir)) ? `${basename(folderDir)} (${folderDir}) (current)` : `${basename(folderDir)} (${folderDir})`,
+        value: folderDir,
+      })),
+    });
+
+    if (pickFolder === undefined || typeof pickFolder['folderDir'] !== 'string') {
+      return undefined;
+    }
+
+    const targetFolderDir: Cli_Menu_Interactive_String = pickFolder['folderDir'];
+    const targetName: Cli_Menu_Interactive_String = basename(targetFolderDir);
+    const confirmAnswer: Cli_Menu_Interactive_OptionalPromptResult = await askPrompts({
+      type: 'confirm',
+      name: 'confirmed',
+      message: getDeleteWorkerFolderPrompt(targetName, dirname(resolve(activeConfigPath)) === resolve(targetFolderDir)),
+      initial: false,
+    });
+
+    if (confirmAnswer === undefined || confirmAnswer['confirmed'] !== true) {
+      Logger.warn('Deletion cancelled.');
+
+      return undefined;
+    }
+
+    try {
+      deleteWorkerFolder(targetName);
+
+      Logger.info(`Deleted worker folder "${targetName}".`);
+
+      if (dirname(resolve(activeConfigPath)) === resolve(targetFolderDir)) {
+        const remainingConfigs: Cli_Menu_Interactive_StringList = discoverConfigDirs();
+        const nextConfigPath: Cli_Menu_Interactive_String = resolveActiveConfigPath();
+
+        if (remainingConfigs.length === 0) {
+          Logger.info(`No configs remaining. Created a fresh "${DEFAULT_WORKER_FOLDER}" config at "${nextConfigPath}".`);
+        } else {
+          Logger.info(`Switched active worker config to "${nextConfigPath}".`);
+        }
+
+        return nextConfigPath;
+      }
+
+      return undefined;
+    } catch (error) {
+      Logger.error(`Unable to delete worker folder: ${formatError(error)}`);
+
+      return undefined;
+    }
+  }
+
+  return undefined;
+}
+
+/**
  * Interactive - Menu.
  *
- * Launches the interactive CookieGate menu with CLIHeader, Bootstrap
- * multi-worker folder selection/creation, Banner CRUD, Consent Log Viewer,
- * Settings, Wrangler generation, and self-contained Cloudflare Deploy.
+ * Launches the interactive CookieGate menu with worker folder selection,
+ * Banner CRUD, Consent Logs, Settings, and Deploy (which validates config.json
+ * and generates wrangler.toml before uploading).
  *
  * @param {Cli_Menu_Interactive_Options} [options] - Options.
  *
@@ -1583,14 +2095,14 @@ export async function interactiveMenu(options: Cli_Menu_Interactive_Options = {}
     const choice: Cli_Menu_Interactive_OptionalPromptResult = await askPrompts({
       type: 'select',
       name: 'section',
-      message: `CookieGate Interactive Menu (${configPath})`,
+      message: chalk.cyan(`What would you like to do? (${configPath})`),
       choices: [
         {
           title: 'Manage Banners',
           value: 'banners',
         },
         {
-          title: 'Consent Log Viewer',
+          title: 'Consent Logs',
           value: 'logs',
         },
         {
@@ -1598,20 +2110,16 @@ export async function interactiveMenu(options: Cli_Menu_Interactive_Options = {}
           value: 'settings',
         },
         {
-          title: 'Validate Config',
-          value: 'validate',
-        },
-        {
-          title: 'Generate wrangler.toml',
-          value: 'generate',
-        },
-        {
-          title: 'Deploy to Cloudflare Workers',
+          title: 'Deploy',
           value: 'deploy',
         },
         {
           title: 'Switch Worker Folder',
           value: 'switch-worker',
+        },
+        {
+          title: 'Manage Worker Folders',
+          value: 'manage-workers',
         },
         {
           title: 'Exit',
@@ -1639,20 +2147,8 @@ export async function interactiveMenu(options: Cli_Menu_Interactive_Options = {}
         ...options,
         config: configPath,
       });
-    } else if (section === 'validate') {
-      await runValidate({ config: configPath });
     } else if (section === 'settings') {
       await runSettingsMenu(configPath);
-    } else if (section === 'generate') {
-      try {
-        const tomlPath: Cli_Menu_Interactive_String = getWranglerTomlPath(configPath);
-
-        generateWranglerToml(configPath, tomlPath);
-
-        Logger.info(`Generated "wrangler.toml" at "${tomlPath}".`);
-      } catch (error) {
-        Logger.error(`Unable to generate wrangler.toml: ${formatError(error)}`);
-      }
     } else if (section === 'deploy') {
       try {
         await deploy(configPath, true);
@@ -1660,7 +2156,14 @@ export async function interactiveMenu(options: Cli_Menu_Interactive_Options = {}
         Logger.error(`Deploy failed: ${formatError(error)}`);
       }
     } else if (section === 'switch-worker') {
-      const nextPath: Cli_Menu_Interactive_OptionalString = await pickOrCreateWorkerConfig(discoverConfigDirs());
+      const nextPath: Cli_Menu_Interactive_OptionalString = await pickOrCreateWorkerConfig(discoverConfigDirs(), configPath);
+
+      if (nextPath !== undefined) {
+        configPath = nextPath;
+        loadEnvForConfig(dirname(resolve(configPath)));
+      }
+    } else if (section === 'manage-workers') {
+      const nextPath: Cli_Menu_Interactive_OptionalString = await manageWorkerFolders(configPath);
 
       if (nextPath !== undefined) {
         configPath = nextPath;

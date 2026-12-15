@@ -1,0 +1,82 @@
+---
+id: consent-and-compliance
+title: Samþykki og regluverk
+description: Framfylgdu engri rakningu í upphafi fyrir CIPA, svæðisbundnum opt-in reglum fyrir GDPR, sjálfvirkri Global Privacy Control meðhöndlun og endurspurn við breytingu á stefnuútgáfu.
+sidebar_position: 3
+keywords:
+  - cookiegate
+  - cipa
+  - gdpr
+  - gpc
+  - opt-in regions
+  - tracking tags
+tags:
+  - features
+  - compliance
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Haltu valfrjálsri rakningu slökktri sjálfgefið í nýjum heimsóknum, framfylgdu svæðisbundnum `opt-in` kröfum og virtu Global Privacy Control sjálfkrafa í öllum borðum.
+
+## Upphafsforstillingar fyrir persónuvernd \{#starter-privacy-presets}
+
+Veldu `preset` fyrir hvern borða svo þú þurfir ekki að leggja svæðisbundnar persónuverndarreglur á minnið fyrir birtingu:
+
+- **`balanced` (sjálfgefið)** — Notar `opt-out` ham með slökkt á valfrjálsum merkjum þar til valið er (`opt_out_default_on: false`), sýnir **Hafna öllu** á fyrsta skjá þar sem þess er krafist (`reject_all: "as-required"`), fer í lokaðan ham við óþekkta staðsetningu (`unknown_region_mode: "opt-in"`) og virðir GPC.
+- **`strict`** — Krefst skýrs samþykkis alls staðar (`default_mode: "opt-in"`, `reject_all: "always"`). Mælt með ef vefsvæðið þitt notar Microsoft Clarity, lotuupptökur eða auglýsingapixla.
+- **`permissive`** — Ræsir valfrjáls merki í nýjum heimsóknum utan `opt_in_regions` (`opt_out_default_on: true`, `reject_all: "as-required"`). Felur í sér áhættu vegna bandarískra CIPA-laga, lotuupptaka og jafnvægis í höfnunarvalkostum.
+- **`custom`** — Byrjar á lokuðum sjálfgildum svo þú getir yfirskrifað hvern reit skýrt.
+
+## Engin rakning í upphafi (CIPA § 631) \{#zero-tracking-start-cipa--631}
+
+Sjálfgefið, í nýrri heimsókn án samsvarandi vistaðrar ákvörðunar, byrjar CookieGate með **slökkt** á öllum valfrjálsum rakningarmerkjum bæði í `opt-in` og `opt-out` ham.
+
+- Með þeirri sjálfgefnu stillingu haldast valfrjáls merki eins og Google Analytics, Microsoft Clarity og öll sérsniðin rakningarmerki lokuð þar til gestur samþykkir þau beint eða samsvarandi vistuð ákvörðun fyrir núverandi `banner_id` og <Terminology title="Útgáfustrengur sem kallar á endurspurn þegar honum er breytt" to="/docs/reference/terminology#privacy-and-compliance">útgáfu stefnu</Terminology> á við.
+- Bráðnauðsynleg geymsla helst virk og birtist aldrei sem valfrjáls rofi.
+
+### Valfrjáls ræsing í `opt-out` ham \{#optional-opt-out-start}
+
+Stilltu `"preset": "permissive"` (eða `"default_mode": "opt-out"` með `"opt_out_default_on": true`) á borða til að virkja valfrjáls merki fyrir ákvörðun. Notaðu þessa stillingu aðeins þar sem lögfræðileg yfirferð þín heimilar söfnun fyrir val; notaðu `strict` ef þú keyrir Microsoft Clarity eða auglýsingapixla.
+
+- Worker-inn verður að skila `requires_opt_in: false` fyrir heimsóknina. Með sjálfgefna gildinu `unknown_region_mode: "opt-in"` uppfyllir ný heimsókn frá Bandaríkjunum skilyrðin, en Þýskaland, Quebec, kanadísk heimsókn án héraðsupplýsinga, óþekkt staðsetning og misheppnaðar stillingahleðslur haldast slökktar.
+- Ef `unknown_region_mode: "opt-out"` er stillt uppfylla heimsóknir með óþekktum staðsetningargögnum einnig skilyrðin þegar `default_mode` er `"opt-out"`. Útilokaðar síður, virt GPC og vistaðar hafnanir eða sérsniðin val hafa áfram forgang.
+- Með `reject_all: "always"` birtist **Hafna öllu** á fyrsta skjá; með `reject_all: "as-required"` birtist það inni í **Stillingum** (og á fyrsta skjá á `opt-in` svæðum, eða aðeins á þeim sem eru í `reject_all_regions` ef reiturinn er stilltur). Virkir valkostir geta verið `true` á meðan `decided` er `false` og CookieGate skráir aldrei sjálfgefna ræsingu sem samþykki.
+- Höfnun stöðvar hvert tengt merki og það að slökkva á merki stöðvar það strax á núverandi síðu. [Tengdu niðurrifsmeðhöndlara](./connecting-sites.mdx) áður en þú virkjar þessa stillingu.
+
+## Svæðisbundnar `opt-in` reglur \{#regional-opt-in-rules}
+
+Hver borði skilgreinir `default_mode` (`"opt-in"` eða `"opt-out"`), lista `opt_in_regions` yfir ISO lands- eða lands-svæðiskóða og `unknown_region_mode` (`"opt-in"` eða `"opt-out"`).
+
+- Sjálfgefið inniheldur `opt_in_regions` 33 svæði sem ná yfir ESB/EES, `GB` (Bretland), `CH` (Sviss) og `CA-QC` (Quebec).
+- Þegar `/v1/banners/:id/config` keyrir á Cloudflare les Worker-inn gróf lands- og svæðisgögn Cloudflare og skilar `requires_opt_in: true` hvenær sem `default_mode` er `"opt-in"` eða svæði gestsins passar við `opt_in_regions`. Þegar staðsetning eða kanadískt hérað vantar skilar Worker-inn `true` undir `unknown_region_mode: "opt-in"` (sjálfgefið) og `false` undir `unknown_region_mode: "opt-out"`.
+- `reject_all: "as-required"` sýnir **Hafna öllu** á fyrsta skjá aðeins þegar `requires_opt_in` er `true` og hefur hann alltaf inni í **Stillingum**.
+- `reject_all_regions` (valfrjálst) þrengir `"as-required"` niður í sum af opt-in svæðunum þínum. Hver kóði verður líka að vera í `opt_in_regions`, og landskóði eins og `US` nær líka yfir `US-CA`. Worker-inn skilar `requires_reject_all: true` þegar lands- eða lands-svæðiskóði gestsins er á listanum, eða þegar staðsetning vantar eða er óþekkt. **Hafna öllu** birtist aðeins á fyrsta skjá þegar bæði `requires_opt_in` og `requires_reject_all` eru `true`. Aðrir gestir sem þurfa opt-in sjá **Samþykkja allt** og **Stillingar**, þar sem þeir geta samt hafnað öllu. Með `default_mode: "opt-in"` á það við um alla gesti utan listans. Slepptu reitnum til að sýna **Hafna öllu** á fyrsta skjá alls staðar þar sem `requires_opt_in` er `true`.
+- `reject_all: "preferences-only"` felur **Hafna öllu** á fyrsta skjá en heldur honum inni í **Stillingum**. Forðastu að para `"preferences-only"` við `opt_in_regions`, `dismissible: false` eða `opt_out_default_on: true` nema regluverksskoðun þín samþykki það, þar sem eftirlitsaðilar krefjast oft jafn áberandi höfnunar á fyrsta skjá.
+
+## Global Privacy Control (GPC) \{#global-privacy-control-gpc}
+
+Þegar `honor_gpc` er `true` (sjálfgefið) athugar CookieGate bæði `navigator.globalPrivacyControl`-merki vafrans og `Sec-GPC: 1`-beiðnihausinn.
+
+- Virkt <Terminology title="Persónuverndarhaus í vafra sem gefur til kynna að hafna eigi rakningu eða sölu gagna" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology>-merki heldur öllum valfrjálsum merkjum slökktum, jafnvel þó vafrinn geymi eldra vistað samþykki.
+- Samþykkisskrár sem skrifaðar eru á meðan GPC er virkt skrá `method: "default"` og `reason: "gpc"` svo endurskoðanir greini skýrt á milli GPC-lokana og handvirkra hafnana.
+
+## Valfrjáls rakningarmerki \{#optional-tracking-tags}
+
+Sjálfgefið býr hver upphafsborði til tvö einstök rakningarmerki:
+
+| Lykill              | Heiti             | Sjálfgefin lýsing                                               |
+|---------------------|-------------------|-----------------------------------------------------------------|
+| `google_analytics`  | Google Analytics  | Mælir síðuflettingar og þróun umferðar á þessum vef.            |
+| `microsoft_clarity` | Microsoft Clarity | Skráir nafnlausa smelli og skrun til að bæta notagildi vefsins. |
+
+Merkjalyklar verða að byrja á lágstaf, mega aðeins innihalda lágstafi, tölustafi, undirstrik eða bandstrik og verða að vera einkvæmir innan hvers borða. Uppfærðu merkjalykla borða í `config.json` eða með `npx cookiegate banner edit --id <id> --tags google_analytics,microsoft_clarity,linkedin_insight`.
+
+## Útgáfur stefna og endurspurn \{#policy-versions-and-re-prompting}
+
+Vistaðar ákvarðanir gesta eru bundnar við bæði `banner_id` og `policy_version`.
+
+- Að breyta `policy_version` (til dæmis úr `"2026-12-12"` í `"2027-01-15"`) ógildir eldri vistuð val og biður gesti sem koma aftur að velja að nýju.
+- Vistað val rennur einnig út eftir `consent_max_age_days` (sjálfgefið `365`, algengt 12 mánaða endurnýjunartímabil) og þá spyr borðinn aftur. Val sem var vistað áður en þessi stilling var til hefur enga dagsetningu, þannig að þeir gestir eru spurðir einu sinni aftur.
+- Nýtt merki sem vantar í vistaða ákvörðun helst slökkt. Breyttu `policy_version` til að spyrja aftur.
+- Að breyta `embedded_privacy_policy.last_updated` uppfærir birtingardagsetninguna í stefnuglugganum án þess að knýja fram endurspurn.

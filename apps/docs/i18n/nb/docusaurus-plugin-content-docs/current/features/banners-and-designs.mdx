@@ -1,0 +1,168 @@
+---
+id: banners-and-designs
+title: Bannere og design
+description: Velg blant fire Shadow DOM-bannerdesign, konfigurer plassering og modaloppførsel, og legg ved eksterne eller innebygde personvernerklæringer i Markdown.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - bannere
+  - design
+  - shadow dom
+  - personvernerklæring
+  - innstillinger
+tags:
+  - features
+  - designs
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+import minimalBarPreview from './_assets_/banners-and-designs-1.png';
+import floatingCardPreview from './_assets_/banners-and-designs-2.png';
+import frostedGlassPreview from './_assets_/banners-and-designs-3.png';
+import docsNativePreview from './_assets_/banners-and-designs-4.png';
+import preferencesPreview from './_assets_/banners-and-designs-5.png';
+import policyModalPreview from './_assets_/banners-and-designs-6.png';
+
+Velg et visuelt oppsett, styr hvordan banneret vises på skjermen, og legg til en ekstern HTTPS-lenke eller en innebygd personvernerklæring i Markdown for hvert banner.
+
+## Hvorfor bruke innebygde Shadow DOM-design? \{#why-use-built-in-shadow-dom-designs}
+
+1. Isolerer bannerstilene inne i en <Terminology title="Nettleserens isolasjonsgrense som hindrer nettstedets CSS fra å påvirke banneret" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology>-beholder, slik at nettstedets CSS aldri ødelegger knappeoppsett eller kontrast.
+2. Tilpasser seg automatisk lyse og mørke fargetemaer helt uten tredjeparts CSS-rammeverk.
+3. Lar hvert <Terminology title="Samtykkedialogen, opprinnelsene og retningslinjeinnstillingene for ett nettsted" to="/docs/reference/terminology#banners-and-consent">banner</Terminology> i `config.json` velge sitt eget design, sin plassering, sine tekster og sin modaloppførsel uavhengig av andre.
+
+## Fire innebygde design \{#four-built-in-designs}
+
+Sett `design` per banner i `config.json` eller med `npx cookiegate banner edit --id <id> --design <name>`.
+
+### Minimal Bar (`minimal-bar`) \{#minimal-bar-minimal-bar}
+
+En bunnlinje i full bredde med kompakte, horisontale handlingsknapper.
+
+<img src={minimalBarPreview} alt="Forhåndsvisning av Minimal Bar-samtykkebanneret" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Floating Card (`floating-card`) \{#floating-card-floating-card}
+
+Et svevende hjørnekort med tydelig luft og diskret dybde.
+
+<img src={floatingCardPreview} alt="Forhåndsvisning av Floating Card-samtykkebanneret" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Frosted Glass (`frosted-glass`) \{#frosted-glass-frosted-glass}
+
+En halvgjennomsiktig flate med bakgrunnsuskarphet over siden bak.
+
+<img src={frostedGlassPreview} alt="Forhåndsvisning av Frosted Glass-samtykkebanneret" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Docs Native (`docs-native`) \{#docs-native-docs-native}
+
+Det kompakte standardkortet som er utformet for å passe pent ved siden av teknisk dokumentasjon.
+
+<img src={docsNativePreview} alt="Forhåndsvisning av Docs Native-samtykkebanneret" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Innstillinger-panelet \{#preferences-panel}
+
+Når brukeren klikker på **Innstillinger**, utvides enkle av/på-brytere for hver konfigurerte sporingstagg, og avvisningsknapper er alltid tilgjengelige uansett innstilling for `reject_all`.
+
+<img src={preferencesPreview} alt="Forhåndsvisning av CookieGates Innstillinger-panel" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Modal for innebygd personvernerklæring \{#embedded-privacy-policy-modal}
+
+Når brukeren klikker på **Personvernerklæring**, åpnes den rendrede Markdown-erklæringen i en rullbar modal med `last_updated`-datoen og en fast **Lukk**-knapp øverst.
+
+<img src={policyModalPreview} alt="Forhåndsvisning av CookieGates modal for innebygd Markdown-personvernerklæring" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+## Lys og mørk modus \{#light-and-dark-mode}
+
+CookieGate synkroniserer som standard med nettstedets aktive fargemodus (`theme: "auto"` i `config.json`), eller lar deg låse et bestemt tema sentralt eller per vertsnettsted:
+
+- **Automatisk valg (`theme: "auto"`)** — Sjekker `<html data-theme>`, `<html data-color-mode>` og `<html class="dark">` / `<html class="light">` først, og faller deretter tilbake på `prefers-color-scheme`.
+- **Direkte vertssynkronisering** — En `MutationObserver` på `<html>` og en `matchMedia`-lytter oppdaterer `data-cg-theme="light" | "dark"` inne i Shadow DOM så snart den besøkende bytter tema på nettstedet ditt.
+- **Administratorstandard eller vertsoverstyring** — Sett `theme` (`"auto"`, `"light"` eller `"dark"`) på banneret i `config.json`, overstyr det på en vertsside via `window.CookieGateOptions.theme`, eller kall `window.CookieGate.setTheme('light' | 'dark' | 'auto')` under kjøring.
+
+## Stilinjeksjon fra nettstedet og egne temaer \{#site-style-injection-and-custom-themes}
+
+Alle fire innebygde design fungerer rett ut av boksen i lys og mørk modus, og du kan bygge videre på eller erstatte stiler fra vertsnettstedet ditt:
+
+- **CSS Custom Properties** — Sett variabler på `:root` eller `#cookiegate-root` for å arve over Shadow DOM-grensen: `--cg-bg`, `--cg-surface`, `--cg-fg`, `--cg-muted`, `--cg-accent`, `--cg-accent-fg`, `--cg-border`, `--cg-radius`, `--cg-shadow`, `--cg-font`, `--cg-mask-bg`, `--cg-glass-bg`, `--cg-btn-bg`, `--cg-btn-hover`, `--cg-btn-hover-border`, `--cg-btn-border`, `--cg-toggle-off-bg`, `--cg-toggle-knob`, `--cg-toggle-border`, `--cg-focus`, `--cg-focus-width` og `--cg-focus-offset`. Variabler som ikke er satt, beholder det innebygde utseendet. Bruk lengder som `2px` for `--cg-focus-width` og `--cg-focus-offset`; en ugyldig verdi fjerner fokusringen.
+- **Shadow Parts (`::part`)** — Målrett elementer direkte fra nettstedets CSS med `#cookiegate-root::part(...)`: `root`, `mask`, `card`, `header`, `title`, `description`, `location`, `links`, `actions`, `button`, `button-accept`, `button-reject`, `button-preferences`, `button-save`, `preferences`, `tag`, `toggle`, `policy-version`, `link` (alle lenker, pluss `link-policy`, `link-privacy`, `link-terms` og `link-dismiss`), `modal`, `modal-header`, `modal-title`, `modal-body` og `modal-close`.
+- **Design- og posisjonsattributter** — Vertselementet (`#cookiegate-root`) har `data-cg-design` (`docs-native`, `minimal-bar`, `floating-card` eller `frosted-glass`) og `data-cg-position` (`bottom-right`, `bottom-left` eller `bottom-bar`), satt til vertsalternativet, ellers administratorinnstillingen, ellers `docs-native` og `bottom-right`, og holdes oppdatert hver gang banneret tegnes på nytt eller **Innstillinger** åpnes. Målrett ett bestemt design eller én bestemt plassering med en selektor som `[id="cookiegate-root"][data-cg-design="frosted-glass"]::part(card)`; den har lavere spesifisitet enn `#cookiegate-root`-regler, så skriv også de generelle reglene dine som `[id="cookiegate-root"]::part(…)`.
+- **Injisert CSS og stilark** — Send inn `customCss` (settes inn via `textContent`), `stylesheets` (liste over stilark-URL-er) og `styleMode` i `window.CookieGateOptions`:
+  - `'extend'` (standard) laster CookieGates innebygde tema først, og legger deretter `stylesheets` og `customCss` oppå.
+  - `'replace'` utelater det innebygde utseendet (beholder bare `[hidden]` og `box-sizing: border-box`), slik at nettstedet ditt kan levere et helt eget design fra bunnen av.
+  - Stilark-URL-er valideres med fail-closed: bare `https:`-URL-er og samme opprinnelse eller `localhost` / `127.0.0.1` `http:`-URL-er godtas; `javascript:`, `data:`, `blob:` og ugyldige URL-er avvises.
+- **Hover og fokus** — Hover- og fokustilstander leser `--cg-btn-hover`, `--cg-btn-hover-border`, `--cg-focus`, `--cg-focus-width` og `--cg-focus-offset`. Sett farger med disse variablene, så fortsetter hover og fokus å fungere. En `::part(button)`-regel (for eksempel `background` eller `color`) gjelder også når knappen har hover eller fokus, fordi regler på siden vinner over bannerets `:hover`- og `:focus-visible`-stiler. Kombiner den med dine egne `::part(button):hover`- og `::part(button):focus-visible`-regler.
+- **Hvilken regel vinner** — Regler på siden din som treffer banneret direkte (`#cookiegate-root { … }` og `#cookiegate-root::part(…)`), vinner over de innebygde stilene, `stylesheets` og `customCss`. Variabler som kun er satt på `:root`, arves bare ned i banneret, så en variabel som `customCss` setter på `:host` eller inne i banneret, vinner over dem. Vil du la `customCss` bestemme, setter du variablene på `.cg-wrap, .cg-mask, .cg-modal-backdrop` inne i `customCss`, eller markerer `customCss`-deklarasjonen med `!important`.
+
+```js
+window.CookieGateOptions = {
+  theme: 'auto', // 'auto' | 'light' | 'dark'
+  styleMode: 'extend', // 'extend' | 'replace'
+  stylesheets: ['/assets/cookiegate-theme.css'],
+  customCss: '.cg-card { border-radius: 16px; }',
+  onChange: function (state) {
+    window.setTagEnabled('google_analytics', state.choices['google_analytics'] === true);
+  },
+};
+```
+
+## Flerspråklighet (i18n) og RTL \{#multi-language-i18n-and-rtl}
+
+CookieGate støtter oversatte bannere, tagger, juridiske lenker og innebygde grensesnittelementer med automatisk speilvending for høyre-til-venstre (RTL):
+
+- **Automatisk språkgjenkjenning (`locale: 'auto'`)** — Velger i prioritetsrekkefølge: eksplisitt `CookieGateOptions.locale` / `window.CookieGate.setLocale(tag)` -> vertens `<html lang="...">` (overvåkes direkte via `MutationObserver`) -> `navigator.languages` / `navigator.language` -> bannerets `default_locale` (`"en"`).
+- **Eksakt til primært reservevalg** — Matcher først den normaliserte fulle BCP-47-taggen (for eksempel `fr-ca`), deretter primærspråktaggen (`fr`), og faller til slutt tilbake på bannerets grunntekst.
+- **Innebygde grensesnitttekster** — Leveres med standardtekster (Personvernerklæring, Vilkår, Skjul, Lukk, Sted, Retningslinjeversjon, Nødvendig, GPC-/blokkeringsmeldinger, Sist oppdatert) for 34 språk i 36 språkfiler (portugisisk og kinesisk har to hver: `pt-BR`/`pt-PT` og `zh-Hans`/`zh-Hant`): `ar`, `bg`, `bn`, `cs`, `da`, `de`, `en`, `es`, `et`, `fa`, `fil`, `fr`, `he`, `hi`, `hu`, `id`, `is`, `it`, `ja`, `ko`, `nb`, `nl`, `pl`, `pt-BR`, `pt-PT`, `ru`, `sl`, `sr`, `sv`, `tk`, `tr`, `uk`, `ur`, `vi`, `zh-Hans`, `zh-Hant`. Alt annet faller tilbake på engelsk.
+- **Konfigurasjons- og vertsoverstyringer** — Definer `default_locale` og `translations` per banner i `config.json`, eller send inn `CookieGateOptions.translations` fra nettstedet ditt (for eksempel Docusaurus i18n) for å overstyre `banner`, `tags`, `privacy_policy_url`, `terms_url`, `embedded_privacy_policy` eller `ui`-etiketter per språk.
+- **RTL-speilvending** — Setter `lang` og `dir="rtl"` automatisk på Shadow DOM-omslaget for `ar`, `he`, `fa` og `ur`, slik at tekstflyt, lister og brytere speiles ryddig.
+- **Personvernvennlig logging** — `/v1/consent`-data forblir uendret og sender aldri nettleserens språkinnstillinger eller språkheadere til Cloudflare KV.
+
+```js
+window.CookieGateOptions = {
+  locale: 'auto', // 'auto' or BCP-47 tag (e.g. 'fr', 'fr-CA', 'ar')
+  translations: {
+    fr: {
+      banner: {
+        title: 'Vos choix de confidentialité',
+        accept_all_label: 'Tout accepter',
+        reject_all_label: 'Tout refuser',
+      },
+      tags: {
+        google_analytics: { label: 'Google Analytics', description: 'Mesure anonyme des visites.' },
+      },
+    },
+  },
+  onChange: function (state) {
+    window.setTagEnabled('google_analytics', state.choices['google_analytics'] === true);
+  },
+};
+```
+
+## Plassering og oppførsel \{#prompt-placement-and-behavior}
+
+Konfigurer plassering og samhandlingsregler per banner via `config.json` eller `npx cookiegate banner edit`:
+
+```bash
+npx cookiegate banner edit --id main-site \
+  --design docs-native \
+  --position bottom-right \
+  --no-dismissible \
+  --show-location \
+  --reject-all as-required
+```
+
+- **Plassering (`position`)** — Plasser banneret på `bottom-bar`, `bottom-left` eller `bottom-right` (standard `bottom-right`).
+- **Lukking og bakgrunn (`dismissible`)** — Standard er `true` (ingen bakgrunnsmaske). Sett `false` (`--no-dismissible`) for å åpne banneret i en innebygd `<dialog>`-modal med dempet, blokkerende bakgrunn slik at besøkende må velge før de bruker siden; lenken til personvernerklæringen kan fortsatt klikkes før samtykke.
+- **Avvisningsknapp (`reject_all`)** — `"always"` (standard, fra profilen `strict`) viser **Avvis alle** på første skjermbilde overalt, mens `"as-required"` (brukes av `balanced`) bare viser den på første skjermbilde når `requires_opt_in` er `true`, samt inne i **Innstillinger**. Sett `"preferences-only"` for å skjule den på første skjermbilde mens den beholdes i **Innstillinger**. Legg til `reject_all_regions` for å begrense knappen på første skjermbilde under `"as-required"` til noen av opt-in-regionene dine.
+- **Visning av sted (`show_location`)** — Standard er `false`. Når den er `true`, vises den omtrentlige land- og regionskoden fra Cloudflare som ble oppdaget for forespørselen (kun til visning).
+- **Overstyringer fra vertsnettsted** — Sider kan overstyre `theme`, `design`, `position`, `dismissible` og `showLocation` i `window.CookieGateOptions` uten å påvirke samsvarsinnstillingene i `config.json`.
+
+## Moduser for personvernerklæring \{#privacy-policy-modes}
+
+Hvert banner krever minst én av `privacy_policy_url` eller `embedded_privacy_policy`.
+
+- **Ekstern URL (`privacy_policy_url`)** — Må være en `https://`-URL. Besøk til `/v1/banners/:id/privacy-policy` returnerer en `302`-omdirigering til denne URL-en når ingen innebygd erklæring er satt.
+- **Innebygd Markdown (`embedded_privacy_policy`)** — Oppgi `{ title, body, last_updated }` med en kalenderdato i formatet `YYYY-MM-DD`. CookieGate rendrer erklæringen inne i bannermodalen og leverer en HTML-side med korrekt tegnkoding og støtte for lys/mørk modus på `/v1/banners/:id/privacy-policy`.
+
+:::tip
+Når du oppdaterer `last_updated`, oppdateres datoen som vises i modalen uten å tilbakestille lagrede valg. Endre `policy_version` når tilbakevendende besøkende må ta stilling på nytt.
+:::

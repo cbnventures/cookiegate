@@ -1,0 +1,10 @@
+{
+  "layout.heading": {
+    "message": "بلاگ",
+    "description": "The blog list page heading"
+  },
+  "layout.description": {
+    "message": "ریلیز نوٹس اور خود ہوسٹ کردہ کوکی رضامندی کی گائیڈز",
+    "description": "The blog list page description below the heading"
+  }
+}

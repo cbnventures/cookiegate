@@ -1,0 +1,82 @@
+---
+id: consent-and-compliance
+title: 同意とコンプライアンス
+description: CIPA向けのゼロトラッキング開始、GDPR向けの地域別オプトインルール、Global Privacy Control自動対応、ポリシーバージョンによる再確認を適用します。
+sidebar_position: 3
+keywords:
+  - cookiegate
+  - cipa
+  - gdpr
+  - gpc
+  - opt-in regions
+  - tracking tags
+tags:
+  - features
+  - compliance
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+初回訪問時の任意トラッキングをデフォルトでオフに保ち、地域ごとのオプトイン要件とGlobal Privacy Controlへの自動対応をすべてのバナーで適用できます。
+
+## スタータープライバシープリセット \{#starter-privacy-presets}
+
+公開前に各地域のプライバシー規制をすべて暗記しなくても済むよう、バナーごとに `preset` を選べます。
+
+- **`balanced`（デフォルト）** — `opt-out` モードを使用しつつ、選択されるまで任意タグをオフに保ち（`opt_out_default_on: false`）、必要な地域のみ最初の画面に **すべて拒否** を表示します（`reject_all: "as-required"`）。地域不明時は安全側に倒し（`unknown_region_mode: "opt-in"`）、GPCを尊重します。
+- **`strict`** — すべての地域で明示的なオプトインを必須とします（`default_mode: "opt-in"`、`reject_all: "always"`）。Microsoft Clarity、セッションリプレイ、広告ピクセルを使うサイトにおすすめです。
+- **`permissive`** — `opt_in_regions` 以外の地域からの初回訪問時に任意タグをオンで開始します（`opt_out_default_on: true`、`reject_all: "as-required"`）。米国CIPA、セッションリプレイ、オプトアウトの対称性に関するリスクを伴います。
+- **`custom`** — フェイルクローズのデフォルト値から開始し、各項目を明示的に上書きできます。
+
+## ゼロトラッキング開始（CIPA § 631） \{#zero-tracking-start-cipa--631}
+
+デフォルトでは、一致する保存済み選択のない初回訪問時、CookieGateは `opt-in` と `opt-out` のどちらのモードでもすべての任意トラッキングタグを **オフ** で開始します。
+
+- このデフォルト設定により、Google Analytics、Microsoft Clarity、その他のカスタムトラッキングタグは、訪問者が明示的に許可するか、現在の `banner_id` と <Terminology title="変更すると再確認を促すバージョン文字列" to="/docs/reference/terminology#privacy-and-compliance">ポリシーバージョン</Terminology> に一致する保存済み選択が適用されるまでブロックされます。
+- 必須のストレージは常に有効であり、任意の切り替えトグルには表示されません。
+
+### オプトアウト時の自動開始（任意） \{#optional-opt-out-start}
+
+バナーに `"preset": "permissive"`（または `"default_mode": "opt-out"` と `"opt_out_default_on": true`）を設定すると、選択前でも任意タグを有効化できます。法務レビューで選択前の収集が認められている場合にのみ使用し、Microsoft Clarityや広告ピクセルを使う場合は `strict` を選んでください。
+
+- この動作が適用されるには、Workerがその訪問に対して `requires_opt_in: false` を返す必要があります。デフォルトの `unknown_region_mode: "opt-in"` では米国からの初回訪問は対象となりますが、ドイツ、ケベック州、州情報が欠落したカナダからの訪問、地域不明、設定読み込み失敗時はオフのままです。
+- `unknown_region_mode: "opt-out"` を設定すると、`default_mode` が `"opt-out"` のときに地域メタデータ不明の訪問も対象になります。ただし、除外ページ、有効なGPC、保存済みの拒否やカスタム選択は引き続き優先されます。
+- `reject_all: "always"` では最初の画面に **すべて拒否** が表示され、`reject_all: "as-required"` では **詳細設定** 内（およびオプトイン地域の最初の画面。`reject_all_regions` を設定した場合はその地域のみ）に表示されます。`decided` が `false` の状態でも実効的な `choices` が `true` になり得ますが、CookieGateがデフォルト開始を「同意」としてログ記録することはありません。
+- 拒否すると接続されたすべてのタグが停止し、個別タグをオフにすると現在のページ上で即座に停止します。この設定を有効化する前に [クリーンアップハンドラーを接続](./connecting-sites.mdx) してください。
+
+## 地域別オプトインルール \{#regional-opt-in-rules}
+
+各バナーには `default_mode`（`"opt-in"` または `"opt-out"`）、ISO国コードまたは国-地域コードの配列 `opt_in_regions`、`unknown_region_mode`（`"opt-in"` または `"opt-out"`）を定義します。
+
+- デフォルトの `opt_in_regions` にはEU/EEA、`GB`（英国）、`CH`（スイス）、`CA-QC`（ケベック州）をカバーする33地域が含まれます。
+- Cloudflare上で `/v1/banners/:id/config` が実行されると、WorkerはCloudflareの大まかな国・地域メタデータを読み取り、`default_mode` が `"opt-in"` であるか訪問者の地域が `opt_in_regions` に一致する場合に `requires_opt_in: true` を返します。地域情報やカナダの州情報が欠落している場合は、`unknown_region_mode: "opt-in"`（デフォルト）なら `true`、`"opt-out"` なら `false` を返します。
+- `reject_all: "as-required"` は `requires_opt_in` が `true` のときだけ最初の画面に **すべて拒否** を表示し、**詳細設定** 内には常に表示します。
+- `reject_all_regions`（任意）は、`"as-required"` の対象を一部のオプトイン地域に絞り込みます。各コードは `opt_in_regions` にも含まれている必要があり、`US` のような国コードは `US-CA` も対象に含みます。訪問者の国コードまたは国-地域コードがこのリストに一致する場合、または位置情報が欠落しているか不明な場合、Workerは `requires_reject_all: true` を返します。最初の画面の **すべて拒否** は、`requires_opt_in` と `requires_reject_all` がどちらも `true` のときだけ表示されます。オプトインが必要なその他の訪問者には **すべて同意** と **詳細設定** が表示され、詳細設定からすべてを拒否することもできます。`default_mode: "opt-in"` の場合、リスト外のすべての訪問者がこれに該当します。このフィールドを省略すると、`requires_opt_in` が `true` となるすべての訪問者に最初の画面で **すべて拒否** が表示されます。
+- `reject_all: "preferences-only"` は最初の画面から **すべて拒否** を隠し、**詳細設定** 内にのみ表示します。規制当局は最初の画面に同意と同等の拒否手段を設けることを求める場合が多いため、法務レビューの承認なしに `opt_in_regions`、`dismissible: false`、`opt_out_default_on: true` と組み合わせるのは避けてください。
+
+## Global Privacy Control (GPC) \{#global-privacy-control-gpc}
+
+`honor_gpc` が `true`（デフォルト）の場合、CookieGateはブラウザの `navigator.globalPrivacyControl` シグナルと `Sec-GPC: 1` リクエストヘッダーの両方をチェックします。
+
+- <Terminology title="トラッキングやデータ販売の拒否を示すブラウザのプライバシーヘッダー" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> シグナルが有効な場合、ブラウザに過去の同意が保存されていてもすべての任意タグがオフに保たれます。
+- GPC有効時に書き込まれる同意記録には `method: "default"` と `reason: "gpc"` が記録されるため、監査時にGPCによるブロックと手動拒否を明確に区別できます。
+
+## 任意トラッキングタグ \{#optional-tracking-tags}
+
+デフォルトでは、スターターバナーごとに2つの個別トラッキングタグが作成されます。
+
+| キー                  | ラベル               | デフォルトの説明                                  |
+|---------------------|-------------------|-------------------------------------------|
+| `google_analytics`  | Google Analytics  | このサイトのページビューやアクセス傾向を計測します。                |
+| `microsoft_clarity` | Microsoft Clarity | サイトの使い勝手を改善するため、匿名化されたクリックやスクロール操作を記録します。 |
+
+タグキーは小文字アルファベットで始まり、小文字英数字・アンダースコア・ハイフンのみで構成され、バナー内で一意である必要があります。バナーのタグキーは `config.json` または `npx cookiegate banner edit --id <id> --tags google_analytics,microsoft_clarity,linkedin_insight` で更新できます。
+
+## ポリシーバージョンと再確認 \{#policy-versions-and-re-prompting}
+
+保存された訪問者の選択は `banner_id` と `policy_version` の組み合わせで紐づけられます。
+
+- `policy_version` を変更すると（例: `"2026-12-12"` から `"2027-01-15"`）、以前の保存済み選択は無効化され、再訪問者に再度選択を求めるバナーが表示されます。
+- 保存された選択は `consent_max_age_days`（デフォルト `365`、同意の更新期間として一般的な12か月）が経過すると期限切れになり、バナーが再度確認します。この設定が追加される前に保存された選択には日付がないため、該当する訪問者には一度だけ再確認されます。
+- 保存済み選択に含まれていない新しいタグはオフのままです。再確認を促すには `policy_version` を更新してください。
+- `embedded_privacy_policy.last_updated` を変更しても再確認は発生せず、ポリシーモーダル内の表示日付のみが更新されます。

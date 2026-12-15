@@ -1,0 +1,101 @@
+---
+id: multi-worker
+title: Thư mục đa Worker
+description: Quản lý các CookieGate Worker riêng biệt cho production, staging hoặc từng khách hàng bằng thư mục cấu hình XDG và tệp .env riêng cho từng thư mục.
+sidebar_position: 3
+keywords:
+  - cookiegate
+  - multi-worker
+  - xdg
+  - config folders
+  - env overrides
+  - staging
+tags:
+  - getting-started
+  - configuration
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Vận hành các CookieGate <Terminology title="Bản triển khai CookieGate của bạn chạy trên Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> tách biệt cho staging, production hoặc các khách hàng khác nhau từ cùng một CLI bằng các <Terminology title="Thư mục cấu hình XDG tách biệt nằm trong ~/.config/cookiegate/" to="/docs/reference/terminology#logs-and-cli">thư mục worker</Terminology> XDG có đặt tên.
+
+## Vì sao nên dùng thư mục đa Worker? \{#why-use-multi-worker-folders}
+
+1. Tách biệt Worker staging và production để bạn thử nghiệm thay đổi banner an toàn trước khi ảnh hưởng đến trang web đang chạy thật.
+2. Cách ly tài khoản Cloudflare của từng khách hàng hoặc tổ chức bằng thông tin xác thực `.env` theo từng thư mục.
+3. Giữ `config.json`, `wrangler.toml` được sinh tự động và gói `.wrangler/cookiegate/` của mỗi Worker trong thư mục riêng gọn gàng.
+
+## Cách tìm kiếm cấu hình hoạt động \{#how-config-discovery-works}
+
+Khi bạn chạy lệnh mà không truyền `--config` hoặc `--worker`, CookieGate sẽ tìm `config.json` theo đúng thứ tự ưu tiên sau:
+
+1. **Thư mục làm việc hiện tại** (`./config.json`)
+2. **Thư mục gốc dự án** (thư mục cha gần nhất chứa `package.json` hoặc `.git`)
+3. **Thư mục cấu hình gốc XDG** (`~/.config/cookiegate/config.json`, vị trí đơn Worker cũ)
+4. **Thư mục con Worker XDG có đặt tên** (`~/.config/cookiegate/<folder>/config.json`)
+
+Nếu chưa có `config.json` nào ở bất kỳ đâu, CookieGate sẽ khởi tạo `~/.config/cookiegate/default/config.json` từ `config.sample.json` trong lần chạy đầu tiên.
+
+## Tạo, di chuyển, đổi tên và xóa thư mục Worker \{#creating-migrating-renaming-and-deleting-worker-folders}
+
+Tên thư mục worker phải là slug chữ thường khớp với `/^[a-z0-9][a-z0-9_-]{0,63}$/` (ví dụ `default`, `staging` hoặc `client-acme`).
+
+```bash
+# Tạo thư mục worker mới kèm config.json khởi đầu
+npx cookiegate worker create staging
+
+# Liệt kê tất cả thư mục worker có tên trong ~/.config/cookiegate/
+npx cookiegate worker list
+
+# Di chuyển các tệp cũ ở thư mục gốc (config.json, .env, wrangler.toml, .wrangler) vào một thư mục có tên (mặc định: "default")
+npx cookiegate worker migrate
+npx cookiegate worker migrate main
+
+# Đổi tên một thư mục worker hiện có
+npx cookiegate worker rename default main
+
+# Xóa một thư mục worker (hỏi xác nhận trừ khi truyền -y/--yes)
+npx cookiegate worker delete staging
+npx cookiegate worker delete staging --yes
+```
+
+`npx cookiegate worker create <name>` sẽ ghi `~/.config/cookiegate/<name>/config.json` với `settings.worker_name` được đặt sẵn là `<name>`.
+
+`npx cookiegate worker migrate [target]` chuyển các tệp cũ ở cấp gốc (`config.json`, `.env`, `wrangler.toml` và `.wrangler`) từ `~/.config/cookiegate/` vào `~/.config/cookiegate/<target>/` mà không ghi đè các mục đã có. Nếu `<target>` đã có `config.json` hoặc `.env`, sẽ không có gì được chuyển và mọi tệp cũ vẫn nằm ở thư mục gốc, nhờ vậy `config.json` và `.env` của nó luôn đi cùng nhau.
+
+`npx cookiegate worker delete <name>` cũng xóa luôn `.env` của thư mục, bao gồm Cloudflare API token, `COOKIEGATE_ADMIN_TOKEN` và mọi bí mật khác trong đó. Worker đã triển khai vẫn còn trên Cloudflare.
+
+## Chỉ định thư mục Worker \{#targeting-a-worker-folder}
+
+Truyền `-w, --worker <name>` cho bất kỳ lệnh CLI nào, hoặc truyền `-c, --config <path>` cho đường dẫn tệp tùy chỉnh:
+
+```bash
+npx cookiegate validate --worker staging
+npx cookiegate banner list --worker staging
+npx cookiegate deploy --worker staging
+npx cookiegate logs summary --worker staging
+```
+
+Trong menu tương tác (`npx cookiegate`), CookieGate sẽ hiển thị trình chọn **Worker Folder** ngay khi khởi động nếu phát hiện nhiều cấu hình, đồng thời cho phép bạn chuyển đổi, tạo, di chuyển, đổi tên hoặc xóa thư mục từ **Switch Worker Folder** và **Manage Worker Folders**.
+
+## Tệp `.env` theo từng thư mục \{#per-folder-env-files}
+
+Tệp `.env` luôn nằm cùng `config.json` của nó. CookieGate chỉ đọc và lưu bí mật trong `.env` ở cùng thư mục với `config.json` đang dùng (ví dụ `~/.config/cookiegate/<folder>/.env`, hoặc `/path/to/.env` khi dùng `--config /path/to/config.json`). CookieGate không bao giờ mượn `.env` từ thư mục worker khác hay từ thư mục dùng chung `~/.config/cookiegate/`.
+
+Khi CookieGate đọc `CLOUDFLARE_API_TOKEN` (cho `deploy`) hoặc `COOKIEGATE_ADMIN_TOKEN` (cho `deploy` và `logs`): `.env` cạnh `config.json` đang dùng được ưu tiên; biến shell chỉ được dùng khi `.env` đó không có khóa tương ứng. `--token` luôn được ưu tiên cao nhất. Khi di chuyển, đổi tên hoặc xóa thư mục worker, `.env` được chuyển hoặc xóa cùng với `config.json`. Việc chuyển đổi thư mục worker trong menu tương tác sẽ xóa các giá trị `.env` của thư mục trước đó, nên token của worker này không bao giờ bị dùng lại cho worker khác.
+
+```text title="~/.config/cookiegate/"
+~/.config/cookiegate/
+├── main/
+│   ├── config.json       # Banner và thiết lập production
+│   ├── .env              # COOKIEGATE_ADMIN_TOKEN của production
+│   ├── wrangler.toml     # Tự sinh (đã gitignore)
+│   └── .wrangler/        # Gói triển khai tự sinh
+└── client-acme/
+    ├── config.json       # Banner và thiết lập của khách hàng
+    └── .env              # CLOUDFLARE_API_TOKEN + COOKIEGATE_ADMIN_TOKEN riêng của khách hàng
+```
+
+:::tip
+Hãy đặt `CLOUDFLARE_API_TOKEN` và `COOKIEGATE_ADMIN_TOKEN` trong `.env` của từng thư mục worker. Để dùng chung một Cloudflare token cho nhiều worker mà không cần sao chép, hãy export nó trong shell của bạn.
+:::

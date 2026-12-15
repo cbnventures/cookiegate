@@ -1,0 +1,82 @@
+---
+id: consent-and-compliance
+title: Onay ve Uyumluluk
+description: CIPA için sıfır izlemeli başlangıcı, GDPR için bölgesel opt-in kurallarını, otomatik Global Privacy Control desteğini ve politika sürümüne bağlı yeniden sorma mekanizmasını uygulayın.
+sidebar_position: 3
+keywords:
+  - cookiegate
+  - cipa
+  - gdpr
+  - gpc
+  - opt-in regions
+  - tracking tags
+tags:
+  - features
+  - compliance
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+İlk ziyaretlerde isteğe bağlı izlemeyi varsayılan olarak kapalı tutun, bölgesel opt-in gerekliliklerini uygulayın ve tüm banner'larda Global Privacy Control sinyalini otomatik olarak dikkate alın.
+
+## Başlangıç Gizlilik Ön Ayarları \{#starter-privacy-presets}
+
+Yayına geçmeden önce bölgesel gizlilik kurallarını ezberlemek zorunda kalmamak için banner başına bir `preset` seçin:
+
+- **`balanced` (varsayılan)** — Seçim yapılana kadar isteğe bağlı etiketleri kapalı tutan `opt-out` modunu (`opt_out_default_on: false`) kullanır, gereken yerlerde ilk ekranda **Tümünü reddet** düğmesini gösterir (`reject_all: "as-required"`), bilinmeyen konumlarda güvenli-kapalı davranır (`unknown_region_mode: "opt-in"`) ve GPC sinyalini dikkate alır.
+- **`strict`** — Her yerde açık opt-in gerektirir (`default_mode: "opt-in"`, `reject_all: "always"`). Sitenizde Microsoft Clarity, oturum kaydı veya reklam pikselleri kullanıyorsanız önerilir.
+- **`permissive`** — `opt_in_regions` dışındaki ilk ziyaretlerde isteğe bağlı etiketleri açık başlatır (`opt_out_default_on: true`, `reject_all: "as-required"`). ABD CIPA, oturum kaydı ve opt-out simetrisi riskleri taşır.
+- **`custom`** — Her alanı açıkça geçersiz kılabilmeniz için güvenli-kapalı varsayılanlarla başlar.
+
+## Sıfır İzlemeli Başlangıç (CIPA § 631) \{#zero-tracking-start-cipa--631}
+
+Varsayılan olarak, eşleşen kayıtlı bir kararın bulunmadığı ilk ziyarette CookieGate hem `opt-in` hem de `opt-out` modlarında tüm isteğe bağlı izleme etiketlerini **kapalı** başlatır.
+
+- Bu varsayılan ayar ile Google Analytics, Microsoft Clarity ve özel izleme etiketleri, ziyaretçi bunları açıkça onaylayana veya geçerli `banner_id` ve <Terminology title="Değiştirildiğinde yeniden sormayı tetikleyen sürüm dizesi" to="/docs/reference/terminology#privacy-and-compliance">politika sürümü</Terminology> için eşleşen kayıtlı bir karar uygulanana kadar engelli kalır.
+- Kesinlikle zorunlu depolama etkin kalır ve hiçbir zaman isteğe bağlı bir anahtar olarak listelenmez.
+
+### İsteğe bağlı opt-out başlangıcı \{#optional-opt-out-start}
+
+Karar verilmeden önce isteğe bağlı etiketleri etkinleştirmek için bir banner'da `"preset": "permissive"` (veya `"default_mode": "opt-out"` ile `"opt_out_default_on": true`) ayarlayın. Bu ayarı yalnızca hukuki incelemeniz seçim öncesi veri toplamaya izin veriyorsa kullanın; Microsoft Clarity veya reklam pikselleri çalıştırıyorsanız `strict` kullanın.
+
+- Worker'ın ziyaret için `requires_opt_in: false` döndürmesi gerekir. Varsayılan `unknown_region_mode: "opt-in"` ile yeni bir ABD ziyareti uygun sayılırken; Almanya, Quebec, eyalet bilgisi eksik bir Kanada ziyareti, bilinmeyen konumlar ve başarısız yapılandırma yüklemeleri kapalı kalır.
+- `unknown_region_mode: "opt-out"` ayarı, `default_mode` `"opt-out"` olduğunda konum üstverisi bilinmeyen ziyaretlerin de uygun sayılmasını sağlar. Hariç tutulan sayfalar, dikkate alınan GPC ve kayıtlı reddetmeler ya da özel seçimler her zaman önceliklidir.
+- `reject_all: "always"` ile ilk ekranda **Tümünü reddet** görünür; `reject_all: "as-required"` ile **Tercihler** içinde (ve opt-in bölgelerinde ilk ekranda; `reject_all_regions` ayarlıysa yalnızca bu listedeki bölgelerde) görünür. `decided` değeri `false` iken geçerli seçimler `true` olabilir ve CookieGate varsayılan bir başlangıcı hiçbir zaman kabul olarak kaydetmez.
+- Reddetmek bağlı tüm etiketleri durdurur ve bir etiketi kapatmak onu geçerli sayfada anında durdurur. Bu ayarı etkinleştirmeden önce [temizleme işleyicilerini bağlayın](./connecting-sites.mdx).
+
+## Bölgesel Opt-In Kuralları \{#regional-opt-in-rules}
+
+Her banner bir `default_mode` (`"opt-in"` veya `"opt-out"`), ISO ülke veya ülke-bölge kodlarından oluşan bir `opt_in_regions` listesi ve bir `unknown_region_mode` (`"opt-in"` veya `"opt-out"`) tanımlar.
+
+- Varsayılan olarak `opt_in_regions`, AB/AEA, `GB` (Birleşik Krallık), `CH` (İsviçre) ve `CA-QC` (Quebec) dahil 33 bölgeyi kapsar.
+- `/v1/banners/:id/config` Cloudflare üzerinde çalıştığında Worker, Cloudflare'in kaba ülke ve bölge üstverisini okur ve `default_mode` `"opt-in"` olduğunda veya ziyaretçinin bölgesi `opt_in_regions` ile eşleştiğinde `requires_opt_in: true` döndürür. Konum veya Kanada eyaleti eksik olduğunda Worker, `unknown_region_mode: "opt-in"` (varsayılan) altında `true`, `unknown_region_mode: "opt-out"` altında `false` döndürür.
+- `reject_all: "as-required"`, ilk ekranda **Tümünü reddet** düğmesini yalnızca `requires_opt_in` değeri `true` olduğunda gösterir ve **Tercihler** içinde her zaman bulundurur.
+- `reject_all_regions` (isteğe bağlı), `"as-required"` ayarını opt-in bölgelerinizin yalnızca bir kısmıyla sınırlar. Her kod `opt_in_regions` içinde de bulunmalıdır; `US` gibi bir ülke kodu `US-CA` kodunu da kapsar. Ziyaretçinin ülke veya ülke-bölge kodu listeyle eşleştiğinde ya da konum eksik veya bilinmiyorsa Worker `requires_reject_all: true` döndürür. İlk ekrandaki **Tümünü reddet** düğmesi yalnızca `requires_opt_in` ve `requires_reject_all` değerlerinin ikisi de `true` olduğunda görünür. Opt-in gerektiren diğer ziyaretçiler **Tümünü kabul et** ve **Tercihler** düğmelerini görür ve **Tercihler** içinde yine her şeyi reddedebilir. `default_mode: "opt-in"` kullanıldığında listenin dışındaki tüm ziyaretçiler de bu gruba girer. **Tümünü reddet** düğmesini `requires_opt_in` değerinin `true` olduğu her yerde ilk ekranda göstermek için bu alanı eklemeyin.
+- `reject_all: "preferences-only"`, **Tümünü reddet** düğmesini ilk ekranda gizlerken **Tercihler** içinde tutar. Düzenleyiciler ilk ekranda eşit görünürlükte reddetme seçeneği isteyebileceğinden, uyumluluk incelemeniz onaylamadığı sürece `"preferences-only"` ayarını `opt_in_regions`, `dismissible: false` veya `opt_out_default_on: true` ile birlikte kullanmaktan kaçının.
+
+## Global Privacy Control (GPC) \{#global-privacy-control-gpc}
+
+`honor_gpc` değeri `true` (varsayılan) olduğunda CookieGate hem tarayıcının `navigator.globalPrivacyControl` sinyalini hem de `Sec-GPC: 1` istek üstbilgisini denetler.
+
+- Etkin bir <Terminology title="İzleme veya veri satışı istemediğini bildiren tarayıcı gizlilik üstbilgisi" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> sinyali, tarayıcıda daha önce kaydedilmiş bir kabul olsa bile tüm isteğe bağlı etiketleri kapalı tutar.
+- GPC etkinken yazılan onay kayıtları `method: "default"` ve `reason: "gpc"` olarak kaydedilir; böylece denetimlerde GPC engellemeleri manuel reddetmelerden net biçimde ayrılır.
+
+## İsteğe Bağlı İzleme Etiketleri \{#optional-tracking-tags}
+
+Varsayılan olarak her başlangıç banner'ı iki ayrı izleme etiketi oluşturur:
+
+| Anahtar             | Etiket            | Varsayılan Açıklama                                                                                       |
+|---------------------|-------------------|-----------------------------------------------------------------------------------------------------------|
+| `google_analytics`  | Google Analytics  | Bu sitedeki sayfa görüntülemelerini ve trafik eğilimlerini ölçer.                                         |
+| `microsoft_clarity` | Microsoft Clarity | Site kullanılabilirliğini iyileştirmek için anonimleştirilmiş tıklama ve kaydırma hareketlerini kaydeder. |
+
+Etiket anahtarları küçük harfle başlamalı, yalnızca küçük harf, rakam, alt çizgi veya tire içermeli ve her banner içinde benzersiz olmalıdır. Bir banner'ın etiket anahtarlarını `config.json` veya `npx cookiegate banner edit --id <id> --tags google_analytics,microsoft_clarity,linkedin_insight` ile güncelleyin.
+
+## Politika Sürümleri ve Yeniden Sorma \{#policy-versions-and-re-prompting}
+
+Kaydedilen ziyaretçi kararları hem `banner_id` hem de `policy_version` değerine bağlıdır.
+
+- `policy_version` değerini değiştirmek (örneğin `"2026-12-12"` değerinden `"2027-01-15"` değerine) önceki kayıtlı seçimleri geçersiz kılar ve geri dönen ziyaretçilere yeniden seçim sorar.
+- Kaydedilen tercihler ayrıca `consent_max_age_days` süresi sonunda (varsayılan `365`, yaygın 12 aylık yenileme süresi) geçerliliğini yitirir ve banner yeniden sorar. Bu ayar eklenmeden önce kaydedilen tercihlerin tarihi olmadığından, bu ziyaretçilere bir kez yeniden sorulur.
+- Kayıtlı bir kararda bulunmayan yeni bir etiket kapalı kalır. Yeniden sormak için `policy_version` değerini değiştirin.
+- `embedded_privacy_policy.last_updated` değerini değiştirmek, yeniden sormayı tetiklemeden politika penceresinde gösterilen tarihi günceller.

@@ -44,7 +44,7 @@ Run CookieGate directly with `npx` without installing anything. If you prefer to
 
 ## 2. Create a Config File
 
-Create a named <Terminology title="An isolated XDG config folder under ~/.config/cookiegate/" to="/docs/reference/terminology#logs-and-cli">worker folder</Terminology> under `~/.config/cookiegate/`, or initialize `config.json` in your current directory.
+Create a named <Terminology title="An isolated XDG config folder under ~/.config/cookiegate/" to="/docs/reference/terminology#logs-and-cli">worker folder</Terminology> under `~/.config/cookiegate/`, or run `npx cookiegate init` to pick a starter privacy preset (`strict` by default, or `balanced`, `permissive`, or `custom`) in your current directory.
 
 <Tabs groupId="install-state">
   <TabItem value="npx" label="npx (no install)" default>
@@ -73,7 +73,7 @@ Create a named <Terminology title="An isolated XDG config folder under ~/.config
 
 ## 3. Configure Your Domain and Banner
 
-Set `settings.base_domain` to the hostname where your <Terminology title="Your CookieGate deployment running on Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> will live (for example `consent.example.com`), then update the starter `main-site` banner with your organization name, allowed origin, and privacy policy URL.
+Set `settings.base_domain` to the hostname where your <Terminology title="Your CookieGate deployment running on Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> will live (for example `consent.example.com`), or clear it with `--base-domain ""` to use your free workers.dev address instead, then update the starter `main-site` banner with your organization name, allowed origin, and privacy policy URL.
 
 ```bash
 npx cookiegate settings edit --worker main --base-domain consent.example.com
@@ -98,13 +98,13 @@ npx cookiegate validate --worker main
 
 ## 4. Deploy to Cloudflare
 
-Run `npx cookiegate deploy` interactively (via the menu) or after setting `CLOUDFLARE_API_TOKEN` in your `.env` file.
+Run `npx cookiegate deploy` interactively (via the menu) or after setting `CLOUDFLARE_API_TOKEN` in the `.env` next to your `config.json`.
 
 ```bash
 npx cookiegate deploy --worker main
 ```
 
-`npx cookiegate deploy` verifies your Cloudflare token and zone, creates or reuses the `<worker_name>-consent-logs` <Terminology title="Cloudflare key-value store holding anonymous consent logs" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> namespace, generates a gitignored `wrangler.toml` and bundled config beside `config.json`, deploys via packaged Wrangler, attaches `settings.base_domain`, and syncs `ADMIN_TOKEN`.
+`npx cookiegate deploy` verifies your Cloudflare token and zone (or account for workers.dev), creates or reuses the `<worker_name>-consent-logs` <Terminology title="Cloudflare key-value store holding anonymous consent logs" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> namespace, generates a gitignored `wrangler.toml` and bundled config beside `config.json`, deploys via packaged Wrangler, attaches `settings.base_domain` (or turns on workers.dev), syncs `ADMIN_TOKEN`, and prints the live URL.
 
 See [Deployment](/docs/getting-started/deployment/) for the exact Cloudflare API token permissions.
 

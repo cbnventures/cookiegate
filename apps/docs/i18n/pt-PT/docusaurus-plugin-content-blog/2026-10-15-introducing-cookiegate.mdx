@@ -1,0 +1,38 @@
+---
+title: Apresentação do CookieGate
+description: Aloje avisos de cookies e consentimento com vários banners para todos os seus websites num único Cloudflare Worker autoalojado, sem scripts SaaS de terceiros.
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cookie consent
+  - cloudflare workers
+  - self-hosted
+  - privacy
+tags:
+  - release
+  - privacy
+  - cloudflare workers
+---
+
+Sempre que lançávamos um novo site de documentação ou aplicação web, enfrentávamos o mesmo atrito: adicionar um banner de consentimento de cookies significava pagar por domínio por um script pesado de terceiros ou copiar e colar uma janela modal frágil em cada repositório.
+
+Criámos o **CookieGate** para substituir esse padrão por um único Cloudflare Worker controlado por si.
+
+{/* truncate */}
+
+## Um Worker para o banner de cada site \{#one-worker-for-every-site-banner}
+
+Em vez de gerir painéis SaaS separados ou subscrições por domínio, o CookieGate lê um único ficheiro `config.json` e serve banners distintos através de `data-banner-id`.
+
+Cada banner tem a sua própria lista `allowed_origins`, estilo visual, texto, etiquetas de rastreio opcionais, regras regionais e fonte da política de privacidade. Adicionar um novo site significa acrescentar uma entrada de banner, executar `npx cookiegate deploy` e colar uma pequena etiqueta `<script>` diferida.
+
+## Construído dentro de Shadow DOM \{#built-inside-shadow-dom}
+
+Os avisos de consentimento ficam frequentemente desconfigurados quando as folhas de estilo do site anfitrião substituem o espaçamento dos botões, o contraste das ligações ou as regras de z-index.
+
+O CookieGate serve `/v1/banner.js` sem dependências de terceiros em tempo de execução e renderiza os quatro estilos integrados (`minimal-bar`, `floating-card`, `frosted-glass` e `docs-native`) dentro de um contentor Shadow DOM isolado que se adapta automaticamente aos esquemas de cores claro e escuro.
+
+## Comece com um único comando \{#start-with-one-command}
+
+Execute a CLI diretamente com `npx cookiegate` (ou instale globalmente se preferir), crie uma pasta de worker e siga o guia de [Início rápido](/docs/getting-started/quick-start/) para implementar o seu primeiro banner em poucos minutos.

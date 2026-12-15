@@ -1,0 +1,44 @@
+---
+title: Egyparancsos telepítés és többworkeres CLI
+description: Telepítsd a CookieGate-et a wrangler.toml kézi szerkesztése nélkül, becsomagolt Worker-konfigurációkkal, automatikus KV-kiépítéssel és XDG Worker-mappákkal.
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cli
+  - npx cookiegate deploy
+  - multi-worker
+  - xdg
+  - wrangler
+tags:
+  - release
+  - cli
+  - deployment
+---
+
+Egy Cloudflare Worker kézi telepítése általában a `wrangler.toml` szerkesztgetésével, KV-névtér azonosítók másolgatásával, `wrangler secret put` futtatásával és a Cloudflare 5 KB-os `[vars]` korlátja miatti aggódással jár, amint nőni kezd a konfigurációd.
+
+A CookieGate CLI-je (`npx cookiegate`, vagy globális telepítés esetén `cookiegate` / `cg`) egyparancsos telepítéssel és elszigetelt, többworkeres XDG-mappákkal megszünteti ezt a felesleges kézi munkát.
+
+{/* truncate */}
+
+## Becsomagolt konfiguráció az 5 KB-os `[vars]` korlát nélkül \{#bundled-config-without-the-5-kb-vars-cap}
+
+A korábbi Cloudflare Worker megoldások gyakran `[vars]` változókba tömték a JSON-konfigurációt, ami azonnal hibára fut, amint több bannert szolgálsz ki vagy teljes Markdown-adatvédelmi tájékoztatót ágyazol be.
+
+Az `npx cookiegate generate` és az `npx cookiegate deploy` ehelyett a `.wrangler/cookiegate/config.json` és `.wrangler/cookiegate/worker.js` fájlokat generálja, amelyek a `createWorker(config)` függvényt hívják meg. A Wrangler ezt a modult közvetlenül a feltöltött Workerbe fordítja, így a `wrangler.toml` Gitből kizárt marad, az 5 KB-os változókorlát pedig teljesen eltűnik.
+
+## Egyetlen parancs az ellenőrzéstől az élő domainig \{#one-command-from-validation-to-live-domain}
+
+Az `npx cookiegate deploy` futtatása automatikusan elvégzi a teljes kiépítési folyamatot:
+
+1. Ellenőrzi a `config.json` fájlt és a `settings.base_domain` mezőt.
+2. Hitelesíti a `CLOUDFLARE_API_TOKEN` tokent, megkeresi a Cloudflare-zónát, és ellenőrzi a Workers Scripts, KV Storage és Workers Routes jogosultságokat.
+3. Újrahasználja vagy létrehozza a `<worker_name>-consent-logs` KV-névteret, és `CONSENT_LOGS` néven beköti.
+4. Generálja a `wrangler.toml` fájlt, telepít a beépített Wrangler binárissal, beköti az egyéni domainedet, és szinkronizálja az `ADMIN_TOKEN` titkot.
+
+## Külön staging, éles és ügyfél-Workerek \{#separate-staging-production-and-client-workers}
+
+Az `npx cookiegate worker create <name>` paranccsal minden telepítés saját mappát kap a `~/.config/cookiegate/<name>/` alatt, saját `config.json` fájllal és opcionális `.env`-felülírásokkal, miközben a hiányzó értékeket a megosztott `~/.config/cookiegate/.env` fájlból örökli.
+
+Az első Worker-mappád beállításához lásd a [Telepítés](/docs/getting-started/deployment/) és a [Többworkeres mappák](/docs/getting-started/multi-worker/) oldalakat.

@@ -1,0 +1,154 @@
+{
+  "homepage.showcase.banners.label": {
+    "message": "Banners",
+    "description": "Tab label for the Banners showcase workflow."
+  },
+  "homepage.showcase.banners.heading": {
+    "message": "Agrega un banner y genera su etiqueta de inserción",
+    "description": "Heading for the Banners showcase workflow."
+  },
+  "homepage.showcase.banners.description": {
+    "message": "Configura orígenes, diseños y políticas de privacidad por banner en {configFile}, y luego genera un listener de host y una etiqueta de script diferido listos para pegar con {snippetCmd}.",
+    "description": "Description of adding a banner and printing its embed snippet."
+  },
+  "homepage.showcase.banners.linkLabel": {
+    "message": "Conectar un sitio",
+    "description": "Link label for the Connecting Sites documentation page."
+  },
+  "homepage.showcase.banners.alt": {
+    "message": "Agregando un banner de CookieGate y generando su fragmento de inserción",
+    "description": "Accessible label for the Banners CLI terminal frame."
+  },
+  "homepage.showcase.cli.label": {
+    "message": "CLI",
+    "description": "Tab label for the CLI showcase workflow."
+  },
+  "homepage.showcase.cli.heading": {
+    "message": "Un solo menú para cada Worker y cada banner",
+    "description": "Heading for the interactive CLI showcase workflow."
+  },
+  "homepage.showcase.cli.description": {
+    "message": "Ejecuta {cliCmd} sin argumentos para elegir una carpeta de Worker, editar banners, revisar resúmenes de consentimiento de 30 días o desplegar directamente en Cloudflare.",
+    "description": "Description of the interactive CookieGate CLI menu."
+  },
+  "homepage.showcase.cli.linkLabel": {
+    "message": "Leer la referencia de la CLI",
+    "description": "Link label for the CLI Reference documentation page."
+  },
+  "homepage.showcase.cli.alt": {
+    "message": "Menú interactivo de terminal de CookieGate",
+    "description": "Accessible label for the interactive CLI terminal frame."
+  },
+  "homepage.showcase.deploy.label": {
+    "message": "Despliegue",
+    "description": "Tab label for the Deploy showcase workflow."
+  },
+  "homepage.showcase.deploy.heading": {
+    "message": "Un solo comando para aprovisionar y desplegar",
+    "description": "Heading for the Deploy showcase workflow."
+  },
+  "homepage.showcase.deploy.description": {
+    "message": "El comando deploy verifica tu token y tu zona de Cloudflare, crea el espacio de nombres KV {kvNamespace}, empaqueta tu configuración en el Worker, vincula tu dominio personalizado y sincroniza {adminToken}.",
+    "description": "Description of provisioning and deploying CookieGate to Cloudflare Workers."
+  },
+  "homepage.showcase.deploy.linkLabel": {
+    "message": "Desplegar en Cloudflare",
+    "description": "Link label for the Deployment documentation page."
+  },
+  "homepage.showcase.deploy.alt": {
+    "message": "Desplegando un Worker de CookieGate en Cloudflare desde la CLI",
+    "description": "Accessible label for the Deploy CLI terminal frame."
+  },
+  "homepage.meta.description": {
+    "message": "Banner de cookies y consentimiento autoalojado en Cloudflare Workers para cualquier sitio web, con control de scripts para CIPA, compatibilidad con GPC y registros KV respetuosos con la privacidad",
+    "description": "Homepage meta description for search engines and social previews."
+  },
+  "homepage.meta.title": {
+    "message": "CookieGate - Un Worker para cada banner de consentimiento",
+    "description": "Homepage browser title."
+  },
+  "homepage.hero.eyebrow": {
+    "message": "Consentimiento de cookies autoalojado",
+    "description": "Short eyebrow label above the homepage headline."
+  },
+  "homepage.hero.title": {
+    "message": "Un Worker para cada banner de consentimiento.",
+    "description": "Primary homepage headline."
+  },
+  "homepage.hero.tagline": {
+    "message": "Aloja banners de consentimiento ligeros para todos tus sitios web en tu propia cuenta de Cloudflare. Los scripts opcionales empiezan desactivados por defecto, Global Privacy Control funciona automáticamente y los registros de consentimiento respetuosos con la privacidad se guardan en tu propio espacio de nombres KV sin scripts SaaS de terceros.",
+    "description": "Homepage summary explaining self-hosted CookieGate banners and privacy defaults."
+  },
+  "homepage.hero.getStarted": {
+    "message": "Comenzar",
+    "description": "Primary call to action linking to the Quick Start guide."
+  },
+  "homepage.hero.learnMore": {
+    "message": "Más información",
+    "description": "Secondary call to action linking to the Overview page."
+  },
+  "homepage.features.multiBanner.title": {
+    "message": "Alojamiento multibanner",
+    "description": "Feature title for hosting multiple website banners from one Worker."
+  },
+  "homepage.features.multiBanner.description": {
+    "message": "Sirve banners de cookies independientes para varios sitios web desde un único despliegue de Worker, cada uno con sus propios orígenes permitidos, textos, diseño y versión de política.",
+    "description": "Feature description for multi-banner hosting."
+  },
+  "homepage.features.zeroTracking.title": {
+    "message": "Inicio sin seguimiento y GPC",
+    "description": "Feature title for default-off tracking and Global Privacy Control."
+  },
+  "homepage.features.zeroTracking.description": {
+    "message": "Las etiquetas opcionales comienzan desactivadas por defecto. Los banners opt-out elegibles pueden activarlas antes respetando Global Privacy Control.",
+    "description": "Feature description for default-off tracking and GPC."
+  },
+  "homepage.features.isolatedDesigns.title": {
+    "message": "Cuatro diseños aislados",
+    "description": "Feature title for the four Shadow DOM banner designs."
+  },
+  "homepage.features.isolatedDesigns.description": {
+    "message": "Elige minimal-bar, floating-card, frosted-glass o docs-native dentro de un contenedor Shadow DOM para que el CSS de tu sitio nunca rompa el aviso.",
+    "description": "Feature description for the four Shadow DOM banner designs."
+  },
+  "homepage.features.embeddedPolicies.title": {
+    "message": "Políticas en Markdown integradas",
+    "description": "Feature title for embedded Markdown privacy policies."
+  },
+  "homepage.features.embeddedPolicies.description": {
+    "message": "Enlaza una política externa por HTTPS o integra contenido en Markdown con fecha last_updated, que se muestra dentro del modal de Preferencias y en /v1/banners/:id/privacy-policy.",
+    "description": "Feature description for embedded Markdown privacy policies."
+  },
+  "homepage.features.multiWorker.title": {
+    "message": "Carpetas XDG multi-Worker",
+    "description": "Feature title for multi-worker XDG configuration folders."
+  },
+  "homepage.features.multiWorker.description": {
+    "message": "Gestiona Workers separados para staging, producción o clientes en ~/.config/cookiegate/<folder>/ con archivos .env por carpeta y credenciales de respaldo compartidas.",
+    "description": "Feature description for multi-worker XDG configuration folders."
+  },
+  "homepage.features.oneCommandDeploy.title": {
+    "message": "Despliegue en un comando y registros KV",
+    "description": "Feature title for one-command deployment and KV consent logs."
+  },
+  "homepage.features.oneCommandDeploy.description": {
+    "message": "Ejecuta npx cookiegate deploy para aprovisionar el KV CONSENT_LOGS, vincular tu dominio personalizado y sincronizar ADMIN_TOKEN sin editar wrangler.toml a mano, y luego exporta registros CSV seguros contra inyección de fórmulas.",
+    "description": "Feature description for one-command deployment and KV consent logs."
+  },
+  "homepage.showcase.heading": {
+    "message": "Más de cerca",
+    "description": "Heading for the interactive CLI workflow showcase section."
+  },
+  "homepage.showcase.tabsLabel": {
+    "message": "Flujos de trabajo de CookieGate",
+    "description": "Accessible label for the showcase workflow tabs."
+  },
+  "homepage.blog.heading": {
+    "message": "En el blog",
+    "description": "Heading for the recent blog posts section on the homepage."
+  },
+  "homepage.blog.description": {
+    "message": "Notas de lanzamiento, guías de despliegue y apuntes sobre consentimiento de cookies autoalojado.",
+    "description": "Subtitle for the recent blog posts section on the homepage."
+  }
+}

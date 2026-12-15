@@ -1,0 +1,79 @@
+---
+id: overview
+title: Přehled
+description: Provozujte lehké cookie bannery pro více webů z jediného vlastního Cloudflare Workeru bez jakýchkoli externích SaaS skriptů.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - přehled
+  - cookie banner
+  - správa souhlasu
+  - cloudflare workers
+  - gpc
+  - self-hosted
+tags:
+  - overview
+  - getting-started
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Provozujte lehké cookie bannery pro každý web, který spravujete, na vlastním účtu Cloudflare, aniž byste načítali skript třetí strany.
+
+## Co to je? \{#what-is-this}
+
+**CookieGate** běží jako vlastní Cloudflare <Terminology title="Vaše nasazení CookieGate běžící na Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology>, který obsluhuje jeden nebo více cookie bannerů z jediné <Terminology title="Soubor JSON ignorovaný Gitem, který obsahuje vaše nastavení a bannery" to="/docs/reference/terminology#cloudflare-and-deploy">konfigurace</Terminology>.
+
+Volitelné sledování je ve výchozím stavu vypnuté, <Terminology title="Hlavička soukromí prohlížeče signalizující nesouhlas se sledováním nebo prodejem dat" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> funguje automaticky a anonymní záznamy souhlasů se ukládají do vašeho vlastního jmenného prostoru <Terminology title="Úložiště klíč-hodnota Cloudflare pro anonymní protokoly souhlasů" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology>. Bannery spravujete, 30denní přehledy kontrolujete a Worker nasazujete pomocí `npx cookiegate` bez nutnosti cokoli instalovat.
+
+## Proč používat CookieGate? \{#why-use-cookiegate}
+
+1. Obsluhuje bannery více webů z jednoho nasazení Workeru, takže spravujete povolené originy, texty i verze zásad na jednom místě.
+2. Udržuje volitelné sledovací tagy (například Google Analytics a Microsoft Clarity) ve výchozím stavu vypnuté a uplatňuje uložené volby pro každý tag zvlášť.
+3. Automaticky respektuje <Terminology title="Hlavička soukromí prohlížeče signalizující nesouhlas se sledováním nebo prodejem dat" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> (`Sec-GPC: 1`) bez dalších skriptů v prohlížeči.
+4. Ukládá anonymní záznamy souhlasů do vašeho vlastního jmenného prostoru <Terminology title="Úložiště klíč-hodnota Cloudflare pro anonymní protokoly souhlasů" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> bez sběru IP adres, e-mailů, user agentů nebo URL stránek.
+5. Nasazuje se jediným příkazem `npx cookiegate deploy`, který připraví úložiště KV, připojí vlastní doménu (nebo bezplatnou adresu workers.dev) a synchronizuje `ADMIN_TOKEN` bez ruční úpravy `wrangler.toml`.
+
+## Klíčové možnosti \{#key-capabilities}
+
+- **Hosting více bannerů** — Definujte více <Terminology title="Nastavení cookie lišty, povolených originů a zásad pro jeden web" to="/docs/reference/terminology#banners-and-consent">bannerů</Terminology> v jednom souboru `config.json`, každý s vlastními `allowed_origins`, vzhledem, sledovacími tagy a `policy_version`.
+- **Start bez sledování** — Ve výchozím stavu jsou volitelné tagy vypnuté v obou režimech. Nastavením [`opt_out_default_on`](./features/consent-and-compliance.mdx) na `true` u opt-out banneru je lze zapnout pouze pro první návštěvy splňující podmínky. Výchozí stav se nikdy nezaznamenává jako udělený souhlas.
+- **Čtyři izolované vzhledy** — Vyberte `minimal-bar`, `floating-card`, `frosted-glass` nebo `docs-native` uvnitř kontejneru <Terminology title="Izolační hranice prohlížeče chránící banner před styly CSS webu" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology> bez jakýchkoli běhových závislostí.
+- **Vložené zásady v Markdownu** — Odkazujte na externí zásady ochrany osobních údajů přes HTTPS nebo vložte Markdown, který se vykreslí uvnitř okna Předvolby i na adrese `/v1/banners/:id/privacy-policy`.
+- **Složky XDG pro více Workerů** — Udržujte oddělené produkční, stagingové nebo klientské Workery pod `~/.config/cookiegate/<folder>/` s přepsáním `.env` pro jednotlivé složky.
+- **Protokoly šetrné k soukromí a CLI** — Filtrujte 30denní přehledy souhlasů a exportujte soubory CSV chráněné proti injekci vzorců z interaktivního menu nebo přímými příkazy CLI.
+
+## Jak to funguje \{#how-it-works}
+
+```mermaid
+flowchart LR
+    Visitor[Návštěvník webu] --> Site[Váš web]
+    Site -->|Načte /v1/banner.js| Worker[CookieGate Worker]
+    Worker -->|Vrátí konfiguraci banneru + region| Site
+    Visitor -->|Přijme, odmítne nebo upraví| Site
+    Site -->|Spustí nebo zastaví volitelné tagy| Tags[Sledovací tagy]
+    Site -->|POST /v1/consent| Worker
+    Worker -->|Uloží anonymní záznam| KV[(CONSENT_LOGS KV)]
+```
+
+Když návštěvník načte vaši stránku, odložený skript `/v1/banner.js` stáhne veřejné nastavení banneru a hrubý region Cloudflare z vašeho <Terminology title="Vaše nasazení CookieGate běžící na Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Workeru</Terminology>.
+
+Volitelné tagy zůstávají vypnuté, dokud CookieGate nenahlásí povolení přes `window.CookieGateOptions.onChange` nebo `window.CookieGate.subscribe()`. Jakmile návštěvník uloží volbu, prohlížeč odešle anonymní rozhodnutí na `POST /v1/consent`, čímž se do <Terminology title="Úložiště klíč-hodnota Cloudflare pro anonymní protokoly souhlasů" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> zapíše záznam šetrný k soukromí.
+
+:::info
+CookieGate hostuje vaše cookie bannery, trasu se zásadami a API pro protokoly souhlasů. Samotný web dál hostuje své stránky a spouští nebo zastavuje volitelné skripty v reakci na callbacky souhlasu z CookieGate.
+:::
+
+## Co budete potřebovat \{#what-you-will-need}
+
+- **Node.js** — v22, v24 nebo v26.
+- **Účet Cloudflare** — Bezplatný tarif pokryje Workers i Workers KV pro většinu webů.
+- **Doména na Cloudflare (volitelné)** — Subdoména jako `consent.example.com` v zóně na vašem účtu Cloudflare pro `settings.base_domain`. Bez ní CookieGate běží na bezplatné adrese `workers.dev`.
+- **Cloudflare API token** — S oprávněními pro Workers Scripts, Workers KV Storage a (u vlastní domény) Workers Routes (vytvoříte v rámci [Nasazení](/docs/getting-started/deployment/)).
+
+## Další kroky \{#next-steps}
+
+- **[Rychlý start](/docs/getting-started/quick-start/)** — Spusťte CLI přes `npx`, vytvořte první banner, nasaďte Worker a vložte ho na svůj web.
+- **[Nasazení](/docs/getting-started/deployment/)** — Projděte si požadovaná oprávnění Cloudflare API tokenu a co vše `npx cookiegate deploy` připraví.
+- **[Složky pro více Workerů](/docs/getting-started/multi-worker/)** — Spravujte oddělené Workery a přihlašovací údaje pod `~/.config/cookiegate/`.
+- **[Bannery a vzhledy](/docs/features/banners-and-designs/)** — Prohlédněte si všechny čtyři vzhledy a nastavte zásady ochrany osobních údajů.

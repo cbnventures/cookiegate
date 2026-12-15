@@ -1,0 +1,101 @@
+---
+id: multi-worker
+title: תיקיות למספר Workers
+description: נהלו CookieGate Workers נפרדים ל-production, ל-staging או ללקוחות באמצעות תיקיות הגדרות XDG וקובצי .env לכל תיקייה.
+sidebar_position: 3
+keywords:
+  - cookiegate
+  - multi-worker
+  - xdg
+  - config folders
+  - env overrides
+  - staging
+tags:
+  - getting-started
+  - configuration
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+הפעילו <Terminology title="פריסת ה-CookieGate שלכם שרצה על Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Workers</Terminology> נפרדים של CookieGate עבור staging, production או לקוחות שונים מתוך CLI אחד באמצעות <Terminology title="תיקיית הגדרות XDG מבודדת תחת ~/.config/cookiegate/" to="/docs/reference/terminology#logs-and-cli">תיקיות Worker</Terminology> בעלות שם בתקן XDG.
+
+## למה להשתמש בתיקיות למספר Workers? \{#why-use-multi-worker-folders}
+
+1. מפריד בין Workers של staging ו-production כדי שתוכלו לבדוק שינויים בבאנרים בבטחה לפני שמשנים אתרים פעילים.
+2. מבודד חשבונות Cloudflare של לקוחות או ארגונים שונים באמצעות פרטי גישה בקובץ `.env` לכל תיקייה.
+3. שומר את `config.json`, את `wrangler.toml` שנוצר ואת חבילת `.wrangler/cookiegate/` של כל Worker בתיקייה נקייה משלו.
+
+## איך עובד איתור קובץ ההגדרות \{#how-config-discovery-works}
+
+כשמריצים פקודה בלי `--config` או `--worker`, CookieGate מחפש את `config.json` בדיוק בסדר העדיפויות הזה:
+
+1. **תיקיית העבודה הנוכחית** (`./config.json`)
+2. **שורש הפרויקט** (תיקיית האב הקרובה ביותר שמכילה `package.json` או `.git`)
+3. **תיקיית השורש של XDG** (`~/.config/cookiegate/config.json`, מיקום ותיק ל-Worker יחיד)
+4. **תת-תיקיות XDG בעלות שם** (`~/.config/cookiegate/<folder>/config.json`)
+
+אם עדיין לא קיים `config.json` באף מקום, CookieGate יוצר בהרצה הראשונה את `~/.config/cookiegate/default/config.json` מתוך `config.sample.json`.
+
+## יצירה, העברה, שינוי שם ומחיקה של תיקיות Worker \{#creating-migrating-renaming-and-deleting-worker-folders}
+
+שמות תיקיות Worker חייבים להיות באותיות קטנות ותואמים לביטוי `/^[a-z0-9][a-z0-9_-]{0,63}$/` (למשל `default`, `staging` או `client-acme`).
+
+```bash
+# Create a new worker folder with a starter config.json
+npx cookiegate worker create staging
+
+# List all named worker folders under ~/.config/cookiegate/
+npx cookiegate worker list
+
+# Migrate legacy root files (config.json, .env, wrangler.toml, .wrangler) into a named folder (default: "default")
+npx cookiegate worker migrate
+npx cookiegate worker migrate main
+
+# Rename an existing worker folder
+npx cookiegate worker rename default main
+
+# Delete a worker folder (prompts for confirmation unless -y/--yes is passed)
+npx cookiegate worker delete staging
+npx cookiegate worker delete staging --yes
+```
+
+הפקודה `npx cookiegate worker create <name>` כותבת את `~/.config/cookiegate/<name>/config.json` כאשר `settings.worker_name` כבר מוגדר מראש ל-`<name>`.
+
+הפקודה `npx cookiegate worker migrate [target]` מעבירה קבצים ותיקים מרמת השורש (`config.json`, `.env`, `wrangler.toml` ו-`.wrangler`) מהתיקייה `~/.config/cookiegate/` אל `~/.config/cookiegate/<target>/`, בלי לדרוס פריטים קיימים. אם בתיקיית `<target>` כבר יש `config.json` או `.env`, שום דבר לא מועבר וכל הקבצים הישנים נשארים בשורש, כך ש-`config.json` וקובץ ה-`.env` שלו תמיד נשארים יחד.
+
+הפקודה `npx cookiegate worker delete <name>` מוחקת גם את קובץ ה-`.env` של התיקייה, ואיתו את טוקן ה-API של Cloudflare, את `COOKIEGATE_ADMIN_TOKEN` ואת כל סוד אחר שנשמר בו. ה-Worker שנפרס נשאר ב-Cloudflare.
+
+## הפניית פקודות לתיקיית Worker \{#targeting-a-worker-folder}
+
+העבירו `-w, --worker <name>` לכל פקודת CLI, או העבירו `-c, --config <path>` עבור נתיב קובץ מותאם אישית:
+
+```bash
+npx cookiegate validate --worker staging
+npx cookiegate banner list --worker staging
+npx cookiegate deploy --worker staging
+npx cookiegate logs summary --worker staging
+```
+
+בתפריט האינטראקטיבי (`npx cookiegate`), CookieGate מציג בורר **Worker Folder** בהפעלה בכל פעם שמתגלים מספר קובצי הגדרות, ומאפשר להחליף, ליצור, להעביר, לשנות שם או למחוק תיקיות דרך **Switch Worker Folder** ו-**Manage Worker Folders**.
+
+## קובצי `.env` לכל תיקייה \{#per-folder-env-files}
+
+קובץ `.env` תמיד נמצא לצד ה-`config.json` שלו. CookieGate קורא ושומר סודות רק בקובץ `.env` שנמצא באותה תיקייה כמו ה-`config.json` הפעיל (למשל `~/.config/cookiegate/<folder>/.env`, או `/path/to/.env` עבור `--config /path/to/config.json`). הוא אף פעם לא שואל `.env` מתיקיית Worker אחרת או מהתיקייה המשותפת `~/.config/cookiegate/`.
+
+כש-CookieGate קורא את `CLOUDFLARE_API_TOKEN` (עבור `deploy`) או את `COOKIEGATE_ADMIN_TOKEN` (עבור `deploy` ו-`logs`): קובץ ה-`.env` שלצד ה-`config.json` הפעיל גובר; משתנה מה-shell משמש רק כשאין בקובץ ה-`.env` את המפתח. הדגל `--token` תמיד גובר. העברה, שינוי שם או מחיקה של תיקיית Worker מעבירים או מסירים את קובץ ה-`.env` שלה יחד עם ה-`config.json`. מעבר בין תיקיות Worker בתפריט האינטראקטיבי מנקה את ערכי ה-`.env` של התיקייה הקודמת, כך שטוקן של Worker אחד לא נעשה בו שימוש חוזר ב-Worker אחר.
+
+```text title="~/.config/cookiegate/"
+~/.config/cookiegate/
+├── main/
+│   ├── config.json       # Production banners and settings
+│   ├── .env              # Production COOKIEGATE_ADMIN_TOKEN
+│   ├── wrangler.toml     # Generated (gitignored)
+│   └── .wrangler/        # Generated bundle
+└── client-acme/
+    ├── config.json       # Client banners and settings
+    └── .env              # Client-specific CLOUDFLARE_API_TOKEN + COOKIEGATE_ADMIN_TOKEN
+```
+
+:::tip
+שימו את `CLOUDFLARE_API_TOKEN` ואת `COOKIEGATE_ADMIN_TOKEN` בקובץ ה-`.env` של כל תיקיית Worker. כדי לשתף טוקן Cloudflare אחד בין כמה Workers בלי להעתיק אותו, ייצאו אותו (export) ב-shell.
+:::

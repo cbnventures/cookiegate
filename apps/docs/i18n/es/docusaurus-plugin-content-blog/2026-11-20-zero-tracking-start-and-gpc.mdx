@@ -1,0 +1,43 @@
+---
+title: Inicio sin seguimiento, GPC y registros KV respetuosos con la privacidad
+description: Cómo CookieGate mantiene desactivado el seguimiento opcional en visitas nuevas, respeta Global Privacy Control automáticamente y guarda el consentimiento sin datos personales.
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cipa
+  - gpc
+  - consent logs
+  - cloudflare kv
+  - privacy
+tags:
+  - privacy
+  - compliance
+  - architecture
+---
+
+Un banner de consentimiento que primero carga scripts de seguimiento y luego pide permiso anula su propio propósito. CookieGate se diseñó alrededor de una regla más estricta: el seguimiento opcional comienza desactivado por defecto, sin importar si el banner está en modo `opt-in` u `opt-out`.
+
+{/* truncate */}
+
+## Por qué las visitas nuevas comienzan desactivadas por defecto \{#why-fresh-visits-start-off-by-default}
+
+La versión 1.0.0 añade una excepción por banner para visitas `opt-out` elegibles con `opt_out_default_on: true`. A continuación se describe la configuración predeterminada.
+
+En una primera visita sin una decisión guardada que coincida con el `banner_id` y la `policy_version` activos, `window.CookieGateOptions.onChange` notifica que todas las etiquetas de seguimiento opcionales están desactivadas.
+
+Google Analytics, Microsoft Clarity y cualquier etiqueta personalizada solo se activan cuando el visitante toma una decisión explícita o regresa con una elección guardada coincidente. Si excluyes páginas sensibles como `/checkout` mediante `disabledUrls`, CookieGate mantiene las etiquetas opcionales desactivadas en esas rutas de forma local sin enviar nunca las URLs visitadas al Worker.
+
+## Global Privacy Control automático \{#automatic-global-privacy-control}
+
+Cuando `honor_gpc` está habilitado, CookieGate comprueba tanto `navigator.globalPrivacyControl` en el navegador como `Sec-GPC: 1` en la solicitud.
+
+Si el navegador de un visitante envía GPC, las etiquetas opcionales permanecen desactivadas incluso si existe una aceptación anterior guardada en `localStorage`. El registro de consentimiento resultante guarda `method: "default"` y `reason: "gpc"` para que los resúmenes de 30 días muestren con exactitud cuántas visitas quedaron protegidas por GPC.
+
+## Registros de auditoría sin recopilar datos personales \{#audit-trails-without-collecting-pii}
+
+Los equipos de cumplimiento a menudo necesitan demostrar las tasas de consentimiento sin convertir el almacén de registros en otro riesgo de datos personales.
+
+Cuando `CONSENT_LOGS` está vinculado en Cloudflare KV, `POST /v1/consent` rechaza estrictamente claves desconocidas en la carga útil y guarda únicamente un UUID anónimo (`consent_id`), marca de tiempo, método, motivo, `policy_version`, código aproximado de país/región de Cloudflare y decisiones por etiqueta. Nunca se almacenan direcciones IP, correos electrónicos, user agents ni URLs de páginas.
+
+Lee [Consentimiento y cumplimiento](/docs/features/consent-and-compliance/) y [Registros de consentimiento](/docs/features/consent-logs/) para consultar el esquema completo y las opciones de exportación CSV.

@@ -1,0 +1,62 @@
+---
+id: architecture
+title: Arhitektura
+description: Spoznajte, kako CookieGate zapakira config.json v Worker brez doseganja omejitve 5 KB za vars, in preglejte vse končne točke HTTP Workerja.
+sidebar_position: 3
+keywords:
+  - cookiegate
+  - arhitektura
+  - createWorker
+  - končne točke
+  - wrangler
+  - cloudflare workers
+tags:
+  - reference
+  - architecture
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Spoznajte, kako CookieGate iz `config.json` ustvari samostojne pakete Workerja ter izpostavi svoje javne poti pasic in avtenticirano skrbniško pot HTTP.
+
+## Zapakirana konfiguracija Workerja (`createWorker`) \{#bundled-worker-config-createworker}
+
+Cloudflare Workers uveljavljajo omejitev 5 KB na posamezno besedilno vezavo `[vars]` v `wrangler.toml`, kar konfiguracije z več pasicami in vdelanimi politikami Markdown hitro presežejo.
+
+Namesto serializacije JSON v `[vars]` ukaza `npx cookiegate generate` in `npx cookiegate deploy` poleg vašega `config.json` v `.wrangler/cookiegate/` ustvarita dve generirani datoteki:
+
+- **`.wrangler/cookiegate/config.json`** — Preverjena kopija vaše konfiguracije Workerja.
+- **`.wrangler/cookiegate/worker.js`** — Generirani vstopni modul, ki uvozi `createWorker` iz paketa `cookiegate` in izvozi `createWorker(config)`.
+
+```mermaid
+flowchart LR
+    Config[config.json] -->|npx cookiegate generate / deploy| Bundle[.wrangler/cookiegate/worker.js + config.json]
+    Config -->|npx cookiegate generate / deploy| Toml[wrangler.toml]
+    Bundle --> Wrangler[Vgrajeni Wrangler]
+    Toml --> Wrangler
+    Wrangler -->|Namesti paket + custom_domain| Edge[Cloudflare Edge Worker]
+    Edge -->|Bere/Zapisuje| KV[(CONSENT_LOGS KV)]
+```
+
+Ker Wrangler statični uvoz JSON zapakira neposredno v skript Workerja, se vaša konfiguracija dostavi znotraj Workerja brez obremenitve razčlenjevanja JSON med izvajanjem in brez omejitve 5 KB za `[vars]`.
+
+## Končne točke HTTP Workerja \{#worker-http-endpoints}
+
+Vsak nameščeni CookieGate <Terminology title="Vaša namestitev CookieGate na Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> izpostavi javne poti za pasice in eno skrbniško končno točko z avtentikacijo Bearer:
+
+| Metoda | Pot                              | Namen                                                                                                                       |
+|--------|----------------------------------|-----------------------------------------------------------------------------------------------------------------------------|
+| `GET`  | `/`                              | Streže minimalistično pristajalno stran stanja Workerja (podprt je tudi `HEAD`).                                            |
+| `GET`  | `/health`                        | Vrne `{ ok: true, service: "cookiegate", banner_count }` za preverjanje delovanja.                                          |
+| `GET`  | `/v1/banner.js`                  | Streže skript pasice Shadow DOM brez odvisnosti (`Cache-Control: public, max-age=300`).                                     |
+| `GET`  | `/v1/banners/:id/config`         | Vrne javno konfiguracijo pasice, grobo državo/regijo Cloudflare, `requires_opt_in` in `requires_reject_all` s strogim CORS. |
+| `GET`  | `/v1/config?banner_id=:id`       | Vzdevek s poizvedbenim parametrom za `/v1/banners/:id/config`.                                                              |
+| `GET`  | `/v1/banners/:id/privacy-policy` | Izriše varno samostojno stran HTML s politiko ali vrne preusmeritev `302` na `privacy_policy_url`.                          |
+| `POST` | `/v1/consent`                    | Preveri izvor, različico politike, pravila GPC in vsebino, nato zapiše `ConsentRecord` v KV.                                |
+| `GET`  | `/v1/admin/consents`             | Vrne filtriran povzetek JSON + zapise ali CSV ob avtorizaciji z `Authorization: Bearer <token>`.                            |
+
+## Meje izvorov in zasebnosti \{#origin-and-privacy-boundaries}
+
+- **Strogi seznami dovoljenih izvorov** — `/v1/banners/:id/config` in `POST /v1/consent` preverjata glavo `Origin` glede na seznam `allowed_origins` pasice (`https://` ali `http://localhost`).
+- **Brez URL-jev strani v zahtevah** — Nastavitev `referrerpolicy="no-referrer"` na oznaki `<script>` prepreči zapisovanje obiskanih URL-jev v dnevnike Workerja, `POST /v1/consent` pa zavrne vsak nepričakovan ključ JSON.
+- **Izolacija Shadow DOM** — `/v1/banner.js` se izriše v izoliranem korenu <Terminology title="Izolacijska meja brskalnika, ki preprečuje vpliv CSS spletnega mesta na pasico" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology> z atributi `data-cg-theme`, usklajenimi z gostiteljem, dedovanimi spremenljivkami CSS `--cg-*` in izrecnimi priključki `::part(...)`. Izbirni URL-ji `stylesheets` se preverjajo varno (samo `https:` ali `http:` istega izvora/localhost), `customCss` pa se vstavi izključno prek `textContent`.

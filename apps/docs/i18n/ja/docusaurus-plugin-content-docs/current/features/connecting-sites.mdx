@@ -1,0 +1,178 @@
+---
+id: connecting-sites
+title: サイトの接続
+description: 静的サイトやDocusaurusアプリにCookieGateバナーを埋め込み、リアルタイムの同意変更を購読し、機密ルートを除外します。
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - embed snippet
+  - window.CookieGate
+  - docusaurus
+  - route exclusions
+  - tracking
+tags:
+  - features
+  - integration
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+あらゆるWebサイトやDocusaurusアプリをCookieGate Workerに接続し、各トラッキングタグの許可が通知されるまで任意スクリプトをオフのまま保ちます。
+
+## 埋め込みスニペットを生成する \{#generate-an-embed-snippet}
+
+対象の <Terminology title="1つのサイトの同意プロンプト、オリジン、ポリシー設定" to="/docs/reference/terminology#banners-and-consent">バナー</Terminology> の `allowed_origins` にサイトの正確なオリジンが含まれていることを確認し、埋め込みタグを出力します。
+
+```bash
+npx cookiegate snippet --banner-id main-site
+```
+
+デフォルトでは、`npx cookiegate snippet` はアクティブな `config.json` の `https://<settings.base_domain>` を使います。`settings.base_domain` が空の場合は、前回の `npx cookiegate deploy` で保存されたworkers.devのURLを使います。URLを上書きする場合は `--endpoint https://...` を渡します。
+
+```html
+<!-- サイト側で setTagEnabled を定義し、許可されるまで任意タグはオフに保ちます。 -->
+<script>
+  window.CookieGateOptions = {
+    // 任意のデザイン上書き: theme: 'auto', design: 'docs-native', position: 'bottom-right', dismissible: true, showLocation: false,
+    // 任意: locale: 'auto', // 'auto' または BCP-47 タグ（例: 'fr', 'de', 'ar'）
+    // 任意: disabledUrls: ['/checkout', '/privacy'],
+    // 任意: policy: { markdown: '# Privacy Policy', lastUpdated: '2026-12-12' },
+    // 任意: styleMode: 'extend', stylesheets: ['/cookiegate.css'], customCss: ':host { --cg-accent: #2563eb; }',
+    onChange: function (state) {
+      window.setTagEnabled("google_analytics", state.choices["google_analytics"] === true);
+      window.setTagEnabled("microsoft_clarity", state.choices["microsoft_clarity"] === true);
+    }
+  };
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+<!-- 後から登録するリスナーには window.CookieGate.subscribe(callback) を使用します。 -->
+```
+
+静的・動的を問わず、スクリプトタグには必ず `referrerpolicy="no-referrer"` を指定し、初回リクエストで訪問者のページURLがWorkerへ送信されないようにしてください。
+
+## ホストサイト側での表示上書き \{#host-site-presentation-overrides}
+
+`window.CookieGateOptions` では、`locale`、`translations`、`policy`、`stylesheets`、`customCss`、`styleMode`、`disabledUrls`、`legacyScripts`、`onChange` に加え、表示系オプション（`theme`、`design`、`position`、`dismissible`、`showLocation`）を上書きできます。無効な値が渡された場合はサーバー側のバナー設定にフォールバックします。
+
+コンプライアンスおよびセキュリティに関するルール（`allowed_origins`、`policy_version`、`consent_max_age_days`、`preset`、`default_mode`、`opt_in_regions`、`opt_out_default_on`、`reject_all`、`reject_all_regions`、`honor_gpc`、`unknown_region_mode`、`tags`、`entity_name`）は `config.json` による管理者専用設定のまま保護されます。
+
+## 同意状態の変更を処理する \{#handling-consent-changes}
+
+`onChange` および `subscribe()` のコールバックは毎回 `{ status, choices, decided, blocked, gpc }` を受け取ります。初期状態は `status` が `pending`・`choices` が空で、その後 `ready` または `error` に遷移します。存在しないタグや `false` のタグはオフとして扱ってください。
+
+```js
+// バナースクリプト読み込み後に購読します。後から登録したリスナーにも現在の状態が即座に通知されます。
+const unsubscribe = window.CookieGate.subscribe(({ choices }) => {
+  window.setTagEnabled('google_analytics', choices['google_analytics'] === true);
+});
+
+// リスナーを解除するときに unsubscribe() を呼び出します。
+```
+
+`opt_out_default_on` が有効な場合、訪問者がまだ選択していなくても実効的な `choices` が `true` になることがあります。これを「記録済みの同意」として扱わないでください。`setTagEnabled` では有効・無効の両方の処理を実装し、後から変更できるよう目立つ場所に「プライバシー設定」ボタンを用意してください。
+
+開始・停止APIを持つ連携先では、クリーンアップ関数を同期的に返します。以下はサイト側に `analytics` が用意されている場合の例です。
+
+```js
+window.CookieGate.onConsent('google_analytics', () => {
+  analytics.start();
+  return () => analytics.stop();
+});
+```
+
+拒否、タグをオフにして保存、または除外ルートへの遷移などで許可が失われるとクリーンアップが実行され、再度許可されれば再開できます。保留中の読み込み・タイマー・キュー済みイベントをキャンセルし、プロバイダーの収集を停止して必要に応じて任意のストレージをクリアしてください。script要素を削除しても実行済みコードのアンロードや送信済みデータの取り消しはできません。レガシースクリプト注入は保存済みまたは明示的な許可を待ち、停止処理を持たないため、アクティブなトラッキングには停止可能なハンドラーを使ってください。
+
+### ランタイムAPIメソッド \{#runtime-api-methods}
+
+| メソッド                                   | 用途                                                                 |
+|----------------------------------------|--------------------------------------------------------------------|
+| `window.CookieGate.subscribe(fn)`      | 同意状態の更新をリアルタイム購読し、`unsubscribe` 関数を返します。                           |
+| `window.CookieGate.getState()`         | 現在の状態オブジェクト全体（`{ status, choices, decided, blocked, gpc }`）を取得します。 |
+| `window.CookieGate.getConsent()`       | 現在有効なタグごとの選択マップを取得します。                                             |
+| `window.CookieGate.hasConsent(key)`    | 現在のURLで指定した任意タグが実質的に許可されている場合のみ `true` を返します。                      |
+| `window.CookieGate.onConsent(key, fn)` | 有効化時に実行します。クリーンアップ関数を返すと取り消し・再開に対応し、返さない場合は1度だけ実行されます。             |
+| `window.CookieGate.openPreferences()`  | 詳細設定モーダルを任意のタイミングで開きます（フッターの「プライバシー設定」ボタンなどに接続します）。                |
+| `window.CookieGate.resetConsent()`     | ブラウザに保存された選択を消去し、訪問者に再度バナーを表示します。                                  |
+| `window.CookieGate.refresh()`          | History APIフックを経由しない独自ルーターでの遷移後にURL除外ルールを再評価します。                   |
+| `window.CookieGate.setTheme(theme)`    | 実行時にバナーテーマを切り替えます（`'auto'`、`'light'`、`'dark'`）。                    |
+| `window.CookieGate.setLocale(locale)`  | 実行時にバナー言語を切り替えます（`'auto'` または `'fr'`、`'ar'` などのBCP-47タグ）。          |
+
+:::warning
+初回コールバックが呼ばれる前、およびスクリプトの読み込みに失敗した場合でも、タグマネージャー・トラッキングスクリプト・自動ページビュー計測・セッションリプレイはオフのまま保ってください。各ハンドラーは複数回呼ばれても安全に動くようにし、非同期ロード後に許可を再確認し、タグが `false` になったら収集を停止してください。
+:::
+
+## ホストサイトからポリシーMarkdownを渡す \{#supplying-policy-markdown-from-the-host-site}
+
+`/v1/banner.js` を読み込む前に `window.CookieGateOptions.policy` を設定すると、サイトのバンドルからMarkdownを直接レンダリングできます。
+
+- 見出し、段落、箇条書きリスト、太字、絶対パスの `https://` リンクに対応しています。
+- 先頭のYAMLフロントマターは自動で除去され、生のHTMLやMDXタグはエスケープ済みのプレーンテキストとして表示されます。
+- 有効な `YYYY-MM-DD` 形式の `lastUpdated` 日付を明示的に渡してください。無効な日付、空の本文、閉じられていないフロントマターがある場合は任意トラッキングがオフのままになります。
+
+## Docusaurus連携の例 \{#docusaurus-integration-example}
+
+ビルド時に `docusaurus.config.js` で公開用プライバシーポリシーファイルを読み込みます。
+
+```js title="docusaurus.config.js"
+import { readFileSync } from 'node:fs';
+
+const customFields = {
+  privacyMarkdown: readFileSync('docs/privacy.md', 'utf8'),
+  privacyUpdated: '2026-12-10',
+};
+```
+
+`src/theme/Root.js` でバナーを1度だけ読み込みます。ドメイン、バナーID、除外パス、トラッキングハンドラーは環境に合わせて置き換えてください。
+
+```jsx title="src/theme/Root.js"
+import React, { useEffect } from 'react';
+import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
+import { setGoogleAnalytics, setMicrosoftClarity } from '../tracking';
+
+export default function Root({ children }) {
+  const { siteConfig: { customFields } } = useDocusaurusContext();
+
+  useEffect(() => {
+    if (document.getElementById('cookiegate-loader')) return;
+
+    window.CookieGateOptions = {
+      disabledUrls: ['/checkout', '/docs/private', '/search?preview=1', '#sensitive'],
+      policy: {
+        markdown: customFields.privacyMarkdown,
+        lastUpdated: customFields.privacyUpdated,
+      },
+      onChange({ choices }) {
+        setGoogleAnalytics(choices['google_analytics'] === true);
+        setMicrosoftClarity(choices['microsoft_clarity'] === true);
+      },
+    };
+
+    const loader = document.createElement('script');
+    loader.id = 'cookiegate-loader';
+    loader.dataset.bannerId = 'main-site';
+    loader.referrerPolicy = 'no-referrer';
+    loader.src = 'https://consent.example.com/v1/banner.js';
+    document.head.appendChild(loader);
+  }, [customFields]);
+
+  return <>{children}</>;
+}
+```
+
+## 機密ページを除外する \{#excluding-sensitive-pages}
+
+`CookieGateOptions.disabledUrls` にルート相対パス（ベースパスを含む）または同一オリジンの絶対URLを指定します。
+
+- 照合時は末尾スラッシュを無視し、デコード済みパスを完全一致で比較するため、子ルートも明示的に列挙してください。
+- パスのみのルールはそのパス上のすべてのクエリとハッシュに適用されます。クエリやハッシュを含むルールはそのクエリ・ハッシュに完全一致します。
+- CookieGateは初回読み込み、`history.pushState`、`history.replaceState`、`popstate`、`hashchange` をブラウザ内ローカルでフックし、訪問URLをWorkerへ送信することは一切ありません。
+- 除外ルート上では、訪問者が以前同意していてもローカルで任意タグがオフに保たれます。許可されたルートへ戻ると保存済みの選択が復元されます。
+
+:::info
+従来の `<script type="text/plain">` タグを自動有効化するには、`disabledUrls` やホストリスナーを使わずに `legacyScripts: true` を設定する必要があります。静的なscriptタグは一度実行するとアンロードできないため、任意タグはホスト側の開始・停止関数へ移行することをおすすめします。
+:::

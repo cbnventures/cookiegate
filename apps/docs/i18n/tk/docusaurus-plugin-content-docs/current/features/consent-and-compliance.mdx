@@ -1,0 +1,82 @@
+---
+id: consent-and-compliance
+title: Razylyk we laýyklyk
+description: CIPA üçin yzarlamasyz başlangyjy, GDPR üçin sebit opt-in düzgünlerini, awtomatik Global Privacy Control goldawyny we syýasat wersiýasy boýunça gaýtadan soramagy üpjün ediň.
+sidebar_position: 3
+keywords:
+  - cookiegate
+  - cipa
+  - gdpr
+  - gpc
+  - opt-in regions
+  - tracking tags
+tags:
+  - features
+  - compliance
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Täze girişlerde hökmany däl yzarlamany başlangyçda öçürilen saklaň, sebit opt-in talaplaryny ýerine ýetiriň we her bannerde Global Privacy Control-y awtomatik berjaý ediň.
+
+## Başlangyç gizlinlik şablonlary \{#starter-privacy-presets}
+
+Işletmezden öň sebit gizlinlik düzgünlerini ýatda saklamak zerur bolmaz ýaly her banner üçin bir `preset` saýlaň:
+
+- **`balanced` (başlangyç)** — Saýlanýança hökmany däl tegleri öçürilen saklaýan `opt-out` tertibini ulanýar (`opt_out_default_on: false`), talap edilýän ýerde ilkinji ekranda **Hemmesini ret et** düwmesini görkezýär (`reject_all: "as-required"`), näbelli ýerleşişlerde ýapyk şowsuzlyk ulanýar (`unknown_region_mode: "opt-in"`) we GPC-ni berjaý edýär.
+- **`strict`** — Ähli ýerde açyk opt-in talap edýär (`default_mode: "opt-in"`, `reject_all: "always"`). Saýtyňyz Microsoft Clarity, sessiýa gaýtadan oýnatma ýa-da mahabat piksellerini ulanýan bolsa maslahat berilýär.
+- **`permissive`** — `opt_in_regions` daşyndaky täze girişler üçin hökmany däl tegleri işjeň başlatýar (`opt_out_default_on: true`, `reject_all: "as-required"`). ABŞ CIPA, sessiýa gaýtadan oýnatma we opt-out simmetriýa töwekgelçiliklerini öz içine alýar.
+- **`custom`** — Her meýdany açyk üýtgedip bilmegiňiz üçin ýapyk şowsuzlyk başlangyç bahalaryndan başlaýar.
+
+## Yzarlamasyz başlangyç (CIPA § 631) \{#zero-tracking-start-cipa--631}
+
+Başlangyçda, gabat gelýän ýatda saklanan karary bolmadyk täze girişde CookieGate hem `opt-in`, hem-de `opt-out` tertiplerinde her hökmany däl yzarlama tegini **öçürilen** ýagdaýda başlatýar.
+
+- Bu başlangyç sazlama bilen Google Analytics, Microsoft Clarity we islendik ýörite yzarlama tegleri myhman olara açyk rugsat berýänçä ýa-da häzirki `banner_id` we <Terminology title="Üýtgedilende gaýtadan soramagy işe girizýän wersiýa setiri" to="/docs/reference/terminology#privacy-and-compliance">syýasat wersiýasy</Terminology> üçin gabat gelýän ýatda saklanan karar ulanylýança petiklenen galýar.
+- Berk zerur bolan ammar işjeň galýar we hiç haçan hökmany däl öçürip-ýakyjy hökmünde görkezilmeýär.
+
+### Islege görä opt-out başlangyjy \{#optional-opt-out-start}
+
+Karardan öň hökmany däl tegleri işletmek üçin bannerde `"preset": "permissive"` (ýa-da `"default_mode": "opt-out"` bilen `"opt_out_default_on": true`) belläň. Bu sazlamany diňe hukuk seljermäňiz saýlawdan öň maglumat ýygnamaga rugsat berýän ýerde ulanyň; Microsoft Clarity ýa-da mahabat piksellerini işledýän bolsaňyz `strict` ulanyň.
+
+- Worker bu giriş üçin `requires_opt_in: false` kesgitlemelidir. Başlangyç `unknown_region_mode: "opt-in"` bilen täze ABŞ girişi laýyk gelýär, ýöne Germaniýa, Kwebek, welaýaty näbelli Kanada girişi, näbelli ýerleşişler we şowsuz sazlama ýüklemeleri öçürilen galýar.
+- `unknown_region_mode: "opt-out"` bellemek `default_mode` `"opt-out"` bolanda ýerleşiş metamaglumatlary näbelli girişleriň hem laýyk gelmegine mümkinçilik berýär. Aýrylan sahypalar, berjaý edilýän GPC we ýatda saklanan ret etmeler ýa-da ýörite saýlawlar henizem ileri tutulýar.
+- `reject_all: "always"` bilen **Hemmesini ret et** ilkinji ekranda görkezilýär; `reject_all: "as-required"` bilen bolsa **Sazlamalar** içinde (we opt-in sebitlerde ilkinji ekranda; `reject_all_regions` bellenen bolsa, diňe şol sanawdaky sebitlerde) görkezilýär. `decided` `false` bolan wagtynda netijeli saýlawlar `true` bolup biler we CookieGate başlangyç işletmäni hiç haçan razylyk hökmünde žurnala ýazmaýar.
+- Ret etmek ähli birikdirilen tegleri duruzýar, tegi öçürmek bolsa ony häzirki sahypada derrew duruzýar. Bu sazlamany işletmezden öň [duruzma dolandyryjylaryny birikdiriň](./connecting-sites.mdx).
+
+## Sebit opt-in düzgünleri \{#regional-opt-in-rules}
+
+Her banner `default_mode` (`"opt-in"` ýa-da `"opt-out"`), ISO ýurt ýa-da ýurt-sebit kodlarynyň `opt_in_regions` sanawyny we `unknown_region_mode` (`"opt-in"` ýa-da `"opt-out"`) görkezijisini yglan edýär.
+
+- Başlangyçda `opt_in_regions` ÝB/ÝEG, `GB` (Beýik Britaniýa), `CH` (Şweýsariýa) we `CA-QC` (Kwebek) sebitlerini öz içine alýan 33 sebiti saklaýar.
+- `/v1/banners/:id/config` Cloudflare-de işlände, Worker Cloudflare-iň umumy ýurt we sebit metamaglumatlaryny okaýar we `default_mode` `"opt-in"` bolanda ýa-da myhmanyň sebiti `opt_in_regions` sanawyna gabat gelende `requires_opt_in: true` gaýtarýar. Ýerleşiş ýa-da Kanada welaýaty ýok bolanda, Worker `unknown_region_mode: "opt-in"` (başlangyç) astynda `true`, `unknown_region_mode: "opt-out"` astynda bolsa `false` gaýtarýar.
+- `reject_all: "as-required"` **Hemmesini ret et** düwmesini diňe `requires_opt_in` `true` bolanda ilkinji ekranda görkezýär we elmydama **Sazlamalar** içinde saklaýar.
+- `reject_all_regions` (hökmany däl) `"as-required"` tertibini opt-in sebitleriňiziň diňe käbirine çäklendirýär. Her kod `opt_in_regions` sanawynda hem bolmaly, `US` ýaly ýurt kody bolsa `US-CA` kodyny hem öz içine alýar. Myhmanyň ýurt ýa-da ýurt-sebit kody sanawa gabat gelende ýa-da ýerleşiş ýok ýa-da näbelli bolanda Worker `requires_reject_all: true` gaýtarýar. Ilkinji ekrandaky **Hemmesini ret et** diňe `requires_opt_in` we `requires_reject_all` ikisi hem `true` bolanda görkezilýär. Opt-in talap edilýän beýleki myhmanlar **Hemmesini kabul et** we **Sazlamalar** düwmelerini görýär we **Sazlamalar** içinde hemmesini ret edip bilýär. `default_mode: "opt-in"` bilen bu topara sanawyň daşyndaky ähli myhmanlar girýär. `requires_opt_in` `true` bolan ähli ýerde ilkinji ekranda **Hemmesini ret et** görkezmek üçin bu meýdany goşmaň.
+- `reject_all: "preferences-only"` **Hemmesini ret et** düwmesini ilkinji ekranda gizläp, **Sazlamalar** içinde saklaýar. Düzgünleşdirijiler köplenç ilkinji ekranda deň derejede görkezilýän ret etmäni talap edýändigi üçin, laýyklyk seljermäňiz tassyklamasa `"preferences-only"` görkezijisini `opt_in_regions`, `dismissible: false` ýa-da `opt_out_default_on: true` bilen jübütlemekden saklanyň.
+
+## Global Privacy Control (GPC) \{#global-privacy-control-gpc}
+
+`honor_gpc` `true` bolanda (başlangyç), CookieGate hem brauzeriň `navigator.globalPrivacyControl` signalyny, hem-de `Sec-GPC: 1` talap sözbaşysyny barlaýar.
+
+- Işjeň <Terminology title="Yzarlamazlygy ýa-da satmazlygy talap edýän brauzer gizlinlik sözbaşysy" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> signaly brauzerde öňki ýatda saklanan razylyk bar bolsa-da, her hökmany däl tegi öçürilen saklaýar.
+- GPC işjeň wagtynda ýazylan razylyk ýazgylary auditleriň GPC petiklemelerini el bilen ret etmelerden aýdyň tapawutlandyryp bilmegi üçin `method: "default"` we `reason: "gpc"` bellige alýar.
+
+## Hökmany däl yzarlama tegleri \{#optional-tracking-tags}
+
+Başlangyçda her täze banner iki aýratyn yzarlama tegini döredýär:
+
+| Açar                | Ýazgy             | Başlangyç düşündiriş                                                                                      |
+|---------------------|-------------------|-----------------------------------------------------------------------------------------------------------|
+| `google_analytics`  | Google Analytics  | Bu saýtdaky sahypa görülişlerini we trafik tendensiýalaryny ölçeýär.                                      |
+| `microsoft_clarity` | Microsoft Clarity | Saýtyň amatlylygyny gowulandyrmak üçin anonimleşdirilen basmalary we sahypa süýşürmelerini bellige alýar. |
+
+Teg açarlary kiçi harp bilen başlamaly, diňe kiçi harplary, sanlary, aşaky çyzyklary ýa-da defisleri saklamaly we her banneriň içinde özboluşly bolmalydyr. `config.json` ýa-da `npx cookiegate banner edit --id <id> --tags google_analytics,microsoft_clarity,linkedin_insight` arkaly banneriň teg açarlaryny täzeläň.
+
+## Syýasat wersiýalary we gaýtadan soramak \{#policy-versions-and-re-prompting}
+
+Ýatda saklanan myhman kararlary hem `banner_id`, hem-de `policy_version` bilen baglanyşdyrylýar.
+
+- `policy_version` görkezijisini üýtgetmek (mysal üçin `"2026-12-12"` bahasyndan `"2027-01-15"` bahasyna) öňki ýatda saklanan saýlawlary güýçsiz edýär we gaýdyp gelýän myhmanlardan täzeden karar bermegi soraýar.
+- Saklanan saýlawlaryň möhleti `consent_max_age_days` (başlangyç `365`, ýaýran 12 aýlyk täzelenme möhleti) geçeninden soň hem gutarýar we banner ýene soraýar. Bu sazlama ýüze çykmazdan öň saklanan saýlawlaryň senesi ýok, şonuň üçin ol myhmanlardan bir gezek ýene soralýar.
+- Ýatda saklanan kararda ýok täze teg öçürilen galýar. Täzeden soramak üçin `policy_version` görkezijisini üýtgediň.
+- `embedded_privacy_policy.last_updated` görkezijisini üýtgetmek gaýtadan soramaga mejbur etmezden syýasat penjiresindäki görkezilýän senäni täzeleýär.

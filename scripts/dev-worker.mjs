@@ -1,6 +1,5 @@
 import { spawn } from 'node:child_process';
 import {
-  existsSync,
   mkdirSync,
   readFileSync,
   realpathSync,
@@ -12,7 +11,10 @@ import {
 } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { buildWindowsCommandLine } from './lib/windows-command.mjs';
+import { buildWranglerDevEnv, readTokenBesideConfig } from './lib/env-file.mjs';
+import { writePrivateFile } from './lib/private-file.mjs';
+import { findConfigPaths, parseConfigArgs, selectConfigPath } from './lib/worker-config.mjs';
+import { buildWranglerSpawn } from './lib/wrangler-spawn.mjs';
 
 /**
  * Dev Worker - Toolkit.
@@ -75,26 +77,37 @@ const APP_NAME = 'cookiegate';
 /**
  * Dev Worker - Resolve Config JSON.
  *
- * Searches for config.json in the project root, then the XDG
- * config directory, and returns the first match.
+ * Picks config.json the way the CLI does: "--config <path>", then
+ * "--worker <name>" (or "-w"), then the working directory, project root,
+ * shared folder, and worker folders, noting which one is used when several exist.
  *
  * @returns {string | undefined}
  *
  * @since 1.0.1
  */
 function resolveConfigJson() {
-  const localPath = join(projectRoot, 'config.json');
-  const xdgPath = join(bootstrap.getConfigDir(APP_NAME), 'config.json');
+  try {
+    const options = parseConfigArgs(process.argv.slice(2));
+    const configPath = selectConfigPath(bootstrap, APP_NAME, options);
 
-  if (existsSync(localPath) === true) {
-    return localPath;
+    if (
+      configPath !== undefined
+      && options.config === undefined
+      && options.worker === undefined
+    ) {
+      const configCount = findConfigPaths(bootstrap, APP_NAME)['length'];
+
+      if (configCount > 1) {
+        logger.info(`Using "${configPath}". ${String(configCount)} config files exist; add "--worker <name>" or "--config <path>" to pick one.`);
+      }
+    }
+
+    return configPath;
+  } catch (error) {
+    logger.error((error instanceof Error) ? error['message'] : String(error));
+
+    process.exit(1);
   }
-
-  if (existsSync(xdgPath) === true) {
-    return xdgPath;
-  }
-
-  return undefined;
 }
 
 /**
@@ -165,7 +178,7 @@ function generateWranglerToml(configJsonPath, outputPath) {
     `compatibility_date = ${JSON.stringify(compatibilityDate)}`,
   ];
 
-  writeFileSync(join(bundleDir, 'config.json'), `${JSON.stringify(config, null, 2)}\n`);
+  writePrivateFile(join(bundleDir, 'config.json'), `${JSON.stringify(config, null, 2)}\n`);
   writeFileSync(join(bundleDir, 'worker.js'), `${entryLines.join('\n')}\n`);
   writeFileSync(outputPath, `${lines.join('\n')}\n`);
 
@@ -210,41 +223,45 @@ function resolveWranglerConfig() {
  *
  * @since 1.0.1
  */
-const configPath = resolveWranglerConfig();
+const configPath = resolve(resolveWranglerConfig());
 
 /**
- * Dev Worker - Wrangler Arguments.
+ * Dev Worker - Wrangler Env.
  *
- * Arguments passed to npx so the local wrangler dev worker reads the generated
- * config and picks a free inspector port.
+ * Environment for wrangler dev, with CLOUDFLARE_API_TOKEN taken from the .env
+ * beside the chosen config.json (then the shell), never from another folder, and
+ * with the worker .env kept out of the local Worker's bindings.
  *
- * @since 1.0.1
+ * @since 0.0.0
  */
-const wranglerArguments = [
-  'wrangler',
+const wranglerEnv = buildWranglerDevEnv(process.env, readTokenBesideConfig(configPath, process.env));
+
+/**
+ * Dev Worker - Wrangler Spawn.
+ *
+ * Node plus the local Wrangler CLI running wrangler dev from the wrangler.toml folder,
+ * reading the generated config and picking a free inspector port.
+ *
+ * @since 0.0.0
+ */
+const wranglerSpawn = buildWranglerSpawn([
   'dev',
   '--config',
   configPath,
   '--local-upstream',
   'localhost',
   '--inspector-port=0',
-];
+], configPath, wranglerEnv);
 
 /**
  * Dev Worker - Wrangler.
  *
- * Child process running wrangler dev in local mode; its exit code is
- * propagated to the parent shell when the process closes. On Windows, npx is
- * a command script only a shell can start, so the arguments are quoted there.
+ * Child process running wrangler dev in local mode; its exit code is propagated to the
+ * parent shell when the process closes.
  *
  * @since 1.0.1
  */
-const wrangler = (process.platform === 'win32') ? spawn(buildWindowsCommandLine('npx', wranglerArguments), {
-  stdio: 'inherit',
-  shell: true,
-}) : spawn('npx', wranglerArguments, {
-  stdio: 'inherit',
-});
+const wrangler = spawn(wranglerSpawn.command, wranglerSpawn.args, wranglerSpawn.options);
 
 wrangler.on('close', (code) => {
   return process.exit(code ?? 1);

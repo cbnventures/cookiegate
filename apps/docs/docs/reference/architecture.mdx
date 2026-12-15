@@ -44,16 +44,16 @@ Because Wrangler bundles the static JSON import directly into the Worker script,
 
 Every deployed CookieGate <Terminology title="Your CookieGate deployment running on Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> exposes public banner routes and one Bearer-authenticated admin endpoint:
 
-| Method | Path                             | Purpose                                                                                                |
-|--------|----------------------------------|--------------------------------------------------------------------------------------------------------|
-| `GET`  | `/`                              | Serve the minimal Worker status landing page (`HEAD` is also supported).                               |
-| `GET`  | `/health`                        | Return `{ ok: true, service: "cookiegate", banner_count }` for uptime checks.                          |
-| `GET`  | `/v1/banner.js`                  | Serve the zero-dependency Shadow DOM banner script (`Cache-Control: public, max-age=300`).             |
-| `GET`  | `/v1/banners/:id/config`         | Return public banner config, coarse Cloudflare country/region, and `requires_opt_in` with strict CORS. |
-| `GET`  | `/v1/config?banner_id=:id`       | Query-parameter alias for `/v1/banners/:id/config`.                                                    |
-| `GET`  | `/v1/banners/:id/privacy-policy` | Render an escaped standalone HTML policy page or return a `302` redirect to `privacy_policy_url`.      |
-| `POST` | `/v1/consent`                    | Validate origin, policy version, GPC rules, and payload, then write a `ConsentRecord` to KV.           |
-| `GET`  | `/v1/admin/consents`             | Return filtered JSON summary + records or CSV when authorized with `Authorization: Bearer <token>`.    |
+| Method | Path                             | Purpose                                                                                                                       |
+|--------|----------------------------------|-------------------------------------------------------------------------------------------------------------------------------|
+| `GET`  | `/`                              | Serve the minimal Worker status landing page (`HEAD` is also supported).                                                      |
+| `GET`  | `/health`                        | Return `{ ok: true, service: "cookiegate", banner_count }` for uptime checks.                                                 |
+| `GET`  | `/v1/banner.js`                  | Serve the zero-dependency Shadow DOM banner script (`Cache-Control: public, max-age=300`).                                    |
+| `GET`  | `/v1/banners/:id/config`         | Return public banner config, coarse Cloudflare country/region, `requires_opt_in`, and `requires_reject_all` with strict CORS. |
+| `GET`  | `/v1/config?banner_id=:id`       | Query-parameter alias for `/v1/banners/:id/config`.                                                                           |
+| `GET`  | `/v1/banners/:id/privacy-policy` | Render an escaped standalone HTML policy page or return a `302` redirect to `privacy_policy_url`.                             |
+| `POST` | `/v1/consent`                    | Validate origin, policy version, GPC rules, and payload, then write a `ConsentRecord` to KV.                                  |
+| `GET`  | `/v1/admin/consents`             | Return filtered JSON summary + records or CSV when authorized with `Authorization: Bearer <token>`.                           |
 
 ## Origin and Privacy Boundaries
 

@@ -1,0 +1,10 @@
+{
+  "layout.heading": {
+    "message": "Блог",
+    "description": "The blog list page heading"
+  },
+  "layout.description": {
+    "message": "Примітки до релізів і посібники щодо банерів згоди на cookie з власним хостингом",
+    "description": "The blog list page description below the heading"
+  }
+}

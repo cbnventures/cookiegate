@@ -1,0 +1,10 @@
+{
+  "layout.heading": {
+    "message": "Блог",
+    "description": "The blog list page heading"
+  },
+  "layout.description": {
+    "message": "Белешке о издањима и водичи за самостално хостовано управљање сагласношћу",
+    "description": "The blog list page description below the heading"
+  }
+}

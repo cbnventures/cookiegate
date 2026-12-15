@@ -1,0 +1,178 @@
+---
+id: connecting-sites
+title: 接入网站
+description: 在任意静态网站或 Docusaurus 应用中嵌入 CookieGate 横幅，订阅实时同意状态变更，并排除敏感路由。
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - embed snippet
+  - window.CookieGate
+  - docusaurus
+  - route exclusions
+  - tracking
+tags:
+  - features
+  - integration
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+将任意网站或 Docusaurus 应用连接到您的 CookieGate Worker，确保在 CookieGate 通知对应追踪标签获得许可之前，所有可选脚本均保持关闭。
+
+## 生成嵌入代码片段 \{#generate-an-embed-snippet}
+
+请先确认您站点的精确来源（Origin）已列入目标 <Terminology title="单个网站的同意提示横幅、允许来源与隐私政策配置" to="/docs/reference/terminology#banners-and-consent">横幅</Terminology> 的 `allowed_origins`，然后打印嵌入代码：
+
+```bash
+npx cookiegate snippet --banner-id main-site
+```
+
+默认情况下，`npx cookiegate snippet` 会使用当前生效 `config.json` 中的 `https://<settings.base_domain>`；当 `settings.base_domain` 为空时，则使用上次执行 `npx cookiegate deploy` 保存的 workers.dev URL。如需覆盖，可传入 `--endpoint https://...`。
+
+```html
+<!-- Define setTagEnabled on your site. Keep optional tags off until granted. -->
+<script>
+  window.CookieGateOptions = {
+    // Optional presentation overrides: theme: 'auto', design: 'docs-native', position: 'bottom-right', dismissible: true, showLocation: false,
+    // Optional: locale: 'auto', // 'auto' or BCP-47 tag (for example, 'fr', 'de', 'ar')
+    // Optional: disabledUrls: ['/checkout', '/privacy'],
+    // Optional: policy: { markdown: '# Privacy Policy', lastUpdated: '2026-12-12' },
+    // Optional: styleMode: 'extend', stylesheets: ['/cookiegate.css'], customCss: ':host { --cg-accent: #2563eb; }',
+    onChange: function (state) {
+      window.setTagEnabled("google_analytics", state.choices["google_analytics"] === true);
+      window.setTagEnabled("microsoft_clarity", state.choices["microsoft_clarity"] === true);
+    }
+  };
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+<!-- For late listeners use window.CookieGate.subscribe(callback). -->
+```
+
+无论静态写入还是动态插入脚本标签，都请保留 `referrerpolicy="no-referrer"`，确保首次请求绝不会把访客的页面 URL 发送给 Worker。
+
+## 宿主站点外观覆盖 \{#host-site-presentation-overrides}
+
+`window.CookieGateOptions` 支持传入外观覆盖选项（`theme`、`design`、`position`、`dismissible` 和 `showLocation`），以及 `locale`、`translations`、`policy`、`stylesheets`、`customCss`、`styleMode`、`disabledUrls`、`legacyScripts` 和 `onChange`。任何无效值都会自动回退到横幅的服务端配置。
+
+合规与安全规则（`allowed_origins`、`policy_version`、`consent_max_age_days`、`preset`、`default_mode`、`opt_in_regions`、`opt_out_default_on`、`reject_all`、`reject_all_regions`、`honor_gpc`、`unknown_region_mode`、`tags` 和 `entity_name`）始终严格限定由管理员在 `config.json` 中控制。
+
+## 处理同意状态变更 \{#handling-consent-changes}
+
+每次 `onChange` 和 `subscribe()` 回调都会收到 `{ status, choices, decided, blocked, gpc }`。初始 `status` 为 `pending` 且 `choices` 为空对象，随后会变为 `ready` 或 `error`；请将任何缺失或为 `false` 的标签一律视为关闭。
+
+```js
+// Subscribe after the banner script loads. Late subscribers receive the current state immediately.
+const unsubscribe = window.CookieGate.subscribe(({ choices }) => {
+  window.setTagEnabled('google_analytics', choices['google_analytics'] === true);
+});
+
+// Call unsubscribe() when tearing down the listener.
+```
+
+当启用了 `opt_out_default_on` 时，在访客做出决策前，生效中的 `choices` 也可能为 `true`。切勿将其视为“已记录的接受”。请完整实现 `setTagEnabled` 的启用与停用两个分支，并在页面上提供清晰可见的“隐私偏好”入口，方便访客随时修改。
+
+对于具备启动与停止 API 的统计集成，请同步返回一个清理函数。下方示例假设您的站点提供了 `analytics` 对象：
+
+```js
+window.CookieGate.onConsent('google_analytics', () => {
+  analytics.start();
+  return () => analytics.stop();
+});
+```
+
+当许可终止时（包括访客点击拒绝、保存关闭某标签，或导航进入排除路由），清理函数会立即执行；当许可恢复时，集成可以重新启动。清理逻辑应妥善取消未完成的加载、定时器与队列事件，关闭服务商数据采集，并按需清理可选存储。仅从 DOM 中移除 `<script>` 标签无法卸载已运行的代码，也无法撤回已发出的数据。旧版脚本注入（`legacyScripts`）仅在存在已保存或明确授权时执行，且不提供卸载回调。对于处于活跃状态的追踪脚本，请务必使用可逆的启停处理函数。
+
+### 运行时 API 方法 \{#runtime-api-methods}
+
+| 方法                                     | 用途                                                        |
+|----------------------------------------|-----------------------------------------------------------|
+| `window.CookieGate.subscribe(fn)`      | 订阅实时同意状态变更；返回一个 `unsubscribe` 取消订阅函数。                     |
+| `window.CookieGate.getState()`         | 读取当前完整状态对象（`{ status, choices, decided, blocked, gpc }`）。 |
+| `window.CookieGate.getConsent()`       | 读取当前生效的逐标签选择映射表。                                          |
+| `window.CookieGate.hasConsent(key)`    | 仅当指定可选标签在当前 URL 上处于有效授权状态时返回 `true`。                      |
+| `window.CookieGate.onConsent(key, fn)` | 标签启用时执行；返回清理函数可支持撤销与重启，否则仅运行一次。                           |
+| `window.CookieGate.openPreferences()`  | 按需打开偏好设置弹窗（可绑定到页脚醒目的“隐私偏好”按钮）。                            |
+| `window.CookieGate.resetConsent()`     | 清除浏览器中保存的决策并重新提示访客。                                       |
+| `window.CookieGate.refresh()`          | 在绕过 History API 钩子的自定义路由切换后，重新计算 URL 排除规则。                |
+| `window.CookieGate.setTheme(theme)`    | 运行时切换横幅主题（`'auto'`、`'light'` 或 `'dark'`）。                 |
+| `window.CookieGate.setLocale(locale)`  | 运行时切换横幅语言（`'auto'` 或 BCP-47 标签，如 `'fr'`、`'ar'`）。          |
+
+:::warning
+在首次回调触发之前，请保持所有标签管理器、追踪脚本、自动 PV 上报和会话回放处于关闭状态（即使横幅脚本加载失败亦然）。请确保每个处理函数可安全重复调用，异步加载完成后再次检查权限，并在标签变为 `false` 时立即停止采集。
+:::
+
+## 从宿主站点提供隐私政策 Markdown \{#supplying-policy-markdown-from-the-host-site}
+
+在加载 `/v1/banner.js` 之前设置 `window.CookieGateOptions.policy`，即可直接渲染站点打包产物中的 Markdown 隐私政策：
+
+- 支持的语法包括标题、段落、无序列表、加粗文本以及绝对 `https://` 链接。
+- 开头的 YAML front matter 会自动剥离，原始 HTML 或 MDX 标签会被转义为纯文本渲染。
+- 请显式传入合法的 `YYYY-MM-DD` 格式 `lastUpdated` 日期。若日期无效、内容为空或 front matter 未闭合，可选追踪将保持关闭。
+
+## Docusaurus 集成示例 \{#docusaurus-integration-example}
+
+在 `docusaurus.config.js` 中于构建时读取公开的隐私政策文件：
+
+```js title="docusaurus.config.js"
+import { readFileSync } from 'node:fs';
+
+const customFields = {
+  privacyMarkdown: readFileSync('docs/privacy.md', 'utf8'),
+  privacyUpdated: '2026-12-10',
+};
+```
+
+在 `src/theme/Root.js` 中一次性加载横幅，按需替换域名、横幅 ID、排除路径及追踪处理函数：
+
+```jsx title="src/theme/Root.js"
+import React, { useEffect } from 'react';
+import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
+import { setGoogleAnalytics, setMicrosoftClarity } from '../tracking';
+
+export default function Root({ children }) {
+  const { siteConfig: { customFields } } = useDocusaurusContext();
+
+  useEffect(() => {
+    if (document.getElementById('cookiegate-loader')) return;
+
+    window.CookieGateOptions = {
+      disabledUrls: ['/checkout', '/docs/private', '/search?preview=1', '#sensitive'],
+      policy: {
+        markdown: customFields.privacyMarkdown,
+        lastUpdated: customFields.privacyUpdated,
+      },
+      onChange({ choices }) {
+        setGoogleAnalytics(choices['google_analytics'] === true);
+        setMicrosoftClarity(choices['microsoft_clarity'] === true);
+      },
+    };
+
+    const loader = document.createElement('script');
+    loader.id = 'cookiegate-loader';
+    loader.dataset.bannerId = 'main-site';
+    loader.referrerPolicy = 'no-referrer';
+    loader.src = 'https://consent.example.com/v1/banner.js';
+    document.head.appendChild(loader);
+  }, [customFields]);
+
+  return <>{children}</>;
+}
+```
+
+## 排除敏感页面 \{#excluding-sensitive-pages}
+
+在 `CookieGateOptions.disabledUrls` 中传入以根路径开头的相对路径（包含任何 basePath）或同源绝对 URL。
+
+- 匹配时忽略末尾斜杠，并对解码后的路径执行精确比较，因此如需排除子路由请逐一列出。
+- 纯路径规则会覆盖该路径下的所有查询参数和哈希；带有查询参数或哈希的规则仅匹配对应的精确查询参数或哈希。
+- CookieGate 会在浏览器本地拦截直接加载、`history.pushState`、`history.replaceState`、`popstate` 和 `hashchange`，绝不会将访问过的 URL 发送到 Worker。
+- 在被排除的路由上，即使访客此前已全部接受，可选标签也会在本地保持关闭；返回允许路由后会自动恢复其已保存的偏好。
+
+:::info
+若要自动激活旧版 `<script type="text/plain">` 标签，需启用 `legacyScripts: true` 且不能同时配置 `disabledUrls` 或宿主监听器。由于静态脚本标签一旦执行便无法卸载，建议将可选标签迁移至宿主启停函数。
+:::

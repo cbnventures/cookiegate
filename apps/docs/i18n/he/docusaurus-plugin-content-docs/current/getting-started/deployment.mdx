@@ -1,0 +1,111 @@
+---
+id: deployment
+title: פריסה
+description: הגדירו הרשאות לטוקן ה-API של Cloudflare ופרסו את CookieGate בפקודה אחת שמקימה KV, דומיין מותאם אישית או כתובת workers.dev חינמית, וסודות Worker.
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - deployment
+  - cloudflare api token
+  - wrangler
+  - consent logs kv
+  - custom domain
+  - workers.dev
+tags:
+  - getting-started
+  - deployment
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+פרסו את CookieGate ישירות מה-CLI עם הקמה אוטומטית של Cloudflare KV, ניתוב דומיין מותאם אישית או כתובת workers.dev חינמית, וסנכרון סודות.
+
+## למה להשתמש ב-`npx cookiegate deploy`? \{#why-use-npx-cookiegate-deploy}
+
+1. מייתר קובצי `wrangler.toml` ידניים כך שכל תיקיית Worker מייצרת לעצמה הגדרת פריסה מבודדת לפי דרישה.
+2. אורז את `config.json` ישירות לתוך ה-Worker באמצעות `createWorker(config)` כדי שהגדרות מרובות באנרים לעולם לא ייתקלו במגבלת ה-5 KB של `[vars]` ב-Cloudflare.
+3. מקים ומשתמש מחדש אוטומטית במרחב השמות `CONSENT_LOGS` ב-<Terminology title="מאגר מפתח-ערך של Cloudflare ששומר לוגי הסכמה אנונימיים" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology>.
+4. מסנכרן את `ADMIN_TOKEN` אל ה-Worker הפרוס כך ש-`npx cookiegate logs` יעבוד מיד אחרי הפריסה.
+
+## הרשאות טוקן API \{#api-token-permissions}
+
+צרו <Terminology title="פרט גישה מוגבל הרשאות של Cloudflare המשמש את npx cookiegate deploy" to="/docs/reference/terminology#cloudflare-and-deploy">טוקן API</Terminology> מותאם אישית ב-[Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) עם ההרשאות הבאות:
+
+| טווח (Scope) | משאב (Resource)    | גישה (Access) | מטרה                                                                                                         |
+|--------------|--------------------|---------------|--------------------------------------------------------------------------------------------------------------|
+| Account      | Workers Scripts    | Edit          | העלאת סקריפט ה-Worker הארוז וסנכרון הסוד `ADMIN_TOKEN`.                                                      |
+| Account      | Workers KV Storage | Edit          | הצגת מרחבי שמות קיימים ויצירת `<worker_name>-consent-logs` ב-KV.                                             |
+| Zone         | Workers Routes     | Edit          | לדומיין מותאם אישית בלבד: איתור ה-zone עבור `settings.base_domain` וחיבור הדומיין. לא נדרש עבור workers.dev. |
+
+גם טוקן API ברמת החשבון (Account API token) מתאים. בלוח הבקרה של Cloudflare, עברו אל **Manage account > Account API tokens** והעניקו לו את אותן הרשאות.
+
+הפקודה `npm run tail` משתמשת באותו טוקן; ההרשאה Workers Scripts: Edit של טוקן הפריסה כבר מכסה הזרמת לוגים. טוקן ל-tail בלבד צריך רק Account > Workers Tail > Read. הפקודה `npm run tail` מריצה את גרסת Wrangler המותקנת בפרויקט, ולעולם לא גרסה שהורדה על ידי `npx`.
+
+שמרו את הטוקן כ-`CLOUDFLARE_API_TOKEN` בקובץ `.env` שנמצא באותה תיקייה כמו `config.json` (למשל `~/.config/cookiegate/<folder>/.env`). במהלך פריסה אינטראקטיבית דרך `npx cookiegate`, הכלי מבקש את הטוקן אם הוא חסר ושומר אותו עם הרשאות קובץ `0600`.
+
+## דומיין מותאם אישית או workers.dev \{#custom-domain-or-workersdev}
+
+הערך של `settings.base_domain` קובע היכן ה-<Terminology title="פריסת CookieGate שלכם הרצה על Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> שלכם רץ:
+
+| `settings.base_domain`             | כתובת פעילה                                          | מה הפריסה עושה                                                                                                |
+|------------------------------------|------------------------------------------------------|---------------------------------------------------------------------------------------------------------------|
+| מוגדר (למשל `consent.example.com`) | `https://consent.example.com`                        | מאתרת את ה-zone, בודקת את Workers Routes ומוסיפה נתיב `custom_domain = true` וכותבת `workers_dev = false`.    |
+| ריק או חסר                         | `https://<worker_name>.<your-subdomain>.workers.dev` | מאתרת את החשבון שלכם, מדלגת על בדיקות ה-zone, בודקת את תת-הדומיין של workers.dev וכותבת `workers_dev = true`. |
+
+כתובת workers.dev חינמית ואינה דורשת דומיין משלכם. כתובות אינטרנט לא יכולות להכיל קו תחתון, ולכן השתמשו במקפים ב-`settings.worker_name` (למשל `my-consent`). כדי להעביר תיקיית Worker קיימת ל-workers.dev, נקו את הדומיין המותאם אישית:
+
+```bash
+npx cookiegate settings edit --worker main --base-domain ""
+```
+
+בחשבון Cloudflare שלכם צריך להיות קודם תת-דומיין של workers.dev. Cloudflare מבקשת מכם לבחור אחד בפעם הראשונה שאתם פותחים את **Workers & Pages** בלוח הבקרה. אם עדיין אין לחשבון תת-דומיין, הפריסה נעצרת לפני שהיא יוצרת או מעלה משהו, ומציגה את הקישור שבו אפשר לרשום אחד. הריצו את הפריסה שוב לאחר שתת-הדומיין קיים.
+
+ללא דומיין מותאם אישית, הפריסה מאתרת את החשבון שלכם דרך טוקן ה-API. כדי לבחור את החשבון בעצמכם, הוסיפו `CLOUDFLARE_ACCOUNT_ID=<account-id>` לקובץ `.env` שלצד `config.json` (מזהה החשבון הוא החלק בן 32 התווים שאחרי `dash.cloudflare.com/` בכתובת לוח הבקרה). הפריסה קוראת אותו קודם מקובץ ה-`.env` של ה-Worker עצמו, ואחר כך ממשתנה מעטפת. כשהוא מוגדר, הפריסה תמיד משתמשת בחשבון הזה, גם אם הטוקן מגיע רק לחשבון אחד, ונעצרת אם הטוקן לא מגיע אליו. בלעדיו, הפריסה משתמשת בחשבון היחיד שהטוקן מגיע אליו, או מאפשרת לכם לבחור מתוך רשימה בפריסות אינטראקטיביות דרך `npx cookiegate`. עם דומיין מותאם אישית, הפריסה משתמשת בחשבון שבבעלותו ה-zone של הדומיין ומתעלמת מ-`CLOUDFLARE_ACCOUNT_ID`.
+
+עם דומיין מותאם אישית, הפריסה כותבת `workers_dev = false`, ולכן Worker שענה גם בכתובת ה-workers.dev שלו יפסיק לענות בה אחרי הפריסה הבאה. מעבר מדומיין מותאם אישית ל-workers.dev לא מנתק את הדומיין הישן. הפריסה מזכירה זאת, ואם אינכם רוצים אותו יותר, אפשר להסיר אותו בלוח הבקרה של Cloudflare תחת **Workers & Pages** > ה-Worker שלכם > **Settings** > **Domains & Routes**.
+
+אחרי כל פריסה, CookieGate מדפיס את הכתובת הפעילה ושומר אותה ב-`.wrangler/cookiegate/deployment.json`. כש-`settings.base_domain` ריק, הפקודות `npx cookiegate snippet` ו-`npx cookiegate logs` משתמשות בכתובת ה-workers.dev השמורה.
+
+## מה `npx cookiegate deploy` עושה \{#what-npx-cookiegate-deploy-does}
+
+```mermaid
+sequenceDiagram
+    participant CLI as cookiegate CLI
+    participant CF as Cloudflare API
+    participant W as Packaged Wrangler
+
+    CLI->>CLI: אימות config.json
+    CLI->>CF: אימות CLOUDFLARE_API_TOKEN
+    CLI->>CF: איתור zone (דומיין מותאם אישית) או חשבון (workers.dev) ובדיקת הרשאות
+    CLI->>CF: איתור תת-הדומיין של workers.dev (workers.dev בלבד)
+    CLI->>CF: מציאה או יצירה של <worker_name>-consent-logs KV
+    CLI->>CLI: כתיבת wrangler.toml ו-.wrangler/cookiegate/{worker.js, config.json}
+    CLI->>W: פריסת Worker ונתיב custom_domain או workers_dev
+    W->>CF: העלאת סקריפט ה-Worker הארוז
+    CLI->>CF: סנכרון הסוד ADMIN_TOKEN
+    CLI->>CLI: הדפסה ושמירה של הכתובת הפעילה
+```
+
+כל שלב רץ אוטומטית לפי הסדר:
+
+- **אימות הגדרות** — מנתח את `config.json` מול סכמת Zod קשיחה.
+- **בדיקת חשבון והרשאות** — עם דומיין מותאם אישית, עובר על סיומות הדומיין של `settings.base_domain` כדי לאתר את ה-zone המתאים ב-Cloudflare ומאמת את כל שלוש הרשאות הטוקן. בלי דומיין מותאם אישית, מאתר את החשבון שלכם (או משתמש ב-`CLOUDFLARE_ACCOUNT_ID`), מאמת את ההרשאות Workers Scripts ו-Workers KV Storage, ונעצר אם לחשבון אין תת-דומיין של workers.dev.
+- **הקמת KV** — בודק את רשימת מרחבי השמות בחשבון ומשתמש מחדש ב-`<worker_name>-consent-logs` אם הוא כבר קיים, או יוצר אותו אוטומטית.
+- **יצירת חבילת הפריסה** — כותב קובץ `wrangler.toml` (מוחרג מ-Git) לצד `config.json`, ומייצר את `.wrangler/cookiegate/worker.js` ואת `.wrangler/cookiegate/config.json` שמייבאים את `createWorker(config)`.
+- **פריסה עם Wrangler** — מריץ את פקודת `wrangler deploy --config` המובנית בחבילה כדי לפרסם את ה-Worker ולחבר את `settings.base_domain` כנתיב `custom_domain = true` עם `workers_dev = false`, או להפעיל `workers_dev = true` כשלא הוגדר דומיין מותאם אישית.
+- **סנכרון טוקן הניהול** — מעלה את `COOKIEGATE_ADMIN_TOKEN` בתור הסוד `ADMIN_TOKEN` של ה-Worker. במצב אינטראקטיבי, אם לא קיים `COOKIEGATE_ADMIN_TOKEN` וגם לא קיים `ADMIN_TOKEN` מרוחק, CookieGate מייצר טוקן הקסדצימלי אקראי באורך 32 בתים ושומר אותו בקובץ `.env` שלצד `config.json`.
+- **כתובת פעילה** — מדפיס `Worker URL:` עם הכתובת הפעילה (`https://<settings.base_domain>` או `https://<worker_name>.<your-subdomain>.workers.dev`) ושומר אותה ב-`.wrangler/cookiegate/deployment.json`.
+
+:::warning
+בהרצות CLI לא אינטראקטיביות (`npx cookiegate deploy`), המשתנה `CLOUDFLARE_API_TOKEN` חייב להיות מוגדר מראש בקובץ `.env` שלצד `config.json` או כמשתנה ב-shell. קובץ ה-`.env` שלצד ה-`config.json` הפעיל גובר; משתנה מה-shell משמש רק כשאין בקובץ ה-`.env` את המפתח. אם `COOKIEGATE_ADMIN_TOKEN` אינו מוגדר ועדיין לא קיים `ADMIN_TOKEN` מרוחק, פריסה לא אינטראקטיבית מציגה אזהרה ומדלגת על העלאת הסוד עד שתגדירו את `COOKIEGATE_ADMIN_TOKEN` או תפרסו באופן אינטראקטיבי.
+:::
+
+## יצירת קבצים ללא פריסה \{#generating-files-without-deploying}
+
+הריצו `npx cookiegate generate` כדי לבדוק מקומית את קובץ ה-`wrangler.toml` ואת החבילה ב-`.wrangler/cookiegate/` מבלי לפנות ל-Cloudflare:
+
+```bash
+npx cookiegate generate --worker main
+```
+
+גם `wrangler.toml` וגם `.wrangler/` מוחרגים מ-Git ונוצרים מחדש בכל הרצה של `npx cookiegate generate` או `npx cookiegate deploy`. אין לערוך אותם ידנית.

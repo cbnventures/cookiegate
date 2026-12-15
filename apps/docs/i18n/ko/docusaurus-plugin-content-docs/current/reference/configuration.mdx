@@ -1,0 +1,134 @@
+---
+id: configuration
+title: 설정
+description: CookieGate의 config.json 스키마 전체 필드, 기본 config.sample.json 값, .env 환경 변수를 확인하세요.
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - config.json
+  - configuration
+  - settings
+  - banners
+  - env variables
+tags:
+  - reference
+  - configuration
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+gitignore 대상 `config.json` 파일에서 전역 Worker 설정과 배너별 동작, 출처, 디자인, 개인정보 처리방침을 구성합니다.
+
+## 최상위 구조 \{#top-level-structure}
+
+모든 `config.json`(저장소의 `config.sample.json` 참고)은 두 개의 최상위 키로 구성됩니다.
+
+- **`settings`** — Worker 이름, 커스텀 기본 도메인, KV 보관 일수, 배너별 최대 레코드 수.
+- **`banners`** — 각 항목이 고유한 소문자 `id`를 가지는 비어 있지 않은 <Terminology title="한 사이트의 동의 프롬프트, 출처 및 정책 설정" to="/docs/reference/terminology#banners-and-consent">배너</Terminology> 정의 배열.
+
+```json title="config.json"
+{
+  "settings": {
+    "worker_name": "cookiegate",
+    "base_domain": "consent.example.com",
+    "log_retention_days": 365,
+    "max_records": 20000
+  },
+  "banners": [
+    {
+      "id": "main-site",
+      "name": "Main Website",
+      "entity_name": "Example Organization",
+      "privacy_policy_url": "https://example.com/privacy",
+      "terms_url": "https://example.com/terms",
+      "policy_version": "2026-12-12",
+      "consent_max_age_days": 365,
+      "allowed_origins": ["https://example.com"],
+      "preset": "strict",
+      "default_mode": "opt-in",
+      "unknown_region_mode": "opt-in",
+      "reject_all": "always",
+      "opt_out_default_on": false,
+      "honor_gpc": true,
+      "theme": "auto",
+      "design": "docs-native",
+      "position": "bottom-right"
+    }
+  ]
+}
+```
+
+## `settings` 필드 \{#settings-fields}
+
+| 필드                            | 타입       | 기본값                     | 설명                                                                                                                       |
+|-------------------------------|----------|-------------------------|--------------------------------------------------------------------------------------------------------------------------|
+| `settings.worker_name`        | `string` | `"cookiegate"`          | Cloudflare Worker 스크립트 이름 및 `<worker_name>-consent-logs` KV 접두사.                                                         |
+| `settings.base_domain`        | `string` | `"consent.example.com"` | `npx cookiegate deploy` 실행 시 Worker에 연결되는 커스텀 호스트 이름. 비워 두면 `https://<worker_name>.<your-subdomain>.workers.dev`로 배포됩니다. |
+| `settings.log_retention_days` | `number` | `365`                   | 만료 전까지 Cloudflare KV에 동의 기록을 보관할 일수. 동의 증빙을 더 오래 보관해야 한다면(예: 법적 분쟁 대응을 위한 2~3년) 값을 늘리세요.                                 |
+| `settings.max_records`        | `number` | `20000`                 | 정리(pruning)가 시작되기 전 배너 버킷당 유지할 최대 동의 기록 수.                                                                               |
+
+## `banners[]` 필드 \{#banners-fields}
+
+| 필드                        | 타입         | 기본값                                     | 설명                                                                                                                                  |
+|---------------------------|------------|-----------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------|
+| `id`                      | `string`   | `"main-site"`                           | `data-banner-id`에 전달되는 소문자 슬러그 (`a-z`, `0-9`, `_`, `-`, 최대 64자).                                                                    |
+| `name`                    | `string`   | `"Main Website"`                        | CLI와 대화형 메뉴에 표시되는 내부 이름.                                                                                                            |
+| `entity_name`             | `string`   | `"Example Organization"`                | 배너와 호스팅된 개인정보 처리방침 페이지에 표시되는 조직명.                                                                                                   |
+| `allowed_origins`         | `string[]` | `["https://example.com"]`               | CORS와 `POST /v1/consent`에 허용되는 정확한 `https://` 또는 `http://localhost` 출처 목록.                                                          |
+| `policy_version`          | `string`   | `"2026-12-12"`                          | 결정과 함께 저장되는 버전 문자열. 값을 변경하면 재방문자에게 다시 선택을 요청합니다.                                                                                    |
+| `consent_max_age_days`    | `number`   | `365`                                   | 저장된 선택이 유효한 일수. 이 기간이 지나면 배너가 방문자에게 다시 선택을 요청합니다. 저장 날짜가 없는 선택은 한 번 다시 요청합니다.                                                       |
+| `preset`                  | `string`   | `"strict"`                              | 기본 개인정보 프리셋: `"strict"`, `"balanced"`, `"permissive"`, `"custom"`. 아래 명시적 필드가 항상 프리셋 기본값을 재정의합니다.                                   |
+| `default_mode`            | `string`   | `"opt-in"` (`strict` 기준)                | `"opt-in"` 또는 `"opt-out"`. `opt_out_default_on`이 `true`가 아니면 두 모드 모두 선택적 태그를 끈 상태로 시작합니다.                                           |
+| `opt_out_default_on`      | `boolean`  | `false`                                 | 조건에 맞는 신규 opt-out 방문에 한해 태그를 켠 상태로 시작합니다. 저장된 선택, 제외 경로, GPC 준수가 우선합니다.                                                             |
+| `opt_in_regions`          | `string[]` | 33개 지역 (EU/EEA, `GB`, `CH`, `CA-QC`)    | `opt-out` 모드에서도 항상 opt-in을 요구하는 ISO 국가 또는 국가-지역 코드 목록.                                                                              |
+| `unknown_region_mode`     | `string`   | `"opt-in"`                              | 위치 또는 캐나다 주 정보를 알 수 없을 때의 폴백: `"opt-in"` (fail closed) 또는 `"opt-out"`.                                                              |
+| `honor_gpc`               | `boolean`  | `true`                                  | `true`이면 활성 Global Privacy Control 신호가 있을 때 선택적 태그를 차단합니다.                                                                          |
+| `theme`                   | `string`   | `"auto"`                                | 기본 색상 테마: `"auto"`, `"light"`, `"dark"`.                                                                                            |
+| `design`                  | `string`   | `"docs-native"`                         | 시각적 프리셋: `minimal-bar`, `floating-card`, `frosted-glass`, `docs-native`.                                                            |
+| `position`                | `string`   | `"bottom-right"`                        | 화면 배치 위치: `bottom-bar`, `bottom-left`, `bottom-right`.                                                                              |
+| `dismissible`             | `boolean`  | `true`                                  | 선택 없이 닫기 허용. `false`이면 어두운 배경의 차단 `<dialog>` 모달을 열며 개인정보 처리방침 링크는 클릭 가능하게 유지합니다.                                                    |
+| `reject_all`              | `string`   | `"always"` (`strict` 기준)                | `"always"`는 모든 곳에 모두 거부 표시; `"as-required"`는 `requires_opt_in`이 `true`일 때만 첫 화면(및 상세 설정)에 표시; `"preferences-only"`는 상세 설정 내부에만 표시.  |
+| `reject_all_regions`      | `string[]` | —                                       | 선택 사항. `"as-required"`에서 첫 화면의 모두 거부를 이 코드로 제한 (각 코드는 `opt_in_regions`에도 있어야 함). 위치를 알 수 없는 방문자에게는 계속 표시. 다른 방문자도 상세 설정에서 모두 거부 가능. |
+| `show_location`           | `boolean`  | `false`                                 | 프롬프트에 Cloudflare의 대략적인 국가 및 지역 코드 표시 (표시 전용).                                                                                       |
+| `privacy_policy_url`      | `string`   | `"https://example.com/privacy"`         | 외부 `https://` 개인정보 처리방침 URL. `embedded_privacy_policy`가 없으면 필수.                                                                     |
+| `embedded_privacy_policy` | `object`   | —                                       | 모달과 Worker 라우트에서 렌더링되는 인라인 `{ title, body, last_updated }` (`YYYY-MM-DD`).                                                          |
+| `terms_url`               | `string`   | `"https://example.com/terms"`           | 선택적 `https://` 이용약관 링크.                                                                                                             |
+| `tags`                    | `array`    | `google_analytics`, `microsoft_clarity` | 상세 설정에 표시되는 선택적 추적 태그 평면 목록 (`{ key, label, description }`, 고유 키).                                                                  |
+| `banner`                  | `object`   | 표준 중립 문구                                | `title`, `description`, `accept_all_label`, `reject_all_label`, `preferences_label`, `save_label` 커스텀 레이블.                          |
+| `default_locale`          | `string`   | `"en"`                                  | 자동 감지로 페이지나 브라우저 언어를 찾지 못했을 때 사용하는 기본 BCP-47 로케일 태그.                                                                                |
+| `translations`            | `object`   | —                                       | BCP-47 로케일 태그를 키로 `banner`, `tags`, 법적 링크, `embedded_privacy_policy`, `ui`를 재정의하는 선택적 맵.                                            |
+
+## 개인정보 프리셋 \{#privacy-presets}
+
+`config.json`에서(또는 `npx cookiegate init` 실행 시) `preset`을 선택하면 각 필드를 직접 일일이 설정하지 않고도 일관된 개인정보 기본값을 적용할 수 있습니다. `config.json`에 명시한 필드는 항상 프리셋보다 우선합니다. `preset`이 없는 배너는 `strict`를 사용하며, `balanced`, `permissive`, `custom`은 직접 지정해야 합니다.
+
+| 프리셋          | `default_mode` | `opt_out_default_on` | `reject_all`    | `honor_gpc` | `unknown_region_mode` | `dismissible` |
+|--------------|----------------|----------------------|-----------------|-------------|-----------------------|---------------|
+| `strict`     | `"opt-in"`     | `false`              | `"always"`      | `true`      | `"opt-in"`            | `true`        |
+| `balanced`   | `"opt-out"`    | `false`              | `"as-required"` | `true`      | `"opt-in"`            | `true`        |
+| `permissive` | `"opt-out"`    | `true`               | `"as-required"` | `true`      | `"opt-in"`            | `true`        |
+| `custom`     | `"opt-in"`     | `false`              | `"always"`      | `true`      | `"opt-in"`            | `true`        |
+
+:::warning
+`permissive` 프리셋은 엄격한 지역 외부에서 선택 전에 추적을 시작하므로 미국 CIPA, 세션 리플레이, opt-out 대칭성 리스크가 따릅니다. 사이트에서 Microsoft Clarity나 광고 픽셀을 사용한다면 `strict`를 사용하세요.
+:::
+
+:::info
+모든 프리셋은 `honor_gpc: true`를 유지합니다. Global Privacy Control 신호를 무시하면 CCPA/CPRA 및 기타 미국 주 개인정보 보호법을 위반할 수 있으므로, 법무 검토에서 허용된 경우에만 수동으로 비활성화하세요.
+:::
+
+## 관리자 설정 vs 호스트 사이트 설정 \{#admin-vs-host-site-settings}
+
+CookieGate는 중앙 컴플라이언스 정책과 사이트별 표시 옵션을 명확히 분리합니다.
+
+- **관리자 전용 (`config.json`)** — `allowed_origins`, `policy_version`, `consent_max_age_days`, `preset`, `default_mode`, `opt_in_regions`, `opt_out_default_on`, `reject_all`, `reject_all_regions`, `honor_gpc`, `unknown_region_mode`, `tags`, `entity_name`은 Worker 설정에서만 제어되며 호스트 페이지에서 재정의할 수 없습니다.
+- **호스트 사이트 표시 설정 (`window.CookieGateOptions`)** — 각 사이트는 `locale`, `translations`, `policy`, `stylesheets`, `customCss`, `styleMode`, `disabledUrls`, `legacyScripts`, `onChange`와 함께 `theme`, `design`, `position`, `dismissible`, `showLocation`을 재정의할 수 있습니다.
+
+## 환경 변수 (`.env`) \{#environment-variables-env}
+
+자격 증명은 활성 `config.json`과 같은 폴더의 `.env`에 저장합니다(예: `~/.config/cookiegate/<folder>/.env`). [폴더별 `.env` 파일](/docs/getting-started/multi-worker/#per-folder-env-files)을 참고하세요. `deploy`와 `logs`를 실행할 때는 활성 `config.json` 옆의 `.env`가 우선하며, 셸 변수는 해당 `.env`에 그 키가 없을 때만 사용됩니다. CookieGate는 `.env`와 `config.json`을 `0600` 권한으로 기록하고 Worker 폴더를 `0700` 권한으로 생성하므로 사용자 본인만 읽을 수 있습니다. 각 줄은 `KEY=value` 형식으로 작성하세요. `export KEY=value` 줄은 건너뛰고, 따옴표로 묶은 값에는 `#`을 넣을 수 있으며 뒤에 `# 주석`을 붙일 수 있고, 따옴표 없는 값은 작성한 그대로 사용됩니다. CookieGate는 Worker `.env`를 불러올 때 `NODE_OPTIONS`를 비롯한 `NODE_*` 키를 무시하고, 건너뛴 키와 파일을 알려 줍니다.
+
+| 변수                       | 필수 여부      | 민감 정보 | 용도                                                                         |
+|--------------------------|------------|-------|----------------------------------------------------------------------------|
+| `CLOUDFLARE_API_TOKEN`   | `deploy` 시 | 예     | 존 조회, KV 프로비저닝, Worker 업로드, 시크릿 동기화에 사용하는 Cloudflare API 토큰.               |
+| `COOKIEGATE_ADMIN_TOKEN` | `logs` 시   | 예     | Worker에 `ADMIN_TOKEN`으로 업로드되며 `npx cookiegate logs` 하위 명령어에서 읽는 Bearer 토큰. |

@@ -1,0 +1,60 @@
+---
+id: terminology
+title: Terminologi
+description: Definisi banner, Shadow DOM, Global Privacy Control, versi kebijakan, Worker, Cloudflare KV, dan folder Worker di seluruh dokumentasi CookieGate.
+sidebar_position: 4
+keywords:
+  - cookiegate
+  - terminology
+  - glossary
+  - banner
+  - gpc
+  - shadow dom
+  - cloudflare kv
+tags:
+  - reference
+  - glossary
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Definisi singkat dan praktis untuk istilah banner, kepatuhan, Cloudflare, dan CLI yang digunakan di seluruh dokumentasi CookieGate.
+
+:::tip[Istilah Glosarium]
+Di seluruh dokumentasi, Anda akan melihat <Terminology title="Pengingat cepat, tepat di tempat Anda membacanya" to="/docs/reference/terminology">istilah yang disorot</Terminology> dengan garis bawah bertitik. Arahkan kursor ke istilah tersebut untuk melihat ringkasannya, atau klik untuk langsung menuju definisi lengkapnya.
+:::
+
+## Banner dan Persetujuan \{#banners-and-consent}
+
+| Istilah                 | Juga dikenal sebagai | Definisi                                                                                                                                                                      |
+|-------------------------|----------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **banner**              | prompt persetujuan   | Satu entri dalam array `banners` di `config.json`. Menentukan `id`, `allowed_origins`, desain visual, tag pelacakan opsional, teks, dan sumber kebijakan privasi suatu situs. |
+| **Shadow DOM**          | root DOM terisolasi  | Batas browser yang memisahkan markup dan gaya banner CookieGate dari CSS situs web host sehingga gaya halaman tidak pernah merusak UI persetujuan.                            |
+| **cuplikan sematan**    | tag loader host      | Blok callback `window.CookieGateOptions` dan tag `<script>` deferred yang dicetak oleh `npx cookiegate snippet` untuk menghubungkan situs web ke ID banner yang dihosting.    |
+| **catatan persetujuan** | entri log audit      | Objek JSON anonim yang disimpan di `CONSENT_LOGS`, mencatat `banner_id`, `consent_id`, `recorded_at`, `method`, `reason`, `policy_version`, wilayah kasar, dan `choices`.     |
+
+## Privasi dan Kepatuhan \{#privacy-and-compliance}
+
+| Istilah                    | Juga dikenal sebagai | Definisi                                                                                                                                                                                                   |
+|----------------------------|----------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Global Privacy Control** | GPC                  | Preferensi browser (`navigator.globalPrivacyControl` dan `Sec-GPC: 1`) yang memberi sinyal agar pelacakan opsional tetap nonaktif. Dipatuhi secara otomatis saat `honor_gpc` bernilai `true`.              |
+| **versi kebijakan**        | stempel versi        | String `policy_version` yang disimpan bersama setiap keputusan pengunjung. Mengubahnya membatalkan pilihan lama sehingga pengunjung yang kembali akan diminta memilih ulang.                               |
+| **wilayah opt-in**         | area teregulasi      | Kode negara atau negara-wilayah ISO dalam `opt_in_regions` (default 33 wilayah UE/EEA, `GB`, `CH`, dan `CA-QC`) di mana `requires_opt_in` selalu bernilai `true` meskipun dalam mode `opt-out`.            |
+| **preset privasi**         | profil awal          | Salah satu dari empat profil privasi awal (`strict`, `balanced`, `permissive`, atau `custom`) yang menetapkan aturan persetujuan default di `config.json`; kolom eksplisit selalu menimpa preset.          |
+| **mulai tanpa pelacakan**  | nonaktif default     | Perilaku default (kecuali memenuhi syarat `opt_out_default_on`) di mana kunjungan baru dimulai dengan semua tag pelacakan opsional nonaktif pada mode `opt-in` maupun `opt-out` sampai pengunjung memilih. |
+
+## Cloudflare dan Deploy \{#cloudflare-and-deploy}
+
+| Istilah           | Juga dikenal sebagai | Definisi                                                                                                                                                                     |
+|-------------------|----------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Worker**        | Cloudflare Worker    | Deployment CookieGate self-hosted Anda di jaringan edge Cloudflare yang menyajikan `/v1/banner.js`, konfigurasi banner, kebijakan privasi, dan endpoint log persetujuan.     |
+| **Cloudflare KV** | `CONSENT_LOGS`       | Namespace key-value bernama `<worker_name>-consent-logs` yang disediakan otomatis oleh `npx cookiegate deploy` untuk menyimpan catatan persetujuan anonim per bucket banner. |
+| **token API**     | token Cloudflare     | Kredensial Cloudflare dengan cakupan khusus yang disimpan sebagai `CLOUDFLARE_API_TOKEN` dengan izin edit Workers Scripts, Workers KV Storage, dan Workers Routes.           |
+| **konfigurasi**   | `config.json`        | File JSON yang di-gitignore berisi `settings` dan `banners`. Dibundel ke `.wrangler/cookiegate/config.json` saat `npx cookiegate generate` dan `npx cookiegate deploy`.      |
+
+## Log dan CLI \{#logs-and-cli}
+
+| Istilah           | Juga dikenal sebagai         | Definisi                                                                                                                                                                          |
+|-------------------|------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **folder Worker** | subdirektori konfigurasi XDG | Direktori bernama di `~/.config/cookiegate/<folder>/` yang dibuat dengan `npx cookiegate worker create <name>`, berisi `config.json` dan `.env` opsional untuk Worker terisolasi. |
+| **ADMIN_TOKEN**   | token Bearer admin           | Secret Worker yang disinkronkan dari `COOKIEGATE_ADMIN_TOKEN` saat `npx cookiegate deploy` untuk mengotorisasi permintaan `GET /v1/admin/consents` dari `npx cookiegate logs`.    |

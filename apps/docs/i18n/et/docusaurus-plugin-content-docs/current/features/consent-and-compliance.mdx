@@ -1,0 +1,82 @@
+---
+id: consent-and-compliance
+title: Nõusolek ja vastavus
+description: Rakenda CIPA jaoks jälgimisvaba algus, GDPR-i piirkondlikud opt-in reeglid, automaatne Global Privacy Control tugi ja poliitika versiooni uuendamisel uuesti küsimine.
+sidebar_position: 3
+keywords:
+  - cookiegate
+  - cipa
+  - gdpr
+  - gpc
+  - opt-in regions
+  - tracking tags
+tags:
+  - features
+  - compliance
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Hoia valikuline jälgimine esmakülastustel vaikimisi välja lülitatuna, rakenda piirkondlikke opt-in nõudeid ja austa automaatselt Global Privacy Control signaali igas bänneris.
+
+## Algsed privaatsuseelseadistused \{#starter-privacy-presets}
+
+Vali iga bänneri jaoks `preset`, et sa ei peaks enne käivitamist piirkondlikke privaatsusreegleid peast teadma:
+
+- **`balanced` (vaikimisi)** — Kasutab `opt-out` režiimi, kus valikulised märgendid on enne valiku tegemist välja lülitatud (`opt_out_default_on: false`), kuvab nupu **Keeldu kõigist** esimesel ekraanil seal, kus see on nõutud (`reject_all: "as-required"`), eeldab tundmatu asukoha korral rangemat režiimi (`unknown_region_mode: "opt-in"`) ja austab GPC-d.
+- **`strict`** — Nõuab selgesõnalist nõusolekut (`opt-in`) kõikjal (`default_mode: "opt-in"`, `reject_all: "always"`). Soovitatav, kui sinu sait kasutab Microsoft Clarityt, seansisalvestust või reklaamipiksleid.
+- **`permissive`** — Lülitab valikulised märgendid esmakülastustel väljaspool `opt_in_regions` piirkondi kohe sisse (`opt_out_default_on: true`, `reject_all: "as-required"`). Sellega kaasnevad USA CIPA, seansisalvestuse ja keeldumisvõimaluse sümmeetria riskid.
+- **`custom`** — Alustab rangetest vaikeväärtustest (fail-closed), et saaksid iga välja ise selgesõnaliselt üle kirjutada.
+
+## Jälgimisvaba algus (CIPA § 631) \{#zero-tracking-start-cipa--631}
+
+Vaikimisi alustab CookieGate esmakülastusel, millel puudub sobiv salvestatud otsus, kõigi valikuliste jälgimismärgenditega **väljalülitatud** olekus nii `opt-in` kui ka `opt-out` režiimis.
+
+- Selle vaikeväärtusega jäävad valikulised märgendid, nagu Google Analytics, Microsoft Clarity ja kõik kohandatud jälgimismärgendid, blokeerituks seni, kuni külastaja need selgesõnaliselt lubab või kehtib sobiv salvestatud otsus praeguse `banner_id` ja <Terminology title="Versioonistring, mille muutumine käivitab nõusoleku uuesti küsimise" to="/docs/reference/terminology#privacy-and-compliance">poliitika versiooni</Terminology> jaoks.
+- Rangelt vajalik salvestusruum jääb aktiivseks ega ole kunagi loetletud valikulise lülitina.
+
+### Valikuline opt-out algus \{#optional-opt-out-start}
+
+Määra bänneril `"preset": "permissive"` (või `"default_mode": "opt-out"` koos `"opt_out_default_on": true`), et lubada valikulised märgendid enne otsuse tegemist. Kasuta seda seadet ainult siis, kui sinu õiguslik hinnang lubab andmete kogumist enne valikut; kui kasutad Microsoft Clarityt või reklaamipiksleid, eelista eelseadistust `strict`.
+
+- Worker peab külastuse jaoks määrama `requires_opt_in: false`. Vaikeväärtusega `unknown_region_mode: "opt-in"` sobib esmakülastus USA-st, samas kui Saksamaa, Québec, provintsiandmeteta Kanada külastus, tundmatud asukohad ja ebaõnnestunud seadistuse laadimised jäävad välja lülitatuks.
+- Väärtuse `unknown_region_mode: "opt-out"` määramine lubab kvalifitseeruda ka tundmatu asukohaga külastustel, kui `default_mode` on `"opt-out"`. Välistatud lehed, austatud GPC ning salvestatud keeldumised või kohandatud valikud on siiski alati ülimuslikud.
+- Seadega `reject_all: "always"` kuvatakse **Keeldu kõigist** esimesel ekraanil; seadega `reject_all: "as-required"` kuvatakse see **Eelistuste** vaates (ning opt-in piirkondades ka esimesel ekraanil või, kui `reject_all_regions` on määratud, ainult selle loendi piirkondades). Kehtivad valikud võivad olla `true`, kuigi `decided` on `false`, ja CookieGate ei logi vaikimisi algust kunagi nõustumisena.
+- Keeldumine peatab kõik ühendatud märgendid ja märgendi väljalülitamine peatab selle praegusel lehel kohe. Enne selle seade lubamist [ühenda peatamiskäsitlejad](./connecting-sites.mdx).
+
+## Piirkondlikud opt-in reeglid \{#regional-opt-in-rules}
+
+Iga bänner määrab väljad `default_mode` (`"opt-in"` või `"opt-out"`), `opt_in_regions` (ISO riigi- või riigi-piirkonna koodide loend) ja `unknown_region_mode` (`"opt-in"` või `"opt-out"`).
+
+- Vaikimisi sisaldab `opt_in_regions` 33 piirkonda, mis katavad EL-i/EMP-d, `GB` (Ühendkuningriik), `CH` (Šveits) ja `CA-QC` (Québec).
+- Kui `/v1/banners/:id/config` töötab Cloudflare'is, loeb Worker Cloudflare'i ligikaudseid riigi- ja piirkonna metaandmeid ning tagastab `requires_opt_in: true` alati, kui `default_mode` on `"opt-in"` või külastaja piirkond vastab loendile `opt_in_regions`. Kui asukoht või Kanada provints puudub, tagastab Worker `true` seadega `unknown_region_mode: "opt-in"` (vaikimisi) ja `false` seadega `unknown_region_mode: "opt-out"`.
+- `reject_all: "as-required"` kuvab nupu **Keeldu kõigist** esimesel ekraanil ainult siis, kui `requires_opt_in` on `true`, ning lisab selle alati **Eelistuste** vaatesse.
+- `reject_all_regions` (valikuline) piirab seade `"as-required"` mõju ainult mõne sinu opt-in piirkonnaga. Iga kood peab olema ka loendis `opt_in_regions` ja riigikood, näiteks `US`, hõlmab ka koodi `US-CA`. Worker tagastab `requires_reject_all: true`, kui külastaja riigi- või riigi-piirkonna kood on loendis või kui asukoht puudub või on tundmatu. Nupp **Keeldu kõigist** kuvatakse esimesel ekraanil ainult siis, kui nii `requires_opt_in` kui ka `requires_reject_all` on `true`. Teised külastajad, kellelt on vaja opt-in nõusolekut, näevad nuppe **Nõustu kõigiga** ja **Eelistused**; **Eelistuste** vaates saavad nad endiselt kõigest keelduda. Seadega `default_mode: "opt-in"` kehtib see kõigile loendist välja jäävatele külastajatele. Kui jätad selle välja määramata, kuvatakse **Keeldu kõigist** esimesel ekraanil alati, kui `requires_opt_in` on `true`.
+- `reject_all: "preferences-only"` peidab **Keeldu kõigist** esimeselt ekraanilt, kuid hoiab selle alles **Eelistuste** vaates. Väldi `"preferences-only"` sidumist väljadega `opt_in_regions`, `dismissible: false` või `opt_out_default_on: true`, kui sinu vastavushinnang seda ei kinnita, sest järelevalveasutused nõuavad sageli esimesel ekraanil samaväärset keeldumisvõimalust.
+
+## Global Privacy Control (GPC) \{#global-privacy-control-gpc}
+
+Kui `honor_gpc` on `true` (vaikimisi), kontrollib CookieGate nii brauseri `navigator.globalPrivacyControl` signaali kui ka päringupäist `Sec-GPC: 1`.
+
+- Aktiivne <Terminology title="Brauseri privaatsuspäis, mis annab märku jälgimise ja andmete müügi keelamisest" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> signaal hoiab kõik valikulised märgendid välja lülitatuna isegi siis, kui brauseris on varasem salvestatud nõustumine.
+- Aktiivse GPC ajal kirjutatud nõusolekukirjed salvestavad `method: "default"` ja `reason: "gpc"`, et auditid eristaksid GPC-blokeeringud selgelt käsitsi keeldumistest.
+
+## Valikulised jälgimismärgendid \{#optional-tracking-tags}
+
+Vaikimisi loob iga algne bänner kaks eraldi jälgimismärgendit:
+
+| Võti                | Silt              | Vaikimisi kirjeldus                                                               |
+|---------------------|-------------------|-----------------------------------------------------------------------------------|
+| `google_analytics`  | Google Analytics  | Mõõdab sellel saidil lehevaatamisi ja liiklustrende.                              |
+| `microsoft_clarity` | Microsoft Clarity | Salvestab anonümiseeritud klõpse ja kerimist, et parandada saidi kasutusmugavust. |
+
+Märgendi võtmed peavad algama väiketähega, sisaldama ainult väiketähti, numbreid, allkriipse või sidekriipse ning olema igas bänneris unikaalsed. Uuenda bänneri märgendivõtmeid failis `config.json` või käsuga `npx cookiegate banner edit --id <id> --tags google_analytics,microsoft_clarity,linkedin_insight`.
+
+## Poliitika versioonid ja uuesti küsimine \{#policy-versions-and-re-prompting}
+
+Salvestatud külastaja otsused seotakse nii `banner_id` kui ka `policy_version` väärtusega.
+
+- Välja `policy_version` muutmine (näiteks `"2026-12-12"` asemel `"2027-01-15"`) tunnistab varasemad salvestatud valikud kehtetuks ja palub naasvatel külastajatel uuesti otsustada.
+- Salvestatud valikud aeguvad samuti pärast `consent_max_age_days` päeva (vaikimisi `365`, levinud 12 kuu pikkune uuendamisperiood) ja bänner küsib uuesti. Enne selle seade lisamist salvestatud valikutel kuupäev puudub, seega küsitakse neilt külastajatelt üks kord uuesti.
+- Salvestatud otsusest puuduv uus märgend jääb välja lülitatuks. Uuesti küsimiseks muuda välja `policy_version`.
+- Välja `embedded_privacy_policy.last_updated` muutmine uuendab poliitika modaalaknas kuvatavat kuupäeva ilma uuesti küsimist käivitamata.

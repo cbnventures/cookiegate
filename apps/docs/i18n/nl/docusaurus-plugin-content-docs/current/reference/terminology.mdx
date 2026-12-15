@@ -1,0 +1,60 @@
+---
+id: terminology
+title: Terminologie
+description: Definities van banner, Shadow DOM, Global Privacy Control, beleidsversie, Worker, Cloudflare KV en Worker-map in de CookieGate-documentatie.
+sidebar_position: 4
+keywords:
+  - cookiegate
+  - terminologie
+  - woordenlijst
+  - banner
+  - gpc
+  - shadow dom
+  - cloudflare kv
+tags:
+  - reference
+  - glossary
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Korte, praktische definities van de termen rond banners, compliance, Cloudflare en de CLI die in de CookieGate-documentatie worden gebruikt.
+
+:::tip[Begrippenlijst]
+Door de hele documentatie zie je <Terminology title="Een korte herinnering, precies waar je leest" to="/docs/reference/terminology">gemarkeerde termen</Terminology> met een gestippelde onderstreping. Beweeg er met je muis overheen voor een korte uitleg, of klik om naar de volledige definitie te springen.
+:::
+
+## Banners en toestemming \{#banners-and-consent}
+
+| Term                   | Ook wel bekend als   | Definitie                                                                                                                                                              |
+|------------------------|----------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **banner**             | toestemmingsmelding  | Eén vermelding in de `banners`-array van `config.json`. Definieert `id`, `allowed_origins`, ontwerp, optionele trackingtags, teksten en bron van het privacybeleid.    |
+| **Shadow DOM**         | geïsoleerde DOM-root | Isolatiegrens in de browser die de opmaak en stijlen van CookieGate scheidt van de CSS van je website, zodat paginastijlen de toestemmings-UI nooit vervormen.         |
+| **embed-fragment**     | host-loader-tag      | Het `window.CookieGateOptions`-callbackblok en de deferred `<script>`-tag die `npx cookiegate snippet` genereert om een website aan een gehoste banner-ID te koppelen. |
+| **toestemmingsrecord** | auditlog-record      | Een anoniem JSON-object in `CONSENT_LOGS` met `banner_id`, `consent_id`, `recorded_at`, `method`, `reason`, `policy_version`, globale regio en `choices`.              |
+
+## Privacy en compliance \{#privacy-and-compliance}
+
+| Term                        | Ook wel bekend als | Definitie                                                                                                                                                                                                       |
+|-----------------------------|--------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Global Privacy Control**  | GPC                | Een browservoorkeur (`navigator.globalPrivacyControl` en `Sec-GPC: 1`) die aangeeft dat optionele tracking uit moet blijven. Automatisch gerespecteerd wanneer `honor_gpc` op `true` staat.                     |
+| **beleidsversie**           | versiestempel      | De `policy_version`-waarde die bij elke bezoekerskeuze wordt opgeslagen. Bij wijziging vervallen oudere keuzes zodat terugkerende bezoekers opnieuw worden gevraagd.                                            |
+| **opt-in-regio**            | gereguleerd gebied | Een ISO-land- of regiocode in `opt_in_regions` (standaard 33 EU/EER-regio's, `GB`, `CH` en `CA-QC`) waar `requires_opt_in` altijd `true` is, ook in `opt-out`-modus.                                            |
+| **privacy-voorinstelling**  | startprofiel       | Een van de vier basisprofielen (`strict`, `balanced`, `permissive` of `custom`) die standaard toestemmingsregels instelt in `config.json`; expliciete velden overschrijven de preset altijd.                    |
+| **starten zonder tracking** | standaard-uit      | Het standaardgedrag (tenzij in aanmerking komend voor `opt_out_default_on`) waarbij nieuwe bezoeken starten met elke optionele trackingtag uit in zowel `opt-in`- als `opt-out`-modus totdat de bezoeker kiest. |
+
+## Cloudflare en deploy \{#cloudflare-and-deploy}
+
+| Term              | Ook wel bekend als | Definitie                                                                                                                                                                   |
+|-------------------|--------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Worker**        | Cloudflare Worker  | Je zelfgehoste CookieGate-deployment op het edge-netwerk van Cloudflare dat `/v1/banner.js`, bannerconfiguraties, privacybeleid en log-endpoints levert.                    |
+| **Cloudflare KV** | `CONSENT_LOGS`     | Key-value-namespace met de naam `<worker_name>-consent-logs` die `npx cookiegate deploy` automatisch aanmaakt om anonieme toestemmingsrecords per banner-bucket te bewaren. |
+| **API-token**     | Cloudflare-token   | Afgebakend Cloudflare-token opgeslagen als `CLOUDFLARE_API_TOKEN` met bewerkrechten voor Workers Scripts, Workers KV Storage en Workers Routes.                             |
+| **configuratie**  | `config.json`      | Door Git genegeerd JSON-bestand met `settings` en `banners`. Wordt gebundeld naar `.wrangler/cookiegate/config.json` tijdens `npx cookiegate generate` en `deploy`.         |
+
+## Logs en CLI \{#logs-and-cli}
+
+| Term            | Ook wel bekend als | Definitie                                                                                                                                                                                  |
+|-----------------|--------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Worker-map**  | XDG-configsubmap   | Een aparte map met eigen naam onder `~/.config/cookiegate/<folder>/`, aangemaakt met `npx cookiegate worker create <name>`, met de `config.json` en optionele `.env` van een losse Worker. |
+| **ADMIN_TOKEN** | admin Bearer-token | Worker-secret gesynchroniseerd vanuit `COOKIEGATE_ADMIN_TOKEN` tijdens `npx cookiegate deploy` dat `GET /v1/admin/consents`-verzoeken van `npx cookiegate logs` autoriseert.               |

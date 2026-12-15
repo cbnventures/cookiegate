@@ -1,0 +1,101 @@
+---
+id: multi-worker
+title: Mappar för flera Workers
+description: Hantera separata CookieGate Workers för produktion, staging eller kunder med hjälp av XDG-konfigurationsmappar och .env-filer per mapp.
+sidebar_position: 3
+keywords:
+  - cookiegate
+  - flera workers
+  - xdg
+  - konfigurationsmappar
+  - env-åsidosättningar
+  - staging
+tags:
+  - getting-started
+  - configuration
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Kör separata CookieGate <Terminology title="Din CookieGate-driftsättning som körs på Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Workers</Terminology> för staging, produktion eller olika kunder från ett enda CLI med namngivna XDG <Terminology title="En isolerad XDG-konfigurationsmapp under ~/.config/cookiegate/" to="/docs/reference/terminology#logs-and-cli">Worker-mappar</Terminology>.
+
+## Varför använda mappar för flera Workers? \{#why-use-multi-worker-folders}
+
+1. Separerar staging- och produktions-Workers så att du kan testa bannerändringar säkert innan du påverkar skarpa webbplatser.
+2. Isolerar olika kunders eller organisationers Cloudflare-konton med egna `.env`-inloggningsuppgifter per mapp.
+3. Håller varje Workers `config.json`, genererade `wrangler.toml` och `.wrangler/cookiegate/`-paket i en egen ren katalog.
+
+## Så hittar CookieGate konfigurationen \{#how-config-discovery-works}
+
+När du kör ett kommando utan `--config` eller `--worker` söker CookieGate efter `config.json` i exakt denna prioritetsordning:
+
+1. **Nuvarande arbetskatalog** (`./config.json`)
+2. **Projektrot** (närmaste överordnade katalog som innehåller `package.json` eller `.git`)
+3. **XDG-rotkonfigurationskatalog** (`~/.config/cookiegate/config.json`, äldre plats för en enskild Worker)
+4. **Namngivna XDG Worker-underkataloger** (`~/.config/cookiegate/<folder>/config.json`)
+
+Om ingen `config.json` finns någonstans ännu skapar CookieGate `~/.config/cookiegate/default/config.json` från `config.sample.json` vid första körningen.
+
+## Skapa, migrera, byta namn på och ta bort Worker-mappar \{#creating-migrating-renaming-and-deleting-worker-folders}
+
+Namn på Worker-mappar måste vara sluggar med små bokstäver som matchar `/^[a-z0-9][a-z0-9_-]{0,63}$/` (till exempel `default`, `staging` eller `client-acme`).
+
+```bash
+# Skapa en ny Worker-mapp med en start-config.json
+npx cookiegate worker create staging
+
+# Lista alla namngivna Worker-mappar under ~/.config/cookiegate/
+npx cookiegate worker list
+
+# Migrera äldre rotfiler (config.json, .env, wrangler.toml, .wrangler) till en namngiven mapp (standard: "default")
+npx cookiegate worker migrate
+npx cookiegate worker migrate main
+
+# Byt namn på en befintlig Worker-mapp
+npx cookiegate worker rename default main
+
+# Ta bort en Worker-mapp (ber om bekräftelse om inte -y/--yes anges)
+npx cookiegate worker delete staging
+npx cookiegate worker delete staging --yes
+```
+
+`npx cookiegate worker create <name>` skriver `~/.config/cookiegate/<name>/config.json` med `settings.worker_name` förinställt till `<name>`.
+
+`npx cookiegate worker migrate [target]` flyttar äldre filer på rotnivå (`config.json`, `.env`, `wrangler.toml` och `.wrangler`) från `~/.config/cookiegate/` till `~/.config/cookiegate/<target>/` utan att skriva över befintliga poster. Om `<target>` redan har en `config.json` eller `.env` flyttas ingenting och alla gamla filer ligger kvar i roten, så att en `config.json` och dess `.env` alltid hålls ihop.
+
+`npx cookiegate worker delete <name>` tar även bort mappens `.env`, inklusive Cloudflare API-token, `COOKIEGATE_ADMIN_TOKEN` och eventuella andra hemligheter i den. Den driftsatta Workern finns kvar på Cloudflare.
+
+## Rikta ett kommando mot en Worker-mapp \{#targeting-a-worker-folder}
+
+Skicka `-w, --worker <name>` till valfritt CLI-kommando, eller `-c, --config <path>` för en anpassad filsökväg:
+
+```bash
+npx cookiegate validate --worker staging
+npx cookiegate banner list --worker staging
+npx cookiegate deploy --worker staging
+npx cookiegate logs summary --worker staging
+```
+
+I den interaktiva menyn (`npx cookiegate`) visar CookieGate en väljare för **Worker-mapp** vid start när flera konfigurationer hittas, och låter dig byta, skapa, migrera, byta namn på eller ta bort mappar via **Switch Worker Folder** och **Manage Worker Folders**.
+
+## `.env`-filer per mapp \{#per-folder-env-files}
+
+En `.env` ligger alltid tillsammans med sin `config.json`. CookieGate läser och sparar hemligheter endast i den `.env` som ligger i samma mapp som den aktiva `config.json` (till exempel `~/.config/cookiegate/<folder>/.env`, eller `/path/to/.env` för `--config /path/to/config.json`). Den lånar aldrig en `.env` från en annan Worker-mapp eller från den delade mappen `~/.config/cookiegate/`.
+
+När CookieGate läser `CLOUDFLARE_API_TOKEN` (för `deploy`) eller `COOKIEGATE_ADMIN_TOKEN` (för `deploy` och `logs`): `.env` bredvid den aktiva `config.json` har företräde, och en skalvariabel används bara om den `.env` saknar nyckeln. `--token` har alltid företräde. När en Worker-mapp migreras, byter namn eller tas bort flyttas eller raderas dess `.env` tillsammans med dess `config.json`. När du byter Worker-mapp i den interaktiva menyn rensas den tidigare mappens `.env`-värden, så att en Workers token aldrig återanvänds för en annan.
+
+```text title="~/.config/cookiegate/"
+~/.config/cookiegate/
+├── main/
+│   ├── config.json       # Produktionsbannrar och inställningar
+│   ├── .env              # COOKIEGATE_ADMIN_TOKEN för produktion
+│   ├── wrangler.toml     # Genererad (git-ignorerad)
+│   └── .wrangler/        # Genererat paket
+└── client-acme/
+    ├── config.json       # Kundbannrar och inställningar
+    └── .env              # Kundspecifik CLOUDFLARE_API_TOKEN + COOKIEGATE_ADMIN_TOKEN
+```
+
+:::tip
+Lägg `CLOUDFLARE_API_TOKEN` och `COOKIEGATE_ADMIN_TOKEN` i respektive Worker-mapps `.env`. Om du vill dela en Cloudflare-token mellan Workers utan att kopiera den exporterar du den i stället i ditt skal.
+:::

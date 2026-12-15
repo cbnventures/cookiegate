@@ -1,0 +1,43 @@
+---
+title: Zero-Tracking Start, GPC, at mga Privacy-Safe na KV Log
+description: Paano pinananatiling naka-off ng CookieGate ang opsyonal na pagsubaybay sa mga bagong pagbisita, awtomatikong iginagalang ang Global Privacy Control, at nagtatala ng pahintulot nang walang PII.
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cipa
+  - gpc
+  - consent logs
+  - cloudflare kv
+  - privacy
+tags:
+  - privacy
+  - compliance
+  - architecture
+---
+
+Ang isang consent banner na naglo-load muna ng mga tracking script bago humingi ng pahintulot ay sumisira sa sarili nitong layunin. Dinisenyo ang CookieGate sa mas mahigpit na panuntunan: naka-off bilang default ang opsyonal na pagsubaybay, anuman kung nasa `opt-in` o `opt-out` mode ang banner.
+
+{/* truncate */}
+
+## Bakit Nagsisimulang Naka-off Bilang Default ang mga Bagong Pagbisita \{#why-fresh-visits-start-off-by-default}
+
+Nagdagdag ang Version 1.0.0 ng per-banner exception para sa mga kwalipikadong opt-out na pagbisita gamit ang `opt_out_default_on: true`. Inilalarawan sa ibaba ang default na configuration.
+
+Sa unang pagbisita na walang katugmang naka-save na pinili para sa aktibong `banner_id` at `policy_version`, inuulat ng `window.CookieGateOptions.onChange` na naka-off ang bawat opsyonal na tracking tag.
+
+Bumubukas lamang ang Google Analytics, Microsoft Clarity, at anumang custom tracking tag kapag gumawa ng tahasang pagpili ang bisita o bumalik na may katugmang naka-save na desisyon. Kung ibubukod mo ang mga sensitibong pahina tulad ng `/checkout` sa pamamagitan ng `disabledUrls`, pinananatiling naka-off nang lokal ng CookieGate ang mga opsyonal na tag sa mga route na iyon nang hindi kailanman nagpapadala ng mga binisitang URL sa Worker.
+
+## Awtomatikong Global Privacy Control \{#automatic-global-privacy-control}
+
+Kapag naka-enable ang `honor_gpc`, sinusuri ng CookieGate ang parehong `navigator.globalPrivacyControl` sa browser at ang `Sec-GPC: 1` sa request.
+
+Kung nagpapadala ng GPC ang browser ng bisita, mananatiling naka-off ang mga opsyonal na tag kahit na may mas lumang naka-save na pagtanggap sa `localStorage`. Ang nabuong tala ng pahintulot ay nagla-log ng `method: "default"` at `reason: "gpc"` para eksaktong maipakita ng 30-araw na buod kung ilang pagbisita ang pinrotektahan ng GPC.
+
+## Mga Audit Trail nang Hindi Nangongolekta ng PII \{#audit-trails-without-collecting-pii}
+
+Madalas na kailangan ng mga compliance team ng patunay ng mga consent rate nang hindi ginagawang panibagong panganib sa personal na data ang log store.
+
+Kapag naka-bind ang `CONSENT_LOGS` sa Cloudflare KV, mahigpit na tinatanggihan ng `POST /v1/consent` ang mga hindi kilalang payload key at nagsusulat lamang ng anonymous na UUID (`consent_id`), timestamp, method, reason, `policy_version`, pangkalahatang code ng bansa/rehiyon mula sa Cloudflare, at mga pinili bawat tag. Hindi kailanman iniimbak ang mga IP address, email, user agent, at page URL.
+
+Basahin ang [Pahintulot at Pagsunod](/docs/features/consent-and-compliance/) at [Mga Consent Log](/docs/features/consent-logs/) para sa buong schema at mga flag sa pag-export ng CSV.

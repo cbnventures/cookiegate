@@ -1,0 +1,62 @@
+---
+id: architecture
+title: 架构说明
+description: 了解 CookieGate 如何在不触及 5 KB vars 上限的情况下将 config.json 打包进 Worker，并查阅全部 Worker HTTP 接口。
+sidebar_position: 3
+keywords:
+  - cookiegate
+  - architecture
+  - createWorker
+  - endpoints
+  - wrangler
+  - cloudflare workers
+tags:
+  - reference
+  - architecture
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+了解 CookieGate 如何基于 `config.json` 构建自包含的 Worker 打包产物，以及其对外暴露的公开横幅路由与需鉴权的管理员 HTTP 接口。
+
+## 打包内置的 Worker 配置（`createWorker`） \{#bundled-worker-config-createworker}
+
+Cloudflare Workers 对 `wrangler.toml` 中每个 `[vars]` 文本绑定限制了 5 KB 上限，包含多横幅和内嵌 Markdown 隐私政策的配置很容易超出该限制。
+
+CookieGate 并不将 JSON 序列化写入 `[vars]`，而是通过 `npx cookiegate generate` 与 `npx cookiegate deploy` 在 `config.json` 同级的 `.wrangler/cookiegate/` 目录下生成两个文件：
+
+- **`.wrangler/cookiegate/config.json`** — 通过校验后的 Worker 配置副本。
+- **`.wrangler/cookiegate/worker.js`** — 自动生成的入口模块，从 `cookiegate` 包导入 `createWorker` 并导出 `createWorker(config)`。
+
+```mermaid
+flowchart LR
+    Config[config.json] -->|npx cookiegate generate / deploy| Bundle[.wrangler/cookiegate/worker.js + config.json]
+    Config -->|npx cookiegate generate / deploy| Toml[wrangler.toml]
+    Bundle --> Wrangler[内置 Wrangler]
+    Toml --> Wrangler
+    Wrangler -->|部署打包产物 + custom_domain| Edge[Cloudflare 边缘 Worker]
+    Edge -->|读写| KV[(CONSENT_LOGS KV)]
+```
+
+由于 Wrangler 会将静态 JSON 导入直接打包进 Worker 脚本，配置随 Worker 一同发布，零运行时 JSON 解析开销，也彻底摆脱了 5 KB `[vars]` 上限。
+
+## Worker HTTP 接口 \{#worker-http-endpoints}
+
+每个已部署的 CookieGate <Terminology title="运行在 Cloudflare Workers 上的 CookieGate 部署实例" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> 都会暴露若干公开横幅路由以及一个基于 Bearer Token 鉴权的管理员接口：
+
+| 方法     | 路径                               | 用途                                                                                    |
+|--------|----------------------------------|---------------------------------------------------------------------------------------|
+| `GET`  | `/`                              | 返回精简的 Worker 状态着陆页（同时支持 `HEAD`）。                                                      |
+| `GET`  | `/health`                        | 返回 `{ ok: true, service: "cookiegate", banner_count }`，供可用性监控检查。                      |
+| `GET`  | `/v1/banner.js`                  | 返回零依赖的 Shadow DOM 横幅脚本（`Cache-Control: public, max-age=300`）。                         |
+| `GET`  | `/v1/banners/:id/config`         | 返回横幅公开配置、粗粒度 Cloudflare 国家/地区、`requires_opt_in` 及 `requires_reject_all`，执行严格 CORS 校验。 |
+| `GET`  | `/v1/config?banner_id=:id`       | `/v1/banners/:id/config` 的查询参数别名路由。                                                   |
+| `GET`  | `/v1/banners/:id/privacy-policy` | 渲染经过转义的独立 HTML 隐私政策页面，或返回指向 `privacy_policy_url` 的 `302` 重定向。                         |
+| `POST` | `/v1/consent`                    | 校验来源、政策版本、GPC 规则及请求体，随后将一条 `ConsentRecord` 写入 KV。                                     |
+| `GET`  | `/v1/admin/consents`             | 通过 `Authorization: Bearer <token>` 鉴权后，返回筛选后的 JSON 摘要与记录或 CSV。                        |
+
+## 来源与隐私边界 \{#origin-and-privacy-boundaries}
+
+- **严格的来源白名单** — `/v1/banners/:id/config` 和 `POST /v1/consent` 会将 `Origin` 请求头与横幅的 `allowed_origins` 列表（`https://` 或 `http://localhost`）进行严格比对。
+- **请求中不携带页面 URL** — 在 `<script>` 标签上设置 `referrerpolicy="no-referrer"` 可避免访问 URL 进入 Worker 日志，同时 `POST /v1/consent` 会拒绝任何未定义的 JSON 键。
+- **Shadow DOM 隔离** — `/v1/banner.js` 渲染在独立的 <Terminology title="隔离站点 CSS、避免破坏横幅样式的浏览器隔离边界" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology> 根节点内，支持宿主同步的 `data-cg-theme` 属性、可继承的 `--cg-*` CSS 自定义属性以及显式 `::part(...)` 钩子。可选的 `stylesheets` URL 采用故障关闭（fail-closed）校验（仅允许 `https:` 或同源/localhost 的 `http:`），`customCss` 严格通过 `textContent` 写入。

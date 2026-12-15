@@ -1,0 +1,9 @@
+{
+  "label": "شروع به کار",
+  "position": 2,
+  "collapsible": true,
+  "collapsed": true,
+  "link": {
+    "type": "generated-index"
+  }
+}

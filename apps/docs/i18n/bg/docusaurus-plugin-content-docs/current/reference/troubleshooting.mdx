@@ -1,0 +1,70 @@
+---
+id: troubleshooting
+title: Отстраняване на проблеми
+description: Решавайте често срещани проблеми при разполагане на CookieGate, Cloudflare API токени, CORS домейни, ADMIN_TOKEN, GPC презаписване и изключване на SPA маршрути.
+sidebar_position: 5
+keywords:
+  - cookiegate
+  - troubleshooting
+  - errors
+  - cors
+  - api token
+  - admin token
+tags:
+  - reference
+  - troubleshooting
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Диагностицирайте и отстранявайте често срещани грешки при настройка, разполагане, списък с разрешени домейни и журнали за съгласие.
+
+## `This Cloudflare account has no workers.dev subdomain yet` \{#this-cloudflare-account-has-no-workersdev-subdomain-yet}
+
+Когато `settings.base_domain` е празно, `npx cookiegate deploy` публикува Worker-а на `https://<worker_name>.<your-subdomain>.workers.dev`, за което е нужен поддомейн на workers.dev във вашия Cloudflare акаунт. Разполагането проверява за такъв, преди да създаде или качи каквото и да е, така че нищо във вашия акаунт не се променя, когато спре тук.
+
+- Отворете връзката от съобщението (`https://dash.cloudflare.com/<account-id>/workers/onboarding`), регистрирайте поддомейн и стартирайте `npx cookiegate deploy` отново.
+- Или разположете на собствен домейн: задайте хоста чрез `npx cookiegate settings edit --base-domain consent.example.com` (или директно в `config.json`) и се уверете, че основният домейн (`example.com`) вече съществува като зона във вашия Cloudflare акаунт.
+
+## `Your Cloudflare API token can access several accounts` \{#your-cloudflare-api-token-can-access-several-accounts}
+
+Без собствен домейн разполагането намира акаунта ви чрез API токена. Когато токенът има достъп до повече от един акаунт, неинтерактивното разполагане не може да познае кой да използва.
+
+- Добавете `CLOUDFLARE_ACCOUNT_ID=<account-id>` в `.env` до вашия `config.json`. Съобщението за грешка изброява всички идентификатори на акаунти, до които токенът има достъп.
+- Или стартирайте `npx cookiegate` и разположете от менюто, за да изберете акаунта от списък.
+- Ако разполагането съобщи, че `CLOUDFLARE_ACCOUNT_ID` не е валиден идентификатор на акаунт, проверете дали е 32-символният идентификатор (само 0-9 и a-f) от адреса на таблото ви.
+- Ако разполагането съобщи, че `CLOUDFLARE_ACCOUNT_ID` не е акаунт, до който този API токен има достъп, поправете идентификатора (съобщението показва последните му 4 символа) или използвайте токен за този акаунт.
+- Ако разполагането съобщи, че този API токен няма достъп до нито един Cloudflare акаунт, `CLOUDFLARE_ACCOUNT_ID` не помага. Редактирайте токена в [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) и му дайте достъп до акаунта, който трябва да стартира CookieGate.
+
+## Липсващи права за Cloudflare API токен \{#missing-cloudflare-api-token-permissions}
+
+Ако `npx cookiegate deploy` съобщи `Cloudflare API token needs these permissions:`, отворете [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) и проверете дали вашият <Terminology title="Cloudflare токен с ограничени права, използван от npx cookiegate deploy" to="/docs/reference/terminology#cloudflare-and-deploy">API токен</Terminology> има следните права:
+
+- `Account > Workers Scripts > Edit`
+- `Account > Workers KV Storage > Edit`
+- `Zone > Workers Routes > Edit` (само за собствен домейн, ограничено до зоната, съдържаща `settings.base_domain`)
+
+## Банерът не се показва или възниква CORS грешка \{#banner-does-not-appear-or-cors-fails}
+
+`/v1/banners/:id/config` и `POST /v1/consent` допускат само домейните, изброени в масива `allowed_origins` на съответния банер.
+
+- Проверете дали протоколът, хостът и портът съвпадат точно с `window.location.origin` на вашия сайт (например `https://docs.example.com` или `http://localhost:3000`, без завършваща наклонена черта).
+- Потвърдете, че `data-banner-id` в `<script>` тага съвпада с `id` в `config.json`, след което изпълнете отново `npx cookiegate deploy`.
+
+## `npx cookiegate logs` връща `401 Unauthorized` \{#npx-cookiegate-logs-returns-401-unauthorized}
+
+`GET /v1/admin/consents` проверява `Authorization: Bearer <token>` спрямо тайния ключ `ADMIN_TOKEN` на Worker-а.
+
+- Уверете се, че `COOKIEGATE_ADMIN_TOKEN` е зададен в `.env` до активния `config.json` или като променлива на обвивката (shell).
+- Изпълнете отново `npx cookiegate deploy`, така че тайният ключ `ADMIN_TOKEN` на Worker-а да съвпадне с вашия локален `COOKIEGATE_ADMIN_TOKEN`.
+
+## Незадължителните тагове остават изключени след „Приемам всички“ \{#optional-tags-stay-off-after-clicking-accept-all}
+
+Две вградени защити за поверителност умишлено имат предимство пред запазеното приемане:
+
+- **Global Privacy Control** — Ако браузърът изпраща `navigator.globalPrivacyControl === true` или `Sec-GPC: 1` и `honor_gpc` е `true`, CookieGate държи незадължителните тагове изключени.
+- **Изключени URL адреси** — Ако текущият маршрут съвпада със запис в `window.CookieGateOptions.disabledUrls`, незадължителните тагове остават изключени локално, докато посетителят не премине към разрешен маршрут.
+
+## Нестандартен SPA рутер не проверява отново `disabledUrls` \{#custom-spa-router-does-not-re-check-disabledurls}
+
+CookieGate прихваща `history.pushState`, `history.replaceState`, `popstate` и `hashchange` автоматично. Ако нестандартен рутер сменя изгледите без да използва History API, извиквайте `window.CookieGate.refresh()` след всяка смяна на маршрута.

@@ -1,0 +1,33 @@
+{
+  "ui": {
+    "privacy_policy_link": "गोपनीयता नीति",
+    "terms_link": "शर्तें",
+    "dismiss_label": "हटाएँ",
+    "close_label": "बंद करें",
+    "location_prefix": "स्थान",
+    "policy_version_prefix": "नीति संस्करण",
+    "gpc_notice": "ट्रैकिंग बंद है (Global Privacy Control)",
+    "blocked_notice": "इस पेज पर ट्रैकिंग बंद है",
+    "required_label": "आवश्यक",
+    "last_updated_prefix": "अंतिम अपडेट",
+    "privacy_modal_aria_label": "गोपनीयता विकल्प"
+  },
+  "banner": {
+    "title": "आपके गोपनीयता विकल्प",
+    "description": "देखें कि कौन-सी वैकल्पिक कुकीज़ और इसी तरह की तकनीकें सक्रिय हैं। आप सभी को अस्वीकार कर सकते हैं या अलग-अलग सेटिंग्स बदल सकते हैं।",
+    "accept_all_label": "सभी स्वीकार करें",
+    "reject_all_label": "सभी अस्वीकार करें",
+    "preferences_label": "प्राथमिकताएँ",
+    "save_label": "प्राथमिकताएँ सहेजें"
+  },
+  "tags": {
+    "google_analytics": {
+      "label": "Google Analytics",
+      "description": "इस साइट पर पेज व्यू और ट्रैफ़िक रुझानों को मापता है।"
+    },
+    "microsoft_clarity": {
+      "label": "Microsoft Clarity",
+      "description": "साइट के उपयोग को बेहतर बनाने के लिए अनाम क्लिक और स्क्रॉलिंग रिकॉर्ड करता है।"
+    }
+  }
+}

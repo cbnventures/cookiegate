@@ -1,0 +1,86 @@
+{
+  "layout.docs.title": {
+    "message": "תיעוד",
+    "description": "Title of footer column \"docs\""
+  },
+  "layout.resources.title": {
+    "message": "משאבים",
+    "description": "Title of footer column \"resources\""
+  },
+  "layout.company.title": {
+    "message": "החברה",
+    "description": "Title of footer column \"company\""
+  },
+  "layout.legal.title": {
+    "message": "משפטי",
+    "description": "Title of footer column \"legal\""
+  },
+  "sections.docs.0.label": {
+    "message": "סקירה כללית",
+    "description": "Label of link 1 in footer section \"docs\""
+  },
+  "sections.docs.1.label": {
+    "message": "תכונות",
+    "description": "Label of link 2 in footer section \"docs\""
+  },
+  "sections.docs.2.label": {
+    "message": "מדריך טכני",
+    "description": "Label of link 3 in footer section \"docs\""
+  },
+  "sections.resources.0.label": {
+    "message": "בלוג",
+    "description": "Label of link 1 in footer section \"resources\""
+  },
+  "sections.resources.1.label": {
+    "message": "פתרון תקלות",
+    "description": "Label of link 2 in footer section \"resources\""
+  },
+  "sections.resources.2.label": {
+    "message": "יומן שינויים",
+    "description": "Label of link 3 in footer section \"resources\""
+  },
+  "sections.resources.3.label": {
+    "message": "דיווח על בעיה",
+    "description": "Label of link 4 in footer section \"resources\""
+  },
+  "sections.resources.4.label": {
+    "message": "קוד מקור",
+    "description": "Label of link 5 in footer section \"resources\""
+  },
+  "sections.company.0.label": {
+    "message": "אודות",
+    "description": "Label of link 1 in footer section \"company\""
+  },
+  "sections.company.1.label": {
+    "message": "אפליקציות נוספות",
+    "description": "Label of link 2 in footer section \"company\""
+  },
+  "sections.company.2.label": {
+    "message": "קוד פתוח",
+    "description": "Label of link 3 in footer section \"company\""
+  },
+  "sections.company.3.label": {
+    "message": "תמיכה בפרויקט",
+    "description": "Label of link 4 in footer section \"company\""
+  },
+  "sections.company.4.label": {
+    "message": "יצירת קשר",
+    "description": "Label of link 5 in footer section \"company\""
+  },
+  "sections.legal.0.label": {
+    "message": "תנאי שימוש",
+    "description": "Label of link 1 in footer section \"legal\""
+  },
+  "sections.legal.1.label": {
+    "message": "מדיניות פרטיות",
+    "description": "Label of link 2 in footer section \"legal\""
+  },
+  "cta.label": {
+    "message": "מוכנים לשלוט בבאנר ההסכמה שלכם?",
+    "description": "The footer call-to-action link label"
+  },
+  "copyright": {
+    "message": "כל הזכויות שמורות © 2026 CBN Ventures LLC. מופץ תחת רישיון MIT.",
+    "description": "The footer copyright text"
+  }
+}

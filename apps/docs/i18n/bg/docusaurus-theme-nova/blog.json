@@ -1,0 +1,10 @@
+{
+  "layout.heading": {
+    "message": "Блог",
+    "description": "The blog list page heading"
+  },
+  "layout.description": {
+    "message": "Бележки по изданията и ръководства за самостоятелно хоствано съгласие",
+    "description": "The blog list page description below the heading"
+  }
+}

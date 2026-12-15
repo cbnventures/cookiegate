@@ -1,0 +1,178 @@
+---
+id: connecting-sites
+title: Menghubungkan Situs
+description: Sematkan banner CookieGate di situs statis atau aplikasi Docusaurus mana pun, berlangganan perubahan persetujuan secara langsung, dan kecualikan rute sensitif.
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - embed snippet
+  - window.CookieGate
+  - docusaurus
+  - route exclusions
+  - tracking
+tags:
+  - features
+  - integration
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Hubungkan situs web atau aplikasi Docusaurus mana pun ke Worker CookieGate Anda agar skrip opsional tetap nonaktif sampai CookieGate melaporkan izin untuk setiap tag pelacakan.
+
+## Buat Cuplikan Sematan \{#generate-an-embed-snippet}
+
+Pastikan origin persis situs Anda tercantum dalam `allowed_origins` untuk <Terminology title="Prompt persetujuan, origin, dan pengaturan kebijakan untuk satu situs" to="/docs/reference/terminology#banners-and-consent">banner</Terminology> target, lalu cetak tag sematannya:
+
+```bash
+npx cookiegate snippet --banner-id main-site
+```
+
+Secara default, `npx cookiegate snippet` menggunakan `https://<settings.base_domain>` dari `config.json` aktif Anda, atau URL workers.dev yang disimpan oleh `npx cookiegate deploy` terakhir saat `settings.base_domain` kosong. Berikan `--endpoint https://...` untuk menimpa URL tersebut.
+
+```html
+<!-- Define setTagEnabled on your site. Keep optional tags off until granted. -->
+<script>
+  window.CookieGateOptions = {
+    // Optional presentation overrides: theme: 'auto', design: 'docs-native', position: 'bottom-right', dismissible: true, showLocation: false,
+    // Optional: locale: 'auto', // 'auto' or BCP-47 tag (for example, 'fr', 'de', 'ar')
+    // Optional: disabledUrls: ['/checkout', '/privacy'],
+    // Optional: policy: { markdown: '# Privacy Policy', lastUpdated: '2026-12-12' },
+    // Optional: styleMode: 'extend', stylesheets: ['/cookiegate.css'], customCss: ':host { --cg-accent: #2563eb; }',
+    onChange: function (state) {
+      window.setTagEnabled("google_analytics", state.choices["google_analytics"] === true);
+      window.setTagEnabled("microsoft_clarity", state.choices["microsoft_clarity"] === true);
+    }
+  };
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+<!-- For late listeners use window.CookieGate.subscribe(callback). -->
+```
+
+Pertahankan `referrerpolicy="no-referrer"` pada tag skrip statis maupun yang disisipkan secara dinamis agar permintaan awal tidak pernah mengirim URL halaman pengunjung ke Worker.
+
+## Override Tampilan dari Situs Host \{#host-site-presentation-overrides}
+
+`window.CookieGateOptions` menerima override tampilan (`theme`, `design`, `position`, `dismissible`, dan `showLocation`) bersama `locale`, `translations`, `policy`, `stylesheets`, `customCss`, `styleMode`, `disabledUrls`, `legacyScripts`, dan `onChange`. Nilai yang tidak valid akan kembali ke konfigurasi server banner Anda.
+
+Aturan kepatuhan dan keamanan (`allowed_origins`, `policy_version`, `consent_max_age_days`, `preset`, `default_mode`, `opt_in_regions`, `opt_out_default_on`, `reject_all`, `reject_all_regions`, `honor_gpc`, `unknown_region_mode`, `tags`, dan `entity_name`) tetap ketat hanya untuk admin di `config.json`.
+
+## Menangani Perubahan Persetujuan \{#handling-consent-changes}
+
+Setiap callback `onChange` dan `subscribe()` menerima `{ status, choices, decided, blocked, gpc }`. Status awal adalah `pending` dengan `choices` kosong, diikuti oleh `ready` atau `error`; perlakukan tag apa pun yang tidak ada atau bernilai `false` sebagai nonaktif.
+
+```js
+// Subscribe after the banner script loads. Late subscribers receive the current state immediately.
+const unsubscribe = window.CookieGate.subscribe(({ choices }) => {
+  window.setTagEnabled('google_analytics', choices['google_analytics'] === true);
+});
+
+// Call unsubscribe() when tearing down the listener.
+```
+
+Saat `opt_out_default_on` diaktifkan, `choices` efektif bisa bernilai `true` sebelum keputusan dibuat. Jangan pernah menganggapnya sebagai persetujuan yang tercatat. Implementasikan kedua cabang `setTagEnabled` dan sediakan tombol Pilihan Privasi yang mudah terlihat untuk perubahan di kemudian hari.
+
+Untuk integrasi yang memiliki API start dan stop, kembalikan fungsi pembersihan (cleanup) secara sinkron. Contoh ini mengasumsikan situs Anda menyediakan `analytics`.
+
+```js
+window.CookieGate.onConsent('google_analytics', () => {
+  analytics.start();
+  return () => analytics.stop();
+});
+```
+
+Fungsi cleanup berjalan ketika izin berakhir, termasuk penolakan, penyimpanan tag yang dinonaktifkan, atau saat masuk ke rute yang dikecualikan. Integrasi dapat dimulai ulang ketika izin diberikan kembali. Batalkan pemuatan tertunda, timer, dan antrean event, nonaktifkan pengumpulan penyedia, serta bersihkan penyimpanan opsional seperlunya. Menghapus tag skrip tidak dapat menghentikan kode yang sudah berjalan atau menarik kembali data yang sudah terkirim. Injeksi skrip lawas menunggu pemberian izin tersimpan atau eksplisit dan tidak menyediakan teardown. Gunakan handler yang dapat dibalik untuk pelacakan aktif.
+
+### Metode API Runtime \{#runtime-api-methods}
+
+| Metode                                 | Tujuan                                                                                                                  |
+|----------------------------------------|-------------------------------------------------------------------------------------------------------------------------|
+| `window.CookieGate.subscribe(fn)`      | Berlangganan pembaruan status persetujuan secara langsung; mengembalikan fungsi `unsubscribe`.                          |
+| `window.CookieGate.getState()`         | Membaca objek status lengkap saat ini (`{ status, choices, decided, blocked, gpc }`).                                   |
+| `window.CookieGate.getConsent()`       | Membaca peta pilihan efektif per tag saat ini.                                                                          |
+| `window.CookieGate.hasConsent(key)`    | Mengembalikan `true` hanya jika tag opsional yang disebutkan efektif diizinkan pada URL aktif.                          |
+| `window.CookieGate.onConsent(key, fn)` | Berjalan saat diaktifkan. Kembalikan fungsi cleanup untuk pencabutan dan mulai ulang, jika tidak hanya berjalan sekali. |
+| `window.CookieGate.openPreferences()`  | Membuka modal Preferensi sesuai permintaan (hubungkan ke tombol footer "Pilihan Privasi" yang terlihat).                |
+| `window.CookieGate.resetConsent()`     | Menghapus keputusan browser yang tersimpan dan menampilkan prompt lagi kepada pengunjung.                               |
+| `window.CookieGate.refresh()`          | Mengevaluasi ulang pengecualian URL setelah navigasi pada router kustom yang melewati hook History API.                 |
+| `window.CookieGate.setTheme(theme)`    | Mengganti tema banner saat runtime (`'auto'`, `'light'`, atau `'dark'`).                                                |
+| `window.CookieGate.setLocale(locale)`  | Mengganti bahasa banner saat runtime (`'auto'` atau tag BCP-47 seperti `'fr'` atau `'ar'`).                             |
+
+:::warning
+Pastikan tag manager, skrip pelacakan, page view otomatis, dan session replay tetap nonaktif sebelum callback pertama, bahkan jika skrip gagal dimuat. Buat setiap handler aman dipanggil berulang kali, periksa ulang izin setelah pemuatan asinkron, dan hentikan pengumpulan saat tag berubah menjadi `false`.
+:::
+
+## Menyediakan Markdown Kebijakan dari Situs Host \{#supplying-policy-markdown-from-the-host-site}
+
+Atur `window.CookieGateOptions.policy` sebelum memuat `/v1/banner.js` untuk merender Markdown langsung dari bundel situs Anda:
+
+- Sintaks yang didukung meliputi heading, paragraf, daftar berpoin, teks tebal, dan tautan `https://` absolut.
+- Front matter YAML di awal dihapus secara otomatis, sedangkan tag HTML mentah atau MDX dirender sebagai teks biasa yang di-escape.
+- Berikan tanggal `lastUpdated` berformat `YYYY-MM-DD` yang valid secara eksplisit. Tanggal tidak valid, konten kosong, atau front matter yang tidak ditutup akan menjaga pelacakan opsional tetap nonaktif.
+
+## Contoh Integrasi Docusaurus \{#docusaurus-integration-example}
+
+Baca file kebijakan privasi publik Anda pada waktu build di `docusaurus.config.js`:
+
+```js title="docusaurus.config.js"
+import { readFileSync } from 'node:fs';
+
+const customFields = {
+  privacyMarkdown: readFileSync('docs/privacy.md', 'utf8'),
+  privacyUpdated: '2026-12-10',
+};
+```
+
+Muat banner sekali di `src/theme/Root.js`, dengan mengganti domain, ID banner, jalur yang dikecualikan, dan handler pelacakan:
+
+```jsx title="src/theme/Root.js"
+import React, { useEffect } from 'react';
+import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
+import { setGoogleAnalytics, setMicrosoftClarity } from '../tracking';
+
+export default function Root({ children }) {
+  const { siteConfig: { customFields } } = useDocusaurusContext();
+
+  useEffect(() => {
+    if (document.getElementById('cookiegate-loader')) return;
+
+    window.CookieGateOptions = {
+      disabledUrls: ['/checkout', '/docs/private', '/search?preview=1', '#sensitive'],
+      policy: {
+        markdown: customFields.privacyMarkdown,
+        lastUpdated: customFields.privacyUpdated,
+      },
+      onChange({ choices }) {
+        setGoogleAnalytics(choices['google_analytics'] === true);
+        setMicrosoftClarity(choices['microsoft_clarity'] === true);
+      },
+    };
+
+    const loader = document.createElement('script');
+    loader.id = 'cookiegate-loader';
+    loader.dataset.bannerId = 'main-site';
+    loader.referrerPolicy = 'no-referrer';
+    loader.src = 'https://consent.example.com/v1/banner.js';
+    document.head.appendChild(loader);
+  }, [customFields]);
+
+  return <>{children}</>;
+}
+```
+
+## Mengecualikan Halaman Sensitif \{#excluding-sensitive-pages}
+
+Berikan jalur relatif dari root (termasuk base path apa pun) atau URL absolut same-origin di `CookieGateOptions.disabledUrls`.
+
+- Pencocokan mengabaikan garis miring di akhir dan membandingkan jalur yang sudah didekode secara persis, jadi cantumkan rute turunan secara eksplisit.
+- Aturan jalur mencakup semua query dan hash pada jalur tersebut; aturan yang menyertakan query atau hash mencocokkan query atau hash tersebut secara persis.
+- CookieGate mengaitkan pemuatan langsung, `history.pushState`, `history.replaceState`, `popstate`, dan `hashchange` secara lokal di browser tanpa pernah mengirim URL yang dikunjungi ke Worker.
+- Pada rute yang dikecualikan, tag opsional tetap nonaktif secara lokal meskipun pengunjung sebelumnya sudah menyetujui. Kembali ke rute yang diizinkan akan memulihkan preferensi tersimpan mereka.
+
+:::info
+Aktivasi otomatis tag lawas `<script type="text/plain">` mengharuskan pengaturan `legacyScripts: true` tanpa `disabledUrls` atau host listener. Karena tag skrip statis tidak dapat dihentikan setelah dieksekusi, migrasikan tag opsional ke fungsi start/stop pada host.
+:::

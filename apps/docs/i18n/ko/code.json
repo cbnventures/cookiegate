@@ -1,0 +1,154 @@
+{
+  "homepage.showcase.banners.label": {
+    "message": "배너",
+    "description": "Tab label for the Banners showcase workflow."
+  },
+  "homepage.showcase.banners.heading": {
+    "message": "배너 추가 및 삽입 태그 출력",
+    "description": "Heading for the Banners showcase workflow."
+  },
+  "homepage.showcase.banners.description": {
+    "message": "{configFile}에서 배너별 출처(origin), 디자인, 개인정보 처리방침을 설정한 뒤 {snippetCmd}로 바로 붙여넣을 수 있는 호스트 리스너와 지연 로드(defer) 스크립트 태그를 출력하세요.",
+    "description": "Description of adding a banner and printing its embed snippet."
+  },
+  "homepage.showcase.banners.linkLabel": {
+    "message": "사이트 연결하기",
+    "description": "Link label for the Connecting Sites documentation page."
+  },
+  "homepage.showcase.banners.alt": {
+    "message": "CookieGate 배너를 추가하고 삽입 스니펫을 출력하는 화면",
+    "description": "Accessible label for the Banners CLI terminal frame."
+  },
+  "homepage.showcase.cli.label": {
+    "message": "CLI",
+    "description": "Tab label for the CLI showcase workflow."
+  },
+  "homepage.showcase.cli.heading": {
+    "message": "모든 Worker와 배너를 하나의 메뉴에서 관리",
+    "description": "Heading for the interactive CLI showcase workflow."
+  },
+  "homepage.showcase.cli.description": {
+    "message": "인수 없이 {cliCmd}를 실행해 Worker 폴더를 선택하고, 배너를 편집하거나 30일 동의 요약을 확인하고, Cloudflare에 바로 배포할 수 있습니다.",
+    "description": "Description of the interactive CookieGate CLI menu."
+  },
+  "homepage.showcase.cli.linkLabel": {
+    "message": "CLI 레퍼런스 보기",
+    "description": "Link label for the CLI Reference documentation page."
+  },
+  "homepage.showcase.cli.alt": {
+    "message": "CookieGate 대화형 터미널 메뉴",
+    "description": "Accessible label for the interactive CLI terminal frame."
+  },
+  "homepage.showcase.deploy.label": {
+    "message": "배포",
+    "description": "Tab label for the Deploy showcase workflow."
+  },
+  "homepage.showcase.deploy.heading": {
+    "message": "명령어 하나로 프로비저닝부터 배포까지",
+    "description": "Heading for the Deploy showcase workflow."
+  },
+  "homepage.showcase.deploy.description": {
+    "message": "배포 시 Cloudflare 토큰과 존(zone)을 확인하고 {kvNamespace} KV 네임스페이스를 생성한 뒤, 설정을 Worker에 번들링하고 커스텀 도메인 연결 및 {adminToken} 동기화까지 자동으로 처리합니다.",
+    "description": "Description of provisioning and deploying CookieGate to Cloudflare Workers."
+  },
+  "homepage.showcase.deploy.linkLabel": {
+    "message": "Cloudflare에 배포하기",
+    "description": "Link label for the Deployment documentation page."
+  },
+  "homepage.showcase.deploy.alt": {
+    "message": "CLI에서 Cloudflare로 CookieGate Worker를 배포하는 화면",
+    "description": "Accessible label for the Deploy CLI terminal frame."
+  },
+  "homepage.meta.description": {
+    "message": "CIPA 스크립트 제어, GPC 지원, 개인정보를 보호하는 KV 로그를 갖춘 모든 웹사이트용 자체 호스팅 Cloudflare Workers 쿠키 동의 배너",
+    "description": "Homepage meta description for search engines and social previews."
+  },
+  "homepage.meta.title": {
+    "message": "CookieGate - 모든 동의 배너를 하나의 Worker로",
+    "description": "Homepage browser title."
+  },
+  "homepage.hero.eyebrow": {
+    "message": "자체 호스팅 쿠키 동의 관리",
+    "description": "Short eyebrow label above the homepage headline."
+  },
+  "homepage.hero.title": {
+    "message": "모든 동의 배너를 하나의 Worker로.",
+    "description": "Primary homepage headline."
+  },
+  "homepage.hero.tagline": {
+    "message": "본인의 Cloudflare 계정에서 모든 웹사이트의 가벼운 동의 배너를 직접 호스팅하세요. 선택 스크립트는 기본적으로 꺼진 상태로 시작하며, Global Privacy Control을 자동으로 준수하고, 외부 SaaS 스크립트 없이 직접 관리하는 KV 네임스페이스에 개인정보가 보호되는 동의 로그를 저장합니다.",
+    "description": "Homepage summary explaining self-hosted CookieGate banners and privacy defaults."
+  },
+  "homepage.hero.getStarted": {
+    "message": "시작하기",
+    "description": "Primary call to action linking to the Quick Start guide."
+  },
+  "homepage.hero.learnMore": {
+    "message": "자세히 보기",
+    "description": "Secondary call to action linking to the Overview page."
+  },
+  "homepage.features.multiBanner.title": {
+    "message": "멀티 배너 호스팅",
+    "description": "Feature title for hosting multiple website banners from one Worker."
+  },
+  "homepage.features.multiBanner.description": {
+    "message": "하나의 Worker 배포로 여러 웹사이트의 쿠키 배너를 각각 제공할 수 있습니다. 배너마다 허용 출처(origin), 문구, 디자인, 정책 버전을 독립적으로 설정하세요.",
+    "description": "Feature description for multi-banner hosting."
+  },
+  "homepage.features.zeroTracking.title": {
+    "message": "무추적 시작 및 GPC 지원",
+    "description": "Feature title for default-off tracking and Global Privacy Control."
+  },
+  "homepage.features.zeroTracking.description": {
+    "message": "선택 태그는 기본적으로 꺼진 상태로 시작합니다. 요건을 충족하는 옵트아웃(opt-out) 배너에서는 Global Privacy Control을 준수하면서도 태그를 먼저 실행할 수 있습니다.",
+    "description": "Feature description for default-off tracking and GPC."
+  },
+  "homepage.features.isolatedDesigns.title": {
+    "message": "격리된 4가지 디자인",
+    "description": "Feature title for the four Shadow DOM banner designs."
+  },
+  "homepage.features.isolatedDesigns.description": {
+    "message": "Shadow DOM 컨테이너 안에서 minimal-bar, floating-card, frosted-glass, docs-native 중 원하는 디자인을 선택해 사이트 CSS와 충돌 없이 깔끔하게 표시하세요.",
+    "description": "Feature description for the four Shadow DOM banner designs."
+  },
+  "homepage.features.embeddedPolicies.title": {
+    "message": "Markdown 정책 내장",
+    "description": "Feature title for embedded Markdown privacy policies."
+  },
+  "homepage.features.embeddedPolicies.description": {
+    "message": "외부 HTTPS 정책 링크를 연결하거나 last_updated 날짜가 포함된 Markdown을 직접 내장하세요. 상세 설정 모달과 /v1/banners/:id/privacy-policy에서 렌더링됩니다.",
+    "description": "Feature description for embedded Markdown privacy policies."
+  },
+  "homepage.features.multiWorker.title": {
+    "message": "멀티 Worker XDG 폴더",
+    "description": "Feature title for multi-worker XDG configuration folders."
+  },
+  "homepage.features.multiWorker.description": {
+    "message": "폴더별 .env 재정의와 공용 기본 자격 증명을 활용해 ~/.config/cookiegate/<folder>/ 아래에서 스테이징, 프로덕션, 클라이언트별 Worker를 깔끔하게 분리해 관리하세요.",
+    "description": "Feature description for multi-worker XDG configuration folders."
+  },
+  "homepage.features.oneCommandDeploy.title": {
+    "message": "원커맨드 배포 및 KV 로그",
+    "description": "Feature title for one-command deployment and KV consent logs."
+  },
+  "homepage.features.oneCommandDeploy.description": {
+    "message": "wrangler.toml을 직접 수정할 필요 없이 npx cookiegate deploy로 CONSENT_LOGS KV를 생성하고, 커스텀 도메인을 연결하며, ADMIN_TOKEN을 동기화한 뒤 수식 인젝션을 방지한 CSV 로그를 내보낼 수 있습니다.",
+    "description": "Feature description for one-command deployment and KV consent logs."
+  },
+  "homepage.showcase.heading": {
+    "message": "자세히 살펴보기",
+    "description": "Heading for the interactive CLI workflow showcase section."
+  },
+  "homepage.showcase.tabsLabel": {
+    "message": "CookieGate 워크플로우",
+    "description": "Accessible label for the showcase workflow tabs."
+  },
+  "homepage.blog.heading": {
+    "message": "블로그 최신 글",
+    "description": "Heading for the recent blog posts section on the homepage."
+  },
+  "homepage.blog.description": {
+    "message": "릴리스 노트, 배포 가이드, 자체 호스팅 쿠키 동의에 대한 이야기를 전합니다.",
+    "description": "Subtitle for the recent blog posts section on the homepage."
+  }
+}

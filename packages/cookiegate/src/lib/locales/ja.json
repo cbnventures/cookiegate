@@ -1,0 +1,33 @@
+{
+  "ui": {
+    "privacy_policy_link": "プライバシーポリシー",
+    "terms_link": "利用規約",
+    "dismiss_label": "閉じる",
+    "close_label": "閉じる",
+    "location_prefix": "地域",
+    "policy_version_prefix": "ポリシーバージョン",
+    "gpc_notice": "トラッキング無効（Global Privacy Control）",
+    "blocked_notice": "このページではトラッキングが無効です",
+    "required_label": "必須",
+    "last_updated_prefix": "最終更新日",
+    "privacy_modal_aria_label": "プライバシー設定"
+  },
+  "banner": {
+    "title": "プライバシー設定",
+    "description": "有効になっている任意のCookieや類似技術をご確認いただけます。すべて拒否するか、個別に設定を変更できます。",
+    "accept_all_label": "すべて同意",
+    "reject_all_label": "すべて拒否",
+    "preferences_label": "詳細設定",
+    "save_label": "設定を保存"
+  },
+  "tags": {
+    "google_analytics": {
+      "label": "Google Analytics",
+      "description": "このサイトのページビューやアクセス傾向を計測します。"
+    },
+    "microsoft_clarity": {
+      "label": "Microsoft Clarity",
+      "description": "サイトの使い勝手を改善するため、匿名化されたクリックやスクロール操作を記録します。"
+    }
+  }
+}

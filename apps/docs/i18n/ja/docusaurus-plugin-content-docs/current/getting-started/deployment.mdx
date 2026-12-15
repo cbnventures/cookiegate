@@ -1,0 +1,113 @@
+---
+id: deployment
+title: デプロイ
+description: Cloudflare APIトークンの権限を設定し、KVプロビジョニング・カスタムドメインまたは無料のworkers.devアドレス・Workerシークレット同期を1コマンドでデプロイします。
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - deployment
+  - cloudflare api token
+  - wrangler
+  - consent logs kv
+  - custom domain
+  - workers.dev
+tags:
+  - getting-started
+  - deployment
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Cloudflare KVの自動プロビジョニング、カスタムドメインのルーティングまたは無料のworkers.devアドレス、シークレット同期を含め、CLIから直接CookieGateをデプロイできます。
+
+## `npx cookiegate deploy` を使う理由 \{#why-use-npx-cookiegate-deploy}
+
+1. 手動の `wrangler.toml` 管理をなくし、Workerフォルダごとに分離されたデプロイ設定を都度自動生成します。
+2. `createWorker(config)` 経由で `config.json` をWorkerへ直接バンドルするため、マルチバナー設定でもCloudflareの5 KBの `[vars]` 上限に達しません。
+3. `CONSENT_LOGS` の <Terminology title="匿名の同意ログを保存するCloudflareのキーバリューストア" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> 名前空間を自動で作成・再利用します。
+4. デプロイ済みWorkerへ `ADMIN_TOKEN` を同期するため、デプロイ直後から `npx cookiegate logs` を利用できます。
+
+## APIトークンの権限 \{#api-token-permissions}
+
+[Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) で、以下の権限を持つカスタム <Terminology title="npx cookiegate deployが使用するスコープ限定Cloudflare認証情報" to="/docs/reference/terminology#cloudflare-and-deploy">APIトークン</Terminology> を作成します。
+
+| スコープ    | リソース               | アクセス | 用途                                                                          |
+|---------|--------------------|------|-----------------------------------------------------------------------------|
+| Account | Workers Scripts    | Edit | バンドル済みWorkerスクリプトのアップロードと `ADMIN_TOKEN` シークレット同期                            |
+| Account | Workers KV Storage | Edit | 既存名前空間の一覧取得と `<worker_name>-consent-logs` KVの作成                             |
+| Zone    | Workers Routes     | Edit | カスタムドメインのみ: `settings.base_domain` のゾーン解決とドメインの紐づけに使用します。workers.devでは不要です。 |
+
+アカウントAPIトークンでも利用できます。Cloudflareダッシュボードで **Manage account > Account API tokens** に進み、同じ権限を付与してください。
+
+`npm run tail` も同じトークンを使用します。デプロイ用トークンのWorkers Scripts: Editでログのストリーミングもカバーされます。tail専用のトークンに必要なのは Account > Workers Tail > Read のみです。`npm run tail` はプロジェクトにインストール済みのWranglerを実行し、`npx` でダウンロードしたものは使用しません。
+
+トークンは `CLOUDFLARE_API_TOKEN` として、`config.json` と同じフォルダにある `.env`（例: `~/.config/cookiegate/<folder>/.env`）に保存します。`npx cookiegate` の対話型デプロイでは、トークンが未設定の場合に入力を求め、`0600` のパーミッションで保存します。
+
+## カスタムドメインかworkers.devか \{#custom-domain-or-workersdev}
+
+`settings.base_domain` の設定によって、<Terminology title="Cloudflare Workers上で稼働するCookieGateのデプロイ" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> の公開先が決まります。
+
+| `settings.base_domain`         | 公開URL                                                | デプロイ時の処理                                                                                     |
+|--------------------------------|------------------------------------------------------|----------------------------------------------------------------------------------------------|
+| 設定あり（例: `consent.example.com`） | `https://consent.example.com`                        | ゾーンを検索し、Workers Routesの権限を確認して、`custom_domain = true` ルートを追加し、`workers_dev = false` を書き込みます。 |
+| 空または未設定                        | `https://<worker_name>.<your-subdomain>.workers.dev` | アカウントを検索し、ゾーンの確認を省略して、workers.devサブドメインを確認し、`workers_dev = true` を書き込みます。                    |
+
+workers.devアドレスは無料で、独自ドメインは不要です。Webアドレスにはアンダースコアを使えないため、`settings.worker_name` にはハイフンを使ってください（例: `my-consent`）。既存のWorkerフォルダをworkers.devに切り替えるには、カスタムドメインを空にします。
+
+```bash
+npx cookiegate settings edit --worker main --base-domain ""
+```
+
+事前に、Cloudflareアカウントにworkers.devサブドメインが必要です。ダッシュボードで初めて **Workers & Pages** を開くと、サブドメインの選択を求められます。まだない場合、デプロイは何かを作成またはアップロードする前に停止し、サブドメインを登録できるリンクを表示します。サブドメインを作成したら、もう一度デプロイを実行してください。
+
+カスタムドメインを使わない場合、デプロイはAPIトークンからアカウントを特定します。アカウントを自分で選ぶには、`config.json` の隣の `.env` に `CLOUDFLARE_ACCOUNT_ID=<account-id>` を追加してください（アカウントIDは、ダッシュボードのアドレスで `dash.cloudflare.com/` に続く32文字の部分です）。デプロイでは、まずそのWorker自身の `.env` を読み込み、見つからなければシェル変数を参照します。設定されている場合、トークンが1つのアカウントにしかアクセスできなくても、デプロイは常にそのアカウントを使い、トークンがそのアカウントにアクセスできなければ停止します。設定がない場合は、トークンがアクセスできる唯一のアカウントを使うか、`npx cookiegate` からの対話型デプロイでは一覧から選択できます。カスタムドメインを使う場合は、ドメインのゾーンを所有するアカウントを使い、`CLOUDFLARE_ACCOUNT_ID` は無視されます。
+
+カスタムドメインを使う場合、デプロイは `workers_dev = false` を書き込むため、workers.devアドレスでも応答していたWorkerは、次回のデプロイ以降そちらでは応答しなくなります。
+
+カスタムドメインからworkers.devに切り替えても、以前のドメインは自動では解除されません。デプロイ時にその旨が通知されます。不要な場合は、Cloudflareダッシュボードの **Workers & Pages** > 対象のWorker > **Settings** > **Domains & Routes** から削除できます。
+
+デプロイのたびに、CookieGateは公開URLを表示し、`.wrangler/cookiegate/deployment.json` に保存します。`settings.base_domain` が空の場合、`npx cookiegate snippet` と `npx cookiegate logs` は、保存されたworkers.devのURLを使用します。
+
+## `npx cookiegate deploy` の処理内容 \{#what-npx-cookiegate-deploy-does}
+
+```mermaid
+sequenceDiagram
+    participant CLI as cookiegate CLI
+    participant CF as Cloudflare API
+    participant W as 同梱Wrangler
+
+    CLI->>CLI: config.json を検証
+    CLI->>CF: CLOUDFLARE_API_TOKEN を検証
+    CLI->>CF: ゾーン（カスタムドメイン）またはアカウント（workers.dev）の特定と権限確認
+    CLI->>CF: workers.devサブドメインを確認（workers.devのみ）
+    CLI->>CF: <worker_name>-consent-logs KVを検索または作成
+    CLI->>CLI: wrangler.toml と .wrangler/cookiegate/{worker.js, config.json} を出力
+    CLI->>W: Worker と custom_domain ルート、または workers_dev をデプロイ
+    W->>CF: バンドル済みWorkerスクリプトをアップロード
+    CLI->>CF: ADMIN_TOKEN シークレットを同期
+    CLI->>CLI: 公開URLを表示して保存
+```
+
+各ステップは次の順序で自動実行されます。
+
+- **設定の検証** — 厳格なZodスキーマで `config.json` を解析します。
+- **アカウントと権限のチェック** — カスタムドメインを使う場合は、`settings.base_domain` のドメインサフィックスをたどって該当するCloudflareゾーンを特定し、3つのトークン権限をすべて検証します。使わない場合は、アカウントを特定し（`CLOUDFLARE_ACCOUNT_ID` があればそれを使用）、Workers ScriptsとWorkers KV Storageの権限を検証し、アカウントにworkers.devサブドメインがない場合は停止します。
+- **KVのプロビジョニング** — アカウントのKV名前空間を一覧取得し、`<worker_name>-consent-logs` があれば再利用、なければ自動作成します。
+- **バンドルの生成** — `config.json` の隣にgitignore対象の `wrangler.toml` を書き出し、`createWorker(config)` をインポートする `.wrangler/cookiegate/worker.js` と `.wrangler/cookiegate/config.json` を生成します。
+- **Wranglerデプロイ** — 同梱の `wrangler deploy --config` バイナリを実行してWorkerを公開し、`settings.base_domain` を `custom_domain = true` ルートとして`workers_dev = false` とともに紐づけるか、カスタムドメインがない場合は `workers_dev = true` を有効にします。
+- **管理トークンの同期** — `COOKIEGATE_ADMIN_TOKEN` をWorkerの `ADMIN_TOKEN` シークレットとしてアップロードします。対話モードで `COOKIEGATE_ADMIN_TOKEN` もリモートの `ADMIN_TOKEN` も存在しない場合は、32バイトのランダムな16進トークンを生成して `config.json` の隣の `.env` に保存します。
+- **公開URL** — `Worker URL:` に公開URL（`https://<settings.base_domain>` または `https://<worker_name>.<your-subdomain>.workers.dev`）を表示し、`.wrangler/cookiegate/deployment.json` に保存します。
+
+:::warning
+非対話モードのCLI実行（`npx cookiegate deploy`）では、`config.json` の隣の `.env` またはシェル変数に `CLOUDFLARE_API_TOKEN` があらかじめ設定されている必要があります。アクティブな `config.json` の隣にある `.env` が優先され、シェル変数が使われるのはその `.env` にキーがない場合だけです。`COOKIEGATE_ADMIN_TOKEN` が未設定かつリモートの `ADMIN_TOKEN` も存在しない場合、非対話デプロイは警告を出してシークレットのアップロードをスキップします。`COOKIEGATE_ADMIN_TOKEN` を設定するか、対話モードでデプロイしてください。
+:::
+
+## デプロイせずにファイルを生成する \{#generating-files-without-deploying}
+
+Cloudflareへ接続せず、生成される `wrangler.toml` と `.wrangler/cookiegate/` バンドルをローカルで確認したい場合は `npx cookiegate generate` を実行します。
+
+```bash
+npx cookiegate generate --worker main
+```
+
+`wrangler.toml` と `.wrangler/` はどちらもgitignore対象であり、`npx cookiegate generate` または `npx cookiegate deploy` の実行ごとに再生成されます。手動で編集しないでください。

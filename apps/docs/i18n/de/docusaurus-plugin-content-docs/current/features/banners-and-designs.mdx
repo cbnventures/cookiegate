@@ -1,0 +1,168 @@
+---
+id: banners-and-designs
+title: Banner und Designs
+description: Wähle aus vier Shadow-DOM-Banner-Designs, konfiguriere Positionierung und Modal-Verhalten und binde externe oder eingebettete Markdown-Datenschutzerklärungen ein.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - banner
+  - designs
+  - shadow dom
+  - datenschutzerklärung
+  - einstellungen
+tags:
+  - features
+  - designs
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+import minimalBarPreview from './_assets_/banners-and-designs-1.png';
+import floatingCardPreview from './_assets_/banners-and-designs-2.png';
+import frostedGlassPreview from './_assets_/banners-and-designs-3.png';
+import docsNativePreview from './_assets_/banners-and-designs-4.png';
+import preferencesPreview from './_assets_/banners-and-designs-5.png';
+import policyModalPreview from './_assets_/banners-and-designs-6.png';
+
+Wähle ein Design-Preset, steuere die Darstellung auf dem Bildschirm und hinterlege pro Banner entweder einen externen HTTPS-Link oder eine eingebettete Markdown-Datenschutzerklärung.
+
+## Warum integrierte Shadow-DOM-Designs? \{#why-use-built-in-shadow-dom-designs}
+
+1. Isoliert die Banner-Styles in einem <Terminology title="Isolationsgrenze im Browser, die das CSS deiner Website vom Banner trennt" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology>-Container, sodass das CSS deiner Website niemals Button-Layouts oder Kontraste beeinträchtigt.
+2. Passt sich automatisch an helle und dunkle Farbschemata an – ganz ohne Drittanbieter-CSS-Frameworks.
+3. Ermöglicht jedem <Terminology title="Einwilligungsbanner einer Website samt Origins und Richtlinieneinstellungen" to="/docs/reference/terminology#banners-and-consent">Banner</Terminology> in `config.json`, Design, Position, Texte und Modal-Verhalten unabhängig festzulegen.
+
+## Vier integrierte Designs \{#four-built-in-designs}
+
+Lege `design` pro Banner in `config.json` oder über `npx cookiegate banner edit --id <id> --design <name>` fest.
+
+### Minimal Bar (`minimal-bar`) \{#minimal-bar-minimal-bar}
+
+Eine Leiste über die volle Breite am unteren Rand mit kompakten horizontalen Aktions-Buttons.
+
+<img src={minimalBarPreview} alt="Vorschau des Cookie-Einwilligungsbanners im Design Minimal Bar" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Floating Card (`floating-card`) \{#floating-card-floating-card}
+
+Eine frei stehende Karte in der Ecke mit klaren Abständen und dezenter Schattenwirkung.
+
+<img src={floatingCardPreview} alt="Vorschau des Cookie-Einwilligungsbanners im Design Floating Card" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Frosted Glass (`frosted-glass`) \{#frosted-glass-frosted-glass}
+
+Eine halbtransparente Oberfläche mit Hintergrund-Unschärfe über dem Seiteninhalt.
+
+<img src={frostedGlassPreview} alt="Vorschau des Cookie-Einwilligungsbanners im Design Frosted Glass" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Docs Native (`docs-native`) \{#docs-native-docs-native}
+
+Die standardmäßige kompakte Karte, die sich unauffällig neben technischer Dokumentation einfügt.
+
+<img src={docsNativePreview} alt="Vorschau des Cookie-Einwilligungsbanners im Design Docs Native" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Einstellungsbereich \{#preferences-panel}
+
+Ein Klick auf **Einstellungen** öffnet übersichtliche Einzelschalter für jedes konfigurierte Tracking-Tag und bietet unabhängig von der Einstellung `reject_all` immer eine Ablehnungsoption.
+
+<img src={preferencesPreview} alt="Vorschau des CookieGate-Einstellungsbereichs" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+### Modal für eingebettete Datenschutzerklärung \{#embedded-privacy-policy-modal}
+
+Ein Klick auf **Datenschutzerklärung** öffnet die gerenderte Markdown-Richtlinie in einem scrollbaren Modal mit dem Datum `last_updated` und einem fixierten **Schließen**-Button in der Kopfzeile.
+
+<img src={policyModalPreview} alt="Vorschau des CookieGate-Modals für eingebettete Markdown-Datenschutzerklärungen" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
+
+## Heller und dunkler Modus \{#light-and-dark-mode}
+
+CookieGate synchronisiert sich standardmäßig mit dem aktiven Farbschema deiner Website (`theme: "auto"` in `config.json`) oder lässt dich zentral bzw. pro Host-Website ein festes Schema erzwingen:
+
+- **Automatische Erkennung (`theme: "auto"`)** — Prüft zuerst `<html data-theme>`, `<html data-color-mode>` und `<html class="dark">` / `<html class="light">` und fällt dann auf `prefers-color-scheme` zurück.
+- **Live-Synchronisierung mit dem Host** — Ein `MutationObserver` auf `<html>` und ein `matchMedia`-Listener aktualisieren `data-cg-theme="light" | "dark"` im Shadow DOM, sobald ein Besucher das Theme deiner Website umschaltet.
+- **Admin-Standard oder Host-Überschreibung** — Setze `theme` (`"auto"`, `"light"` oder `"dark"`) am Banner in `config.json`, überschreibe es auf einer Host-Seite über `window.CookieGateOptions.theme` oder rufe zur Laufzeit `window.CookieGate.setTheme('light' | 'dark' | 'auto')` auf.
+
+## Eigene Styles und benutzerdefinierte Themes \{#site-style-injection-and-custom-themes}
+
+Alle vier integrierten Designs funktionieren sofort im hellen und dunklen Modus. Zusätzlich kannst du Styles von deiner Host-Website ergänzen oder vollständig ersetzen:
+
+- **CSS Custom Properties** — Setze Variablen auf `:root` oder `#cookiegate-root`, die über die Shadow-DOM-Grenze hinweg vererbt werden: `--cg-bg`, `--cg-surface`, `--cg-fg`, `--cg-muted`, `--cg-accent`, `--cg-accent-fg`, `--cg-border`, `--cg-radius`, `--cg-shadow`, `--cg-font`, `--cg-mask-bg`, `--cg-glass-bg`, `--cg-btn-bg`, `--cg-btn-hover`, `--cg-btn-hover-border`, `--cg-btn-border`, `--cg-toggle-off-bg`, `--cg-toggle-knob`, `--cg-toggle-border`, `--cg-focus`, `--cg-focus-width` und `--cg-focus-offset`. Nicht gesetzte Variablen behalten den integrierten Look. Verwende für `--cg-focus-width` und `--cg-focus-offset` Längen wie `2px`; ein ungültiger Wert entfernt den Fokusring.
+- **Shadow Parts (`::part`)** — Sprich Elemente direkt aus dem Host-CSS über `#cookiegate-root::part(...)` an: `root`, `mask`, `card`, `header`, `title`, `description`, `location`, `links`, `actions`, `button`, `button-accept`, `button-reject`, `button-preferences`, `button-save`, `preferences`, `tag`, `toggle`, `policy-version`, `link` (jeder Link, dazu `link-policy`, `link-privacy`, `link-terms` und `link-dismiss`), `modal`, `modal-header`, `modal-title`, `modal-body` und `modal-close`.
+- **Design- und Positionsattribute** — Das Host-Element (`#cookiegate-root`) trägt `data-cg-design` (`docs-native`, `minimal-bar`, `floating-card` oder `frosted-glass`) und `data-cg-position` (`bottom-right`, `bottom-left` oder `bottom-bar`), gesetzt auf die Host-Option, sonst die Admin-Einstellung, sonst `docs-native` und `bottom-right`, und aktuell gehalten, sobald das Banner neu gezeichnet oder der Bereich **Einstellungen** geöffnet wird. Ein einzelnes Design oder eine Position sprichst du mit einem Selektor wie `[id="cookiegate-root"][data-cg-design="frosted-glass"]::part(card)` an; er hat eine geringere Spezifität als Regeln für `#cookiegate-root`, also schreib auch deine allgemeinen Regeln als `[id="cookiegate-root"]::part(…)`.
+- **Eingefügtes CSS und Stylesheets** — Übergib `customCss` (per `textContent` eingefügt), `stylesheets` (Array von Stylesheet-URLs) und `styleMode` in `window.CookieGateOptions`:
+  - `'extend'` (Standard) lädt zuerst das integrierte CookieGate-Theme und legt `stylesheets` sowie `customCss` darüber.
+  - `'replace'` lässt das integrierte visuelle Theme weg (behält nur `[hidden]` und `box-sizing: border-box`), sodass deine Website ein komplett eigenes Design liefern kann.
+  - Stylesheet-URLs werden strikt geprüft (Fail-Closed): Nur `https:`-URLs sowie Same-Origin- und lokale `http:`-URLs (`localhost` / `127.0.0.1`) werden eingebunden; `javascript:`, `data:`, `blob:` und ungültige URLs werden abgelehnt.
+- **Hover und Fokus** — Hover- und Fokuszustände lesen `--cg-btn-hover`, `--cg-btn-hover-border`, `--cg-focus`, `--cg-focus-width` und `--cg-focus-offset`. Setze Farben über diese Variablen, damit Hover und Fokus weiter funktionieren. Eine Regel für `::part(button)` (zum Beispiel `background` oder `color`) greift auch, während der Button im Hover- oder Fokuszustand ist, weil Regeln der Seite Vorrang vor den `:hover`- und `:focus-visible`-Styles des Banners haben. Ergänze sie um eigene Regeln für `::part(button):hover` und `::part(button):focus-visible`.
+- **Welche Regel gewinnt** — Regeln auf deiner Seite, die das Banner direkt ansprechen (`#cookiegate-root { … }` und `#cookiegate-root::part(…)`), haben Vorrang vor den integrierten Styles, `stylesheets` und `customCss`. Variablen, die nur auf `:root` gesetzt sind, werden lediglich in das Banner vererbt. Deshalb hat eine Variable, die `customCss` auf `:host` oder innerhalb des Banners setzt, Vorrang vor ihnen. Soll `customCss` entscheiden, setze die Variablen in `customCss` auf `.cg-wrap, .cg-mask, .cg-modal-backdrop` oder markiere die Deklaration in `customCss` mit `!important`.
+
+```js
+window.CookieGateOptions = {
+  theme: 'auto', // 'auto' | 'light' | 'dark'
+  styleMode: 'extend', // 'extend' | 'replace'
+  stylesheets: ['/assets/cookiegate-theme.css'],
+  customCss: '.cg-card { border-radius: 16px; }',
+  onChange: function (state) {
+    window.setTagEnabled('google_analytics', state.choices['google_analytics'] === true);
+  },
+};
+```
+
+## Mehrsprachigkeit (i18n) und RTL \{#multi-language-i18n-and-rtl}
+
+CookieGate unterstützt lokalisierte Banner, Tags, rechtliche Links und integrierte Oberflächentexte inklusive automatischer Rechts-nach-links-Spiegelung (RTL):
+
+- **Automatische Spracherkennung (`locale: 'auto'`)** — Ermittelt die Sprache in dieser Reihenfolge: explizites `CookieGateOptions.locale` / `window.CookieGate.setLocale(tag)` -> Host-`<html lang="...">` (live überwacht per `MutationObserver`) -> `navigator.languages` / `navigator.language` -> Banner-`default_locale` (`"en"`).
+- **Exakter Treffer bis Primärsprache** — Prüft zuerst das normalisierte vollständige BCP-47-Tag (zum Beispiel `fr-ca`), dann das primäre Sprach-Subtag (`fr`) und fällt schließlich auf den Basistext des Banners zurück.
+- **Integrierte Oberflächentexte** — Liefert Standardbeschriftungen (Datenschutzerklärung, Nutzungsbedingungen, Ausblenden, Schließen, Standort, Richtlinienversion, Erforderlich, GPC-/Block-Hinweise, Zuletzt aktualisiert) für 34 Sprachen in 36 Locale-Dateien (Portugiesisch und Chinesisch haben jeweils zwei: `pt-BR`/`pt-PT` und `zh-Hans`/`zh-Hant`): `ar`, `bg`, `bn`, `cs`, `da`, `de`, `en`, `es`, `et`, `fa`, `fil`, `fr`, `he`, `hi`, `hu`, `id`, `is`, `it`, `ja`, `ko`, `nb`, `nl`, `pl`, `pt-BR`, `pt-PT`, `ru`, `sl`, `sr`, `sv`, `tk`, `tr`, `uk`, `ur`, `vi`, `zh-Hans`, `zh-Hant`. Alles andere fällt auf Englisch zurück.
+- **Konfigurations- und Host-Überschreibungen** — Definiere `default_locale` und `translations` pro Banner in `config.json` oder übergib `CookieGateOptions.translations` von deiner Website (zum Beispiel aus Docusaurus i18n), um `banner`, `tags`, `privacy_policy_url`, `terms_url`, `embedded_privacy_policy` oder `ui`-Beschriftungen pro Sprache zu überschreiben.
+- **RTL-Layout-Spiegelung** — Setzt `lang` und `dir="rtl"` automatisch am Shadow-DOM-Wrapper für `ar`, `he`, `fa` und `ur`, damit Textfluss, Listen und Schalter sauber gespiegelt werden.
+- **Datenschutzkonforme Protokollierung** — `/v1/consent`-Payloads bleiben unverändert und senden niemals Browser-Sprache oder Sprach-Header an Cloudflare KV.
+
+```js
+window.CookieGateOptions = {
+  locale: 'auto', // 'auto' or BCP-47 tag (e.g. 'fr', 'fr-CA', 'ar')
+  translations: {
+    fr: {
+      banner: {
+        title: 'Vos choix de confidentialité',
+        accept_all_label: 'Tout accepter',
+        reject_all_label: 'Tout refuser',
+      },
+      tags: {
+        google_analytics: { label: 'Google Analytics', description: 'Mesure anonyme des visites.' },
+      },
+    },
+  },
+  onChange: function (state) {
+    window.setTagEnabled('google_analytics', state.choices['google_analytics'] === true);
+  },
+};
+```
+
+## Positionierung und Verhalten \{#prompt-placement-and-behavior}
+
+Konfiguriere Platzierung und Interaktionsregeln pro Banner über `config.json` oder `npx cookiegate banner edit`:
+
+```bash
+npx cookiegate banner edit --id main-site \
+  --design docs-native \
+  --position bottom-right \
+  --no-dismissible \
+  --show-location \
+  --reject-all as-required
+```
+
+- **Position (`position`)** — Platziert das Banner unter `bottom-bar`, `bottom-left` oder `bottom-right` (Standard: `bottom-right`).
+- **Ausblenden und Hintergrundmaske (`dismissible`)** — Standardmäßig `true` (ohne Hintergrundmaske). Mit `false` (`--no-dismissible`) öffnet sich das Banner in einem nativen `<dialog>`-Modal mit abgedunkeltem, blockierendem Hintergrund, sodass Besucher vor der Nutzung der Seite eine Entscheidung treffen müssen; der Link zur Datenschutzerklärung bleibt vor der Einwilligung klickbar.
+- **Ablehnen-Button (`reject_all`)** — `"always"` (Standard, aus dem Preset `strict`) zeigt **Alle ablehnen** überall direkt auf der ersten Ebene an, während `"as-required"` (verwendet von `balanced`) ihn auf der ersten Ebene nur bei `requires_opt_in: true` sowie unter **Einstellungen** anzeigt. Mit `"preferences-only"` wird er auf der ersten Ebene ausgeblendet, bleibt aber unter **Einstellungen** erhalten. Mit `reject_all_regions` beschränkst du den Button auf der ersten Ebene unter `"as-required"` auf einen Teil deiner Opt-in-Regionen.
+- **Standortanzeige (`show_location`)** — Standardmäßig `false`. Bei `true` wird der grobe, von Cloudflare erkannte Länder- und Regionscode der Anfrage angezeigt (nur zur Anzeige).
+- **Überschreibungen auf der Host-Seite** — Seiten können `theme`, `design`, `position`, `dismissible` und `showLocation` in `window.CookieGateOptions` überschreiben, ohne Compliance-Einstellungen in `config.json` zu verändern.
+
+## Modi für die Datenschutzerklärung \{#privacy-policy-modes}
+
+Jedes Banner benötigt mindestens `privacy_policy_url` oder `embedded_privacy_policy`.
+
+- **Externe URL (`privacy_policy_url`)** — Muss eine `https://`-URL sein. Ein Aufruf von `/v1/banners/:id/privacy-policy` liefert eine `302`-Weiterleitung auf diese URL, wenn keine eingebettete Richtlinie gesetzt ist.
+- **Eingebettetes Markdown (`embedded_privacy_policy`)** — Übergib `{ title, body, last_updated }` mit einem Kalenderdatum im Format `YYYY-MM-DD`. CookieGate rendert die Richtlinie im Banner-Modal und liefert unter `/v1/banners/:id/privacy-policy` eine sicher maskierte, Hell-/Dunkel-fähige HTML-Seite aus.
+
+:::tip
+Eine Änderung an `last_updated` aktualisiert das im Modal angezeigte Datum, ohne gespeicherte Entscheidungen zurückzusetzen. Ändere `policy_version`, wenn wiederkehrende Besucher erneut entscheiden sollen.
+:::

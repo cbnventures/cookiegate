@@ -7,18 +7,25 @@ import {
   resolveRecordedAt,
 } from '../lib/consent-log.js';
 import {
+  isRtlLocale,
+  normalizeLocaleTag,
+  resolveBuiltinLocale,
+} from '../lib/locales.js';
+import {
   createDefaultConfig,
   findBannerById,
   isValidBannerId,
   parseConfig,
   requiresOptIn,
+  requiresRejectAll,
 } from '../lib/schema.js';
 import { renderBannerScript } from './banner-script.js';
-import { landingPage } from './landing-page.js';
+import { landingPage } from './landing/page.js';
 
 import type {
   Worker_Index_Banner,
   Worker_Index_Boolean,
+  Worker_Index_BuiltinLocale,
   Worker_Index_Cf,
   Worker_Index_Config,
   Worker_Index_Date,
@@ -36,6 +43,7 @@ import type {
   Worker_Index_OptionalConfig,
   Worker_Index_OptionalString,
   Worker_Index_OptionalSubmission,
+  Worker_Index_OptionalTranslation,
   Worker_Index_Origin,
   Worker_Index_Reason,
   Worker_Index_Record,
@@ -225,19 +233,62 @@ function escapeHtml(value: Worker_Index_String): Worker_Index_String {
 }
 
 /**
+ * Index - Resolve Policy Translation.
+ *
+ * Looks up a banner's per-locale translation entry by normalized exact tag
+ * first, falling back to the primary language subtag when present.
+ *
+ * @param {Worker_Index_Banner} banner - Banner.
+ * @param {Worker_Index_String} locale - Locale.
+ *
+ * @returns {Worker_Index_OptionalTranslation}
+ *
+ * @since 1.1.0
+ */
+function resolvePolicyTranslation(banner: Worker_Index_Banner, locale: Worker_Index_String): Worker_Index_OptionalTranslation {
+  if (banner['translations'] === undefined) {
+    return undefined;
+  }
+
+  const primary: Worker_Index_String = locale.split('-')[0] ?? locale;
+  let primaryMatch: Worker_Index_OptionalTranslation = undefined;
+
+  for (const pair of Object.entries(banner['translations'])) {
+    const normalizedKey: Worker_Index_OptionalString = normalizeLocaleTag(pair[0]);
+
+    if (normalizedKey === locale) {
+      return pair[1];
+    }
+
+    if (normalizedKey === primary) {
+      primaryMatch = pair[1];
+    }
+  }
+
+  return primaryMatch;
+}
+
+/**
  * Index - Render Embedded Policy Page.
  *
  * Renders a standalone, light/dark-mode-aware HTML page for a banner's
- * embedded privacy policy with strict CSP and escaping.
+ * embedded privacy policy with strict CSP, locale-aware metadata, and escaping.
  *
- * @param {Worker_Index_Banner} banner - Banner.
+ * @param {Worker_Index_Banner}         banner          - Banner.
+ * @param {Worker_Index_OptionalString} requestedLocale - Requested locale.
  *
  * @returns {Worker_Index_Response}
  *
  * @since 1.0.0
  */
-function renderEmbeddedPolicyPage(banner: Worker_Index_Banner): Worker_Index_Response {
-  const embedded: Worker_Index_EmbeddedPolicy = banner['embedded_privacy_policy'];
+function renderEmbeddedPolicyPage(banner: Worker_Index_Banner, requestedLocale?: Worker_Index_OptionalString): Worker_Index_Response {
+  const effectiveLocale: Worker_Index_String = (
+    normalizeLocaleTag(requestedLocale)
+    ?? normalizeLocaleTag(banner['default_locale'])
+    ?? 'en'
+  );
+  const translation: Worker_Index_OptionalTranslation = resolvePolicyTranslation(banner, effectiveLocale);
+  const embedded: Worker_Index_EmbeddedPolicy = (translation !== undefined && translation['embedded_privacy_policy'] !== undefined) ? translation['embedded_privacy_policy'] : banner['embedded_privacy_policy'];
 
   if (embedded === undefined) {
     if (banner['privacy_policy_url'] !== undefined) {
@@ -252,19 +303,32 @@ function renderEmbeddedPolicyPage(banner: Worker_Index_Banner): Worker_Index_Res
     });
   }
 
-  const updatedLabel: Worker_Index_String = (embedded['last_updated'] === undefined) ? '' : ` · Last updated ${escapeHtml(embedded['last_updated'])}`;
+  const builtinLocale: Worker_Index_BuiltinLocale = resolveBuiltinLocale(effectiveLocale);
+  const policyVersionPrefix: Worker_Index_String = (
+    translation !== undefined
+    && translation['ui'] !== undefined
+    && translation['ui']['policy_version_prefix'] !== undefined
+  ) ? translation['ui']['policy_version_prefix'] : builtinLocale['ui']['policy_version_prefix'];
+  const lastUpdatedPrefix: Worker_Index_String = (
+    translation !== undefined
+    && translation['ui'] !== undefined
+    && translation['ui']['last_updated_prefix'] !== undefined
+  ) ? translation['ui']['last_updated_prefix'] : builtinLocale['ui']['last_updated_prefix'];
+  const updatedLabel: Worker_Index_String = (embedded['last_updated'] === undefined) ? '' : ` · ${escapeHtml(lastUpdatedPrefix)} ${escapeHtml(embedded['last_updated'])}`;
   const safeTitle: Worker_Index_String = escapeHtml(embedded['title']);
   const safeEntity: Worker_Index_String = escapeHtml(banner['entity_name']);
+  const safeVersionPrefix: Worker_Index_String = escapeHtml(policyVersionPrefix);
   const safeVersion: Worker_Index_String = escapeHtml(banner['policy_version']);
   const safeBody: Worker_Index_String = escapeHtml(embedded['body'])
     .split('\n\n')
     .map((paragraph) => `<p>${paragraph.replaceAll('\n', '<br />')}</p>`)
     .join('\n');
 
-  const safeLang: Worker_Index_String = escapeHtml(banner['default_locale'] ?? 'en');
+  const safeLang: Worker_Index_String = escapeHtml(effectiveLocale);
+  const dir: Worker_Index_String = (isRtlLocale(effectiveLocale) === true) ? 'rtl' : 'ltr';
   const html: Worker_Index_String = [
     '<!doctype html>',
-    `<html lang="${safeLang}">`,
+    `<html lang="${safeLang}" dir="${dir}">`,
     '<head>',
     '  <meta charset="utf-8" />',
     '  <meta name="viewport" content="width=device-width, initial-scale=1" />',
@@ -284,7 +348,7 @@ function renderEmbeddedPolicyPage(banner: Worker_Index_Banner): Worker_Index_Res
     '  <main>',
     '    <header>',
     `      <h1>${safeTitle}</h1>`,
-    `      <p class="meta">${safeEntity} · Policy version ${safeVersion}${updatedLabel}</p>`,
+    `      <p class="meta">${safeEntity} · ${safeVersionPrefix} ${safeVersion}${updatedLabel}</p>`,
     '    </header>',
     `    <article>${safeBody}</article>`,
     '  </main>',
@@ -358,14 +422,16 @@ function handleBannerConfigGet(
     ...((banner['embedded_privacy_policy'] !== undefined) ? { embedded_privacy_policy: banner['embedded_privacy_policy'] } : {}),
     ...((banner['terms_url'] !== undefined) ? { terms_url: banner['terms_url'] } : {}),
     policy_version: banner['policy_version'],
-    mask: banner['mask'] === true || banner['dismissible'] === false,
     dismissible: banner['dismissible'],
     show_location: banner['show_location'],
+    consent_max_age_days: banner['consent_max_age_days'],
     reject_all: banner['reject_all'],
     default_mode: banner['default_mode'],
+    unknown_region_mode: banner['unknown_region_mode'],
     opt_out_default_on: banner['opt_out_default_on'],
     gpc_detected: request['headers'].get('Sec-GPC') === '1',
     honor_gpc: banner['honor_gpc'],
+    theme: banner['theme'],
     design: banner['design'],
     position: banner['position'],
     tags: banner['tags'],
@@ -375,6 +441,7 @@ function handleBannerConfigGet(
     country: geo['country'],
     region: geo['region'],
     requires_opt_in: requiresOptIn(geo['country'], geo['region'], banner),
+    requires_reject_all: requiresRejectAll(geo['country'], geo['region'], banner),
   }, {
     status: 200,
     headers,
@@ -873,7 +940,7 @@ export function createWorker(rawConfig?: Worker_Index_Unknown): Worker_Index_Han
           });
         }
 
-        return renderEmbeddedPolicyPage(banner);
+        return renderEmbeddedPolicyPage(banner, url.searchParams.get('locale') ?? undefined);
       }
 
       if (url.pathname === '/v1/banner.js') {

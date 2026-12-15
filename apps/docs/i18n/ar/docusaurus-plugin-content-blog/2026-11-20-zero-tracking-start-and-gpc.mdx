@@ -1,0 +1,43 @@
+---
+title: بدء بلا تتبع ودعم GPC وسجلات KV مراعية للخصوصية
+description: كيف يُبقي CookieGate التتبع الاختياري متوقفاً في الزيارات الجديدة، ويحترم Global Privacy Control تلقائياً، ويسجّل الموافقة دون بيانات شخصية.
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cipa
+  - gpc
+  - consent logs
+  - cloudflare kv
+  - privacy
+tags:
+  - privacy
+  - compliance
+  - architecture
+---
+
+شريط الموافقة الذي يحمّل سكربتات التتبع أولاً ثم يطلب الإذن لاحقاً يناقض الغرض من وجوده. صُمّم CookieGate حول قاعدة أكثر صرامة: يبدأ التتبع الاختياري متوقفاً افتراضياً، سواء كان الشريط في وضع `opt-in` أم `opt-out`.
+
+{/* truncate */}
+
+## لماذا تبدأ الزيارات الجديدة متوقفة افتراضياً \{#why-fresh-visits-start-off-by-default}
+
+يضيف الإصدار 1.0.0 استثناءً على مستوى كل شريط لزيارات `opt-out` المؤهلة عبر `opt_out_default_on: true`. ويصف ما يلي الإعداد الافتراضي.
+
+في أول زيارة لا يوجد فيها خيار محفوظ مطابق لمعرّف `banner_id` النشط و`policy_version`، يُبلغ `window.CookieGateOptions.onChange` بأن كل وسم تتبع اختياري متوقف.
+
+لا تعمل Google Analytics وMicrosoft Clarity وأي وسوم تتبع مخصصة إلا بعد أن يتخذ الزائر قراراً صريحاً أو يعود بقرار محفوظ مطابق. وإذا استبعدت صفحات حساسة مثل `/checkout` عبر `disabledUrls`، يُبقي CookieGate الوسوم الاختيارية متوقفة على تلك المسارات محلياً دون إرسال روابط الصفحات التي زارها المستخدم إلى Worker أبداً.
+
+## معالجة تلقائية لـ Global Privacy Control \{#automatic-global-privacy-control}
+
+عندما يكون `honor_gpc` مفعّلاً، يتحقق CookieGate من `navigator.globalPrivacyControl` في المتصفح وترويسة `Sec-GPC: 1` في الطلب معاً.
+
+إذا أرسل متصفح الزائر إشارة GPC، تبقى الوسوم الاختيارية متوقفة حتى لو وُجد قبول سابق محفوظ في `localStorage`. ويسجّل قيد الموافقة الناتج `method: "default"` و`reason: "gpc"` حتى تعرض ملخصات 30 يوماً بالضبط عدد الزيارات التي حمتها إشارة GPC.
+
+## سجلات تدقيق دون جمع بيانات شخصية \{#audit-trails-without-collecting-pii}
+
+تحتاج فرق الامتثال غالباً إلى إثبات لمعدلات الموافقة دون تحويل مخزن السجلات إلى عبء جديد من البيانات الشخصية.
+
+عندما تكون `CONSENT_LOGS` مربوطة في Cloudflare KV، يرفض `POST /v1/consent` بصرامة أي مفاتيح غير معروفة في الحمولة ولا يكتب سوى معرّف UUID مجهول الهوية (`consent_id`) والطابع الزمني والطريقة والسبب و`policy_version` ورمز الدولة والمنطقة التقريبي من Cloudflare وخيارات كل وسم. ولا تُخزَّن أبداً عناوين IP أو البريد الإلكتروني أو معرّفات المتصفح (User-Agent) أو روابط الصفحات.
+
+اقرأ [الموافقة والامتثال](/docs/features/consent-and-compliance/) و[سجلات الموافقة](/docs/features/consent-logs/) للاطلاع على المخطط الكامل وأعلام تصدير CSV.

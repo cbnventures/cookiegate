@@ -1,0 +1,144 @@
+---
+id: quick-start
+title: Panduan Cepat
+description: Jalankan CLI CookieGate dengan npx, buat folder Worker, sesuaikan banner persetujuan pertama Anda, deploy ke Cloudflare, dan sematkan tag skripnya.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - quick start
+  - npx
+  - deploy
+  - snippet
+  - cloudflare workers
+tags:
+  - getting-started
+  - quickstart
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Jalankan CLI dengan `npx`, buat konfigurasi banner awal, deploy Worker Anda ke Cloudflare, lalu tempelkan tag sematannya ke situs Anda.
+
+## 1. Jalankan CLI \{#1-run-the-cli}
+
+Jalankan CookieGate langsung dengan `npx` tanpa menginstal apa pun. Jika Anda lebih suka menginstalnya secara global, `npm install -g cookiegate` juga menyediakan perintah `cookiegate` dan versi singkat `cg` secara langsung.
+
+<Tabs groupId="install-state">
+  <TabItem value="npx" label="npx (tanpa instalasi)" default>
+
+    ```bash
+    npx cookiegate --version
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="Instalasi global opsional (cookiegate / cg)">
+
+    ```bash
+    npm install -g cookiegate
+    ```
+
+  </TabItem>
+</Tabs>
+
+## 2. Buat File Konfigurasi \{#2-create-a-config-file}
+
+Buat <Terminology title="Folder konfigurasi XDG terisolasi di bawah ~/.config/cookiegate/" to="/docs/reference/terminology#logs-and-cli">folder Worker</Terminology> bernama di bawah `~/.config/cookiegate/`, atau jalankan `npx cookiegate init` untuk memilih preset privasi awal (`balanced`, `strict`, `permissive`, atau `custom`) di direktori saat ini.
+
+<Tabs groupId="install-state">
+  <TabItem value="npx" label="npx (tanpa instalasi)" default>
+
+    ```bash
+    # Create a named XDG worker folder (~/.config/cookiegate/main/config.json)
+    npx cookiegate worker create main
+
+    # Or write config.json in the current directory
+    npx cookiegate init
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="Instalasi global opsional (cookiegate / cg)">
+
+    ```bash
+    # Create a named XDG worker folder (~/.config/cookiegate/main/config.json)
+    cg worker create main
+
+    # Or write config.json in the current directory
+    cg init
+    ```
+
+  </TabItem>
+</Tabs>
+
+## 3. Atur Domain dan Banner Anda \{#3-configure-your-domain-and-banner}
+
+Atur `settings.base_domain` ke hostname tempat <Terminology title="Deployment CookieGate Anda yang berjalan di Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> Anda akan berjalan (misalnya `consent.example.com`), atau kosongkan dengan `--base-domain ""` untuk memakai alamat workers.dev gratis Anda, lalu perbarui banner awal `main-site` dengan nama organisasi, origin yang diizinkan, dan URL kebijakan privasi Anda.
+
+```bash
+npx cookiegate settings edit --worker main --base-domain consent.example.com
+
+npx cookiegate banner edit --worker main \
+  --id main-site \
+  --name "Main Website" \
+  --entity-name "Acme Inc." \
+  --privacy-url https://example.com/privacy \
+  --add-origin https://example.com
+```
+
+:::tip
+Jalankan `npx cookiegate` tanpa argumen untuk membuka menu interaktif dan mengedit pengaturan, banner, serta desain melalui panduan langkah demi langkah. Jika Anda menginstal paket secara global, Anda dapat langsung menjalankan `cookiegate` atau `cg`.
+:::
+
+Validasi konfigurasi sebelum melakukan deploy:
+
+```bash
+npx cookiegate validate --worker main
+```
+
+## 4. Deploy ke Cloudflare \{#4-deploy-to-cloudflare}
+
+Jalankan `npx cookiegate deploy` secara interaktif (melalui menu) atau setelah menyetel `CLOUDFLARE_API_TOKEN` di file `.env` Anda.
+
+```bash
+npx cookiegate deploy --worker main
+```
+
+`npx cookiegate deploy` memverifikasi token dan zona Cloudflare Anda (atau akun untuk workers.dev), membuat atau menggunakan ulang namespace <Terminology title="Penyimpanan key-value Cloudflare yang menyimpan log persetujuan anonim" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> `<worker_name>-consent-logs`, menghasilkan `wrangler.toml` yang di-gitignore beserta bundel konfigurasi di samping `config.json`, melakukan deploy melalui Wrangler bawaan, memasang `settings.base_domain` (atau mengaktifkan workers.dev), menyinkronkan `ADMIN_TOKEN`, dan menampilkan URL aktif.
+
+Lihat [Deployment](/docs/getting-started/deployment/) untuk daftar izin token API Cloudflare yang tepat.
+
+## 5. Sematkan Banner di Situs Anda \{#5-embed-the-banner-on-your-site}
+
+Cetak host listener siap tempel dan tag skrip deferred untuk banner Anda:
+
+```bash
+npx cookiegate snippet --worker main --banner-id main-site
+```
+
+Tempelkan cuplikan tersebut ke dalam `<head>` situs Anda dan hubungkan loader per tag di dalam `onChange`:
+
+```html
+<script>
+  window.CookieGateOptions = {
+    onChange: function (state) {
+      window.setTagEnabled("google_analytics", state.choices["google_analytics"] === true);
+      window.setTagEnabled("microsoft_clarity", state.choices["microsoft_clarity"] === true);
+    },
+  };
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+```
+
+Pertahankan `referrerpolicy="no-referrer"` pada tag skrip agar permintaan awal tidak pernah mengirim URL halaman pengunjung ke Worker.
+
+## Langkah Selanjutnya \{#next-steps}
+
+- **[Deployment](/docs/getting-started/deployment/)** — Atur cakupan token Cloudflare dan sinkronisasi secret `ADMIN_TOKEN`.
+- **[Banner dan Desain](/docs/features/banners-and-designs/)** — Pilih preset visual dan sematkan kebijakan privasi Markdown.
+- **[Menghubungkan Situs](/docs/features/connecting-sites/)** — Kecualikan URL sensitif dan hubungkan Docusaurus atau router SPA.

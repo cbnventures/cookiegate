@@ -1,0 +1,44 @@
+---
+title: 1コマンドデプロイとマルチWorker対応CLI
+description: バンドル済みWorker設定、自動KVプロビジョニング、XDG Workerフォルダにより、wrangler.tomlを手動編集せずにCookieGateをデプロイできます。
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cli
+  - npx cookiegate deploy
+  - multi-worker
+  - xdg
+  - wrangler
+tags:
+  - release
+  - cli
+  - deployment
+---
+
+Cloudflare Workerを手動でデプロイしようとすると、`wrangler.toml` の調整、KV名前空間IDのコピペ、`wrangler secret put` の実行、さらには設定が増えたときのCloudflareの5 KB `[vars]` 上限まで気にする必要がありました。
+
+CookieGateのCLI（`npx cookiegate`、またはグローバルインストール時は `cookiegate` / `cg`）は、1コマンドデプロイと分離されたマルチWorker用XDGフォルダによって、こうした定型作業をすべて取り除きます。
+
+{/* truncate */}
+
+## 5 KBの `[vars]` 上限を回避するバンドル設定 \{#bundled-config-without-the-5-kb-vars-cap}
+
+従来のCloudflare Worker構成ではJSON設定文字列を `[vars]` に詰め込むことが多く、複数のバナーをホストしたりMarkdownのプライバシーポリシー全文を埋め込んだりするとすぐに上限に達して壊れてしまいます。
+
+代わりに `npx cookiegate generate` と `npx cookiegate deploy` は、`createWorker(config)` を呼び出す `.wrangler/cookiegate/config.json` と `.wrangler/cookiegate/worker.js` を生成します。Wranglerがこのモジュールをアップロード対象のWorkerへ直接バンドルするため、`wrangler.toml` をgitignore対象のままにでき、5 KBの変数上限も完全に解消されます。
+
+## 検証からカスタムドメイン公開まで1コマンド \{#one-command-from-validation-to-live-domain}
+
+`npx cookiegate deploy` を実行すると、プロビジョニングから公開までの一連の処理が自動で進みます。
+
+1. `config.json` を検証し、`settings.base_domain` を確認します。
+2. `CLOUDFLARE_API_TOKEN` を検証し、Cloudflareゾーンを特定してWorkers Scripts・KV Storage・Workers Routesの権限を確認します。
+3. `<worker_name>-consent-logs` KV名前空間を再利用または新規作成し、`CONSENT_LOGS` としてバインドします。
+4. `wrangler.toml` を生成し、同梱のWranglerバイナリでデプロイ、カスタムドメインの紐づけと `ADMIN_TOKEN` の同期を行います。
+
+## ステージング・本番・クライアント別Workerの分離 \{#separate-staging-production-and-client-workers}
+
+`npx cookiegate worker create <name>` を使うと、各デプロイが `~/.config/cookiegate/<name>/` 配下に専用フォルダを持ちます。共有の `~/.config/cookiegate/.env` へフォールバックしつつ、独自の `config.json` と任意の `.env` 上書きを管理できます。
+
+最初のWorkerフォルダをセットアップするには、[デプロイ](/docs/getting-started/deployment/) と [マルチWorkerフォルダ](/docs/getting-started/multi-worker/) をご覧ください。

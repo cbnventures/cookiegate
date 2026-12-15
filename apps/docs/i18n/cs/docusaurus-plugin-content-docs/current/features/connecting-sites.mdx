@@ -1,0 +1,178 @@
+---
+id: connecting-sites
+title: Propojení webů
+description: Vložte banner CookieGate do libovolného statického webu nebo aplikace Docusaurus, odebírejte živé změny souhlasu a vylučte citlivé trasy.
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - vkládací kód
+  - window.CookieGate
+  - docusaurus
+  - vyloučení tras
+  - sledování
+tags:
+  - features
+  - integration
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Propojte libovolný web nebo aplikaci Docusaurus se svým CookieGate Workerem, aby volitelné skripty zůstaly vypnuté, dokud CookieGate nenahlásí povolení pro jednotlivé sledovací tagy.
+
+## Vygenerování vkládacího kódu \{#generate-an-embed-snippet}
+
+Ověřte, že přesný origin vašeho webu je uveden v `allowed_origins` cílového <Terminology title="Nastavení cookie lišty, povolených originů a zásad pro jeden web" to="/docs/reference/terminology#banners-and-consent">banneru</Terminology>, a poté vypište jeho vkládací kód:
+
+```bash
+npx cookiegate snippet --banner-id main-site
+```
+
+Ve výchozím stavu používá `npx cookiegate snippet` adresu `https://<settings.base_domain>` z vaší aktivní konfigurace `config.json`, nebo adresu workers.dev uloženou posledním `npx cookiegate deploy`, když je `settings.base_domain` prázdné. Chcete-li adresu přepsat, předejte `--endpoint https://...`.
+
+```html
+<!-- Definujte na svém webu funkci setTagEnabled. Volitelné tagy nechte vypnuté, dokud nejsou povoleny. -->
+<script>
+  window.CookieGateOptions = {
+    // Volitelná přepsání vzhledu: theme: 'auto', design: 'docs-native', position: 'bottom-right', dismissible: true, showLocation: false,
+    // Volitelné: locale: 'auto', // 'auto' nebo kód BCP-47 (například 'fr', 'de', 'ar')
+    // Volitelné: disabledUrls: ['/checkout', '/privacy'],
+    // Volitelné: policy: { markdown: '# Privacy Policy', lastUpdated: '2026-12-12' },
+    // Volitelné: styleMode: 'extend', stylesheets: ['/cookiegate.css'], customCss: ':host { --cg-accent: #2563eb; }',
+    onChange: function (state) {
+      window.setTagEnabled("google_analytics", state.choices["google_analytics"] === true);
+      window.setTagEnabled("microsoft_clarity", state.choices["microsoft_clarity"] === true);
+    }
+  };
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+<!-- Pro pozdní odběratele použijte window.CookieGate.subscribe(callback). -->
+```
+
+Ponechte atribut `referrerpolicy="no-referrer"` u statických i dynamicky vkládaných skriptů, aby úvodní požadavek nikdy neposílal Workeru URL stránky návštěvníka.
+
+## Přepsání vzhledu na hostitelském webu \{#host-site-presentation-overrides}
+
+Objekt `window.CookieGateOptions` přijímá přepsání vzhledu (`theme`, `design`, `position`, `dismissible` a `showLocation`) spolu s `locale`, `translations`, `policy`, `stylesheets`, `customCss`, `styleMode`, `disabledUrls`, `legacyScripts` a `onChange`. Neplatné hodnoty se vrátí k serverové konfiguraci vašeho banneru.
+
+Pravidla souladu a zabezpečení (`allowed_origins`, `policy_version`, `consent_max_age_days`, `preset`, `default_mode`, `opt_in_regions`, `opt_out_default_on`, `reject_all`, `reject_all_regions`, `honor_gpc`, `unknown_region_mode`, `tags` a `entity_name`) zůstávají výhradně v rukou správce v souboru `config.json`.
+
+## Zpracování změn souhlasu \{#handling-consent-changes}
+
+Každý callback `onChange` a `subscribe()` obdrží objekt `{ status, choices, decided, blocked, gpc }`. Počáteční stav je `pending` s prázdnou mapou `choices`, následovaný stavem `ready` nebo `error`; každý chybějící tag nebo tag s hodnotou `false` považujte za vypnutý.
+
+```js
+// Odebírejte změny po načtení skriptu banneru. Pozdní odběratelé okamžitě obdrží aktuální stav.
+const unsubscribe = window.CookieGate.subscribe(({ choices }) => {
+  window.setTagEnabled('google_analytics', choices['google_analytics'] === true);
+});
+
+// Při odpojení listeneru zavolejte unsubscribe().
+```
+
+Když je zapnuto `opt_out_default_on`, mohou být efektivní volby `true` ještě před rozhodnutím návštěvníka. Nikdy je nepovažujte za zaznamenaný souhlas. Implementujte obě větve funkce `setTagEnabled` a nabídněte viditelné tlačítko pro pozdější úpravu nastavení soukromí.
+
+Pro integraci s API pro spuštění a zastavení vraťte synchronně úklidovou funkci. Následující příklad předpokládá, že váš web poskytuje objekt `analytics`.
+
+```js
+window.CookieGate.onConsent('google_analytics', () => {
+  analytics.start();
+  return () => analytics.stop();
+});
+```
+
+Úklidová funkce se spustí, jakmile povolení skončí, včetně odmítnutí, uložení vypnutého tagu nebo přechodu na vyloučenou trasu. Jakmile se povolení vrátí, integrace se může znovu spustit. Zrušte probíhající načítání, časovače i události ve frontě, vypněte sběr u poskytovatele a podle potřeby vyčistěte volitelné úložiště. Odebrání prvku `<script>` neumí uvolnit již běžící kód ani odvolat odeslaná data. Starší vkládání skriptů čeká na uložený nebo výslovný souhlas a neposkytuje zastavení. Pro aktivní sledování používejte vratný handler.
+
+### Metody běhového API \{#runtime-api-methods}
+
+| Metoda                                 | Účel                                                                                                |
+|----------------------------------------|-----------------------------------------------------------------------------------------------------|
+| `window.CookieGate.subscribe(fn)`      | Odběr živých změn stavu souhlasu; vrací funkci `unsubscribe`.                                       |
+| `window.CookieGate.getState()`         | Načtení celého objektu aktuálního stavu (`{ status, choices, decided, blocked, gpc }`).             |
+| `window.CookieGate.getConsent()`       | Načtení aktuální mapy efektivních voleb pro jednotlivé tagy.                                        |
+| `window.CookieGate.hasConsent(key)`    | Vrátí `true` pouze tehdy, když je zadaný volitelný tag na aktivní URL skutečně povolen.             |
+| `window.CookieGate.onConsent(key, fn)` | Spustí se při povolení. Vrácená úklidová funkce zajistí odvolání a restart, jinak běží jen jednou.  |
+| `window.CookieGate.openPreferences()`  | Otevře okno Předvolby na vyžádání (propojte s viditelným tlačítkem „Nastavení soukromí“ v patičce). |
+| `window.CookieGate.resetConsent()`     | Vymaže uložené rozhodnutí v prohlížeči a znovu zobrazí výzvu návštěvníkovi.                         |
+| `window.CookieGate.refresh()`          | Znovu vyhodnotí vyloučení URL po navigaci ve vlastních routerech obcházejících History API.         |
+| `window.CookieGate.setTheme(theme)`    | Přepne motiv banneru za běhu (`'auto'`, `'light'` nebo `'dark'`).                                   |
+| `window.CookieGate.setLocale(locale)`  | Přepne jazyk banneru za běhu (`'auto'` nebo kód BCP-47, například `'fr'` nebo `'ar'`).              |
+
+:::warning
+Nechte správce tagů, sledovací skripty, automatická zobrazení stránek i záznamy relací vypnuté před prvním callbackem, i když se skript nepodaří načíst. Každý handler napište tak, aby jej bylo možné volat opakovaně, po asynchronním načtení znovu ověřte povolení a při přepnutí tagu na `false` sběr zastavte.
+:::
+
+## Dodání zásad v Markdownu z hostitelského webu \{#supplying-policy-markdown-from-the-host-site}
+
+Nastavte `window.CookieGateOptions.policy` ještě před načtením `/v1/banner.js`, pokud chcete vykreslovat Markdown přímo z balíčku vašeho webu:
+
+- Podporovaná syntaxe zahrnuje nadpisy, odstavce, odrážkové seznamy, tučný text a absolutní odkazy `https://`.
+- Úvodní YAML front matter se automaticky odstraní a nezpracované tagy HTML nebo MDX se vykreslí jako escapovaný prostý text.
+- Předejte platné datum `lastUpdated` ve formátu `YYYY-MM-DD`. Neplatná data, prázdný obsah nebo neuzavřený front matter ponechají volitelné sledování vypnuté.
+
+## Příklad integrace s Docusaurus \{#docusaurus-integration-example}
+
+Načtěte veřejný soubor zásad ochrany osobních údajů při sestavení v souboru `docusaurus.config.js`:
+
+```js title="docusaurus.config.js"
+import { readFileSync } from 'node:fs';
+
+const customFields = {
+  privacyMarkdown: readFileSync('docs/privacy.md', 'utf8'),
+  privacyUpdated: '2026-12-10',
+};
+```
+
+Načtěte banner jednou v `src/theme/Root.js` a doplňte vlastní doménu, ID banneru, vyloučené cesty a handlery sledování:
+
+```jsx title="src/theme/Root.js"
+import React, { useEffect } from 'react';
+import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
+import { setGoogleAnalytics, setMicrosoftClarity } from '../tracking';
+
+export default function Root({ children }) {
+  const { siteConfig: { customFields } } = useDocusaurusContext();
+
+  useEffect(() => {
+    if (document.getElementById('cookiegate-loader')) return;
+
+    window.CookieGateOptions = {
+      disabledUrls: ['/checkout', '/docs/private', '/search?preview=1', '#sensitive'],
+      policy: {
+        markdown: customFields.privacyMarkdown,
+        lastUpdated: customFields.privacyUpdated,
+      },
+      onChange({ choices }) {
+        setGoogleAnalytics(choices['google_analytics'] === true);
+        setMicrosoftClarity(choices['microsoft_clarity'] === true);
+      },
+    };
+
+    const loader = document.createElement('script');
+    loader.id = 'cookiegate-loader';
+    loader.dataset.bannerId = 'main-site';
+    loader.referrerPolicy = 'no-referrer';
+    loader.src = 'https://consent.example.com/v1/banner.js';
+    document.head.appendChild(loader);
+  }, [customFields]);
+
+  return <>{children}</>;
+}
+```
+
+## Vyloučení citlivých stránek \{#excluding-sensitive-pages}
+
+Předejte cesty relativní ke kořeni (včetně případné základní cesty) nebo absolutní adresy URL ze stejného originu v `CookieGateOptions.disabledUrls`.
+
+- Porovnávání ignoruje koncová lomítka a přesně porovnává dekódované cesty, takže podřízené trasy uveďte explicitně.
+- Pravidlo pro cestu pokryje každý query řetězec i hash na dané cestě; pravidlo s query řetězcem nebo hashem odpovídá přesně tomuto query řetězci nebo hashi.
+- CookieGate zachytává přímá načtení, `history.pushState`, `history.replaceState`, `popstate` i `hashchange` lokálně v prohlížeči, aniž by kdykoli odesílal navštívené adresy URL na Worker.
+- Na vyloučené trase zůstávají volitelné tagy lokálně vypnuté, i když návštěvník dříve souhlasil. Po návratu na povolenou trasu se obnoví jeho uložená volba.
+
+:::info
+Automatická aktivace starších tagů `<script type="text/plain">` vyžaduje nastavení `legacyScripts: true` bez `disabledUrls` nebo hostitelských listenerů. Protože statické skripty nelze po spuštění uvolnit, převeďte volitelné tagy na hostitelské funkce pro spuštění a zastavení.
+:::

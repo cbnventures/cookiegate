@@ -1,0 +1,43 @@
+---
+title: התחלה ללא מעקב, GPC ולוגים שומרי פרטיות ב-KV
+description: איך CookieGate שומר על מעקב אופציונלי כבוי בביקורים חדשים, מכבד Global Privacy Control אוטומטית ומתעד הסכמה ללא מידע מזהה אישי (PII).
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cipa
+  - gpc
+  - consent logs
+  - cloudflare kv
+  - privacy
+tags:
+  - privacy
+  - compliance
+  - architecture
+---
+
+באנר הסכמה שטוען קודם סקריפטי מעקב ורק אחר כך מבקש רשות מחטיא את המטרה שלו. CookieGate תוכנן סביב כלל מחמיר יותר: מעקב אופציונלי מתחיל כבוי כברירת מחדל, בלי קשר לשאלה אם הבאנר מוגדר במצב `opt-in` או `opt-out`.
+
+{/* truncate */}
+
+## למה ביקורים חדשים מתחילים ללא מעקב כברירת מחדל \{#why-fresh-visits-start-off-by-default}
+
+גרסה 1.0.0 מוסיפה חריג ברמת הבאנר עבור ביקורי opt-out מתאימים באמצעות `opt_out_default_on: true`. התיאור הבא מתייחס לתצורת ברירת המחדל.
+
+בביקור ראשון ללא בחירה שמורה מתאימה עבור ה-`banner_id` וה-`policy_version` הפעילים, `window.CookieGateOptions.onChange` מדווח על כל תג מעקב אופציונלי ככבוי.
+
+Google Analytics, Microsoft Clarity וכל תג מעקב מותאם נדלקים רק לאחר שהמבקר מבצע בחירה מפורשת או חוזר עם החלטה שמורה מתאימה. אם תחריגו עמודים רגישים כמו `/checkout` דרך `disabledUrls`, CookieGate משאיר תגים אופציונליים כבויים בנתיבים האלה מקומית, מבלי לשלוח לעולם כתובות עמודים שנצפו ל-Worker.
+
+## Global Privacy Control אוטומטי \{#automatic-global-privacy-control}
+
+כאשר `honor_gpc` מופעל, CookieGate בודק הן את `navigator.globalPrivacyControl` בדפדפן והן את הכותרת `Sec-GPC: 1` בבקשה.
+
+אם הדפדפן של המבקר שולח אות GPC, תגים אופציונליים נשארים כבויים גם אם קיים אישור ישן יותר ב-`localStorage`. רשומת ההסכמה שנוצרת מתעדת `method: "default"` ו-`reason: "gpc"`, כך שסיכומי 30 יום מראים בדיוק כמה ביקורים הוגנו על ידי GPC.
+
+## תיעוד ביקורת ללא איסוף מידע אישי (PII) \{#audit-trails-without-collecting-pii}
+
+צוותי ציות זקוקים לעיתים קרובות להוכחת שיעורי הסכמה בלי להפוך את מאגר הלוגים לעוד מקור סיכון של מידע אישי.
+
+כאשר `CONSENT_LOGS` מחובר ב-Cloudflare KV, הנתיב `POST /v1/consent` דוחה בקפדנות מפתחות לא מוכרים בגוף הבקשה וכותב רק מזהה UUID אנונימי (`consent_id`), חותמת זמן, שיטה, סיבה, `policy_version`, קוד מדינה/אזור כללי מ-Cloudflare ובחירות לכל תג. כתובות IP, כתובות דוא״ל, מחרוזות User-Agent וכתובות עמודים לעולם אינן נשמרות.
+
+קראו את [הסכמה וציות](/docs/features/consent-and-compliance/) ואת [לוגי הסכמה](/docs/features/consent-logs/) לסכמה המלאה ולדגלי ייצוא ה-CSV.

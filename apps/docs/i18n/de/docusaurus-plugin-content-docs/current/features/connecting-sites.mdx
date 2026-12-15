@@ -1,0 +1,178 @@
+---
+id: connecting-sites
+title: Websites verbinden
+description: Bette ein CookieGate-Banner auf jeder statischen Website oder Docusaurus-App ein, abonniere Live-Änderungen der Einwilligung und schließe sensible Routen aus.
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - einbettungscode
+  - window.CookieGate
+  - docusaurus
+  - routen-ausschlüsse
+  - tracking
+tags:
+  - features
+  - integration
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Verbinde beliebige Websites oder Docusaurus-Apps mit deinem CookieGate-Worker, damit optionale Skripte so lange aus bleiben, bis CookieGate eine Freigabe für das jeweilige Tracking-Tag meldet.
+
+## Einbettungscode erzeugen \{#generate-an-embed-snippet}
+
+Stelle sicher, dass die exakte Origin deiner Website in `allowed_origins` des Ziel-<Terminology title="Einwilligungsbanner einer Website samt Origins und Richtlinieneinstellungen" to="/docs/reference/terminology#banners-and-consent">Banners</Terminology> eingetragen ist, und gib dann den Einbettungscode aus:
+
+```bash
+npx cookiegate snippet --banner-id main-site
+```
+
+Standardmäßig nutzt `npx cookiegate snippet` `https://<settings.base_domain>` aus deiner aktiven `config.json`, oder die vom letzten `npx cookiegate deploy` gespeicherte workers.dev-URL, wenn `settings.base_domain` leer ist. Mit `--endpoint https://...` kannst du die URL überschreiben.
+
+```html
+<!-- Define setTagEnabled on your site. Keep optional tags off until granted. -->
+<script>
+  window.CookieGateOptions = {
+    // Optional presentation overrides: theme: 'auto', design: 'docs-native', position: 'bottom-right', dismissible: true, showLocation: false,
+    // Optional: locale: 'auto', // 'auto' or BCP-47 tag (for example, 'fr', 'de', 'ar')
+    // Optional: disabledUrls: ['/checkout', '/privacy'],
+    // Optional: policy: { markdown: '# Privacy Policy', lastUpdated: '2026-12-12' },
+    // Optional: styleMode: 'extend', stylesheets: ['/cookiegate.css'], customCss: ':host { --cg-accent: #2563eb; }',
+    onChange: function (state) {
+      window.setTagEnabled("google_analytics", state.choices["google_analytics"] === true);
+      window.setTagEnabled("microsoft_clarity", state.choices["microsoft_clarity"] === true);
+    }
+  };
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+<!-- For late listeners use window.CookieGate.subscribe(callback). -->
+```
+
+Belasse `referrerpolicy="no-referrer"` sowohl an statischen als auch an dynamisch eingefügten Script-Tags, damit die erste Anfrage niemals die aktuelle Seiten-URL des Besuchers an den Worker übermittelt.
+
+## Darstellungs-Überschreibungen auf der Host-Seite \{#host-site-presentation-overrides}
+
+`window.CookieGateOptions` akzeptiert Darstellungs-Überschreibungen (`theme`, `design`, `position`, `dismissible` und `showLocation`) zusammen mit `locale`, `translations`, `policy`, `stylesheets`, `customCss`, `styleMode`, `disabledUrls`, `legacyScripts` und `onChange`. Ungültige Werte fallen auf die Server-Konfiguration deines Banners zurück.
+
+Compliance- und Sicherheitsregeln (`allowed_origins`, `policy_version`, `consent_max_age_days`, `preset`, `default_mode`, `opt_in_regions`, `opt_out_default_on`, `reject_all`, `reject_all_regions`, `honor_gpc`, `unknown_region_mode`, `tags` und `entity_name`) bleiben strikt dem Admin in `config.json` vorbehalten.
+
+## Einwilligungsänderungen verarbeiten \{#handling-consent-changes}
+
+Jeder `onChange`- und `subscribe()`-Callback erhält `{ status, choices, decided, blocked, gpc }`. Der Anfangszustand ist `pending` mit leerem `choices`-Objekt, gefolgt von `ready` oder `error`; behandle jedes fehlende oder auf `false` gesetzte Tag als deaktiviert.
+
+```js
+// Subscribe after the banner script loads. Late subscribers receive the current state immediately.
+const unsubscribe = window.CookieGate.subscribe(({ choices }) => {
+  window.setTagEnabled('google_analytics', choices['google_analytics'] === true);
+});
+
+// Call unsubscribe() when tearing down the listener.
+```
+
+Wenn `opt_out_default_on` aktiviert ist, können aktive Auswahlen bereits vor einer Entscheidung `true` sein. Behandle diese niemals als protokollierte Zustimmung. Implementiere beide Zweige von `setTagEnabled` und biete einen sichtbaren Button für „Datenschutzeinstellungen“ für spätere Änderungen an.
+
+Bei einer Integration mit Start- und Stopp-API gib synchron eine Cleanup-Funktion zurück. Dieses Beispiel geht davon aus, dass deine Website `analytics` bereitstellt.
+
+```js
+window.CookieGate.onConsent('google_analytics', () => {
+  analytics.start();
+  return () => analytics.stop();
+});
+```
+
+Die Cleanup-Funktion läuft immer dann, wenn die Erlaubnis endet – etwa bei Ablehnung, beim Speichern eines deaktivierten Tags oder beim Wechsel auf eine ausgeschlossene Route. Kehrt die Erlaubnis zurück, kann die Integration erneut starten. Brich laufende Ladevorgänge, Timer und vorgemerkte Events ab, deaktiviere die Datenerfassung beim Anbieter und lösche gegebenenfalls optionalen Speicher. Das bloße Entfernen eines Script-Tags entlädt keinen bereits laufenden Code und holt keine bereits gesendeten Daten zurück. Die Legacy-Skriptinjektion wartet auf eine gespeicherte oder ausdrückliche Freigabe und bietet keinen Teardown. Nutze für aktives Tracking einen Handler mit Cleanup-Funktion.
+
+### Methoden der Laufzeit-API \{#runtime-api-methods}
+
+| Methode                                | Zweck                                                                                                               |
+|----------------------------------------|---------------------------------------------------------------------------------------------------------------------|
+| `window.CookieGate.subscribe(fn)`      | Abonniert Live-Updates des Einwilligungsstatus; gibt eine `unsubscribe`-Funktion zurück.                            |
+| `window.CookieGate.getState()`         | Liest das vollständige aktuelle Statusobjekt (`{ status, choices, decided, blocked, gpc }`).                        |
+| `window.CookieGate.getConsent()`       | Liest die aktuell aktiven Entscheidungen pro Tag aus.                                                               |
+| `window.CookieGate.hasConsent(key)`    | Gibt nur dann `true` zurück, wenn das genannte optionale Tag auf der aktuellen URL aktiv freigegeben ist.           |
+| `window.CookieGate.onConsent(key, fn)` | Startet bei Freigabe. Gibt Cleanup für Widerruf und Neustart zurück; läuft sonst einmalig.                          |
+| `window.CookieGate.openPreferences()`  | Öffnet das Einstellungsmodal bei Bedarf (mit einem sichtbaren „Datenschutzeinstellungen“-Link im Footer verbinden). |
+| `window.CookieGate.resetConsent()`     | Löscht die gespeicherte Browser-Entscheidung und zeigt das Banner erneut an.                                        |
+| `window.CookieGate.refresh()`          | Bewertet URL-Ausschlüsse nach Navigationen in eigenen Routern neu, die History-API-Hooks umgehen.                   |
+| `window.CookieGate.setTheme(theme)`    | Wechselt das Banner-Theme zur Laufzeit (`'auto'`, `'light'` oder `'dark'`).                                         |
+| `window.CookieGate.setLocale(locale)`  | Wechselt die Banner-Sprache zur Laufzeit (`'auto'` oder ein BCP-47-Tag wie `'fr'` oder `'ar'`).                     |
+
+:::warning
+Halte Tag-Manager, Tracking-Skripte, automatische Seitenaufrufe und Session-Replay vor dem ersten Callback ausgeschaltet – auch dann, wenn das Skript nicht geladen werden kann. Gestalte jeden Handler idempotent (mehrfach sicher aufrufbar), prüfe die Erlaubnis nach asynchronem Laden erneut und stoppe die Erfassung, sobald ein Tag auf `false` wechselt.
+:::
+
+## Richtlinien-Markdown von der Host-Seite bereitstellen \{#supplying-policy-markdown-from-the-host-site}
+
+Setze `window.CookieGateOptions.policy` vor dem Laden von `/v1/banner.js`, um Markdown direkt aus dem Bundle deiner Website zu rendern:
+
+- Unterstützte Syntax umfasst Überschriften, Absätze, Aufzählungslisten, fetten Text und absolute `https://`-Links.
+- Führendes YAML-Frontmatter wird automatisch entfernt, und rohes HTML oder MDX-Tags werden als maskierter Klartext gerendert.
+- Übergib explizit ein gültiges `lastUpdated`-Datum im Format `YYYY-MM-DD`. Ungültige Daten, leerer Inhalt oder nicht geschlossenes Frontmatter halten optionales Tracking deaktiviert.
+
+## Integrationsbeispiel für Docusaurus \{#docusaurus-integration-example}
+
+Lies deine öffentliche Datenschutzerklärung zur Build-Zeit in `docusaurus.config.js` ein:
+
+```js title="docusaurus.config.js"
+import { readFileSync } from 'node:fs';
+
+const customFields = {
+  privacyMarkdown: readFileSync('docs/privacy.md', 'utf8'),
+  privacyUpdated: '2026-12-10',
+};
+```
+
+Lade das Banner einmalig in `src/theme/Root.js` und ersetze Domain, Banner-ID, ausgeschlossene Pfade und Tracking-Handler:
+
+```jsx title="src/theme/Root.js"
+import React, { useEffect } from 'react';
+import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
+import { setGoogleAnalytics, setMicrosoftClarity } from '../tracking';
+
+export default function Root({ children }) {
+  const { siteConfig: { customFields } } = useDocusaurusContext();
+
+  useEffect(() => {
+    if (document.getElementById('cookiegate-loader')) return;
+
+    window.CookieGateOptions = {
+      disabledUrls: ['/checkout', '/docs/private', '/search?preview=1', '#sensitive'],
+      policy: {
+        markdown: customFields.privacyMarkdown,
+        lastUpdated: customFields.privacyUpdated,
+      },
+      onChange({ choices }) {
+        setGoogleAnalytics(choices['google_analytics'] === true);
+        setMicrosoftClarity(choices['microsoft_clarity'] === true);
+      },
+    };
+
+    const loader = document.createElement('script');
+    loader.id = 'cookiegate-loader';
+    loader.dataset.bannerId = 'main-site';
+    loader.referrerPolicy = 'no-referrer';
+    loader.src = 'https://consent.example.com/v1/banner.js';
+    document.head.appendChild(loader);
+  }, [customFields]);
+
+  return <>{children}</>;
+}
+```
+
+## Sensible Seiten ausschließen \{#excluding-sensitive-pages}
+
+Übergib root-relative Pfade (einschließlich eventueller Basis-Pfade) oder absolute Same-Origin-URLs in `CookieGateOptions.disabledUrls`.
+
+- Der Abgleich ignoriert abschließende Schrägstriche und vergleicht dekodierte Pfade exakt – liste Unterrouten daher explizit auf.
+- Eine Pfadregel deckt jeden Query-String und jeden Hash unter diesem Pfad ab; eine Regel mit Query oder Hash greift nur für exakt diesen Query oder Hash.
+- CookieGate klinkt sich lokal im Browser in direkte Seitenaufrufe, `history.pushState`, `history.replaceState`, `popstate` und `hashchange` ein, ohne jemals besuchte URLs an den Worker zu senden.
+- Auf einer ausgeschlossenen Route bleiben optionale Tags lokal aus, selbst wenn der Besucher zuvor zugestimmt hat. Bei der Rückkehr auf eine erlaubte Route wird die gespeicherte Auswahl wiederhergestellt.
+
+:::info
+Die automatische Aktivierung klassischer `<script type="text/plain">`-Tags erfordert `legacyScripts: true` ohne `disabledUrls` und ohne Host-Listener. Da statische Script-Tags nach ihrer Ausführung nicht entladen werden können, solltest du optionale Tags auf Start-/Stopp-Funktionen auf Host-Seite umstellen.
+:::

@@ -1,0 +1,144 @@
+---
+id: quick-start
+title: Flýtileiðbeiningar
+description: Keyrðu CookieGate-skipanalínuna með npx, búðu til Worker-möppu, sérsníddu fyrsta samþykkisborðann, dreifðu á Cloudflare og felldu inn skriftumerkið.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - quick start
+  - npx
+  - deploy
+  - snippet
+  - cloudflare workers
+tags:
+  - getting-started
+  - quickstart
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Keyrðu skipanalínuna með `npx`, búðu til upphafsstillingar fyrir borða, dreifðu Worker-num á Cloudflare og límdu innfellingarkóðann inn á vefsvæðið þitt.
+
+## 1. Keyrðu skipanalínuna \{#1-run-the-cli}
+
+Keyrðu CookieGate beint með `npx` án þess að setja neitt upp. Ef þú vilt frekar setja pakkann upp víðvært (globally) gerir `npm install -g cookiegate` skipanirnar `cookiegate` og styttinguna `cg` einnig aðgengilegar beint.
+
+<Tabs groupId="install-state">
+  <TabItem value="npx" label="npx (án uppsetningar)" default>
+
+    ```bash
+    npx cookiegate --version
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="Valfrjáls víðvær uppsetning (cookiegate / cg)">
+
+    ```bash
+    npm install -g cookiegate
+    ```
+
+  </TabItem>
+</Tabs>
+
+## 2. Búðu til stillingaskrá \{#2-create-a-config-file}
+
+Búðu til nafngreinda <Terminology title="Einangruð XDG-stillingamappa undir ~/.config/cookiegate/" to="/docs/reference/terminology#logs-and-cli">Worker-möppu</Terminology> undir `~/.config/cookiegate/`, eða keyrðu `npx cookiegate init` til að velja forstillingu fyrir persónuvernd (`balanced`, `strict`, `permissive` eða `custom`) í núverandi möppu.
+
+<Tabs groupId="install-state">
+  <TabItem value="npx" label="npx (án uppsetningar)" default>
+
+    ```bash
+    # Búa til nafngreinda XDG Worker-möppu (~/.config/cookiegate/main/config.json)
+    npx cookiegate worker create main
+
+    # Eða skrifa config.json í núverandi möppu
+    npx cookiegate init
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="Valfrjáls víðvær uppsetning (cookiegate / cg)">
+
+    ```bash
+    # Búa til nafngreinda XDG Worker-möppu (~/.config/cookiegate/main/config.json)
+    cg worker create main
+
+    # Eða skrifa config.json í núverandi möppu
+    cg init
+    ```
+
+  </TabItem>
+</Tabs>
+
+## 3. Stilltu lénið og borðann þinn \{#3-configure-your-domain-and-banner}
+
+Stilltu `settings.base_domain` á hýsilnafnið þar sem <Terminology title="CookieGate-dreifingin þín sem keyrir á Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker-inn</Terminology> þinn mun keyra (til dæmis `consent.example.com`), eða hreinsaðu það með `--base-domain ""` til að nota ókeypis workers.dev-vistfangið þitt í staðinn, og uppfærðu síðan upphafsborðann `main-site` með heiti skipulagsheildar, leyfilegu upprunaléni og slóð á persónuverndarstefnu.
+
+```bash
+npx cookiegate settings edit --worker main --base-domain consent.example.com
+
+npx cookiegate banner edit --worker main \
+  --id main-site \
+  --name "Main Website" \
+  --entity-name "Acme Inc." \
+  --privacy-url https://example.com/privacy \
+  --add-origin https://example.com
+```
+
+:::tip
+Keyrðu `npx cookiegate` án viðfanga til að opna gagnvirku valmyndina og breyta stillingum, borðum og útliti í gegnum leiðbeinandi skref. Ef þú settir pakkann upp víðvært geturðu keyrt `cookiegate` eða `cg` beint.
+:::
+
+Sannreyndu stillingarnar áður en þú dreifir:
+
+```bash
+npx cookiegate validate --worker main
+```
+
+## 4. Dreifðu á Cloudflare \{#4-deploy-to-cloudflare}
+
+Keyrðu `npx cookiegate deploy` gagnvirkt (í gegnum valmyndina) eða eftir að þú hefur sett `CLOUDFLARE_API_TOKEN` í `.env` skrána þína.
+
+```bash
+npx cookiegate deploy --worker main
+```
+
+`npx cookiegate deploy` sannreynir Cloudflare-lykilinn og lénsvæðið þitt (eða reikninginn fyrir workers.dev), býr til eða endurnýtir `<worker_name>-consent-logs` <Terminology title="Lykil-gildis geymsla hjá Cloudflare sem geymir nafnlausa samþykkisannála" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology>-nafnrýmið, býr til `wrangler.toml` (í `.gitignore`) og pakkaða stillingaskrá við hlið `config.json`, dreifir með innbyggðum Wrangler, tengir `settings.base_domain` (eða kveikir á workers.dev), samstillir `ADMIN_TOKEN` og birtir slóðina í loftinu.
+
+Sjá [Dreifingu](/docs/getting-started/deployment/) fyrir nákvæmar heimildir Cloudflare API-lykils.
+
+## 5. Felldu borðann inn á vefsvæðið þitt \{#5-embed-the-banner-on-your-site}
+
+Prentaðu tilbúinn atburðahlustara og seinkað skriftumerki fyrir borðann þinn:
+
+```bash
+npx cookiegate snippet --worker main --banner-id main-site
+```
+
+Límdu kóðabútinn inn í `<head>` á vefsvæðinu þínu og tengdu hleðsluföll fyrir hvert merki inni í `onChange`:
+
+```html
+<script>
+  window.CookieGateOptions = {
+    onChange: function (state) {
+      window.setTagEnabled("google_analytics", state.choices["google_analytics"] === true);
+      window.setTagEnabled("microsoft_clarity", state.choices["microsoft_clarity"] === true);
+    },
+  };
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+```
+
+Haltu `referrerpolicy="no-referrer"` á skriftumerkinu svo upphafsbeiðnin sendi aldrei vefslóð gestsins til Worker-sins.
+
+## Næstu skref \{#next-steps}
+
+- **[Dreifing](/docs/getting-started/deployment/)** — Stilltu heimildir Cloudflare-lykils og samstillingu á `ADMIN_TOKEN`-leyndarmálinu.
+- **[Borðar og útlit](/docs/features/banners-and-designs/)** — Veldu útlitsforstillingu og felldu inn persónuverndarstefnu í Markdown.
+- **[Tenging vefsvæða](/docs/features/connecting-sites/)** — Útilokaðu viðkvæmar slóðir og tengdu við Docusaurus eða SPA-leiðarbeina.

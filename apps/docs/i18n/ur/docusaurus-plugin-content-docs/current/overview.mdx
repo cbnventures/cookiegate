@@ -1,0 +1,79 @@
+---
+id: overview
+title: جائزہ
+description: بغیر کسی تھرڈ پارٹی SaaS اسکرپٹ کے، اپنے خود ہوسٹ کردہ Cloudflare Worker سے متعدد ویب سائٹس کے لیے ہلکے پھلکے کوکی اور رضامندی بینرز ہوسٹ کریں۔
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - overview
+  - cookie banner
+  - consent management
+  - cloudflare workers
+  - gpc
+  - self-hosted
+tags:
+  - overview
+  - getting-started
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+کسی تھرڈ پارٹی رضامندی اسکرپٹ کو لوڈ کیے بغیر، اپنے ہی Cloudflare اکاؤنٹ پر اپنی ہر ویب سائٹ کے لیے ہلکے پھلکے کوکی اور رضامندی بینرز ہوسٹ کریں۔
+
+## یہ کیا ہے؟ \{#what-is-this}
+
+**CookieGate** ایک خود ہوسٹ کردہ Cloudflare <Terminology title="Cloudflare Workers پر چلنے والی آپ کی CookieGate ڈیپلائمنٹ" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> کے طور پر چلتا ہے جو ایک ہی <Terminology title="gitignored JSON فائل جس میں آپ کی سیٹنگز اور بینرز محفوظ ہوتے ہیں" to="/docs/reference/terminology#cloudflare-and-deploy">کنفیگریشن</Terminology> سے ایک یا زیادہ کوکی رضامندی بینرز فراہم کرتا ہے۔
+
+اختیاری ٹریکنگ ڈیفالٹ طور پر بند رہتی ہے، <Terminology title="براؤزر کا رازداری ہیڈر جو ٹریکنگ یا فروخت سے منع کرنے کا اشارہ دیتا ہے" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> خودکار طور پر کام کرتا ہے، اور گمنام رضامندی کے ریکارڈز آپ کے اپنے <Terminology title="Cloudflare کا کی-ویلیو اسٹور جس میں گمنام رضامندی لاگز محفوظ ہوتے ہیں" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> namespace میں رہتے ہیں۔ آپ کچھ انسٹال کیے بغیر `npx cookiegate` کے ذریعے بینرز کا نظم کر سکتے ہیں، 30 دن کے خلاصے دیکھ سکتے ہیں، اور ڈیپلائے کر سکتے ہیں۔
+
+## CookieGate کیوں استعمال کریں؟ \{#why-use-cookiegate}
+
+1. ایک ہی Worker ڈیپلائمنٹ سے متعدد سائٹس کے بینرز ہوسٹ کرتا ہے تاکہ آپ origins، متن اور پالیسی ورژنز ایک ہی جگہ سے سنبھال سکیں۔
+2. اختیاری ٹریکنگ ٹیگز (جیسے Google Analytics اور Microsoft Clarity) کو ڈیفالٹ طور پر بند رکھتا ہے اور محفوظ کردہ اختیارات کو ہر ٹیگ پر الگ الگ لاگو کرتا ہے۔
+3. بغیر کسی اضافی براؤزر اسکرپٹ کے خودکار طور پر <Terminology title="براؤزر کا رازداری ہیڈر جو ٹریکنگ یا فروخت سے منع کرنے کا اشارہ دیتا ہے" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> (`Sec-GPC: 1`) کا احترام کرتا ہے۔
+4. IP پتے، ای میلز، user agents، یا صفحے کے URLs جمع کیے بغیر گمنام رضامندی کے ریکارڈز آپ کے اپنے <Terminology title="Cloudflare کا کی-ویلیو اسٹور جس میں گمنام رضامندی لاگز محفوظ ہوتے ہیں" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> namespace میں محفوظ کرتا ہے۔
+5. ایک ہی `npx cookiegate deploy` کمانڈ سے ڈیپلائے ہوتا ہے جو KV اسٹوریج بناتا ہے، آپ کا کسٹم ڈومین (یا مفت workers.dev ایڈریس) منسلک کرتا ہے، اور `wrangler.toml` میں دستی ترمیم کے بغیر `ADMIN_TOKEN` کو سنک کرتا ہے۔
+
+## کلیدی صلاحیتیں \{#key-capabilities}
+
+- **ملٹی بینر ہوسٹنگ** — ایک ہی `config.json` میں متعدد <Terminology title="کسی ایک سائٹ کا رضامندی پرامپٹ، origins اور پالیسی سیٹنگز" to="/docs/reference/terminology#banners-and-consent">بینرز</Terminology> متعین کریں، جن میں سے ہر ایک کے اپنے `allowed_origins`، ڈیزائن، ٹریکنگ ٹیگز اور `policy_version` ہوں۔
+- **زیرو ٹریکنگ آغاز** — ڈیفالٹ طور پر، دونوں موڈز میں اختیاری ٹیگز بند رہتے ہیں۔ صرف اہل نئے وزٹس کے لیے ہر opt-out بینر پر [`opt_out_default_on`](./features/consent-and-compliance.mdx) کو `true` سیٹ کیا جا سکتا ہے۔ ڈیفالٹ حالت کو کبھی قبولیت کے طور پر ریکارڈ نہیں کیا جاتا۔
+- **چار مکمل طور پر الگ ڈیزائن** — بغیر کسی رن ٹائم ڈپینڈنسی کے، <Terminology title="براؤزر کی علیحدگی کی حد جو سائٹ کی CSS کو بینر پر اثر انداز ہونے سے روکتی ہے" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology> کنٹینر کے اندر `minimal-bar`، `floating-card`، `frosted-glass` یا `docs-native` منتخب کریں۔
+- **ایمبیڈڈ Markdown پالیسیاں** — کسی بیرونی HTTPS رازداری کی پالیسی کا لنک دیں یا Markdown ایمبیڈ کریں جو ترجیحات کے موڈل اور `/v1/banners/:id/privacy-policy` پر دکھائی دیتی ہے۔
+- **ملٹی ورکر XDG فولڈرز** — ہر فولڈر کے لیے `.env` اوور رائیڈز کے ساتھ `~/.config/cookiegate/<folder>/` کے تحت الگ الگ production، staging یا کلائنٹ Workers رکھیں۔
+- **رازداری کے لحاظ سے محفوظ لاگز اور CLI** — انٹرایکٹو مینو یا براہِ راست CLI کمانڈز سے 30 دن کے رضامندی خلاصوں کو فلٹر کریں اور فارمولا سے محفوظ CSV فائلیں ایکسپورٹ کریں۔
+
+## یہ کیسے کام کرتا ہے \{#how-it-works}
+
+```mermaid
+flowchart LR
+    Visitor[Site Visitor] --> Site[Your Website]
+    Site -->|Loads /v1/banner.js| Worker[CookieGate Worker]
+    Worker -->|Returns banner config + region| Site
+    Visitor -->|Accepts, rejects, or customizes| Site
+    Site -->|Starts or stops optional tags| Tags[Tracking Tags]
+    Site -->|POST /v1/consent| Worker
+    Worker -->|Stores anonymous record| KV[(CONSENT_LOGS KV)]
+```
+
+جب کوئی صارف آپ کا صفحہ لوڈ کرتا ہے، تو deferred `/v1/banner.js` اسکرپٹ آپ کے <Terminology title="Cloudflare Workers پر چلنے والی آپ کی CookieGate ڈیپلائمنٹ" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> سے آپ کے بینر کی عوامی سیٹنگز اور عمومی Cloudflare خطہ حاصل کرتی ہے۔
+
+اختیاری ٹیگز اس وقت تک بند رہتے ہیں جب تک CookieGate `window.CookieGateOptions.onChange` یا `window.CookieGate.subscribe()` کے ذریعے اجازت کی اطلاع نہ دے۔ جب صارف اپنا انتخاب محفوظ کرتا ہے، تو براؤزر `POST /v1/consent` پر ایک گمنام فیصلہ بھیجتا ہے، جو <Terminology title="Cloudflare کا کی-ویلیو اسٹور جس میں گمنام رضامندی لاگز محفوظ ہوتے ہیں" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> میں رازداری کے لحاظ سے محفوظ ریکارڈ محفوظ کر دیتا ہے۔
+
+:::info
+CookieGate آپ کے رضامندی بینرز، پالیسی روٹ اور رضامندی لاگ API کو ہوسٹ کرتا ہے۔ آپ کی ویب سائٹ بدستور اپنے صفحات خود ہوسٹ کرتی ہے اور CookieGate کے رضامندی کال بیکس کے جواب میں اختیاری اسکرپٹس کو شروع یا بند کرتی ہے۔
+:::
+
+## آپ کو کیا درکار ہوگا \{#what-you-will-need}
+
+- **Node.js** — v22، v24، یا v26۔
+- **Cloudflare اکاؤنٹ** — زیادہ تر سائٹس کے لیے مفت پلان Workers اور Workers KV کے لیے کافی ہوتا ہے۔
+- **Cloudflare پر ایک ڈومین (اختیاری)** — `settings.base_domain` کے لیے آپ کے Cloudflare اکاؤنٹ کے کسی زون پر ایک سب ڈومین، جیسے `consent.example.com`۔ اس کے بغیر، CookieGate مفت `workers.dev` ایڈریس پر چلتا ہے۔
+- **Cloudflare API ٹوکن** — Workers Scripts، Workers KV Storage، اور (کسٹم ڈومین کے ساتھ) Workers Routes تک محدود ([ڈیپلائمنٹ](/docs/getting-started/deployment/) کے دوران بنایا جاتا ہے)۔
+
+## اگلے مراحل \{#next-steps}
+
+- **[فوری آغاز](/docs/getting-started/quick-start/)** — `npx` کے ساتھ CLI چلائیں، اپنا پہلا بینر بنائیں، Worker ڈیپلائے کریں، اور اسے اپنی سائٹ پر ایمبیڈ کریں۔
+- **[ڈیپلائمنٹ](/docs/getting-started/deployment/)** — مطلوبہ Cloudflare API ٹوکن کی اجازتیں اور `npx cookiegate deploy` کی جانب سے بنائے جانے والے وسائل دیکھیں۔
+- **[ملٹی ورکر فولڈرز](/docs/getting-started/multi-worker/)** — `~/.config/cookiegate/` کے تحت الگ الگ Workers اور اسناد کا نظم کریں۔
+- **[بینرز اور ڈیزائنز](/docs/features/banners-and-designs/)** — چاروں ڈیزائنز کا جائزہ لیں اور رازداری کی پالیسیاں سیٹ کریں۔

@@ -1,0 +1,43 @@
+---
+title: ゼロトラッキング開始、GPC対応、プライバシーに配慮したKVログ
+description: CookieGateが初回訪問時に任意トラッキングをオフに保ち、Global Privacy Controlに自動対応し、個人情報を収集せず同意を記録する仕組みを解説します。
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cipa
+  - gpc
+  - consent logs
+  - cloudflare kv
+  - privacy
+tags:
+  - privacy
+  - compliance
+  - architecture
+---
+
+先にトラッキングスクリプトを読み込んでから許可を求める同意バナーでは、本来の目的を果たせません。CookieGateはより厳格なルールを前提に設計しました。`opt-in` と `opt-out` のどちらのモードであっても、任意トラッキングはデフォルトでオフから開始されます。
+
+{/* truncate */}
+
+## 初回訪問をデフォルトでオフにする理由 \{#why-fresh-visits-start-off-by-default}
+
+バージョン1.0.0では、対象となるオプトアウト訪問に限り `opt_out_default_on: true` を設定できるバナー単位の例外を追加しました。以下ではデフォルト設定の動作を説明します。
+
+現在の `banner_id` と `policy_version` に一致する保存済み選択がない初回訪問では、`window.CookieGateOptions.onChange` はすべての任意トラッキングタグをオフとして通知します。
+
+Google Analytics、Microsoft Clarity、その他のカスタムトラッキングタグは、訪問者が明示的に選択するか、一致する保存済み選択がある再訪問時にのみ有効になります。`disabledUrls` で `/checkout` などの機密ページを除外した場合、CookieGateは訪問URLをWorkerへ送信することなく、ブラウザ内ローカルでそのルート上の任意タグをオフに保ちます。
+
+## Global Privacy Controlへの自動対応 \{#automatic-global-privacy-control}
+
+`honor_gpc` が有効な場合、CookieGateはブラウザ側の `navigator.globalPrivacyControl` とリクエストヘッダーの `Sec-GPC: 1` の両方を確認します。
+
+訪問者のブラウザがGPCを送信している場合、`localStorage` に過去の同意が残っていても任意タグはオフのままになります。その際に記録される同意ログには `method: "default"` と `reason: "gpc"` が保存されるため、直近30日間のサマリーでGPCによって保護された訪問数を正確に把握できます。
+
+## 個人情報を収集しない監査証跡 \{#audit-trails-without-collecting-pii}
+
+コンプライアンス担当者は同意率の証跡を必要としますが、ログストア自体が新たな個人情報リスクになっては本末転倒です。
+
+Cloudflare KVに `CONSENT_LOGS` がバインドされている場合、`POST /v1/consent` は未定義のペイロードキーを厳格に拒否し、匿名のUUID（`consent_id`）、タイムスタンプ、決定方法（`method`）、理由（`reason`）、`policy_version`、Cloudflareの大まかな国・地域コード、タグごとの選択のみを書き込みます。IPアドレス、メールアドレス、User-Agent、ページURLは一切保存されません。
+
+スキーマの詳細やCSVエクスポートのフラグについては、[同意とコンプライアンス](/docs/features/consent-and-compliance/) および [同意ログ](/docs/features/consent-logs/) をご覧ください。

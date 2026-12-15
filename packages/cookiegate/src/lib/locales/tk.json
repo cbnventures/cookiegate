@@ -1,0 +1,33 @@
+{
+  "ui": {
+    "privacy_policy_link": "Gizlinlik syýasaty",
+    "terms_link": "Şertler",
+    "dismiss_label": "Ýap",
+    "close_label": "Ýap",
+    "location_prefix": "Ýerleşýän ýeri",
+    "policy_version_prefix": "Syýasat wersiýasy",
+    "gpc_notice": "Yzarlama öçürilen (Global Privacy Control)",
+    "blocked_notice": "Bu sahypada yzarlama öçürilen",
+    "required_label": "Hökmany",
+    "last_updated_prefix": "Soňky täzelenme",
+    "privacy_modal_aria_label": "Gizlinlik sazlamalary"
+  },
+  "banner": {
+    "title": "Gizlinlik sazlamalaryňyz",
+    "description": "Haýsy hökmany däl kuki faýllarynyň we meňzeş tehnologiýalaryň işjeňdigine göz aýlaň. Hemmesini ret edip ýa-da aýratyn sazlamalary üýtgedip bilersiňiz.",
+    "accept_all_label": "Hemmesini kabul et",
+    "reject_all_label": "Hemmesini ret et",
+    "preferences_label": "Sazlamalar",
+    "save_label": "Sazlamalary ýatda sakla"
+  },
+  "tags": {
+    "google_analytics": {
+      "label": "Google Analytics",
+      "description": "Bu saýtdaky sahypa görülişlerini we trafik tendensiýalaryny ölçeýär."
+    },
+    "microsoft_clarity": {
+      "label": "Microsoft Clarity",
+      "description": "Saýtyň amatlylygyny gowulandyrmak üçin anonimleşdirilen basmalary we sahypa süýşürmelerini bellige alýar."
+    }
+  }
+}

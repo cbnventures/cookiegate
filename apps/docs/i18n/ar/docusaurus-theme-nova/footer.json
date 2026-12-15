@@ -1,0 +1,86 @@
+{
+  "layout.docs.title": {
+    "message": "التوثيق",
+    "description": "Title of footer column \"docs\""
+  },
+  "layout.resources.title": {
+    "message": "الموارد",
+    "description": "Title of footer column \"resources\""
+  },
+  "layout.company.title": {
+    "message": "الشركة",
+    "description": "Title of footer column \"company\""
+  },
+  "layout.legal.title": {
+    "message": "قانوني",
+    "description": "Title of footer column \"legal\""
+  },
+  "sections.docs.0.label": {
+    "message": "نظرة عامة",
+    "description": "Label of link 1 in footer section \"docs\""
+  },
+  "sections.docs.1.label": {
+    "message": "الميزات",
+    "description": "Label of link 2 in footer section \"docs\""
+  },
+  "sections.docs.2.label": {
+    "message": "المرجع",
+    "description": "Label of link 3 in footer section \"docs\""
+  },
+  "sections.resources.0.label": {
+    "message": "المدونة",
+    "description": "Label of link 1 in footer section \"resources\""
+  },
+  "sections.resources.1.label": {
+    "message": "استكشاف الأخطاء وإصلاحها",
+    "description": "Label of link 2 in footer section \"resources\""
+  },
+  "sections.resources.2.label": {
+    "message": "سجل التغييرات",
+    "description": "Label of link 3 in footer section \"resources\""
+  },
+  "sections.resources.3.label": {
+    "message": "الإبلاغ عن مشكلة",
+    "description": "Label of link 4 in footer section \"resources\""
+  },
+  "sections.resources.4.label": {
+    "message": "الشيفرة المصدرية",
+    "description": "Label of link 5 in footer section \"resources\""
+  },
+  "sections.company.0.label": {
+    "message": "عن الشركة",
+    "description": "Label of link 1 in footer section \"company\""
+  },
+  "sections.company.1.label": {
+    "message": "تطبيقات أخرى",
+    "description": "Label of link 2 in footer section \"company\""
+  },
+  "sections.company.2.label": {
+    "message": "المصدر المفتوح",
+    "description": "Label of link 3 in footer section \"company\""
+  },
+  "sections.company.3.label": {
+    "message": "ادعم المشروع",
+    "description": "Label of link 4 in footer section \"company\""
+  },
+  "sections.company.4.label": {
+    "message": "تواصل معنا",
+    "description": "Label of link 5 in footer section \"company\""
+  },
+  "sections.legal.0.label": {
+    "message": "شروط الاستخدام",
+    "description": "Label of link 1 in footer section \"legal\""
+  },
+  "sections.legal.1.label": {
+    "message": "سياسة الخصوصية",
+    "description": "Label of link 2 in footer section \"legal\""
+  },
+  "cta.label": {
+    "message": "هل أنت مستعد لامتلاك شريط الموافقة بنفسك؟",
+    "description": "The footer call-to-action link label"
+  },
+  "copyright": {
+    "message": "حقوق النشر © 2026 CBN Ventures LLC. مرخّص بموجب رخصة MIT.",
+    "description": "The footer copyright text"
+  }
+}

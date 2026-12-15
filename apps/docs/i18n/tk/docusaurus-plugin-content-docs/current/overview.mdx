@@ -1,0 +1,79 @@
+---
+id: overview
+title: Umumy syn
+description: Üçünji tarap SaaS skriptlerini ýüklemezden, özbaşdak ýerleşdirilýän ýeke-täk Cloudflare Worker arkaly birnäçe web saýt üçin ýeňil kuki we razylyk bannerlerini hödürläň.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - overview
+  - cookie banner
+  - consent management
+  - cloudflare workers
+  - gpc
+  - self-hosted
+tags:
+  - overview
+  - getting-started
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Üçünji tarap razylyk skriptini ýüklemezden, dolandyrýan her bir web saýtyňyz üçin öz Cloudflare hasabyňyzda ýeňil kuki we razylyk bannerlerini ýerleşdiriň.
+
+## Bu näme? \{#what-is-this}
+
+**CookieGate** özbaşdak ýerleşdirilýän Cloudflare <Terminology title="Cloudflare Workers-da işleýän CookieGate ýerleşdirmäňiz" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> hökmünde işleýär we ýeke-täk <Terminology title="Sazlamalaryňyzy we bannerleriňizi saklaýan Git-de yzarlanmaýan JSON faýly" to="/docs/reference/terminology#cloudflare-and-deploy">sazlama</Terminology> faýlyndan bir ýa-da birnäçe kuki razylyk bannerini hödürleýär.
+
+Hökmany däl yzarlama başlangyçda öçürilen bolýar, <Terminology title="Yzarlamazlygy ýa-da satmazlygy talap edýän brauzer gizlinlik sözbaşysy" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> awtomatik işleýär we anonim razylyk ýazgylary öz <Terminology title="Anonim razylyk žurnallaryny saklaýan Cloudflare açar-baha ammary" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> giňişligiňizde saklanýar. Hiç zat gurnamazdan `npx cookiegate` arkaly bannerleri dolandyryp, 30 günlük jemlemelere göz aýlap we ýerleşdiriş geçirip bilersiňiz.
+
+## Näme üçin CookieGate ulanmaly? \{#why-use-cookiegate}
+
+1. Çeşmeleri, teksti we syýasat wersiýalaryny bir ýerde dolandyrmak üçin bir Worker ýerleşdirmesinden birnäçe saýtyň bannerini hödürleýär.
+2. Hökmany däl yzarlama teglerini (mysal üçin, Google Analytics we Microsoft Clarity) başlangyçda öçürilen saklaýar we ýatda saklanan saýlawlary her teg üçin aýratyn ulanýar.
+3. Goşmaça brauzer skriptleri bolmazdan <Terminology title="Yzarlamazlygy ýa-da satmazlygy talap edýän brauzer gizlinlik sözbaşysy" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> (`Sec-GPC: 1`) signalyny awtomatik berjaý edýär.
+4. IP salgylaryny, e-poçtalary, ulanyjy agentlerini ýa-da sahypa URL-lerini ýygnamazdan anonim razylyk ýazgylaryny öz <Terminology title="Anonim razylyk žurnallaryny saklaýan Cloudflare açar-baha ammary" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> giňişligiňizde saklaýar.
+5. `wrangler.toml` faýlyny elde redaktirlemezden KV ammaryny taýýarlaýan, ýörite domeniňizi (ýa-da mugt workers.dev salgysyny) çatýan we `ADMIN_TOKEN`-i sinhronlaýan ýeke-täk `npx cookiegate deploy` buýrugy bilen ýerleşdirilýär.
+
+## Esasy mümkinçilikler \{#key-capabilities}
+
+- **Köp bannerli hosting** — Ýeke-täk `config.json` faýlynda her biriniň öz `allowed_origins`, dizaýny, yzarlama tegleri we `policy_version` görkezijisi bolan birnäçe <Terminology title="Bir saýtyň razylyk bildirişi, çeşmeleri we syýasat sazlamalary" to="/docs/reference/terminology#banners-and-consent">banner</Terminology> kesgitläň.
+- **Yzarlamasyz başlangyç** — Başlangyçda hökmany däl tegler iki tertipde-de öçürilen bolýar. Diňe laýyk gelýän täze girişler üçin her opt-out bannerde [`opt_out_default_on`](./features/consent-and-compliance.mdx) görkezijisini `true` edip belläň. Başlangyç ýagdaý hiç haçan razylyk hökmünde bellige alynmaýar.
+- **Dört izolirlenen dizaýn** — Iş wagtynda hiç hili garaşlylygy bolmadyk <Terminology title="Saýtyň CSS stillerini bannerden uzak tutýan brauzer izolýasiýa serhedi" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology> konteýneriniň içinde `minimal-bar`, `floating-card`, `frosted-glass` ýa-da `docs-native` dizaýnlaryndan birini saýlaň.
+- **Içerki Markdown syýasatlary** — Daşarky HTTPS gizlinlik syýasatyna baglanyşyk beriň ýa-da Sazlamalar penjiresinde hem-de `/v1/banners/:id/privacy-policy` salgysynda görkezilýän Markdown syýasatyny goýuň.
+- **Köp Worker-li XDG bukjalary** — Her bukja üçin aýratyn `.env` sazlamalary bilen `~/.config/cookiegate/<folder>/` bukjasynda aýratyn önümçilik, synag ýa-da müşderi Worker-lerini saklaň.
+- **Gizlinlik taýdan howpsuz žurnallar we CLI** — Interaktiw menýudan ýa-da göni CLI buýruklaryndan 30 günlük razylyk jemlemelerini süzüň we formula taýdan howpsuz CSV faýllaryny eksport ediň.
+
+## Nähili işleýär \{#how-it-works}
+
+```mermaid
+flowchart LR
+    Visitor[Saýt myhmany] --> Site[Web saýtyňyz]
+    Site -->|/v1/banner.js ýükleýär| Worker[CookieGate Worker]
+    Worker -->|Banner sazlamasyny + sebiti gaýtarýar| Site
+    Visitor -->|Kabul edýär, ret edýär ýa-da sazlaýar| Site
+    Site -->|Hökmany däl tegleri işletýär ýa-da duruzýar| Tags[Yzarlama tegleri]
+    Site -->|POST /v1/consent| Worker
+    Worker -->|Anonim ýazgyny saklaýar| KV[(CONSENT_LOGS KV)]
+```
+
+Myhman sahypaňyzy açanda, gijikdirilen `/v1/banner.js` skripti <Terminology title="Cloudflare Workers-da işleýän CookieGate ýerleşdirmäňiz" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> serweriňizden banneriň açyk sazlamalaryny we umumy Cloudflare sebitini alýar.
+
+CookieGate `window.CookieGateOptions.onChange` ýa-da `window.CookieGate.subscribe()` arkaly rugsat habar berýänçä hökmany däl tegler öçürilen galýar. Myhman öz saýlawyny ýatda saklanda, brauzer `POST /v1/consent` salgysyna anonim karar iberýär we bu karar <Terminology title="Anonim razylyk žurnallaryny saklaýan Cloudflare açar-baha ammary" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> ammaryna gizlinlik taýdan howpsuz ýazgy hökmünde ýazylýar.
+
+:::info
+CookieGate razylyk bannerleriňizi, syýasat ýoluny we razylyk žurnaly API-sini ýerleşdirýär. Web saýtyňyz öz sahypalaryny hödürlemegini dowam etdirýär we CookieGate-iň razylyk gaýtargy funksiýalaryna laýyklykda hökmany däl skriptleri işletýär ýa-da duruzýar.
+:::
+
+## Näme gerek bolar \{#what-you-will-need}
+
+- **Node.js** — v22, v24 ýa-da v26.
+- **Cloudflare hasaby** — Mugt meýilnama köp saýtlar üçin Workers we Workers KV mümkinçiliklerini üpjün edýär.
+- **Cloudflare-däki domen (hökmany däl)** — `settings.base_domain` üçin Cloudflare hasabyňyzdaky zonada ýerleşýän goşmaça domen (mysal üçin, `consent.example.com`). Ol bolmasa, CookieGate mugt `workers.dev` salgysynda işleýär.
+- **Cloudflare API tokeni** — Workers Scripts, Workers KV Storage we (ýörite domen bilen) Workers Routes ygtyýarlyklaryna eýe token ([Ýerleşdiriş](/docs/getting-started/deployment/) bölüminde döredilýär).
+
+## Indiki ädimler \{#next-steps}
+
+- **[Çalt başlangyç](/docs/getting-started/quick-start/)** — CLI-ny `npx` bilen işlediň, ilkinji banneriňizi dörediň, Worker-i ýerleşdiriň we saýtyňyza goýuň.
+- **[Ýerleşdiriş](/docs/getting-started/deployment/)** — Zerur Cloudflare API token ygtyýarlyklaryny we `npx cookiegate deploy` buýrugynyň nämeleri taýýarlaýandygyny öwreniň.
+- **[Köp Worker-li bukjalar](/docs/getting-started/multi-worker/)** — `~/.config/cookiegate/` astynda aýratyn Worker-leri we ygtyýarlyklary dolandyryň.
+- **[Bannerler we dizaýnlar](/docs/features/banners-and-designs/)** — Ähli dört dizaýna göz aýlaň we gizlinlik syýasatlaryny sazlaň.

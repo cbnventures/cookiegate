@@ -1,0 +1,133 @@
+---
+id: cli
+title: Dokumentacja CLI
+description: Zestawienie wszystkich podpoleceń npx cookiegate, działania interaktywnego menu, flag katalogów Workerów, filtrów logów zgód i opcjonalnych aliasów globalnych.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - cli
+  - cg
+  - polecenia
+  - interaktywne menu
+  - flagi
+tags:
+  - reference
+  - cli
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Uruchamiaj `npx cookiegate` bez instalowania czegokolwiek, aby zarządzać katalogami Workerów, edytować banery, generować paczki wdrożeniowe, wdrażać na Cloudflare i przeglądać logi zgód. Jeśli wolisz instalację globalną (`npm install -g cookiegate`), możesz uruchamiać bezpośrednio `cookiegate` lub krótki alias `cg`.
+
+## Interaktywne menu \{#interactive-menu}
+
+Uruchom `npx cookiegate` bez argumentów, aby otworzyć interaktywne menu w terminalu:
+
+<Tabs groupId="install-state">
+  <TabItem value="npx" label="npx (bez instalacji)" default>
+
+    ```bash
+    npx cookiegate
+    ```
+
+  </TabItem>
+  <TabItem value="global" label="Opcjonalna instalacja globalna (cookiegate / cg)">
+
+    ```bash
+    cg
+    ```
+
+  </TabItem>
+</Tabs>
+
+Gdy istnieje wiele <Terminology title="Izolowany katalog konfiguracyjny XDG w ~/.config/cookiegate/" to="/docs/reference/terminology#logs-and-cli">katalogów Workerów</Terminology> lub lokalnych plików `config.json`, menu rozpoczyna się od selektora katalogu Workera. Z poziomu menu głównego możesz zarządzać banerami, przeglądać lub eksportować logi zgód, edytować ustawienia, wdrażać, przełączać katalogi Workerów lub zarządzać nimi (przenosić stare pliki konfiguracyjne do katalogu Workera, zmieniać nazwy i usuwać je). Wdrożenie sprawdza `config.json` i generuje `wrangler.toml`, zanim cokolwiek prześle. Aby uruchomić tylko te kroki, użyj `npx cookiegate validate` lub `npx cookiegate generate`.
+
+## Polecenia najwyższego poziomu \{#top-level-commands}
+
+Każde bezpośrednie polecenie przyjmuje `-c, --config <path>` lub `-w, --worker <name>` (z wyjątkiem `init` i podpoleceń `worker`).
+
+| Polecenie                                  | Opis                                                                                                                                |
+|--------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------|
+| `npx cookiegate worker list`               | Wyświetla nazwane katalogi Workerów XDG w `~/.config/cookiegate/`.                                                                  |
+| `npx cookiegate worker create <name>`      | Tworzy `~/.config/cookiegate/<name>/config.json` ze startowym banerem.                                                              |
+| `npx cookiegate worker migrate [target]`   | Przenosi stare pliki konfiguracji z katalogu głównego do `~/.config/cookiegate/<target>/` (domyślnie: `default`).                   |
+| `npx cookiegate worker rename <old> <new>` | Zmienia nazwę istniejącego katalogu Workera XDG.                                                                                    |
+| `npx cookiegate worker delete <name> [-y]` | Usuwa nazwany katalog Workera XDG (pyta o potwierdzenie, chyba że podano `-y, --yes`).                                              |
+| `npx cookiegate init`                      | Zapisuje startowy `config.json` przez kreator presetów (`-p, --preset`, `-y, --yes`, `-o, --output`, `-f, --force`).                |
+| `npx cookiegate validate`                  | Waliduje `config.json` względem ścisłego schematu Zod.                                                                              |
+| `npx cookiegate generate`                  | Generuje pomijane przez Git pliki `wrangler.toml` oraz paczkę `.wrangler/cookiegate/`.                                              |
+| `npx cookiegate deploy`                    | Weryfikuje token i strefę (lub konto), tworzy KV, generuje paczkę, wdraża Workera, synchronizuje token i wyświetla adres publiczny. |
+| `npx cookiegate banner list`               | Wyświetla skonfigurowane banery z aktywnego `config.json`.                                                                          |
+| `npx cookiegate banner add`                | Dodaje hostowany baner (wymagane: `--id`, `--name`, `--entity-name`).                                                               |
+| `npx cookiegate banner edit`               | Aktualizuje istniejący baner na podstawie `--id`.                                                                                   |
+| `npx cookiegate banner remove`             | Usuwa baner na podstawie `--id`.                                                                                                    |
+| `npx cookiegate settings show`             | Wyświetla `worker_name`, `base_domain`, `log_retention_days`, `max_records`.                                                        |
+| `npx cookiegate settings edit`             | Aktualizuje globalne pola `settings` w `config.json`.                                                                               |
+| `npx cookiegate snippet`                   | Wypisuje kod do osadzenia dla `--banner-id` (opcjonalnie `--endpoint`).                                                             |
+| `npx cookiegate logs summary`              | Wyświetla 30-dniowe podsumowanie zgód (liczby i procenty).                                                                          |
+| `npx cookiegate logs list`                 | Wyświetla odfiltrowane rekordy zgód jako tabelę w terminalu.                                                                        |
+| `npx cookiegate logs export`               | Eksportuje odfiltrowane rekordy zgód jako plik CSV chroniony przed wstrzykiwaniem formuł (`-o, --output`).                          |
+
+`worker migrate` przenosi razem stare pliki `config.json`, `.env`, `wrangler.toml` i `.wrangler`. Jeśli katalog docelowy ma już `config.json` lub `.env`, nic nie przenosi i zostawia wszystkie stare pliki na miejscu, dzięki czemu `config.json` nigdy nie trafia do innego katalogu niż jego `.env`. Podaje, które pliki zostawił i dlaczego, na przykład `Left config.json, .env, wrangler.toml and .wrangler in "~/.config/cookiegate" because "~/.config/cookiegate/main" already has a config.json.`
+
+`worker delete` usuwa także plik `.env` z tego katalogu, razem z tokenem API Cloudflare, `COOKIEGATE_ADMIN_TOKEN` i wszystkimi innymi znajdującymi się w nim sekretami. Monit o potwierdzenie informuje o tym i oznacza katalog jako „(currently in use)”, gdy polecenia używają go domyślnie. Wdrożony Worker pozostaje w Cloudflare.
+
+## Flagi banera (`banner add` i `banner edit`) \{#banner-flags-banner-add-and-banner-edit}
+
+| Flaga                                              | Opis                                                                                                                                                                                      |
+|----------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `--id <id>`                                        | Unikalny slug banera pisany małymi literami (wymagany).                                                                                                                                   |
+| `--name <name>`                                    | Wewnętrzna nazwa wyświetlana w CLI i interaktywnym menu.                                                                                                                                  |
+| `--entity-name <name>`                             | Nazwa organizacji wyświetlana w banerze i na hostowanej stronie polityki prywatności.                                                                                                     |
+| `--privacy-url <url>`                              | Zewnętrzny adres `https://` polityki prywatności.                                                                                                                                         |
+| `--embedded-policy-title <title>`                  | Tytuł osadzonej polityki prywatności w Markdown.                                                                                                                                          |
+| `--embedded-policy-updated <date>`                 | Data kalendarzowa (`YYYY-MM-DD`) osadzonej polityki prywatności w Markdown.                                                                                                               |
+| `--embedded-policy-body <body>`                    | Treść Markdown osadzonej polityki prywatności.                                                                                                                                            |
+| `--terms-url <url>`                                | Opcjonalny link `https://` do Regulaminu.                                                                                                                                                 |
+| `--policy-version <version>`                       | Ciąg wersji zapisywany z decyzjami; zmień go, aby ponownie zapytać powracających odwiedzających.                                                                                          |
+| `--consent-max-age-days <days>`                    | Liczba dni, przez które zapisany wybór pozostaje ważny, zanim baner zapyta ponownie (domyślnie `365`).                                                                                    |
+| `--origin <origin>`                                | Dozwolony origin dla `banner add` (można podać wielokrotnie).                                                                                                                             |
+| `--add-origin <origin>`                            | Dodaje dozwolony origin w `banner edit` (można podać wielokrotnie).                                                                                                                       |
+| `--remove-origin <origin>`                         | Usuwa dozwolony origin w `banner edit` (można podać wielokrotnie).                                                                                                                        |
+| `--preset <preset>`                                | Startowy preset prywatności: `strict`, `balanced`, `permissive` lub `custom`.                                                                                                             |
+| `--opt-out-default-on` / `--no-opt-out-default-on` | Włącza lub wyłącza automatyczny start tagów przy kwalifikujących się wizytach opt-out. Domyślnie wyłączone.                                                                               |
+| `--default-mode <mode>`                            | Tryb zgody: `opt-in` lub `opt-out`.                                                                                                                                                       |
+| `--unknown-region-mode <mode>`                     | Zachowanie przy nieznanej lokalizacji: `opt-in` (fail closed) lub `opt-out`.                                                                                                              |
+| `--theme <theme>`                                  | Domyślny schemat kolorów: `auto`, `light` lub `dark`.                                                                                                                                     |
+| `--design <design>`                                | Styl wizualny: `minimal-bar`, `floating-card`, `frosted-glass` lub `docs-native`.                                                                                                         |
+| `--position <position>`                            | Położenie: `bottom-bar`, `bottom-left` lub `bottom-right`.                                                                                                                                |
+| `--dismissible` / `--no-dismissible`               | Zezwala na zamknięcie bez decyzji lub wymaga wyboru w blokującym oknie modalnym `<dialog>`.                                                                                               |
+| `--show-location` / `--no-show-location`           | Pokazuje lub ukrywa ogólny kod kraju i regionu Cloudflare w komunikacie.                                                                                                                  |
+| `--reject-all <mode>`                              | Pokazuje przycisk Odrzuć wszystkie: `always`, `as-required` lub `preferences-only`.                                                                                                       |
+| `--reject-all-regions <codes>`                     | Rozdzielona przecinkami lista regionów opt-in, w których Odrzuć wszystkie pojawia się na pierwszym ekranie w trybie `as-required`. W `banner edit` przekaż `""`, aby usunąć ograniczenie. |
+| `--honor-gpc` / `--no-honor-gpc`                   | Respektuje lub ignoruje sygnały Global Privacy Control (`Sec-GPC: 1`).                                                                                                                    |
+| `--tags <keys>`                                    | Rozdzielone przecinkami klucze opcjonalnych tagów śledzących (`banner add` i `banner edit`).                                                                                              |
+
+## Flagi ustawień (`settings edit`) \{#settings-flags-settings-edit}
+
+| Flaga                         | Opis                                                                                                                         |
+|-------------------------------|------------------------------------------------------------------------------------------------------------------------------|
+| `--worker-name <name>`        | Ustawia `settings.worker_name`.                                                                                              |
+| `--base-domain <domain>`      | Ustawia `settings.base_domain` (na przykład `consent.example.com`). Przekaż `""`, aby ją wyczyścić i wdrożyć na workers.dev. |
+| `--log-retention-days <days>` | Ustawia `settings.log_retention_days` (liczba całkowita dni).                                                                |
+| `--max-records <count>`       | Ustawia `settings.max_records` (liczba całkowita na baner).                                                                  |
+
+## Flagi filtrowania logów (`logs summary`, `logs list`, `logs export`) \{#log-filter-flags-logs-summary-logs-list-logs-export}
+
+| Flaga                 | Opis                                                                                                                                                     |
+|-----------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `--file <path>`       | Odczytuje rekordy zgód z lokalnego pliku JSON zamiast z działającego Workera.                                                                            |
+| `--endpoint <url>`    | Adres `https://` działającego Workera (domyślnie `https://<settings.base_domain>`, a gdy jej brak, adres workers.dev zapisany przez ostatnie wdrożenie). |
+| `--token <token>`     | Token Bearer administratora (preferuj `COOKIEGATE_ADMIN_TOKEN` w `.env` zamiast flagi CLI).                                                              |
+| `--banner-id <id>`    | Filtruje rekordy dla jednego identyfikatora banera.                                                                                                      |
+| `--from <date>`       | Dolna granica czasu UTC (`YYYY-MM-DD` lub ISO-8601).                                                                                                     |
+| `--to <date>`         | Górna granica czasu UTC (`YYYY-MM-DD` lub ISO-8601).                                                                                                     |
+| `--method <method>`   | Filtruje według `accept-all`, `reject-all`, `custom` lub `default`.                                                                                      |
+| `--reason <reason>`   | Filtruje według `region`, `gpc`, `new-choice-added`, `asked-again` lub `not-all-accepted`.                                                               |
+| `--tag <key>`         | Filtruje według klucza opcjonalnego tagu śledzącego (używaj razem z `--state`).                                                                          |
+| `--state <state>`     | Wymaga, aby tag wskazany w `--tag` miał stan `on` lub `off`.                                                                                             |
+| `--country <code>`    | Filtruje według ogólnego kodu ISO kraju lub regionu (`US`, `US-CA`, `DE`).                                                                               |
+| `--id <prefix>`       | Dopasowuje rekordy, których anonimowe `consent_id` zaczyna się od podanego prefiksu.                                                                     |
+| `-o, --output <path>` | Zapisuje wynik CSV do pliku (tylko dla `logs export`).                                                                                                   |

@@ -1,0 +1,79 @@
+---
+id: overview
+title: Pregled
+description: Gostite lahke pasice za piškotke in soglasje za več spletnih mest iz enega samostojno gostovanega Cloudflare Workerja brez skriptov zunanjih ponudnikov SaaS.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - pregled
+  - pasica za piškotke
+  - upravljanje soglasij
+  - cloudflare workers
+  - gpc
+  - samostojno gostovanje
+tags:
+  - overview
+  - getting-started
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+Gostite lahke pasice za piškotke in soglasje za vsako spletno mesto na lastnem računu Cloudflare, brez nalaganja zunanjega skripta za soglasje.
+
+## Kaj je to? \{#what-is-this}
+
+**CookieGate** deluje kot samostojno gostovan Cloudflare <Terminology title="Vaša namestitev CookieGate na Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology>, ki iz ene same <Terminology title="Datoteka JSON (v .gitignore) z vašimi nastavitvami in pasicami" to="/docs/reference/terminology#cloudflare-and-deploy">konfiguracije</Terminology> streže eno ali več pasic za soglasje za piškotke.
+
+Izbirno sledenje je privzeto izklopljeno, <Terminology title="Glava zasebnosti brskalnika, ki sporoča, naj se sledenje ali prodaja podatkov izklopi" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> deluje samodejno, anonimni zapisi soglasij pa ostanejo v vašem imenskem prostoru <Terminology title="Shramba ključ-vrednost Cloudflare za anonimne dnevnike soglasij" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology>. Pasice urejate, pregledujete 30-dnevne povzetke in nameščate z ukazom `npx cookiegate` brez kakršne koli namestitve.
+
+## Zakaj uporabiti CookieGate? \{#why-use-cookiegate}
+
+1. Gosti pasice za več spletnih mest iz ene same namestitve Workerja, tako da na enem mestu upravljate izvore, besedila in različice politik.
+2. Izbirne oznake za sledenje (kot sta Google Analytics in Microsoft Clarity) ohranja privzeto izklopljene in uporabi shranjene izbire za vsako oznako posebej.
+3. Samodejno upošteva <Terminology title="Glava zasebnosti brskalnika, ki sporoča, naj se sledenje ali prodaja podatkov izklopi" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> (`Sec-GPC: 1`) brez dodatnih brskalniških skriptov.
+4. Shranjuje anonimne zapise soglasij v vaš imenski prostor <Terminology title="Shramba ključ-vrednost Cloudflare za anonimne dnevnike soglasij" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> brez zbiranja naslovov IP, e-poštnih naslovov, uporabniških agentov ali URL-jev obiskanih strani.
+5. Namesti se z enim samim ukazom `npx cookiegate deploy`, ki pripravi shrambo KV, poveže vašo domeno po meri (ali brezplačen naslov workers.dev) in sinhronizira `ADMIN_TOKEN` brez ročnega urejanja datoteke `wrangler.toml`.
+
+## Ključne zmogljivosti \{#key-capabilities}
+
+- **Gostovanje več pasic** — Določite več <Terminology title="Pasica za soglasje, izvori in nastavitve politike za eno spletno mesto" to="/docs/reference/terminology#banners-and-consent">pasic</Terminology> v eni datoteki `config.json`, vsako s svojimi dovoljenimi izvori (`allowed_origins`), slogom, oznakami za sledenje in različico politike (`policy_version`).
+- **Začetek brez sledenja** — Privzeto so izbirne oznake izklopljene v obeh načinih. Nastavite [`opt_out_default_on`](./features/consent-and-compliance.mdx) na `true` za posamezno pasico v načinu opt-out le za ustrezne prve obiske. Privzeta vrednost se nikoli ne zabeleži kot sprejem.
+- **Štirje izolirani slogi** — Izberite `minimal-bar`, `floating-card`, `frosted-glass` ali `docs-native` v vsebniku <Terminology title="Izolacijska meja brskalnika, ki preprečuje vpliv CSS spletnega mesta na pasico" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology> brez zunanjih odvisnosti med izvajanjem.
+- **Vdelane politike v Markdownu** — Povežite zunanjo politiko zasebnosti HTTPS ali vdelajte Markdown, ki se prikaže v oknu Nastavitve in na poti `/v1/banners/:id/privacy-policy`.
+- **Mape XDG za več Workerjev** — Ločite Workerje za produkcijo, testiranje ali stranke v `~/.config/cookiegate/<folder>/` z lokalnimi preglasitvami `.env`.
+- **Zasebnosti prijazni dnevniki in CLI** — Filtrirajte 30-dnevne povzetke soglasij in izvozite datoteke CSV, varne pred formulami, iz interaktivnega menija ali neposrednih ukazov CLI.
+
+## Kako deluje \{#how-it-works}
+
+```mermaid
+flowchart LR
+    Visitor[Obiskovalec] --> Site[Vaše spletno mesto]
+    Site -->|Naloži /v1/banner.js| Worker[CookieGate Worker]
+    Worker -->|Vrne nastavitve pasice + regijo| Site
+    Visitor -->|Sprejme, zavrne ali prilagodi| Site
+    Site -->|Zažene ali ustavi izbirne oznake| Tags[Oznake za sledenje]
+    Site -->|POST /v1/consent| Worker
+    Worker -->|Shrani anonimni zapis| KV[(CONSENT_LOGS KV)]
+```
+
+Ko obiskovalec naloži vašo stran, odloženi skript `/v1/banner.js` iz vašega <Terminology title="Vaša namestitev CookieGate na Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Workerja</Terminology> pridobi javne nastavitve pasice in grobo regijo Cloudflare.
+
+Izbirne oznake ostanejo izklopljene, dokler CookieGate ne sporoči dovoljenja prek `window.CookieGateOptions.onChange` ali `window.CookieGate.subscribe()`. Ko obiskovalec shrani izbiro, brskalnik pošlje anonimno odločitev na `POST /v1/consent`, ki v <Terminology title="Shramba ključ-vrednost Cloudflare za anonimne dnevnike soglasij" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> zapiše zasebnosti prijazen zapis.
+
+:::info
+CookieGate gosti vaše pasice za soglasje, pot do politike zasebnosti in API za dnevnike soglasij. Vaše spletno mesto še naprej samo gosti svoje strani ter zaganja ali ustavlja izbirne skripte glede na povratne klice CookieGate.
+:::
+
+## Kaj potrebujete \{#what-you-will-need}
+
+- **Node.js** — v22, v24 ali v26.
+- **Račun Cloudflare** — Brezplačni paket za večino spletnih mest zadostuje za Workers in Workers KV.
+- **Domena na Cloudflare (neobvezno)** — Poddomena, na primer `consent.example.com`, v coni vašega računa Cloudflare za `settings.base_domain`. Brez nje CookieGate teče na brezplačnem naslovu `workers.dev`.
+- **Žeton API za Cloudflare** — Z dovoljenji za Workers Scripts, Workers KV Storage in (z domeno po meri) Workers Routes (ustvarite ga med [namestitvijo](/docs/getting-started/deployment/)).
+
+## Naslednji koraki \{#next-steps}
+
+- **[Hitri začetek](/docs/getting-started/quick-start/)** — Zaženite CLI z `npx`, ustvarite prvo pasico, namestite Worker in jo vdelajte na svoje spletno mesto.
+- **[Namestitev](/docs/getting-started/deployment/)** — Preglejte zahtevana dovoljenja žetona API za Cloudflare in kaj pripravi `npx cookiegate deploy`.
+- **[Mape za več Workerjev](/docs/getting-started/multi-worker/)** — Upravljajte ločene Workerje in poverilnice v `~/.config/cookiegate/`.
+- **[Pasice in slogi](/docs/features/banners-and-designs/)** — Oglejte si vse štiri sloge in nastavite politike zasebnosti.

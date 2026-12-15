@@ -1,0 +1,178 @@
+---
+id: connecting-sites
+title: 사이트 연결하기
+description: 정적 사이트나 Docusaurus 앱에 CookieGate 배너를 삽입하고, 실시간 동의 변경을 구독하며, 민감한 경로를 제외하는 방법을 안내합니다.
+sidebar_position: 2
+keywords:
+  - cookiegate
+  - embed snippet
+  - window.CookieGate
+  - docusaurus
+  - route exclusions
+  - tracking
+tags:
+  - features
+  - integration
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+웹사이트나 Docusaurus 앱을 CookieGate Worker에 연결해 CookieGate가 각 추적 태그의 허용 여부를 알릴 때까지 선택적 스크립트를 비활성화 상태로 유지하세요.
+
+## 삽입 스니펫 생성하기 \{#generate-an-embed-snippet}
+
+대상 <Terminology title="한 사이트의 동의 프롬프트, 출처 및 정책 설정" to="/docs/reference/terminology#banners-and-consent">배너</Terminology>의 `allowed_origins`에 사이트의 정확한 출처(origin)가 등록되어 있는지 확인한 뒤 삽입 태그를 출력합니다.
+
+```bash
+npx cookiegate snippet --banner-id main-site
+```
+
+기본적으로 `npx cookiegate snippet`은 활성 `config.json`의 `https://<settings.base_domain>`을 사용하며, `settings.base_domain`이 비어 있으면 마지막 `npx cookiegate deploy`에서 저장된 workers.dev URL을 사용합니다. URL을 재정의하려면 `--endpoint https://...`를 전달하세요.
+
+```html
+<!-- Define setTagEnabled on your site. Keep optional tags off until granted. -->
+<script>
+  window.CookieGateOptions = {
+    // Optional presentation overrides: theme: 'auto', design: 'docs-native', position: 'bottom-right', dismissible: true, showLocation: false,
+    // Optional: locale: 'auto', // 'auto' or BCP-47 tag (for example, 'fr', 'de', 'ar')
+    // Optional: disabledUrls: ['/checkout', '/privacy'],
+    // Optional: policy: { markdown: '# Privacy Policy', lastUpdated: '2026-12-12' },
+    // Optional: styleMode: 'extend', stylesheets: ['/cookiegate.css'], customCss: ':host { --cg-accent: #2563eb; }',
+    onChange: function (state) {
+      window.setTagEnabled("google_analytics", state.choices["google_analytics"] === true);
+      window.setTagEnabled("microsoft_clarity", state.choices["microsoft_clarity"] === true);
+    }
+  };
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+<!-- For late listeners use window.CookieGate.subscribe(callback). -->
+```
+
+초기 요청에서 방문자의 페이지 URL이 Worker로 전송되지 않도록 정적 및 동적으로 삽입하는 스크립트 태그 모두에 `referrerpolicy="no-referrer"`를 유지하세요.
+
+## 호스트 사이트 표시 설정 재정의 \{#host-site-presentation-overrides}
+
+`window.CookieGateOptions`에서는 `locale`, `translations`, `policy`, `stylesheets`, `customCss`, `styleMode`, `disabledUrls`, `legacyScripts`, `onChange`와 함께 표시 옵션(`theme`, `design`, `position`, `dismissible`, `showLocation`)을 재정의할 수 있습니다. 유효하지 않은 값은 배너의 서버 설정으로 폴백됩니다.
+
+컴플라이언스 및 보안 규칙(`allowed_origins`, `policy_version`, `consent_max_age_days`, `preset`, `default_mode`, `opt_in_regions`, `opt_out_default_on`, `reject_all`, `reject_all_regions`, `honor_gpc`, `unknown_region_mode`, `tags`, `entity_name`)은 `config.json`에서만 설정할 수 있는 관리자 전용 항목입니다.
+
+## 동의 변경 처리하기 \{#handling-consent-changes}
+
+모든 `onChange` 및 `subscribe()` 콜백은 `{ status, choices, decided, blocked, gpc }` 객체를 받습니다. 초기 `status`는 빈 `choices`와 함께 `pending`이며, 이후 `ready` 또는 `error`로 전환됩니다. 누락되었거나 `false`인 태그는 모두 비활성 상태로 처리하세요.
+
+```js
+// Subscribe after the banner script loads. Late subscribers receive the current state immediately.
+const unsubscribe = window.CookieGate.subscribe(({ choices }) => {
+  window.setTagEnabled('google_analytics', choices['google_analytics'] === true);
+});
+
+// Call unsubscribe() when tearing down the listener.
+```
+
+`opt_out_default_on`이 활성화된 경우 방문자가 선택하기 전에도 유효한 `choices`가 `true`일 수 있습니다. 이를 기록된 동의로 간주하지 마세요. `setTagEnabled`에서 켜기/끄기 두 분기를 모두 구현하고, 나중에 변경할 수 있도록 눈에 잘 띄는 개인정보 설정 버튼을 제공하세요.
+
+시작 및 중지 API를 제공하는 연동이라면 정리(cleanup) 함수를 동기적으로 반환하세요. 아래 예시는 사이트에서 `analytics` 객체를 제공한다고 가정합니다.
+
+```js
+window.CookieGate.onConsent('google_analytics', () => {
+  analytics.start();
+  return () => analytics.stop();
+});
+```
+
+거부, 비활성화된 태그 저장, 제외 경로 진입 등으로 권한이 종료되면 정리 함수가 실행됩니다. 권한이 다시 부여되면 연동이 재시작될 수 있습니다. 대기 중인 로드, 타이머, 큐에 쌓인 이벤트를 취소하고 제공자의 수집을 중지하며 필요에 따라 선택적 저장소를 비우세요. 스크립트 태그를 제거하는 것만으로는 실행 중인 코드를 언로드하거나 이미 전송된 데이터를 회수할 수 없습니다. 레거시 스크립트 주입은 저장되었거나 명시적인 허용을 기다리며 정리 기능을 제공하지 않으므로, 활성 추적에는 되돌릴 수 있는 핸들러를 사용하세요.
+
+### 런타임 API 메서드 \{#runtime-api-methods}
+
+| 메서드                                    | 용도                                                                |
+|----------------------------------------|-------------------------------------------------------------------|
+| `window.CookieGate.subscribe(fn)`      | 실시간 동의 상태 업데이트를 구독하며 `unsubscribe` 함수를 반환합니다.                     |
+| `window.CookieGate.getState()`         | 전체 현재 상태 객체(`{ status, choices, decided, blocked, gpc }`)를 읽습니다.  |
+| `window.CookieGate.getConsent()`       | 현재 유효한 태그별 선택 맵을 읽습니다.                                            |
+| `window.CookieGate.hasConsent(key)`    | 활성 URL에서 지정한 선택적 태그가 실제로 허용된 경우에만 `true`를 반환합니다.                  |
+| `window.CookieGate.onConsent(key, fn)` | 활성화될 때 실행합니다. 철회 및 재시작을 위해 정리 함수를 반환할 수 있으며, 반환하지 않으면 한 번만 실행됩니다. |
+| `window.CookieGate.openPreferences()`  | 필요 시 상세 설정 모달을 엽니다(푸터의 "개인정보 설정" 버튼에 연결).                         |
+| `window.CookieGate.resetConsent()`     | 저장된 브라우저 결정을 삭제하고 방문자에게 다시 선택을 요청합니다.                             |
+| `window.CookieGate.refresh()`          | History API 훅을 우회하는 커스텀 라우터에서 이동 후 URL 제외 규칙을 다시 평가합니다.           |
+| `window.CookieGate.setTheme(theme)`    | 런타임에 배너 테마를 전환합니다(`'auto'`, `'light'`, `'dark'`).                 |
+| `window.CookieGate.setLocale(locale)`  | 런타임에 배너 언어를 전환합니다(`'auto'` 또는 `'fr'`, `'ar'` 같은 BCP-47 태그).       |
+
+:::warning
+스크립트 로드에 실패하더라도 첫 콜백 전까지는 태그 관리자, 추적 스크립트, 자동 페이지 조회, 세션 리플레이를 모두 꺼 두세요. 각 핸들러는 여러 번 호출되어도 안전하게 작성하고, 비동기 로드 후 권한을 다시 확인하며, 태그가 `false`로 바뀌면 수집을 중지하세요.
+:::
+
+## 호스트 사이트에서 정책 Markdown 제공하기 \{#supplying-policy-markdown-from-the-host-site}
+
+`/v1/banner.js`를 불러오기 전에 `window.CookieGateOptions.policy`를 설정하면 사이트 번들에서 Markdown을 직접 렌더링할 수 있습니다.
+
+- 제목, 단락, 글머리 기호 목록, 굵은 텍스트, 절대 `https://` 링크 문법을 지원합니다.
+- 상단의 YAML front matter는 자동으로 제거되며, 원시 HTML이나 MDX 태그는 이스케이프된 일반 텍스트로 렌더링됩니다.
+- 유효한 `YYYY-MM-DD` 형식의 `lastUpdated` 날짜를 명시적으로 전달하세요. 잘못된 날짜, 빈 콘텐츠, 닫히지 않은 front matter가 있으면 선택적 추적이 꺼진 상태로 유지됩니다.
+
+## Docusaurus 연동 예시 \{#docusaurus-integration-example}
+
+`docusaurus.config.js`에서 빌드 시점에 공개 개인정보 처리방침 파일을 읽어옵니다.
+
+```js title="docusaurus.config.js"
+import { readFileSync } from 'node:fs';
+
+const customFields = {
+  privacyMarkdown: readFileSync('docs/privacy.md', 'utf8'),
+  privacyUpdated: '2026-12-10',
+};
+```
+
+`src/theme/Root.js`에서 배너를 한 번 로드하고 도메인, 배너 ID, 제외 경로, 추적 핸들러를 환경에 맞게 교체합니다.
+
+```jsx title="src/theme/Root.js"
+import React, { useEffect } from 'react';
+import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
+import { setGoogleAnalytics, setMicrosoftClarity } from '../tracking';
+
+export default function Root({ children }) {
+  const { siteConfig: { customFields } } = useDocusaurusContext();
+
+  useEffect(() => {
+    if (document.getElementById('cookiegate-loader')) return;
+
+    window.CookieGateOptions = {
+      disabledUrls: ['/checkout', '/docs/private', '/search?preview=1', '#sensitive'],
+      policy: {
+        markdown: customFields.privacyMarkdown,
+        lastUpdated: customFields.privacyUpdated,
+      },
+      onChange({ choices }) {
+        setGoogleAnalytics(choices['google_analytics'] === true);
+        setMicrosoftClarity(choices['microsoft_clarity'] === true);
+      },
+    };
+
+    const loader = document.createElement('script');
+    loader.id = 'cookiegate-loader';
+    loader.dataset.bannerId = 'main-site';
+    loader.referrerPolicy = 'no-referrer';
+    loader.src = 'https://consent.example.com/v1/banner.js';
+    document.head.appendChild(loader);
+  }, [customFields]);
+
+  return <>{children}</>;
+}
+```
+
+## 민감한 페이지 제외하기 \{#excluding-sensitive-pages}
+
+`CookieGateOptions.disabledUrls`에 루트 상대 경로(base path 포함) 또는 동일 출처의 절대 URL을 전달하세요.
+
+- 매칭 시 끝 슬래시는 무시하고 디코딩된 경로를 정확히 비교하므로 하위 경로는 명시적으로 나열하세요.
+- 경로 규칙은 해당 경로의 모든 쿼리와 해시를 포함하며, 쿼리나 해시가 포함된 규칙은 정확히 그 쿼리 또는 해시와 일치할 때만 적용됩니다.
+- CookieGate는 방문 URL을 Worker로 전혀 전송하지 않고 브라우저 로컬에서 직접 로드, `history.pushState`, `history.replaceState`, `popstate`, `hashchange`를 감지합니다.
+- 제외된 경로에서는 방문자가 이전에 허용했더라도 선택적 태그가 로컬에서 꺼진 상태로 유지됩니다. 허용된 경로로 돌아오면 저장된 설정이 복원됩니다.
+
+:::info
+레거시 `<script type="text/plain">` 태그를 자동 활성화하려면 `disabledUrls`나 호스트 리스너 없이 `legacyScripts: true`를 설정해야 합니다. 정적 스크립트 태그는 한 번 실행되면 언로드할 수 없으므로 선택적 태그는 호스트의 시작/중지 함수로 전환하는 것을 권장합니다.
+:::

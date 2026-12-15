@@ -1,0 +1,79 @@
+---
+id: overview
+title: 개요
+description: 외부 SaaS 스크립트 없이 단일 자체 호스팅 Cloudflare Worker에서 여러 웹사이트의 가벼운 쿠키 동의 배너를 호스팅하세요.
+sidebar_position: 1
+keywords:
+  - cookiegate
+  - overview
+  - cookie banner
+  - consent management
+  - cloudflare workers
+  - gpc
+  - self-hosted
+tags:
+  - overview
+  - getting-started
+---
+
+import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
+
+외부 동의 관리 스크립트를 불러오지 않고도 본인의 Cloudflare 계정에서 운영하는 모든 사이트의 가벼운 쿠키 동의 배너를 호스팅할 수 있습니다.
+
+## CookieGate란? \{#what-is-this}
+
+**CookieGate**는 단일 <Terminology title="설정과 배너 정보를 보관하는 gitignore 대상 JSON 파일" to="/docs/reference/terminology#cloudflare-and-deploy">config</Terminology>로 하나 이상의 쿠키 동의 배너를 제공하는 자체 호스팅 Cloudflare <Terminology title="Cloudflare Workers에서 실행되는 CookieGate 배포" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology>입니다.
+
+선택 추적은 기본적으로 꺼진 상태로 시작하며, <Terminology title="추적 또는 판매 거부를 알리는 브라우저 개인정보 보호 헤더" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology>을 자동으로 준수하고, 익명 동의 기록은 직접 관리하는 <Terminology title="익명 동의 로그를 보관하는 Cloudflare 키-값 저장소" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> 네임스페이스에 저장됩니다. 별도 설치 없이 `npx cookiegate`로 배너 관리, 30일 요약 조회, 배포까지 한 번에 처리할 수 있습니다.
+
+## CookieGate를 사용하는 이유 \{#why-use-cookiegate}
+
+1. 하나의 Worker 배포에서 여러 사이트의 배너를 호스팅하므로 출처(origin), 문구, 정책 버전을 한곳에서 관리할 수 있습니다.
+2. Google Analytics나 Microsoft Clarity 같은 선택적 추적 태그를 기본적으로 비활성화해 두고, 저장된 선택 사항을 태그별로 적용합니다.
+3. 추가 브라우저 스크립트 없이 <Terminology title="추적 또는 판매 거부를 알리는 브라우저 개인정보 보호 헤더" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology>(`Sec-GPC: 1`)을 자동으로 준수합니다.
+4. IP 주소, 이메일, User-Agent, 페이지 URL을 수집하지 않고 본인 소유의 <Terminology title="익명 동의 로그를 보관하는 Cloudflare 키-값 저장소" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> 네임스페이스에 익명 동의 기록을 저장합니다.
+5. `wrangler.toml`을 수동으로 편집하지 않고 `npx cookiegate deploy` 명령어 하나로 KV 저장소 프로비저닝, 커스텀 도메인(또는 무료 workers.dev 주소) 연결, `ADMIN_TOKEN` 동기화까지 배포할 수 있습니다.
+
+## 주요 기능 \{#key-capabilities}
+
+- **멀티 배너 호스팅** — 하나의 `config.json`에 여러 <Terminology title="한 사이트의 동의 프롬프트, 출처 및 정책 설정" to="/docs/reference/terminology#banners-and-consent">배너</Terminology>를 정의하고, 각 배너마다 `allowed_origins`, 디자인, 추적 태그, `policy_version`을 독립적으로 구성합니다.
+- **무추적 시작** — 기본적으로 두 모드 모두에서 선택 태그가 꺼진 상태로 시작합니다. 요건을 충족하는 신규 방문자에 한해 옵트아웃(opt-out) 배너별로 [`opt_out_default_on`](./features/consent-and-compliance.mdx)을 `true`로 설정할 수 있으며, 기본값은 동의(수락)로 기록되지 않습니다.
+- **격리된 4가지 디자인** — 런타임 의존성이 없는 <Terminology title="사이트 CSS가 배너에 영향을 주지 않도록 차단하는 브라우저 격리 경계" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology> 컨테이너 안에서 `minimal-bar`, `floating-card`, `frosted-glass`, `docs-native` 중 원하는 스타일을 선택합니다.
+- **Markdown 정책 내장** — 외부 HTTPS 개인정보 처리방침을 링크하거나, 상세 설정 모달과 `/v1/banners/:id/privacy-policy`에서 렌더링되는 Markdown 문서를 직접 내장합니다.
+- **멀티 Worker XDG 폴더** — 폴더별 `.env` 재정의를 활용해 `~/.config/cookiegate/<folder>/` 아래에서 프로덕션, 스테이징, 클라이언트별 Worker를 분리 관리합니다.
+- **개인정보 보호 로그 및 CLI** — 대화형 메뉴나 직접 CLI 명령어로 30일 동의 요약을 필터링하고 수식 인젝션을 방지한 CSV 파일로 내보냅니다.
+
+## 동작 방식 \{#how-it-works}
+
+```mermaid
+flowchart LR
+    Visitor[사이트 방문자] --> Site[웹사이트]
+    Site -->|/v1/banner.js 로드| Worker[CookieGate Worker]
+    Worker -->|배너 설정 + 지역 반환| Site
+    Visitor -->|허용, 거부 또는 상세 설정| Site
+    Site -->|선택적 태그 시작 또는 중지| Tags[추적 태그]
+    Site -->|POST /v1/consent| Worker
+    Worker -->|익명 기록 저장| KV[(CONSENT_LOGS KV)]
+```
+
+방문자가 페이지를 열면 지연 로드(`defer`)된 `/v1/banner.js` 스크립트가 <Terminology title="Cloudflare Workers에서 실행되는 CookieGate 배포" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology>에서 배너의 공개 설정과 Cloudflare의 대략적인 지역 정보를 가져옵니다.
+
+선택적 태그는 CookieGate가 `window.CookieGateOptions.onChange` 또는 `window.CookieGate.subscribe()`를 통해 허용 여부를 전달할 때까지 꺼져 있습니다. 방문자가 선택을 저장하면 브라우저가 익명 결정 내용을 `POST /v1/consent`로 전송하고, Worker는 개인정보가 보호되는 기록을 <Terminology title="익명 동의 로그를 보관하는 Cloudflare 키-값 저장소" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology>에 저장합니다.
+
+:::info
+CookieGate는 동의 배너, 정책 경로, 동의 로그 API를 호스팅합니다. 웹사이트 자체는 기존처럼 자체 페이지를 호스팅하며 CookieGate의 동의 콜백에 따라 선택적 스크립트를 시작하거나 중지합니다.
+:::
+
+## 사전 준비 사항 \{#what-you-will-need}
+
+- **Node.js** — v22, v24 또는 v26.
+- **Cloudflare 계정** — 대부분의 사이트는 무료 플랜의 Workers와 Workers KV로 충분합니다.
+- **Cloudflare에 등록된 도메인(선택 사항)** — `settings.base_domain`에 사용할 Cloudflare 계정 존(zone)의 서브도메인(예: `consent.example.com`). 도메인이 없으면 CookieGate는 무료 `workers.dev` 주소에서 실행됩니다.
+- **Cloudflare API 토큰** — Workers Scripts, Workers KV Storage, (커스텀 도메인을 사용하는 경우) Workers Routes 권한이 부여된 토큰([배포](/docs/getting-started/deployment/) 단계에서 생성).
+
+## 다음 단계 \{#next-steps}
+
+- **[빠른 시작](/docs/getting-started/quick-start/)** — `npx`로 CLI를 실행해 첫 배너를 만들고, Worker를 배포한 뒤 사이트에 삽입합니다.
+- **[배포](/docs/getting-started/deployment/)** — 필요한 Cloudflare API 토큰 권한과 `npx cookiegate deploy`가 프로비저닝하는 항목을 확인합니다.
+- **[멀티 Worker 폴더](/docs/getting-started/multi-worker/)** — `~/.config/cookiegate/` 아래에서 여러 Worker와 자격 증명을 분리 관리합니다.
+- **[배너 및 디자인](/docs/features/banners-and-designs/)** — 4가지 디자인을 미리 보고 개인정보 처리방침을 구성합니다.

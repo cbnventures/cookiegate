@@ -1,0 +1,154 @@
+{
+  "homepage.showcase.banners.label": {
+    "message": "Borðar",
+    "description": "Tab label for the Banners showcase workflow."
+  },
+  "homepage.showcase.banners.heading": {
+    "message": "Bættu við borða og prentaðu innfellingarkóðann",
+    "description": "Heading for the Banners showcase workflow."
+  },
+  "homepage.showcase.banners.description": {
+    "message": "Stilltu leyfileg upprunalén, útlit og persónuverndarstefnur fyrir hvern borða í {configFile}, og prentaðu síðan tilbúinn atburðahlustara og seinkað skriftumerki með {snippetCmd}.",
+    "description": "Description of adding a banner and printing its embed snippet."
+  },
+  "homepage.showcase.banners.linkLabel": {
+    "message": "Tengja vefsvæði",
+    "description": "Link label for the Connecting Sites documentation page."
+  },
+  "homepage.showcase.banners.alt": {
+    "message": "CookieGate-borða bætt við og innfellingarkóði prentaður",
+    "description": "Accessible label for the Banners CLI terminal frame."
+  },
+  "homepage.showcase.cli.label": {
+    "message": "CLI",
+    "description": "Tab label for the CLI showcase workflow."
+  },
+  "homepage.showcase.cli.heading": {
+    "message": "Ein valmynd fyrir hvern Worker og borða",
+    "description": "Heading for the interactive CLI showcase workflow."
+  },
+  "homepage.showcase.cli.description": {
+    "message": "Keyrðu {cliCmd} án viðfanga til að velja Worker-möppu, breyta borðum, skoða 30 daga samþykkisyfirlit eða dreifa beint á Cloudflare.",
+    "description": "Description of the interactive CookieGate CLI menu."
+  },
+  "homepage.showcase.cli.linkLabel": {
+    "message": "Lesa CLI-handbókina",
+    "description": "Link label for the CLI Reference documentation page."
+  },
+  "homepage.showcase.cli.alt": {
+    "message": "Gagnvirk skipanalínuvalmynd CookieGate",
+    "description": "Accessible label for the interactive CLI terminal frame."
+  },
+  "homepage.showcase.deploy.label": {
+    "message": "Dreifing",
+    "description": "Tab label for the Deploy showcase workflow."
+  },
+  "homepage.showcase.deploy.heading": {
+    "message": "Ein skipun til að setja upp og dreifa",
+    "description": "Heading for the Deploy showcase workflow."
+  },
+  "homepage.showcase.deploy.description": {
+    "message": "Dreifingin sannreynir Cloudflare-lykilinn og lénsvæðið þitt, býr til {kvNamespace} KV-nafnrýmið, pakkar stillingunum inn í Worker-inn, tengir sérsniðna lénið þitt og samstillir {adminToken}.",
+    "description": "Description of provisioning and deploying CookieGate to Cloudflare Workers."
+  },
+  "homepage.showcase.deploy.linkLabel": {
+    "message": "Dreifa á Cloudflare",
+    "description": "Link label for the Deployment documentation page."
+  },
+  "homepage.showcase.deploy.alt": {
+    "message": "CookieGate-Worker dreift á Cloudflare úr skipanalínu",
+    "description": "Accessible label for the Deploy CLI terminal frame."
+  },
+  "homepage.meta.description": {
+    "message": "Sjálfhýstur vafraköku- og samþykkisborði á Cloudflare Workers fyrir hvaða vefsvæði sem er með CIPA-skriftustýringu, GPC-stuðningi og persónuverndarvænum KV-annálum",
+    "description": "Homepage meta description for search engines and social previews."
+  },
+  "homepage.meta.title": {
+    "message": "CookieGate - Einn Worker fyrir alla samþykkisborða",
+    "description": "Homepage browser title."
+  },
+  "homepage.hero.eyebrow": {
+    "message": "Sjálfhýst vafrakökusamþykki",
+    "description": "Short eyebrow label above the homepage headline."
+  },
+  "homepage.hero.title": {
+    "message": "Einn Worker fyrir alla samþykkisborða.",
+    "description": "Primary homepage headline."
+  },
+  "homepage.hero.tagline": {
+    "message": "Hýstu létta samþykkisborða fyrir öll vefsvæðin þín á þínum eigin Cloudflare-reikningi. Sjálfgefið er slökkt á valfrjálsum skriftum í upphafi, Global Privacy Control virkar sjálfkrafa og persónuverndarvænir samþykkisannálar geymast í þínu eigin KV-nafnrými án þriðja aðila SaaS-skrifta.",
+    "description": "Homepage summary explaining self-hosted CookieGate banners and privacy defaults."
+  },
+  "homepage.hero.getStarted": {
+    "message": "Hefjast handa",
+    "description": "Primary call to action linking to the Quick Start guide."
+  },
+  "homepage.hero.learnMore": {
+    "message": "Lesa meira",
+    "description": "Secondary call to action linking to the Overview page."
+  },
+  "homepage.features.multiBanner.title": {
+    "message": "Hýsing margra borða",
+    "description": "Feature title for hosting multiple website banners from one Worker."
+  },
+  "homepage.features.multiBanner.description": {
+    "message": "Birtu aðskilda vafrakökuborða fyrir mörg vefsvæði úr einni Worker-uppsetningu, hvern með sín leyfilegu upprunalén, texta, útlit og útgáfu stefnu.",
+    "description": "Feature description for multi-banner hosting."
+  },
+  "homepage.features.zeroTracking.title": {
+    "message": "Engin rakning í upphafi og GPC",
+    "description": "Feature title for default-off tracking and Global Privacy Control."
+  },
+  "homepage.features.zeroTracking.description": {
+    "message": "Sjálfgefið er slökkt á valfrjálsum merkjum. Afþökkunarborðar þar sem slíkt er heimilt geta ræst þau fyrr en virða samt Global Privacy Control.",
+    "description": "Feature description for default-off tracking and GPC."
+  },
+  "homepage.features.isolatedDesigns.title": {
+    "message": "Fjögur einangruð útlit",
+    "description": "Feature title for the four Shadow DOM banner designs."
+  },
+  "homepage.features.isolatedDesigns.description": {
+    "message": "Veldu minimal-bar, floating-card, frosted-glass eða docs-native inni í Shadow DOM-íláti svo CSS vefsins þíns skemmi aldrei borðann.",
+    "description": "Feature description for the four Shadow DOM banner designs."
+  },
+  "homepage.features.embeddedPolicies.title": {
+    "message": "Innfelldar Markdown-stefnur",
+    "description": "Feature title for embedded Markdown privacy policies."
+  },
+  "homepage.features.embeddedPolicies.description": {
+    "message": "Tengdu við ytri HTTPS-stefnu eða felldu inn Markdown með last_updated-dagsetningu, sem birtist í stillingarglugganum og á /v1/banners/:id/privacy-policy.",
+    "description": "Feature description for embedded Markdown privacy policies."
+  },
+  "homepage.features.multiWorker.title": {
+    "message": "XDG-möppur fyrir marga Workers",
+    "description": "Feature title for multi-worker XDG configuration folders."
+  },
+  "homepage.features.multiWorker.description": {
+    "message": "Haltu utan um aðskilda prófunar-, framleiðslu- eða viðskiptavina-Workers undir ~/.config/cookiegate/<folder>/ með sértækum .env-yfirskrifum og sameiginlegum varaaðgangsupplýsingum.",
+    "description": "Feature description for multi-worker XDG configuration folders."
+  },
+  "homepage.features.oneCommandDeploy.title": {
+    "message": "Dreifing með einni skipun og KV-annálar",
+    "description": "Feature title for one-command deployment and KV consent logs."
+  },
+  "homepage.features.oneCommandDeploy.description": {
+    "message": "Keyrðu npx cookiegate deploy til að setja upp CONSENT_LOGS KV, tengja sérsniðið lén og samstilla ADMIN_TOKEN án þess að handbreyta wrangler.toml, og flyttu svo út öruggar CSV-annálaskrár.",
+    "description": "Feature description for one-command deployment and KV consent logs."
+  },
+  "homepage.showcase.heading": {
+    "message": "Nánari skoðun",
+    "description": "Heading for the interactive CLI workflow showcase section."
+  },
+  "homepage.showcase.tabsLabel": {
+    "message": "CookieGate-verkflæði",
+    "description": "Accessible label for the showcase workflow tabs."
+  },
+  "homepage.blog.heading": {
+    "message": "Af blogginu",
+    "description": "Heading for the recent blog posts section on the homepage."
+  },
+  "homepage.blog.description": {
+    "message": "Útgáfuskýrslur, dreifingarleiðbeiningar og greinar um sjálfhýst vafrakökusamþykki.",
+    "description": "Subtitle for the recent blog posts section on the homepage."
+  }
+}

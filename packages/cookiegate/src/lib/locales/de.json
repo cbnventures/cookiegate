@@ -1,0 +1,33 @@
+{
+  "ui": {
+    "privacy_policy_link": "Datenschutzerklärung",
+    "terms_link": "Nutzungsbedingungen",
+    "dismiss_label": "Ausblenden",
+    "close_label": "Schließen",
+    "location_prefix": "Standort",
+    "policy_version_prefix": "Richtlinienversion",
+    "gpc_notice": "Tracking deaktiviert (Global Privacy Control)",
+    "blocked_notice": "Tracking auf dieser Seite deaktiviert",
+    "required_label": "Erforderlich",
+    "last_updated_prefix": "Zuletzt aktualisiert",
+    "privacy_modal_aria_label": "Datenschutzeinstellungen"
+  },
+  "banner": {
+    "title": "Ihre Datenschutzeinstellungen",
+    "description": "Prüfen Sie, welche optionalen Cookies und ähnlichen Technologien aktiv sind. Sie können alle ablehnen oder einzelne Einstellungen anpassen.",
+    "accept_all_label": "Alle akzeptieren",
+    "reject_all_label": "Alle ablehnen",
+    "preferences_label": "Einstellungen",
+    "save_label": "Einstellungen speichern"
+  },
+  "tags": {
+    "google_analytics": {
+      "label": "Google Analytics",
+      "description": "Erfasst Seitenaufrufe und Besuchertrends auf dieser Website."
+    },
+    "microsoft_clarity": {
+      "label": "Microsoft Clarity",
+      "description": "Zeichnet anonymisierte Klicks und Scrollbewegungen auf, um die Benutzerfreundlichkeit zu verbessern."
+    }
+  }
+}

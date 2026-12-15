@@ -1,0 +1,33 @@
+{
+  "ui": {
+    "privacy_policy_link": "سياسة الخصوصية",
+    "terms_link": "الشروط والأحكام",
+    "dismiss_label": "إخفاء",
+    "close_label": "إغلاق",
+    "location_prefix": "الموقع الجغرافي",
+    "policy_version_prefix": "إصدار السياسة",
+    "gpc_notice": "التتبع متوقف (Global Privacy Control)",
+    "blocked_notice": "التتبع متوقف في هذه الصفحة",
+    "required_label": "مطلوب",
+    "last_updated_prefix": "آخر تحديث",
+    "privacy_modal_aria_label": "خيارات الخصوصية"
+  },
+  "banner": {
+    "title": "خيارات خصوصيتك",
+    "description": "راجع ملفات تعريف الارتباط الاختيارية والتقنيات المماثلة المفعّلة حالياً. يمكنك رفض الكل أو تعديل كل خيار على حدة.",
+    "accept_all_label": "قبول الكل",
+    "reject_all_label": "رفض الكل",
+    "preferences_label": "التفضيلات",
+    "save_label": "حفظ التفضيلات"
+  },
+  "tags": {
+    "google_analytics": {
+      "label": "Google Analytics",
+      "description": "يقيس مشاهدات الصفحات وحركة الزيارات على هذا الموقع."
+    },
+    "microsoft_clarity": {
+      "label": "Microsoft Clarity",
+      "description": "يسجّل النقرات والتمرير دون الكشف عن هويتك للمساعدة في تحسين تجربة استخدام الموقع."
+    }
+  }
+}

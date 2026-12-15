@@ -1,0 +1,38 @@
+---
+title: Przedstawiamy CookieGate
+description: Hostuj wielobanerowe komunikaty plików cookie i zgód dla wszystkich swoich witryn na jednym samodzielnie hostowanym Cloudflare Workerze bez zewnętrznych skryptów SaaS.
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - zgoda na pliki cookie
+  - cloudflare workers
+  - self-hosted
+  - prywatność
+tags:
+  - release
+  - privacy
+  - cloudflare workers
+---
+
+Za każdym razem, gdy uruchamialiśmy nową dokumentację lub aplikację webową, trafialiśmy na ten sam problem: dodanie banera zgody na pliki cookie oznaczało albo płacenie za każdą domenę za ciężki zewnętrzny skrypt, albo kopiowanie kruchego okna modalnego do kolejnego repozytorium.
+
+Zbudowaliśmy **CookieGate**, aby zastąpić ten schemat jednym Cloudflare Workerem, nad którym masz pełną kontrolę.
+
+{/* truncate */}
+
+## Jeden Worker dla banera każdej witryny \{#one-worker-for-every-site-banner}
+
+Zamiast zarządzać osobnymi panelami SaaS czy abonamentami na każdą domenę, CookieGate odczytuje jeden plik `config.json` i serwuje osobne banery na podstawie `data-banner-id`.
+
+Każdy baner ma własną listę `allowed_origins`, wygląd, treść, opcjonalne tagi śledzące, reguły regionalne i źródło polityki prywatności. Dodanie nowej witryny oznacza dopisanie jednego wpisu banera, uruchomienie `npx cookiegate deploy` oraz wklejenie krótkiego tagu `<script>` z atrybutem `defer`.
+
+## Zbudowany wewnątrz Shadow DOM \{#built-inside-shadow-dom}
+
+Komunikaty zgód często psują się, gdy arkusze stylów witryny nadpisują marginesy przycisków, kontrast linków albo reguły `z-index`.
+
+CookieGate serwuje `/v1/banner.js` bez żadnych zewnętrznych zależności uruchomieniowych i renderuje wszystkie cztery wbudowane style (`minimal-bar`, `floating-card`, `frosted-glass` oraz `docs-native`) wewnątrz izolowanego kontenera Shadow DOM, który automatycznie dopasowuje się do jasnego i ciemnego motywu.
+
+## Zacznij od jednego polecenia \{#start-with-one-command}
+
+Uruchom CLI bezpośrednio przez `npx cookiegate` (lub zainstaluj je globalnie, jeśli wolisz), utwórz katalog Workera i skorzystaj z poradnika [Szybki start](/docs/getting-started/quick-start/), aby wdrożyć pierwszy baner w kilka minut.

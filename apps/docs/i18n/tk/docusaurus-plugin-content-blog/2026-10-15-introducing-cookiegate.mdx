@@ -1,0 +1,38 @@
+---
+title: CookieGate bilen tanyşlyk
+description: Üçünji tarap SaaS skriptleri bolmazdan, özbaşdak ýerleşdirilýän ýeke-täk Cloudflare Worker arkaly ähli web saýtlaryňyz üçin köp bannerli kuki we razylyk bildirişlerini hödürläň.
+authors:
+  - mrjackyliang
+keywords:
+  - cookiegate
+  - cookie consent
+  - cloudflare workers
+  - self-hosted
+  - privacy
+tags:
+  - release
+  - privacy
+  - cloudflare workers
+---
+
+Her gezek täze resminama saýtyny ýa-da web programmasyny işe girizenimizde, şol bir kynçylyga duş gelýärdik: kuki razylyk bannerini goşmak ýa agyr üçünji tarap skripti üçin her domen boýunça töleg etmegi, ýa-da her repozitoriýa näzik bir penjire koduny göçürip goýmagy aňladýardy.
+
+Biz bu usuly öz eýeçiligiňizdäki ýeke-täk Cloudflare Worker bilen çalyşmak üçin **CookieGate**-i döretdik.
+
+{/* truncate */}
+
+## Her saýt banneri üçin ýeke-täk Worker \{#one-worker-for-every-site-banner}
+
+Aýratyn SaaS dolandyryş panellerini ýa-da domen boýunça abunalyklary dolandyrmagyň ýerine, CookieGate ýeke-täk `config.json` faýlyny okaýar we `data-banner-id` boýunça aýratyn bannerleri hödürleýär.
+
+Her banneriň öz `allowed_origins` rugsat sanawy, wizual dizaýny, teksti, hökmany däl yzarlama tegleri, sebit düzgünleri we gizlinlik syýasaty çeşmesi bar. Täze saýt goşmak diňe bir banner ýazgysyny goşmagy, `npx cookiegate deploy` işletmegi we kiçijik gijikdirilen `<script>` tegini goýmagy aňladýar.
+
+## Shadow DOM içinde gurulan \{#built-inside-shadow-dom}
+
+Host saýtyň stil faýllary düwmeleriň boşluklaryny, baglanyşyk kontrastlylygyny ýa-da z-index düzgünlerini üýtgedende razylyk bildirişleri köplenç bozulýar.
+
+CookieGate `/v1/banner.js` skriptini hiç hili üçünji tarap iş wagty garaşlylygy bolmazdan hödürleýär we ähli dört içerki dizaýny (`minimal-bar`, `floating-card`, `frosted-glass` we `docs-native`) ýagty hem-de garaňky reňk tertiplerine awtomatik uýgunlaşýan izolirlenen Shadow DOM konteýneriniň içinde şekillendirýär.
+
+## Bir buýruk bilen başlaň \{#start-with-one-command}
+
+CLI-ny göni `npx cookiegate` bilen işlediň (ýa-da isleseňiz global gurnaň), worker bukjasyny dörediň we birnäçe minutda ilkinji banneriňizi ýerleşdirmek üçin [Çalt başlangyç](/docs/getting-started/quick-start/) gollanmasyny ýerine ýetiriň.
