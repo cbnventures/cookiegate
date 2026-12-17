@@ -4,7 +4,10 @@ import type {
   Shared_ConsentTag,
   Shared_CookieGateConfig,
   Shared_DefaultMode,
+  Shared_RejectAllConfig,
+  Shared_RejectAllInput,
   Shared_RejectAllMode,
+  Shared_RejectAllPlacement,
   Shared_UnknownRegionMode,
 } from '../shared.d.ts';
 
@@ -20,7 +23,7 @@ export type Lib_Schema_DefaultOptInRegions = readonly Lib_Schema_DefaultOptInReg
 export type Lib_Schema_StringSet = Set<string>;
 export type Lib_Schema_PresetDefaults_DefaultMode = Shared_DefaultMode;
 export type Lib_Schema_PresetDefaults_OptOutDefaultOn = boolean;
-export type Lib_Schema_PresetDefaults_RejectAll = Shared_RejectAllMode;
+export type Lib_Schema_PresetDefaults_RejectAll = Shared_RejectAllConfig;
 export type Lib_Schema_PresetDefaults_HonorGpc = boolean;
 export type Lib_Schema_PresetDefaults_UnknownRegionMode = Shared_UnknownRegionMode;
 export type Lib_Schema_PresetDefaults_Dismissible = boolean;
@@ -93,6 +96,7 @@ export type Lib_Schema_CollectBannerWarnings_Banner = Shared_BannerDefinition;
 export type Lib_Schema_CollectBannerWarnings_Warning = string;
 export type Lib_Schema_CollectBannerWarnings_Warnings = Lib_Schema_CollectBannerWarnings_Warning[];
 export type Lib_Schema_CollectBannerWarnings_Returns = Lib_Schema_CollectBannerWarnings_Warnings;
+export type Lib_Schema_CollectBannerWarnings_RejectAll = Shared_RejectAllConfig;
 export type Lib_Schema_CreateDefaultConfig_Returns = Shared_CookieGateConfig;
 export type Lib_Schema_ParseConfig_Input = unknown;
 export type Lib_Schema_ParseConfig_Returns = Shared_CookieGateConfig;
@@ -120,6 +124,26 @@ export type Lib_Schema_RequiresOptIn_NormalizedCountry = string;
 export type Lib_Schema_RequiresOptIn_NormalizedRegion = string;
 export type Lib_Schema_RequiresOptIn_CombinedCode = string;
 export type Lib_Schema_RequiresOptIn_OptInSet = Set<string>;
+
+/**
+ * Schema - Resolve Reject All.
+ *
+ * @since 1.2.0
+ */
+export type Lib_Schema_ResolveRejectAll_Value = Shared_RejectAllInput | undefined;
+export type Lib_Schema_ResolveRejectAll_Preset = Shared_BannerPreset;
+export type Lib_Schema_ResolveRejectAll_Returns = Shared_RejectAllConfig;
+export type Lib_Schema_ResolveRejectAll_Defaults = Shared_RejectAllConfig;
+export type Lib_Schema_ResolveRejectAll_Placement = Shared_RejectAllPlacement;
+export type Lib_Schema_ResolveRejectAll_LegacyMap = Record<string, Shared_RejectAllConfig>;
+
+/**
+ * Schema - To Legacy Reject All Mode.
+ *
+ * @since 1.2.0
+ */
+export type Lib_Schema_ToLegacyRejectAllMode_RejectAll = Shared_RejectAllConfig;
+export type Lib_Schema_ToLegacyRejectAllMode_Returns = Shared_RejectAllMode;
 
 /**
  * Schema - Requires Reject All.

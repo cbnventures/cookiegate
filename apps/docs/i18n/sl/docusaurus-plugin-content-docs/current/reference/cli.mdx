@@ -76,34 +76,36 @@ Vsak neposredni ukaz sprejema `-c, --config <path>` ali `-w, --worker <name>` (r
 
 ## Zastavice za pasice (`banner add` in `banner edit`) \{#banner-flags-banner-add-and-banner-edit}
 
-| Zastavica                                          | Opis                                                                                                                                                       |
-|----------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `--id <id>`                                        | Edinstven identifikator pasice z malimi črkami (obvezno).                                                                                                  |
-| `--name <name>`                                    | Interno prikazno ime v CLI in interaktivnem meniju.                                                                                                        |
-| `--entity-name <name>`                             | Ime organizacije, prikazano v pasici in na gostovani strani politike zasebnosti.                                                                           |
-| `--privacy-url <url>`                              | Zunanji URL politike zasebnosti `https://`.                                                                                                                |
-| `--embedded-policy-title <title>`                  | Naslov vdelane politike zasebnosti v Markdownu.                                                                                                            |
-| `--embedded-policy-updated <date>`                 | Koledarski datum (`YYYY-MM-DD`) za vdelano politiko zasebnosti v Markdownu.                                                                                |
-| `--embedded-policy-body <body>`                    | Besedilo Markdown za vdelano politiko zasebnosti.                                                                                                          |
-| `--terms-url <url>`                                | Izbirna povezava `https://` na pogoje uporabe.                                                                                                             |
-| `--policy-version <version>`                       | Niz različice, shranjen z odločitvami; povečajte ga za ponovni poziv povratnim obiskovalcem.                                                               |
-| `--consent-max-age-days <days>`                    | Število dni, ko shranjena izbira ostane veljavna, preden pasica ponovno vpraša (privzeto `365`).                                                           |
-| `--origin <origin>`                                | Dovoljeni izvor za `banner add` (ponovljivo).                                                                                                              |
-| `--add-origin <origin>`                            | Doda dovoljeni izvor v `banner edit` (ponovljivo).                                                                                                         |
-| `--remove-origin <origin>`                         | Odstrani dovoljeni izvor v `banner edit` (ponovljivo).                                                                                                     |
-| `--preset <preset>`                                | Začetna prednastavitev zasebnosti: `strict`, `balanced`, `permissive` ali `custom`.                                                                        |
-| `--opt-out-default-on` / `--no-opt-out-default-on` | Omogoči ali onemogoči samodejni zagon pri ustreznih obiskih opt-out. Privzeto izklopljeno.                                                                 |
-| `--default-mode <mode>`                            | Način soglasja: `opt-in` ali `opt-out`.                                                                                                                    |
-| `--unknown-region-mode <mode>`                     | Rezervni način ob neznani lokaciji: `opt-in` (varno zaprto) ali `opt-out`.                                                                                 |
-| `--theme <theme>`                                  | Privzeta barvna shema: `auto`, `light` ali `dark`.                                                                                                         |
-| `--design <design>`                                | Vizualna prednastavitev: `minimal-bar`, `floating-card`, `frosted-glass` ali `docs-native`.                                                                |
-| `--position <position>`                            | Postavitev: `bottom-bar`, `bottom-left` ali `bottom-right`.                                                                                                |
-| `--dismissible` / `--no-dismissible`               | Dovoli zaprtje brez odločitve ali zahteva izbiro v blokirnem modalnem oknu `<dialog>`.                                                                     |
-| `--show-location` / `--no-show-location`           | Prikaže ali skrije grobi kodi države in regije Cloudflare v pasici.                                                                                        |
-| `--reject-all <mode>`                              | Prikaz gumba Zavrni vse: `always`, `as-required` ali `preferences-only`.                                                                                   |
-| `--reject-all-regions <codes>`                     | Z vejicami ločene regije opt-in, v katerih se pri `as-required` na prvem zaslonu prikaže Zavrni vse. V `banner edit` podajte `""`, da odstranite omejitev. |
-| `--honor-gpc` / `--no-honor-gpc`                   | Upošteva ali prezre signale Global Privacy Control (`Sec-GPC: 1`).                                                                                         |
-| `--tags <keys>`                                    | Ključi izbirnih oznak za sledenje, ločeni z vejico (`banner add` in `banner edit`).                                                                        |
+| Zastavica                                          | Opis                                                                                                                               |
+|----------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------|
+| `--id <id>`                                        | Edinstven identifikator pasice z malimi črkami (obvezno).                                                                          |
+| `--name <name>`                                    | Interno prikazno ime v CLI in interaktivnem meniju.                                                                                |
+| `--entity-name <name>`                             | Ime organizacije, prikazano v pasici in na gostovani strani politike zasebnosti.                                                   |
+| `--privacy-url <url>`                              | Zunanji URL politike zasebnosti `https://`.                                                                                        |
+| `--embedded-policy-title <title>`                  | Naslov vdelane politike zasebnosti v Markdownu.                                                                                    |
+| `--embedded-policy-updated <date>`                 | Koledarski datum (`YYYY-MM-DD`) za vdelano politiko zasebnosti v Markdownu.                                                        |
+| `--embedded-policy-body <body>`                    | Besedilo Markdown za vdelano politiko zasebnosti.                                                                                  |
+| `--terms-url <url>`                                | Izbirna povezava `https://` na pogoje uporabe.                                                                                     |
+| `--policy-version <version>`                       | Niz različice, shranjen z odločitvami; povečajte ga za ponovni poziv povratnim obiskovalcem.                                       |
+| `--consent-max-age-days <days>`                    | Število dni, ko shranjena izbira ostane veljavna, preden pasica ponovno vpraša (privzeto `365`).                                   |
+| `--origin <origin>`                                | Dovoljeni izvor za `banner add` (ponovljivo).                                                                                      |
+| `--add-origin <origin>`                            | Doda dovoljeni izvor v `banner edit` (ponovljivo).                                                                                 |
+| `--remove-origin <origin>`                         | Odstrani dovoljeni izvor v `banner edit` (ponovljivo).                                                                             |
+| `--preset <preset>`                                | Začetna prednastavitev zasebnosti: `strict`, `balanced`, `permissive` ali `custom`.                                                |
+| `--opt-out-default-on` / `--no-opt-out-default-on` | Omogoči ali onemogoči samodejni zagon pri ustreznih obiskih opt-out. Privzeto izklopljeno.                                         |
+| `--default-mode <mode>`                            | Način soglasja: `opt-in` ali `opt-out`.                                                                                            |
+| `--unknown-region-mode <mode>`                     | Rezervni način ob neznani lokaciji: `opt-in` (varno zaprto) ali `opt-out`.                                                         |
+| `--theme <theme>`                                  | Privzeta barvna shema: `auto`, `light` ali `dark`.                                                                                 |
+| `--design <design>`                                | Vizualna prednastavitev: `minimal-bar`, `floating-card`, `frosted-glass` ali `docs-native`.                                        |
+| `--position <position>`                            | Postavitev: `bottom-bar`, `bottom-left` ali `bottom-right`.                                                                        |
+| `--dismissible` / `--no-dismissible`               | Dovoli zaprtje brez odločitve ali zahteva izbiro v blokirnem modalnem oknu `<dialog>`.                                             |
+| `--show-location` / `--no-show-location`           | Prikaže ali skrije grobi kodi države in regije Cloudflare v pasici.                                                                |
+| `--reject-all <mode>`                              | Bližnjica za obe mesti gumba Zavrni vse: `always`, `as-required` ali `preferences-only`.                                           |
+| `--reject-all-first-screen <placement>`            | Zavrni vse na prvem zaslonu: `always`, `as-required` ali `never`. Preglasi `--reject-all`.                                         |
+| `--reject-all-preferences <placement>`             | Zavrni vse v Nastavitvah: `always`, `as-required` ali `never`. Preglasi `--reject-all`.                                            |
+| `--reject-all-regions <codes>`                     | Z vejicami ločene regije opt-in, v katerih `as-required` prikaže Zavrni vse. V `banner edit` podajte `""`, da odstranite omejitev. |
+| `--honor-gpc` / `--no-honor-gpc`                   | Upošteva ali prezre signale Global Privacy Control (`Sec-GPC: 1`).                                                                 |
+| `--tags <keys>`                                    | Ključi izbirnih oznak za sledenje, ločeni z vejico (`banner add` in `banner edit`).                                                |
 
 ## Zastavice za nastavitve (`settings edit`) \{#settings-flags-settings-edit}
 

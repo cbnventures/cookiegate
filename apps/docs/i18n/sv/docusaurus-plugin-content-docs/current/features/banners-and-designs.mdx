@@ -61,7 +61,7 @@ Det kompakta standardkortet, utformat för att smälta in snyggt bredvid teknisk
 
 ### Inställningspanel \{#preferences-panel}
 
-När besökaren klickar på **Inställningar** öppnas separata reglage för varje konfigurerad spårningstagg, och avvisningskontroller visas alltid oavsett inställningen för `reject_all`.
+När besökaren klickar på **Inställningar** öppnas separata reglage för varje konfigurerad spårningstagg, så att besökare alltid kan stänga av taggar. `reject_all.preferences` avgör om **Avvisa alla** också visas där.
 
 <img src={preferencesPreview} alt="Förhandsgranskning av CookieGates inställningspanel" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
 
@@ -152,7 +152,7 @@ npx cookiegate banner edit --id main-site \
 
 - **Placering (`position`)** – Placera bannern vid `bottom-bar`, `bottom-left` eller `bottom-right` (standard `bottom-right`).
 - **Stängningsbarhet och bakgrund (`dismissible`)** – Standard är `true` (ingen bakgrundsmask). Sätt `false` (`--no-dismissible`) för att öppna bannern i en inbyggd `<dialog>`-modal med en nedtonad blockerande bakgrund så att besökare måste göra ett val innan de använder sidan; länken till integritetspolicyn förblir klickbar före samtycke.
-- **Avvisningsknapp (`reject_all`)** – `"always"` (standard, från förinställningen `strict`) visar **Avvisa alla** på första skärmen överallt, medan `"as-required"` (används av `balanced`) bara visar den på första skärmen när `requires_opt_in` är `true` samt inuti **Inställningar**. Sätt `"preferences-only"` för att dölja den på första skärmen och behålla den i **Inställningar**. Lägg till `reject_all_regions` för att begränsa knappen på första skärmen under `"as-required"` till några av dina opt-in-regioner.
+- **Avvisningsknapp (`reject_all`)** – `first_screen` styr första skärmen och `preferences` styr panelen **Inställningar**. Varje nyckel tar `"always"`, `"as-required"` (bara i regioner som behöver det) eller `"never"`. Förinställningen `strict` (standard) använder `"always"` för båda, medan `balanced` och `permissive` använder `"as-required"` på första skärmen och `"always"` i **Inställningar**. Lägg till `reject_all_regions` för att begränsa `"as-required"` till några av dina opt-in-regioner. De äldre strängarna `"always"`, `"as-required"` och `"preferences-only"` fungerar fortfarande.
 - **Platsvisning (`show_location`)** – Standard är `false`. När den är `true` visas den grova Cloudflare-lands- och regionkoden som identifierats för förfrågan (endast för visning).
 - **Åsidosättningar från värdsidan** – Sidor kan åsidosätta `theme`, `design`, `position`, `dismissible` och `showLocation` i `window.CookieGateOptions` utan att påverka efterlevnadsinställningarna i `config.json`.
 

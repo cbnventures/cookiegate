@@ -61,7 +61,7 @@ import policyModalPreview from './_assets_/banners-and-designs-6.png';
 
 ### لوحة التفضيلات \{#preferences-panel}
 
-يؤدي النقر على **التفضيلات** إلى توسيع مفاتيح تبديل مسطّحة لكل وسم تتبع مهيأ، وتضم دائماً خيارات الرفض بغض النظر عن إعداد `reject_all`.
+يؤدي النقر على **التفضيلات** إلى توسيع مفاتيح تبديل مسطّحة لكل وسم تتبع مهيأ، ليتمكن الزوار دائماً من إيقاف الوسوم. ويحدد `reject_all.preferences` ما إذا كان **رفض الكل** يظهر هناك أيضاً.
 
 <img src={preferencesPreview} alt="معاينة لوحة التفضيلات في CookieGate" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
 
@@ -152,7 +152,7 @@ npx cookiegate banner edit --id main-site \
 
 - **الموضع (`position`)** — ضع النافذة في `bottom-bar` أو `bottom-left` أو `bottom-right` (الافتراضي `bottom-right`).
 - **إمكانية الإغلاق والخلفية المعتمة (`dismissible`)** — قيمته الافتراضية `true` (دون طبقة حجب خلفية). اضبطه على `false` (`--no-dismissible`) لفتح الشريط داخل نافذة `<dialog>` أصلية مع خلفية معتمة تحجب التفاعل حتى يختار الزائر قبل استخدام الصفحة؛ ويبقى رابط سياسة الخصوصية قابلاً للنقر قبل الموافقة.
-- **زر الرفض (`reject_all`)** — يعرض `"always"` (الافتراضي، من القالب `strict`) زر **رفض الكل** على الشاشة الأولى في كل مكان، بينما يعرضه `"as-required"` (المستخدم في `balanced`) على الشاشة الأولى فقط عندما تكون `requires_opt_in` بقيمة `true` وداخل **التفضيلات**. اضبط `"preferences-only"` لإخفائه من الشاشة الأولى مع إبقائه داخل **التفضيلات**. أضف `reject_all_regions` لقصر ظهور الزر على الشاشة الأولى في وضع `"as-required"` على بعض مناطق الموافقة المسبقة لديك.
+- **زر الرفض (`reject_all`)** — يحدد `first_screen` الشاشة الأولى ويحدد `preferences` لوحة **التفضيلات**. يقبل كل منهما `"always"` أو `"as-required"` (فقط في المناطق التي تتطلب ذلك) أو `"never"`. يستخدم القالب `strict` (الافتراضي) `"always"` للاثنين، بينما يستخدم `balanced` و`permissive` القيمة `"as-required"` على الشاشة الأولى و`"always"` في **التفضيلات**. أضف `reject_all_regions` لقصر `"as-required"` على بعض مناطق الموافقة المسبقة لديك. ولا تزال السلاسل الأقدم `"always"` و`"as-required"` و`"preferences-only"` تعمل.
 - **عرض الموقع الجغرافي (`show_location`)** — قيمته الافتراضية `false`. عند ضبطه على `true`، يعرض رمز الدولة والمنطقة التقريبي المكتشف من Cloudflare للطلب (للعرض فقط).
 - **تجاوزات الموقع المضيف** — يمكن للصفحات تجاوز `theme` و`design` و`position` و`dismissible` و`showLocation` في `window.CookieGateOptions` دون التأثير على إعدادات الامتثال في `config.json`.
 

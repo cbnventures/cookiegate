@@ -76,34 +76,36 @@ import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
 
 ## Заставице банера (`banner add` и `banner edit`) \{#banner-flags-banner-add-and-banner-edit}
 
-| Заставица                                          | Опис                                                                                                                                                       |
-|----------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `--id <id>`                                        | Јединствени идентификатор банера малим словима (обавезно).                                                                                                 |
-| `--name <name>`                                    | Интерни назив приказан у CLI-ју и интерактивном менију.                                                                                                    |
-| `--entity-name <name>`                             | Назив организације приказан на банеру и хостованој страници политике приватности.                                                                          |
-| `--privacy-url <url>`                              | Спољни `https://` URL политике приватности.                                                                                                                |
-| `--embedded-policy-title <title>`                  | Наслов уграђене Markdown политике приватности.                                                                                                             |
-| `--embedded-policy-updated <date>`                 | Календарски датум (`YYYY-MM-DD`) за уграђену Markdown политику приватности.                                                                                |
-| `--embedded-policy-body <body>`                    | Markdown текст уграђене политике приватности.                                                                                                              |
-| `--terms-url <url>`                                | Опциона `https://` веза ка Условима коришћења.                                                                                                             |
-| `--policy-version <version>`                       | Ниска верзије која се чува уз одлуке; промените је да поново упитате повратне посетиоце.                                                                   |
-| `--consent-max-age-days <days>`                    | Број дана током којих сачуван избор важи пре него што банер поново пита (подразумевано `365`).                                                             |
-| `--origin <origin>`                                | Дозвољени извор за `banner add` (може се поновити).                                                                                                        |
-| `--add-origin <origin>`                            | Додаје дозвољени извор у `banner edit` (може се поновити).                                                                                                 |
-| `--remove-origin <origin>`                         | Уклања дозвољени извор у `banner edit` (може се поновити).                                                                                                 |
-| `--preset <preset>`                                | Почетни шаблон приватности: `strict`, `balanced`, `permissive` или `custom`.                                                                               |
-| `--opt-out-default-on` / `--no-opt-out-default-on` | Укључује или искључује аутоматски почетак за одговарајуће opt-out посете. Подразумевано искључено.                                                         |
-| `--default-mode <mode>`                            | Режим сагласности: `opt-in` или `opt-out`.                                                                                                                 |
-| `--unknown-region-mode <mode>`                     | Резервно понашање када локација није позната: `opt-in` (безбедно подразумевано стање) или `opt-out`.                                                       |
-| `--theme <theme>`                                  | Подразумевана шема боја: `auto`, `light` или `dark`.                                                                                                       |
-| `--design <design>`                                | Визуелни шаблон: `minimal-bar`, `floating-card`, `frosted-glass` или `docs-native`.                                                                        |
-| `--position <position>`                            | Положај: `bottom-bar`, `bottom-left` или `bottom-right`.                                                                                                   |
-| `--dismissible` / `--no-dismissible`               | Дозвољава затварање без одлуке или захтева избор у блокирајућем `<dialog>` модалном прозору.                                                               |
-| `--show-location` / `--no-show-location`           | Приказује или скрива грубе Cloudflare кодове државе и региона у упиту.                                                                                     |
-| `--reject-all <mode>`                              | Приказује Одбиј све: `always`, `as-required` или `preferences-only`.                                                                                       |
-| `--reject-all-regions <codes>`                     | Opt-in региони одвојени зарезима у којима се Одбиј све приказује на првом екрану уз `as-required`. У `banner edit` проследите `""` да уклоните ограничење. |
-| `--honor-gpc` / `--no-honor-gpc`                   | Поштује или занемарује Global Privacy Control (`Sec-GPC: 1`) сигнале.                                                                                      |
-| `--tags <keys>`                                    | Кључеви опционих ознака праћења одвојени зарезом (`banner add` и `banner edit`).                                                                           |
+| Заставица                                          | Опис                                                                                                                                 |
+|----------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------|
+| `--id <id>`                                        | Јединствени идентификатор банера малим словима (обавезно).                                                                           |
+| `--name <name>`                                    | Интерни назив приказан у CLI-ју и интерактивном менију.                                                                              |
+| `--entity-name <name>`                             | Назив организације приказан на банеру и хостованој страници политике приватности.                                                    |
+| `--privacy-url <url>`                              | Спољни `https://` URL политике приватности.                                                                                          |
+| `--embedded-policy-title <title>`                  | Наслов уграђене Markdown политике приватности.                                                                                       |
+| `--embedded-policy-updated <date>`                 | Календарски датум (`YYYY-MM-DD`) за уграђену Markdown политику приватности.                                                          |
+| `--embedded-policy-body <body>`                    | Markdown текст уграђене политике приватности.                                                                                        |
+| `--terms-url <url>`                                | Опциона `https://` веза ка Условима коришћења.                                                                                       |
+| `--policy-version <version>`                       | Ниска верзије која се чува уз одлуке; промените је да поново упитате повратне посетиоце.                                             |
+| `--consent-max-age-days <days>`                    | Број дана током којих сачуван избор важи пре него што банер поново пита (подразумевано `365`).                                       |
+| `--origin <origin>`                                | Дозвољени извор за `banner add` (може се поновити).                                                                                  |
+| `--add-origin <origin>`                            | Додаје дозвољени извор у `banner edit` (може се поновити).                                                                           |
+| `--remove-origin <origin>`                         | Уклања дозвољени извор у `banner edit` (може се поновити).                                                                           |
+| `--preset <preset>`                                | Почетни шаблон приватности: `strict`, `balanced`, `permissive` или `custom`.                                                         |
+| `--opt-out-default-on` / `--no-opt-out-default-on` | Укључује или искључује аутоматски почетак за одговарајуће opt-out посете. Подразумевано искључено.                                   |
+| `--default-mode <mode>`                            | Режим сагласности: `opt-in` или `opt-out`.                                                                                           |
+| `--unknown-region-mode <mode>`                     | Резервно понашање када локација није позната: `opt-in` (безбедно подразумевано стање) или `opt-out`.                                 |
+| `--theme <theme>`                                  | Подразумевана шема боја: `auto`, `light` или `dark`.                                                                                 |
+| `--design <design>`                                | Визуелни шаблон: `minimal-bar`, `floating-card`, `frosted-glass` или `docs-native`.                                                  |
+| `--position <position>`                            | Положај: `bottom-bar`, `bottom-left` или `bottom-right`.                                                                             |
+| `--dismissible` / `--no-dismissible`               | Дозвољава затварање без одлуке или захтева избор у блокирајућем `<dialog>` модалном прозору.                                         |
+| `--show-location` / `--no-show-location`           | Приказује или скрива грубе Cloudflare кодове државе и региона у упиту.                                                               |
+| `--reject-all <mode>`                              | Скраћеница за оба места где се приказује Одбиј све: `always`, `as-required` или `preferences-only`.                                  |
+| `--reject-all-first-screen <placement>`            | Одбиј све на првом екрану: `always`, `as-required` или `never`. Замењује `--reject-all`.                                             |
+| `--reject-all-preferences <placement>`             | Одбиј све у Подешавањима: `always`, `as-required` или `never`. Замењује `--reject-all`.                                              |
+| `--reject-all-regions <codes>`                     | Opt-in региони одвојени зарезима у којима `as-required` приказује Одбиј све. У `banner edit` проследите `""` да уклоните ограничење. |
+| `--honor-gpc` / `--no-honor-gpc`                   | Поштује или занемарује Global Privacy Control (`Sec-GPC: 1`) сигнале.                                                                |
+| `--tags <keys>`                                    | Кључеви опционих ознака праћења одвојени зарезом (`banner add` и `banner edit`).                                                     |
 
 ## Заставице подешавања (`settings edit`) \{#settings-flags-settings-edit}
 

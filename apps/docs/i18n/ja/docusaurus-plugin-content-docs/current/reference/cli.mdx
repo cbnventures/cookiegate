@@ -76,34 +76,36 @@ import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
 
 ## バナー用フラグ（`banner add`・`banner edit`） \{#banner-flags-banner-add-and-banner-edit}
 
-| フラグ                                                | 説明                                                                                  |
-|----------------------------------------------------|-------------------------------------------------------------------------------------|
-| `--id <id>`                                        | 一意の小文字バナースラッグ（必須）。                                                                  |
-| `--name <name>`                                    | CLIや対話メニューに表示される内部管理名。                                                              |
-| `--entity-name <name>`                             | バナーおよびホストされたプライバシーポリシーページに表示される組織名。                                                 |
-| `--privacy-url <url>`                              | 外部の `https://` プライバシーポリシーURL。                                                       |
-| `--embedded-policy-title <title>`                  | 埋め込みMarkdownプライバシーポリシーのタイトル。                                                        |
-| `--embedded-policy-updated <date>`                 | 埋め込みMarkdownプライバシーポリシーの更新日（`YYYY-MM-DD`）。                                           |
-| `--embedded-policy-body <body>`                    | 埋め込みMarkdownプライバシーポリシーの本文。                                                          |
-| `--terms-url <url>`                                | 任意の `https://` 利用規約リンク。                                                             |
-| `--policy-version <version>`                       | 同意決定と一緒に保存されるバージョン文字列。変更すると再訪問者に再確認します。                                             |
-| `--consent-max-age-days <days>`                    | 保存された選択が有効な日数。この期間を過ぎるとバナーが再度確認します（デフォルト `365`）。                                    |
-| `--origin <origin>`                                | `banner add` 用の許可オリジン（複数回指定可）。                                                      |
-| `--add-origin <origin>`                            | `banner edit` で許可オリジンを追加（複数回指定可）。                                                   |
-| `--remove-origin <origin>`                         | `banner edit` で許可オリジンを削除（複数回指定可）。                                                   |
-| `--preset <preset>`                                | スタータープライバシープリセット: `strict`、`balanced`、`permissive`、`custom`。                        |
-| `--opt-out-default-on` / `--no-opt-out-default-on` | 対象となるオプトアウト訪問時の自動開始を有効化・無効化。デフォルトはオフ。                                               |
-| `--default-mode <mode>`                            | 同意モード: `opt-in` または `opt-out`。                                                      |
-| `--unknown-region-mode <mode>`                     | 地域不明時のフォールバック: `opt-in`（フェイルクローズ）または `opt-out`。                                     |
-| `--theme <theme>`                                  | デフォルトのカラーモード: `auto`、`light`、`dark`。                                                |
-| `--design <design>`                                | デザインプリセット: `minimal-bar`、`floating-card`、`frosted-glass`、`docs-native`。             |
-| `--position <position>`                            | 表示位置: `bottom-bar`、`bottom-left`、`bottom-right`。                                    |
-| `--dismissible` / `--no-dismissible`               | 未選択のまま閉じることを許可するか、背景マスク付き `<dialog>` モーダルで選択を必須にするか。                                |
-| `--show-location` / `--no-show-location`           | バナー内にCloudflareの大まかな国・地域コードを表示または非表示。                                               |
-| `--reject-all <mode>`                              | 「すべて拒否」の表示条件: `always`、`as-required`、`preferences-only`。                            |
-| `--reject-all-regions <codes>`                     | `as-required` で最初の画面に「すべて拒否」を表示するオプトイン地域（カンマ区切り）。`banner edit` で `""` を渡すと制限を解除します。 |
-| `--honor-gpc` / `--no-honor-gpc`                   | Global Privacy Control（`Sec-GPC: 1`）シグナルを尊重するか無視するか。                                |
-| `--tags <keys>`                                    | カンマ区切りの任意トラッキングタグキー（`banner add`・`banner edit`）。                                    |
+| フラグ                                                | 説明                                                                            |
+|----------------------------------------------------|-------------------------------------------------------------------------------|
+| `--id <id>`                                        | 一意の小文字バナースラッグ（必須）。                                                            |
+| `--name <name>`                                    | CLIや対話メニューに表示される内部管理名。                                                        |
+| `--entity-name <name>`                             | バナーおよびホストされたプライバシーポリシーページに表示される組織名。                                           |
+| `--privacy-url <url>`                              | 外部の `https://` プライバシーポリシーURL。                                                 |
+| `--embedded-policy-title <title>`                  | 埋め込みMarkdownプライバシーポリシーのタイトル。                                                  |
+| `--embedded-policy-updated <date>`                 | 埋め込みMarkdownプライバシーポリシーの更新日（`YYYY-MM-DD`）。                                     |
+| `--embedded-policy-body <body>`                    | 埋め込みMarkdownプライバシーポリシーの本文。                                                    |
+| `--terms-url <url>`                                | 任意の `https://` 利用規約リンク。                                                       |
+| `--policy-version <version>`                       | 同意決定と一緒に保存されるバージョン文字列。変更すると再訪問者に再確認します。                                       |
+| `--consent-max-age-days <days>`                    | 保存された選択が有効な日数。この期間を過ぎるとバナーが再度確認します（デフォルト `365`）。                              |
+| `--origin <origin>`                                | `banner add` 用の許可オリジン（複数回指定可）。                                                |
+| `--add-origin <origin>`                            | `banner edit` で許可オリジンを追加（複数回指定可）。                                             |
+| `--remove-origin <origin>`                         | `banner edit` で許可オリジンを削除（複数回指定可）。                                             |
+| `--preset <preset>`                                | スタータープライバシープリセット: `strict`、`balanced`、`permissive`、`custom`。                  |
+| `--opt-out-default-on` / `--no-opt-out-default-on` | 対象となるオプトアウト訪問時の自動開始を有効化・無効化。デフォルトはオフ。                                         |
+| `--default-mode <mode>`                            | 同意モード: `opt-in` または `opt-out`。                                                |
+| `--unknown-region-mode <mode>`                     | 地域不明時のフォールバック: `opt-in`（フェイルクローズ）または `opt-out`。                               |
+| `--theme <theme>`                                  | デフォルトのカラーモード: `auto`、`light`、`dark`。                                          |
+| `--design <design>`                                | デザインプリセット: `minimal-bar`、`floating-card`、`frosted-glass`、`docs-native`。       |
+| `--position <position>`                            | 表示位置: `bottom-bar`、`bottom-left`、`bottom-right`。                              |
+| `--dismissible` / `--no-dismissible`               | 未選択のまま閉じることを許可するか、背景マスク付き `<dialog>` モーダルで選択を必須にするか。                          |
+| `--show-location` / `--no-show-location`           | バナー内にCloudflareの大まかな国・地域コードを表示または非表示。                                         |
+| `--reject-all <mode>`                              | 「すべて拒否」の両方の表示位置をまとめて指定: `always`、`as-required`、`preferences-only`。            |
+| `--reject-all-first-screen <placement>`            | 最初の画面での「すべて拒否」: `always`、`as-required`、`never`。`--reject-all` より優先されます。       |
+| `--reject-all-preferences <placement>`             | 詳細設定内での「すべて拒否」: `always`、`as-required`、`never`。`--reject-all` より優先されます。       |
+| `--reject-all-regions <codes>`                     | `as-required` で「すべて拒否」を表示するオプトイン地域（カンマ区切り）。`banner edit` で `""` を渡すと制限を解除します。 |
+| `--honor-gpc` / `--no-honor-gpc`                   | Global Privacy Control（`Sec-GPC: 1`）シグナルを尊重するか無視するか。                          |
+| `--tags <keys>`                                    | カンマ区切りの任意トラッキングタグキー（`banner add`・`banner edit`）。                              |
 
 ## 設定用フラグ（`settings edit`） \{#settings-flags-settings-edit}
 

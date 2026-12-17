@@ -61,7 +61,7 @@ import policyModalPreview from './_assets_/banners-and-designs-6.png';
 
 ### 偏好设置面板 \{#preferences-panel}
 
-点击 **偏好设置** 会展开所有已配置追踪标签的扁平化开关列表，且无论 `reject_all` 如何配置，面板中始终包含拒绝控制项。
+点击 **偏好设置** 会展开所有已配置追踪标签的扁平化开关列表，因此访客始终可以关闭标签。`reject_all.preferences` 决定 **全部拒绝** 是否也出现在其中。
 
 <img src={preferencesPreview} alt="CookieGate 偏好设置抽屉面板预览" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
 
@@ -152,7 +152,7 @@ npx cookiegate banner edit --id main-site \
 
 - **位置（`position`）** — 可将提示放置在 `bottom-bar`、`bottom-left` 或 `bottom-right`（默认为 `bottom-right`）。
 - **可关闭性与遮罩（`dismissible`）** — 默认为 `true`（无背景遮罩）。设为 `false`（`--no-dismissible`）时，横幅会以原生 `<dialog>` 模态框形式打开并附带半透明阻断遮罩，访客必须先做出选择才能浏览页面；在同意前仍可正常点击隐私政策链接。
-- **拒绝按钮（`reject_all`）** — `"always"`（默认值，来自 `strict` 预设）在所有地区都在首屏显示 **全部拒绝**；`"as-required"`（`balanced` 预设使用）仅在 `requires_opt_in` 为 `true` 时在首屏显示，并始终在 **偏好设置** 内保留；`"preferences-only"` 在首屏隐藏该按钮，但仍保留在 **偏好设置** 中。如需在 `"as-required"` 下仅让部分 opt-in 地区在首屏显示该按钮，请添加 `reject_all_regions`。
+- **拒绝按钮（`reject_all`）** — `first_screen` 设置首屏，`preferences` 设置 **偏好设置** 面板。每个键可取 `"always"`、`"as-required"`（仅限需要的地区）或 `"never"`。`strict` 预设（默认）两处都使用 `"always"`，`balanced` 和 `permissive` 则在首屏使用 `"as-required"`、在 **偏好设置** 中使用 `"always"`。添加 `reject_all_regions` 可将 `"as-required"` 限定在部分 opt-in 地区。旧的字符串 `"always"`、`"as-required"` 和 `"preferences-only"` 仍然有效。
 - **地区显示（`show_location`）** — 默认为 `false`。设为 `true` 时，会在横幅上显示当前请求检测到的粗粒度 Cloudflare 国家与地区代码（仅作展示用途）。
 - **宿主站点覆盖** — 页面可在 `window.CookieGateOptions` 中覆盖 `theme`、`design`、`position`、`dismissible` 和 `showLocation`，且不会影响 `config.json` 中的合规配置。
 

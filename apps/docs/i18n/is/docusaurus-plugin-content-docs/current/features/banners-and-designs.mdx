@@ -61,7 +61,7 @@ Sjálfgefna þétta kortið, hannað til að sitja snyrtilega við hlið tæknis
 
 ### Stillingaspjald \{#preferences-panel}
 
-Þegar smellt er á **Stillingar** opnast skýrir rofar fyrir hvert skilgreint rakningarmerki og höfnunarvalkostir eru alltaf sýnilegir óháð `reject_all`-stillingunni.
+Þegar smellt er á **Stillingar** opnast skýrir rofar fyrir hvert skilgreint rakningarmerki, svo gestir geta alltaf slökkt á merkjum. `reject_all.preferences` ákveður hvort **Hafna öllu** birtist þar líka.
 
 <img src={preferencesPreview} alt="Forskoðun á CookieGate stillingaskúffu" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
 
@@ -152,7 +152,7 @@ npx cookiegate banner edit --id main-site \
 
 - **Staðsetning (`position`)** — Settu borðann á `bottom-bar`, `bottom-left` eða `bottom-right` (sjálfgefið `bottom-right`).
 - **Lokun og bakgrunnsgríma (`dismissible`)** — Sjálfgefið `true` (engin bakgrunnsgríma). Stilltu á `false` (`--no-dismissible`) til að opna borðann í innbyggðum `<dialog>`-glugga með dimmdum lokandi bakgrunni svo gestir þurfi að velja áður en þeir nota síðuna; tengillinn á persónuverndarstefnu er áfram smellanlegur áður en samþykki er gefið.
-- **Höfnunarhnappur (`reject_all`)** — `"always"` (sjálfgefið, úr forstillingunni `strict`) sýnir **Hafna öllu** á fyrsta skjá alls staðar, en `"as-required"` (notað í `balanced`) sýnir hann á fyrsta skjá aðeins þegar `requires_opt_in` er `true` og inni í **Stillingum**. Stilltu `"preferences-only"` til að fela hann á fyrsta skjá en halda honum inni í **Stillingum**. Bættu við `reject_all_regions` til að takmarka hnappinn á fyrsta skjá undir `"as-required"` við sum af opt-in svæðunum þínum.
+- **Höfnunarhnappur (`reject_all`)** — `first_screen` stýrir fyrsta skjá og `preferences` stýrir **Stillingum**. Hvort um sig tekur `"always"`, `"as-required"` (aðeins á svæðum þar sem þess er þörf) eða `"never"`. Forstillingin `strict` (sjálfgefið) notar `"always"` fyrir hvort tveggja, en `balanced` og `permissive` nota `"as-required"` á fyrsta skjá og `"always"` í **Stillingum**. Bættu við `reject_all_regions` til að takmarka `"as-required"` við sum af opt-in svæðunum þínum. Eldri strengirnir `"always"`, `"as-required"` og `"preferences-only"` virka áfram.
 - **Birting staðsetningar (`show_location`)** — Sjálfgefið `false`. Þegar `true` birtist grófur lands- og svæðiskóði Cloudflare sem greindist fyrir beiðnina (aðeins til birtingar).
 - **Yfirskrifir hýsilvefs** — Síður geta yfirskrifað `theme`, `design`, `position`, `dismissible` og `showLocation` í `window.CookieGateOptions` án þess að hafa áhrif á regluverksstillingar í `config.json`.
 

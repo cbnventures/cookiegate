@@ -1,5 +1,16 @@
 # cookiegate
 
+## 1.2.0 - 2026-12-17
+
+### FIXED
+- A blocking banner (`dismissible: false`) now stays open until the visitor makes a choice. Before, Chrome closed it after a few presses of Escape, which let visitors use the page without choosing; no choice was recorded. Accept all, Reject all and Save preferences also now record a choice only for a real visitor click or key press, so a page script or automation tool calling `.click()` on them no longer saves a choice for the visitor.
+- Blocking banners (`dismissible: false`) now open with keyboard focus on the banner title instead of the Privacy Policy link, so the link no longer shows a focus outline before anyone presses a key. When the banner redraws, for example after opening Preferences or changing the page language, focus returns to the same button or toggle, or to the title if that control is gone.
+- Banners using the default description no longer say "You can reject all" when Reject all is hidden on both the first screen and inside Preferences for that visitor. Instead, the banner shows "You can turn each one on or off in Preferences." (localized across all 36 built-in languages). Custom descriptions are left unchanged.
+- A banner reopened from your site's privacy choices link no longer disappears when someone presses Preferences to close the settings list. Before, it vanished whenever a choice was already saved. It now stays open until the visitor makes a choice (or presses Dismiss on a dismissible banner).
+
+### ADDED
+- Choose where Reject all appears on the first screen and inside Preferences separately. `reject_all` now takes an object, for example `{ "first_screen": "as-required", "preferences": "never" }`, where each key is `"always"`, `"as-required"` (only in regions that need it) or `"never"`. A missing key comes from the preset. The older values `"always"`, `"as-required"` and `"preferences-only"` still work and mean exactly what they did, so existing banners look the same. `npx cookiegate banner add` and `banner edit` take `--reject-all-first-screen` and `--reject-all-preferences`, `--reject-all` still works as a shorthand for both, and the interactive menu asks about each one. Configs written by the CLI now use the object form. `validate` and `deploy` warn when both keys are `"never"`, and when `first_screen` is `"never"` while `reject_all_regions` is set.
+
 ## 1.1.0 - 2026-12-15
 
 ### UPDATED

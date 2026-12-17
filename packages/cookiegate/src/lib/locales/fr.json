@@ -15,6 +15,7 @@
   "banner": {
     "title": "Vos préférences de confidentialité",
     "description": "Vérifiez quels cookies facultatifs et technologies similaires sont actifs. Vous pouvez tout refuser ou ajuster chaque réglage.",
+    "description_without_reject_all": "Vérifiez quels cookies facultatifs et technologies similaires sont actifs. Vous pouvez activer ou désactiver chacun d'eux dans Préférences.",
     "accept_all_label": "Tout accepter",
     "reject_all_label": "Tout refuser",
     "preferences_label": "Préférences",

@@ -76,34 +76,36 @@ Hver direktekommando godtar `-c, --config <path>` eller `-w, --worker <name>` (u
 
 ## Bannerflagg (`banner add` og `banner edit`) \{#banner-flags-banner-add-and-banner-edit}
 
-| Flagg                                              | Beskrivelse                                                                                                                                               |
-|----------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `--id <id>`                                        | Unik banner-slug i små bokstaver (påkrevd).                                                                                                               |
-| `--name <name>`                                    | Internt visningsnavn som vises i CLI-et og den interaktive menyen.                                                                                        |
-| `--entity-name <name>`                             | Organisasjonsnavn som vises i banneret og på den driftede personvernerklæringssiden.                                                                      |
-| `--privacy-url <url>`                              | Ekstern `https://`-URL til personvernerklæring.                                                                                                           |
-| `--embedded-policy-title <title>`                  | Tittel for en innebygd personvernerklæring i Markdown.                                                                                                    |
-| `--embedded-policy-updated <date>`                 | Kalenderdato (`YYYY-MM-DD`) for en innebygd personvernerklæring i Markdown.                                                                               |
-| `--embedded-policy-body <body>`                    | Markdown-innhold for en innebygd personvernerklæring.                                                                                                     |
-| `--terms-url <url>`                                | Valgfri `https://`-lenke til bruksvilkår.                                                                                                                 |
-| `--policy-version <version>`                       | Versjonsstreng lagret med beslutninger; øk denne for å spørre tilbakevendende besøkende på nytt.                                                          |
-| `--consent-max-age-days <days>`                    | Antall dager et lagret valg er gyldig før banneret spør på nytt (standard `365`).                                                                         |
-| `--origin <origin>`                                | Tillatt opprinnelse for `banner add` (kan gjentas).                                                                                                       |
-| `--add-origin <origin>`                            | Legg til en tillatt opprinnelse i `banner edit` (kan gjentas).                                                                                            |
-| `--remove-origin <origin>`                         | Fjern en tillatt opprinnelse i `banner edit` (kan gjentas).                                                                                               |
-| `--preset <preset>`                                | Startprofil for personvern: `strict`, `balanced`, `permissive` eller `custom`.                                                                            |
-| `--opt-out-default-on` / `--no-opt-out-default-on` | Aktiver eller deaktiver automatisk start på opt-out-besøk som oppfyller kravene. Standard er av.                                                          |
-| `--default-mode <mode>`                            | Samtykkemodus: `opt-in` eller `opt-out`.                                                                                                                  |
-| `--unknown-region-mode <mode>`                     | Reservevalg når sted er ukjent: `opt-in` (fail-closed) eller `opt-out`.                                                                                   |
-| `--theme <theme>`                                  | Standard fargetema: `auto`, `light` eller `dark`.                                                                                                         |
-| `--design <design>`                                | Visuelt oppsett: `minimal-bar`, `floating-card`, `frosted-glass` eller `docs-native`.                                                                     |
-| `--position <position>`                            | Plassering: `bottom-bar`, `bottom-left` eller `bottom-right`.                                                                                             |
-| `--dismissible` / `--no-dismissible`               | Tillat lukking uten valg, eller krev et valg i en blokkerende `<dialog>`-modal med bakgrunn.                                                              |
-| `--show-location` / `--no-show-location`           | Vis eller skjul omtrentlige land- og regionskoder fra Cloudflare i banneret.                                                                              |
-| `--reject-all <mode>`                              | Vis Avvis alle `always`, `as-required` eller `preferences-only`.                                                                                          |
-| `--reject-all-regions <codes>`                     | Kommaseparerte opt-in-regioner som viser Avvis alle på første skjermbilde under `as-required`. I `banner edit` sender du `""` for å fjerne begrensningen. |
-| `--honor-gpc` / `--no-honor-gpc`                   | Respekter eller ignorer Global Privacy Control-signaler (`Sec-GPC: 1`).                                                                                   |
-| `--tags <keys>`                                    | Kommaseparerte nøkler for valgfrie sporingstagger (`banner add` og `banner edit`).                                                                        |
+| Flagg                                              | Beskrivelse                                                                                                                   |
+|----------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------|
+| `--id <id>`                                        | Unik banner-slug i små bokstaver (påkrevd).                                                                                   |
+| `--name <name>`                                    | Internt visningsnavn som vises i CLI-et og den interaktive menyen.                                                            |
+| `--entity-name <name>`                             | Organisasjonsnavn som vises i banneret og på den driftede personvernerklæringssiden.                                          |
+| `--privacy-url <url>`                              | Ekstern `https://`-URL til personvernerklæring.                                                                               |
+| `--embedded-policy-title <title>`                  | Tittel for en innebygd personvernerklæring i Markdown.                                                                        |
+| `--embedded-policy-updated <date>`                 | Kalenderdato (`YYYY-MM-DD`) for en innebygd personvernerklæring i Markdown.                                                   |
+| `--embedded-policy-body <body>`                    | Markdown-innhold for en innebygd personvernerklæring.                                                                         |
+| `--terms-url <url>`                                | Valgfri `https://`-lenke til bruksvilkår.                                                                                     |
+| `--policy-version <version>`                       | Versjonsstreng lagret med beslutninger; øk denne for å spørre tilbakevendende besøkende på nytt.                              |
+| `--consent-max-age-days <days>`                    | Antall dager et lagret valg er gyldig før banneret spør på nytt (standard `365`).                                             |
+| `--origin <origin>`                                | Tillatt opprinnelse for `banner add` (kan gjentas).                                                                           |
+| `--add-origin <origin>`                            | Legg til en tillatt opprinnelse i `banner edit` (kan gjentas).                                                                |
+| `--remove-origin <origin>`                         | Fjern en tillatt opprinnelse i `banner edit` (kan gjentas).                                                                   |
+| `--preset <preset>`                                | Startprofil for personvern: `strict`, `balanced`, `permissive` eller `custom`.                                                |
+| `--opt-out-default-on` / `--no-opt-out-default-on` | Aktiver eller deaktiver automatisk start på opt-out-besøk som oppfyller kravene. Standard er av.                              |
+| `--default-mode <mode>`                            | Samtykkemodus: `opt-in` eller `opt-out`.                                                                                      |
+| `--unknown-region-mode <mode>`                     | Reservevalg når sted er ukjent: `opt-in` (fail-closed) eller `opt-out`.                                                       |
+| `--theme <theme>`                                  | Standard fargetema: `auto`, `light` eller `dark`.                                                                             |
+| `--design <design>`                                | Visuelt oppsett: `minimal-bar`, `floating-card`, `frosted-glass` eller `docs-native`.                                         |
+| `--position <position>`                            | Plassering: `bottom-bar`, `bottom-left` eller `bottom-right`.                                                                 |
+| `--dismissible` / `--no-dismissible`               | Tillat lukking uten valg, eller krev et valg i en blokkerende `<dialog>`-modal med bakgrunn.                                  |
+| `--show-location` / `--no-show-location`           | Vis eller skjul omtrentlige land- og regionskoder fra Cloudflare i banneret.                                                  |
+| `--reject-all <mode>`                              | Snarvei for begge plasseringene av Avvis alle: `always`, `as-required` eller `preferences-only`.                              |
+| `--reject-all-first-screen <placement>`            | Avvis alle på første skjermbilde: `always`, `as-required` eller `never`. Overstyrer `--reject-all`.                           |
+| `--reject-all-preferences <placement>`             | Avvis alle inne i Innstillinger: `always`, `as-required` eller `never`. Overstyrer `--reject-all`.                            |
+| `--reject-all-regions <codes>`                     | Kommaseparerte opt-in-regioner der `as-required` viser Avvis alle. I `banner edit` sender du `""` for å fjerne begrensningen. |
+| `--honor-gpc` / `--no-honor-gpc`                   | Respekter eller ignorer Global Privacy Control-signaler (`Sec-GPC: 1`).                                                       |
+| `--tags <keys>`                                    | Kommaseparerte nøkler for valgfrie sporingstagger (`banner add` og `banner edit`).                                            |
 
 ## Innstillingsflagg (`settings edit`) \{#settings-flags-settings-edit}
 

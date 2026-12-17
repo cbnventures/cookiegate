@@ -61,7 +61,7 @@ Privzeta kompaktna kartica, zasnovana tako, da se lepo prilega tehnični dokumen
 
 ### Plošča Nastavitve \{#preferences-panel}
 
-Klik na **Nastavitve** razširi pregledna stikala za vsako nastavljeno oznako za sledenje in vedno vključuje možnosti za zavrnitev ne glede na nastavitev `reject_all`.
+Klik na **Nastavitve** razširi pregledna stikala za vsako nastavljeno oznako za sledenje, tako da lahko obiskovalci oznake vedno izklopijo. `reject_all.preferences` določa, ali se tam prikaže tudi **Zavrni vse**.
 
 <img src={preferencesPreview} alt="Predogled plošče Nastavitve v CookieGate" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
 
@@ -152,7 +152,7 @@ npx cookiegate banner edit --id main-site \
 
 - **Postavitev (`position`)** — Postavite pasico na `bottom-bar`, `bottom-left` ali `bottom-right` (privzeto `bottom-right`).
 - **Opuščanje in ozadje (`dismissible`)** — Privzeto je `true` (brez zatemnjenega ozadja). Nastavite `false` (`--no-dismissible`), da se pasica odpre v izvornem modalnem elementu `<dialog>` z zatemnjenim blokirnim ozadjem, tako da se mora obiskovalec odločiti pred uporabo strani; povezava Politika zasebnosti ostane klikljiva pred podajo soglasja.
-- **Gumb za zavrnitev (`reject_all`)** — `"always"` (privzeto, iz prednastavitve `strict`) povsod prikaže **Zavrni vse** na prvem zaslonu, medtem ko ga `"as-required"` (uporablja ga `balanced`) prikaže na prvem zaslonu le, kadar je `requires_opt_in` enak `true`, ter znotraj **Nastavitev**. Nastavite `"preferences-only"`, da ga skrijete na prvem zaslonu in ohranite v **Nastavitvah**. Dodajte `reject_all_regions`, da gumb na prvem zaslonu pri `"as-required"` omejite na nekatere od vaših regij opt-in.
+- **Gumb za zavrnitev (`reject_all`)** — `first_screen` nastavi prvi zaslon, `preferences` pa ploščo **Nastavitve**. Vsak sprejme `"always"`, `"as-required"` (samo v regijah, kjer je to potrebno) ali `"never"`. Prednastavitev `strict` (privzeta) za oba uporablja `"always"`, `balanced` in `permissive` pa na prvem zaslonu uporabljata `"as-required"`, v **Nastavitvah** pa `"always"`. Dodajte `reject_all_regions`, da `"as-required"` omejite na nekatere od vaših regij opt-in. Starejši nizi `"always"`, `"as-required"` in `"preferences-only"` še vedno delujejo.
 - **Prikaz lokacije (`show_location`)** — Privzeto je `false`. Ko je `true`, prikaže grobo kodo države in regije Cloudflare, zaznano za zahtevo (samo za prikaz).
 - **Preglasitve na gostiteljskem mestu** — Strani lahko preglasijo `theme`, `design`, `position`, `dismissible` in `showLocation` v `window.CookieGateOptions`, ne da bi to vplivalo na nastavitve skladnosti v `config.json`.
 

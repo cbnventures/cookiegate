@@ -76,34 +76,36 @@ Mọi lệnh trực tiếp đều nhận `-c, --config <path>` hoặc `-w, --wor
 
 ## Các cờ của Banner (`banner add` và `banner edit`) \{#banner-flags-banner-add-and-banner-edit}
 
-| Cờ                                                 | Mô tả                                                                                                                                                                   |
-|----------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `--id <id>`                                        | Slug chữ thường duy nhất của banner (bắt buộc).                                                                                                                         |
-| `--name <name>`                                    | Tên hiển thị nội bộ trong CLI và menu tương tác.                                                                                                                        |
-| `--entity-name <name>`                             | Tên tổ chức hiển thị trên banner và trang chính sách quyền riêng tư được lưu trữ.                                                                                       |
-| `--privacy-url <url>`                              | URL chính sách quyền riêng tư `https://` bên ngoài.                                                                                                                     |
-| `--embedded-policy-title <title>`                  | Tiêu đề cho chính sách quyền riêng tư Markdown nhúng sẵn.                                                                                                               |
-| `--embedded-policy-updated <date>`                 | Ngày theo lịch (`YYYY-MM-DD`) cho chính sách quyền riêng tư Markdown nhúng sẵn.                                                                                         |
-| `--embedded-policy-body <body>`                    | Nội dung Markdown cho chính sách quyền riêng tư nhúng sẵn.                                                                                                              |
-| `--terms-url <url>`                                | Liên kết Điều khoản sử dụng `https://` tùy chọn.                                                                                                                        |
-| `--policy-version <version>`                       | Chuỗi phiên bản lưu kèm quyết định; tăng giá trị này để nhắc khách truy cập chọn lại.                                                                                   |
-| `--consent-max-age-days <days>`                    | Số ngày lựa chọn đã lưu còn hiệu lực trước khi banner hỏi lại (mặc định `365`).                                                                                         |
-| `--origin <origin>`                                | Origin được phép khi dùng `banner add` (có thể lặp lại nhiều lần).                                                                                                      |
-| `--add-origin <origin>`                            | Thêm một origin được phép khi dùng `banner edit` (có thể lặp lại).                                                                                                      |
-| `--remove-origin <origin>`                         | Xóa một origin được phép khi dùng `banner edit` (có thể lặp lại).                                                                                                       |
-| `--preset <preset>`                                | Bộ thiết lập quyền riêng tư khởi đầu: `strict`, `balanced`, `permissive` hoặc `custom`.                                                                                 |
-| `--opt-out-default-on` / `--no-opt-out-default-on` | Bật hoặc tắt việc tự động chạy ở các lượt truy cập opt-out đủ điều kiện. Mặc định tắt.                                                                                  |
-| `--default-mode <mode>`                            | Chế độ đồng ý: `opt-in` hoặc `opt-out`.                                                                                                                                 |
-| `--unknown-region-mode <mode>`                     | Chế độ dự phòng khi không rõ vị trí: `opt-in` (đóng mặc định) hoặc `opt-out`.                                                                                           |
-| `--theme <theme>`                                  | Chế độ màu mặc định: `auto`, `light` hoặc `dark`.                                                                                                                       |
-| `--design <design>`                                | Giao diện có sẵn: `minimal-bar`, `floating-card`, `frosted-glass` hoặc `docs-native`.                                                                                   |
-| `--position <position>`                            | Vị trí hiển thị: `bottom-bar`, `bottom-left` hoặc `bottom-right`.                                                                                                       |
-| `--dismissible` / `--no-dismissible`               | Cho phép đóng mà chưa chọn, hoặc yêu cầu chọn trong hộp thoại `<dialog>` có nền tối chặn tương tác.                                                                     |
-| `--show-location` / `--no-show-location`           | Hiển thị hoặc ẩn mã quốc gia và khu vực địa lý khái quát từ Cloudflare trên thông báo.                                                                                  |
-| `--reject-all <mode>`                              | Hiển thị nút Từ chối tất cả theo chế độ `always`, `as-required` hoặc `preferences-only`.                                                                                |
-| `--reject-all-regions <codes>`                     | Danh sách khu vực opt-in phân tách bằng dấu phẩy, nơi nút Từ chối tất cả hiển thị ở màn hình đầu khi dùng `as-required`. Với `banner edit`, truyền `""` để bỏ giới hạn. |
-| `--honor-gpc` / `--no-honor-gpc`                   | Tôn trọng hoặc bỏ qua tín hiệu Global Privacy Control (`Sec-GPC: 1`).                                                                                                   |
-| `--tags <keys>`                                    | Danh sách khóa thẻ theo dõi tùy chọn phân tách bằng dấu phẩy (`banner add` và `banner edit`).                                                                           |
+| Cờ                                                 | Mô tả                                                                                                                                           |
+|----------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------|
+| `--id <id>`                                        | Slug chữ thường duy nhất của banner (bắt buộc).                                                                                                 |
+| `--name <name>`                                    | Tên hiển thị nội bộ trong CLI và menu tương tác.                                                                                                |
+| `--entity-name <name>`                             | Tên tổ chức hiển thị trên banner và trang chính sách quyền riêng tư được lưu trữ.                                                               |
+| `--privacy-url <url>`                              | URL chính sách quyền riêng tư `https://` bên ngoài.                                                                                             |
+| `--embedded-policy-title <title>`                  | Tiêu đề cho chính sách quyền riêng tư Markdown nhúng sẵn.                                                                                       |
+| `--embedded-policy-updated <date>`                 | Ngày theo lịch (`YYYY-MM-DD`) cho chính sách quyền riêng tư Markdown nhúng sẵn.                                                                 |
+| `--embedded-policy-body <body>`                    | Nội dung Markdown cho chính sách quyền riêng tư nhúng sẵn.                                                                                      |
+| `--terms-url <url>`                                | Liên kết Điều khoản sử dụng `https://` tùy chọn.                                                                                                |
+| `--policy-version <version>`                       | Chuỗi phiên bản lưu kèm quyết định; tăng giá trị này để nhắc khách truy cập chọn lại.                                                           |
+| `--consent-max-age-days <days>`                    | Số ngày lựa chọn đã lưu còn hiệu lực trước khi banner hỏi lại (mặc định `365`).                                                                 |
+| `--origin <origin>`                                | Origin được phép khi dùng `banner add` (có thể lặp lại nhiều lần).                                                                              |
+| `--add-origin <origin>`                            | Thêm một origin được phép khi dùng `banner edit` (có thể lặp lại).                                                                              |
+| `--remove-origin <origin>`                         | Xóa một origin được phép khi dùng `banner edit` (có thể lặp lại).                                                                               |
+| `--preset <preset>`                                | Bộ thiết lập quyền riêng tư khởi đầu: `strict`, `balanced`, `permissive` hoặc `custom`.                                                         |
+| `--opt-out-default-on` / `--no-opt-out-default-on` | Bật hoặc tắt việc tự động chạy ở các lượt truy cập opt-out đủ điều kiện. Mặc định tắt.                                                          |
+| `--default-mode <mode>`                            | Chế độ đồng ý: `opt-in` hoặc `opt-out`.                                                                                                         |
+| `--unknown-region-mode <mode>`                     | Chế độ dự phòng khi không rõ vị trí: `opt-in` (đóng mặc định) hoặc `opt-out`.                                                                   |
+| `--theme <theme>`                                  | Chế độ màu mặc định: `auto`, `light` hoặc `dark`.                                                                                               |
+| `--design <design>`                                | Giao diện có sẵn: `minimal-bar`, `floating-card`, `frosted-glass` hoặc `docs-native`.                                                           |
+| `--position <position>`                            | Vị trí hiển thị: `bottom-bar`, `bottom-left` hoặc `bottom-right`.                                                                               |
+| `--dismissible` / `--no-dismissible`               | Cho phép đóng mà chưa chọn, hoặc yêu cầu chọn trong hộp thoại `<dialog>` có nền tối chặn tương tác.                                             |
+| `--show-location` / `--no-show-location`           | Hiển thị hoặc ẩn mã quốc gia và khu vực địa lý khái quát từ Cloudflare trên thông báo.                                                          |
+| `--reject-all <mode>`                              | Cách viết tắt cho cả hai vị trí của Từ chối tất cả: `always`, `as-required` hoặc `preferences-only`.                                            |
+| `--reject-all-first-screen <placement>`            | Từ chối tất cả ở màn hình đầu: `always`, `as-required` hoặc `never`. Ghi đè `--reject-all`.                                                     |
+| `--reject-all-preferences <placement>`             | Từ chối tất cả trong Tùy chỉnh: `always`, `as-required` hoặc `never`. Ghi đè `--reject-all`.                                                    |
+| `--reject-all-regions <codes>`                     | Danh sách khu vực opt-in phân tách bằng dấu phẩy, nơi `as-required` hiển thị nút Từ chối tất cả. Với `banner edit`, truyền `""` để bỏ giới hạn. |
+| `--honor-gpc` / `--no-honor-gpc`                   | Tôn trọng hoặc bỏ qua tín hiệu Global Privacy Control (`Sec-GPC: 1`).                                                                           |
+| `--tags <keys>`                                    | Danh sách khóa thẻ theo dõi tùy chọn phân tách bằng dấu phẩy (`banner add` và `banner edit`).                                                   |
 
 ## Các cờ của Settings (`settings edit`) \{#settings-flags-settings-edit}
 

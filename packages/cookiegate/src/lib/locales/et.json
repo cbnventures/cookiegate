@@ -15,6 +15,7 @@
   "banner": {
     "title": "Sinu privaatsusvalikud",
     "description": "Vaata üle, millised valikulised küpsised ja sarnased tehnoloogiad on aktiivsed. Saad kõigist keelduda või muuta üksikuid seadeid.",
+    "description_without_reject_all": "Vaata üle, millised valikulised küpsised ja sarnased tehnoloogiad on aktiivsed. Saad igaüht neist sisse või välja lülitada jaotises Eelistused.",
     "accept_all_label": "Nõustu kõigiga",
     "reject_all_label": "Keeldu kõigist",
     "preferences_label": "Eelistused",

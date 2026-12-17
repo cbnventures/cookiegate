@@ -15,6 +15,7 @@
   "banner": {
     "title": "Dina integritetsval",
     "description": "Se vilka valfria cookies och liknande tekniker som är aktiva. Du kan avvisa alla eller ändra enskilda inställningar.",
+    "description_without_reject_all": "Se vilka valfria cookies och liknande tekniker som är aktiva. Du kan slå på eller av var och en under Inställningar.",
     "accept_all_label": "Acceptera alla",
     "reject_all_label": "Avvisa alla",
     "preferences_label": "Inställningar",

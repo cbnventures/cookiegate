@@ -36,6 +36,7 @@ import {
   defaultTags,
   findBannerById,
   isValidHttpsUrl,
+  resolveRejectAll,
 } from '../../lib/schema.js';
 import {
   buildSnippetText,
@@ -93,7 +94,9 @@ import type {
   Cli_Menu_Interactive_PromptResult,
   Cli_Menu_Interactive_Reason,
   Cli_Menu_Interactive_Records,
-  Cli_Menu_Interactive_RejectAll,
+  Cli_Menu_Interactive_RejectAllConfig,
+  Cli_Menu_Interactive_RejectAllPlacement,
+  Cli_Menu_Interactive_RejectAllPlacements,
   Cli_Menu_Interactive_String,
   Cli_Menu_Interactive_StringList,
   Cli_Menu_Interactive_Summary,
@@ -130,6 +133,20 @@ export const bannerPresetChoices: Cli_Menu_Interactive_BannerPresetChoices = [
     title: 'Custom',
     value: 'custom',
   },
+];
+
+/**
+ * Interactive - Reject All Placements.
+ *
+ * Lists the reject_all placements in the order the first-screen and
+ * Preferences prompts show them.
+ *
+ * @since 1.2.0
+ */
+const rejectAllPlacements: Cli_Menu_Interactive_RejectAllPlacements = [
+  'always',
+  'as-required',
+  'never',
 ];
 
 /**
@@ -521,12 +538,12 @@ async function runManageBannersMenu(configPath: Cli_Menu_Interactive_String): Cl
         },
         {
           type: 'select',
-          name: 'reject_all',
-          message: 'Where to show the Reject all button:',
+          name: 'reject_all_first_screen',
+          message: 'Show Reject all on the first screen:',
           initial: (_prev: Cli_Menu_Interactive_Unknown, values: Cli_Menu_Interactive_PromptResult): Cli_Menu_Interactive_Number => {
             const presetKey: Cli_Menu_Interactive_String = (typeof values['preset'] === 'string' && Object.hasOwn(bannerPresets, values['preset']) === true) ? values['preset'] : 'strict';
 
-            return (bannerPresets[presetKey as Cli_Menu_Interactive_Preset]['reject_all'] === 'as-required') ? 1 : 0;
+            return rejectAllPlacements.indexOf(bannerPresets[presetKey as Cli_Menu_Interactive_Preset]['reject_all']['first_screen']);
           },
           choices: [
             {
@@ -538,15 +555,39 @@ async function runManageBannersMenu(configPath: Cli_Menu_Interactive_String): Cl
               value: 'as-required',
             },
             {
-              title: 'Preferences only',
-              value: 'preferences-only',
+              title: 'Never',
+              value: 'never',
             },
           ],
         },
         {
-          type: (prev: Cli_Menu_Interactive_Unknown): Cli_Menu_Interactive_OptionalPromptType => ((prev === 'as-required') ? 'text' : null),
+          type: 'select',
+          name: 'reject_all_preferences',
+          message: 'Show Reject all inside Preferences:',
+          initial: (_prev: Cli_Menu_Interactive_Unknown, values: Cli_Menu_Interactive_PromptResult): Cli_Menu_Interactive_Number => {
+            const presetKey: Cli_Menu_Interactive_String = (typeof values['preset'] === 'string' && Object.hasOwn(bannerPresets, values['preset']) === true) ? values['preset'] : 'strict';
+
+            return rejectAllPlacements.indexOf(bannerPresets[presetKey as Cli_Menu_Interactive_Preset]['reject_all']['preferences']);
+          },
+          choices: [
+            {
+              title: 'Always',
+              value: 'always',
+            },
+            {
+              title: 'As required',
+              value: 'as-required',
+            },
+            {
+              title: 'Never',
+              value: 'never',
+            },
+          ],
+        },
+        {
+          type: (_prev: Cli_Menu_Interactive_Unknown, values: Cli_Menu_Interactive_PromptResult): Cli_Menu_Interactive_OptionalPromptType => ((values['reject_all_first_screen'] === 'as-required' || values['reject_all_preferences'] === 'as-required') ? 'text' : null),
           name: 'reject_all_regions',
-          message: 'Opt-in regions with Reject all on the first screen (comma-separated, blank for all):',
+          message: 'Opt-in regions that need Reject all (comma-separated, blank for all):',
           initial: '',
         },
         {
@@ -625,7 +666,10 @@ async function runManageBannersMenu(configPath: Cli_Menu_Interactive_String): Cl
         dismissible: created['dismissible'] !== false,
         show_location: created['show_location'] === true,
         consent_max_age_days: (typeof created['consent_max_age_days'] === 'number') ? created['consent_max_age_days'] : defaultConsentMaxAgeDays,
-        reject_all: (created['reject_all'] as Cli_Menu_Interactive_RejectAll) ?? 'always',
+        reject_all: resolveRejectAll({
+          ...((typeof created['reject_all_first_screen'] === 'string') ? { first_screen: created['reject_all_first_screen'] as Cli_Menu_Interactive_RejectAllPlacement } : {}),
+          ...((typeof created['reject_all_preferences'] === 'string') ? { preferences: created['reject_all_preferences'] as Cli_Menu_Interactive_RejectAllPlacement } : {}),
+        }, (created['preset'] as Cli_Menu_Interactive_Preset) ?? 'strict'),
         ...((createdRejectAllRegions.length > 0) ? { reject_all_regions: createdRejectAllRegions } : {}),
         embedded_privacy_policy: (embeddedTitle !== '' && embeddedBody !== '') ? {
           title: embeddedTitle,
@@ -716,11 +760,7 @@ async function runManageBannersMenu(configPath: Cli_Menu_Interactive_String): Cl
         'opt-in',
         'opt-out',
       ];
-      const rejectAllValues: Cli_Menu_Interactive_StringList = [
-        'always',
-        'as-required',
-        'preferences-only',
-      ];
+      const currentRejectAll: Cli_Menu_Interactive_RejectAllConfig = resolveRejectAll(current['reject_all'], current['preset']);
       const currentUpdated: Cli_Menu_Interactive_String = (current['embedded_privacy_policy'] === undefined) ? '' : (current['embedded_privacy_policy']['last_updated'] ?? '');
       const currentEmbeddedTitle: Cli_Menu_Interactive_String = (current['embedded_privacy_policy'] !== undefined) ? current['embedded_privacy_policy']['title'] : '';
       const currentEmbeddedBody: Cli_Menu_Interactive_String = (current['embedded_privacy_policy'] !== undefined) ? current['embedded_privacy_policy']['body'] : '';
@@ -904,9 +944,9 @@ async function runManageBannersMenu(configPath: Cli_Menu_Interactive_String): Cl
         },
         {
           type: 'select',
-          name: 'reject_all',
-          message: 'Where to show the Reject all button:',
-          initial: findChoiceIndex(rejectAllValues, current['reject_all']),
+          name: 'reject_all_first_screen',
+          message: 'Show Reject all on the first screen:',
+          initial: rejectAllPlacements.indexOf(currentRejectAll['first_screen']),
           choices: [
             {
               title: 'Always',
@@ -917,15 +957,35 @@ async function runManageBannersMenu(configPath: Cli_Menu_Interactive_String): Cl
               value: 'as-required',
             },
             {
-              title: 'Preferences only',
-              value: 'preferences-only',
+              title: 'Never',
+              value: 'never',
             },
           ],
         },
         {
-          type: (prev: Cli_Menu_Interactive_Unknown): Cli_Menu_Interactive_OptionalPromptType => ((prev === 'as-required') ? 'text' : null),
+          type: 'select',
+          name: 'reject_all_preferences',
+          message: 'Show Reject all inside Preferences:',
+          initial: rejectAllPlacements.indexOf(currentRejectAll['preferences']),
+          choices: [
+            {
+              title: 'Always',
+              value: 'always',
+            },
+            {
+              title: 'As required',
+              value: 'as-required',
+            },
+            {
+              title: 'Never',
+              value: 'never',
+            },
+          ],
+        },
+        {
+          type: (_prev: Cli_Menu_Interactive_Unknown, values: Cli_Menu_Interactive_PromptResult): Cli_Menu_Interactive_OptionalPromptType => ((values['reject_all_first_screen'] === 'as-required' || values['reject_all_preferences'] === 'as-required') ? 'text' : null),
           name: 'reject_all_regions',
-          message: 'Opt-in regions with Reject all on the first screen (comma-separated, blank for all):',
+          message: 'Opt-in regions that need Reject all (comma-separated, blank for all):',
           initial: (current['reject_all_regions'] ?? []).join(', '),
         },
         {
@@ -999,7 +1059,10 @@ async function runManageBannersMenu(configPath: Cli_Menu_Interactive_String): Cl
         dismissible: edited['dismissible'] !== false,
         show_location: edited['show_location'] === true,
         consent_max_age_days: (typeof edited['consent_max_age_days'] === 'number') ? edited['consent_max_age_days'] : current['consent_max_age_days'],
-        reject_all: (edited['reject_all'] as Cli_Menu_Interactive_RejectAll) ?? current['reject_all'],
+        reject_all: {
+          first_screen: (typeof edited['reject_all_first_screen'] === 'string') ? edited['reject_all_first_screen'] as Cli_Menu_Interactive_RejectAllPlacement : currentRejectAll['first_screen'],
+          preferences: (typeof edited['reject_all_preferences'] === 'string') ? edited['reject_all_preferences'] as Cli_Menu_Interactive_RejectAllPlacement : currentRejectAll['preferences'],
+        },
         embedded_privacy_policy: (embeddedTitle !== '' && embeddedBody !== '') ? {
           title: embeddedTitle,
           body: embeddedBody,

@@ -4,7 +4,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { Bootstrap, Logger } from '@cbnventures/nova/toolkit';
-import { Command } from 'commander';
+import { Command, InvalidArgumentError } from 'commander';
 import prompts from 'prompts';
 
 import { APP_NAME, DEFAULT_WORKER_FOLDER } from '../lib/item.js';
@@ -52,6 +52,8 @@ import type {
   Cli_Index_OptionsRecord,
   Cli_Index_Program,
   Cli_Index_PromptResult,
+  Cli_Index_RejectAllMode,
+  Cli_Index_RejectAllPlacement,
   Cli_Index_String,
   Cli_Index_StringList,
   Cli_Index_VoidPromise,
@@ -91,6 +93,54 @@ function collectValue(value: Cli_Index_String, previous: Cli_Index_StringList): 
  */
 function parseInteger(value: Cli_Index_String): Cli_Index_Number {
   return Number.parseInt(value, 10);
+}
+
+/**
+ * Index - Parse Reject All Mode.
+ *
+ * Accepts only the older single-string reject_all values for the --reject-all
+ * shorthand, so a typo such as "never" stops instead of saving the preset.
+ *
+ * @param {Cli_Index_String} value - Value.
+ *
+ * @returns {Cli_Index_RejectAllMode}
+ *
+ * @since 1.2.0
+ */
+function parseRejectAllMode(value: Cli_Index_String): Cli_Index_RejectAllMode {
+  if (
+    value === 'always'
+    || value === 'as-required'
+    || value === 'preferences-only'
+  ) {
+    return value;
+  }
+
+  throw new InvalidArgumentError('Use always, as-required, or preferences-only.');
+}
+
+/**
+ * Index - Parse Reject All Placement.
+ *
+ * Accepts only the three placements a reject_all layer understands, so a
+ * typo stops the command instead of saving a value the banner ignores.
+ *
+ * @param {Cli_Index_String} value - Value.
+ *
+ * @returns {Cli_Index_RejectAllPlacement}
+ *
+ * @since 1.2.0
+ */
+function parseRejectAllPlacement(value: Cli_Index_String): Cli_Index_RejectAllPlacement {
+  if (
+    value === 'always'
+    || value === 'as-required'
+    || value === 'never'
+  ) {
+    return value;
+  }
+
+  throw new InvalidArgumentError('Use always, as-required, or never.');
 }
 
 /**
@@ -411,8 +461,10 @@ export function createProgram(): Cli_Index_Program {
     .option('--show-location', 'Display coarse country and region codes')
     .option('--no-show-location', 'Hide location')
     .option('--consent-max-age-days <days>', 'Days a saved choice stays valid before the banner asks again', parseInteger)
-    .option('--reject-all <mode>', 'Reject all display (always, as-required, preferences-only)')
-    .option('--reject-all-regions <codes>', 'Comma-separated opt-in regions that show Reject all on the first screen under as-required')
+    .option('--reject-all <mode>', 'Shorthand for both Reject all placements (always, as-required, preferences-only)', parseRejectAllMode)
+    .option('--reject-all-first-screen <placement>', 'Reject all on the first screen (always, as-required, never)', parseRejectAllPlacement)
+    .option('--reject-all-preferences <placement>', 'Reject all inside Preferences (always, as-required, never)', parseRejectAllPlacement)
+    .option('--reject-all-regions <codes>', 'Comma-separated opt-in regions where as-required shows Reject all')
     .option('--opt-out-default-on', 'Start optional tags on for eligible opt-out visits')
     .option('--no-opt-out-default-on', 'Start optional tags off until chosen')
     .option('--honor-gpc', 'Honor Global Privacy Control (GPC)')
@@ -454,8 +506,10 @@ export function createProgram(): Cli_Index_Program {
     .option('--show-location', 'Display coarse country and region codes')
     .option('--no-show-location', 'Hide location')
     .option('--consent-max-age-days <days>', 'Days a saved choice stays valid before the banner asks again', parseInteger)
-    .option('--reject-all <mode>', 'Reject all display (always, as-required, preferences-only)')
-    .option('--reject-all-regions <codes>', 'Comma-separated opt-in regions that show Reject all on the first screen under as-required (pass "" to clear)')
+    .option('--reject-all <mode>', 'Shorthand for both Reject all placements (always, as-required, preferences-only)', parseRejectAllMode)
+    .option('--reject-all-first-screen <placement>', 'Reject all on the first screen (always, as-required, never)', parseRejectAllPlacement)
+    .option('--reject-all-preferences <placement>', 'Reject all inside Preferences (always, as-required, never)', parseRejectAllPlacement)
+    .option('--reject-all-regions <codes>', 'Comma-separated opt-in regions where as-required shows Reject all (pass "" to clear)')
     .option('--opt-out-default-on', 'Start optional tags on for eligible opt-out visits')
     .option('--no-opt-out-default-on', 'Start optional tags off until chosen')
     .option('--honor-gpc', 'Honor Global Privacy Control (GPC)')

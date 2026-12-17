@@ -15,6 +15,7 @@
   "banner": {
     "title": "Twoje ustawienia prywatności",
     "description": "Sprawdź, które opcjonalne pliki cookie i podobne technologie są aktywne. Możesz odrzucić wszystkie lub zmienić poszczególne ustawienia.",
+    "description_without_reject_all": "Sprawdź, które opcjonalne pliki cookie i podobne technologie są aktywne. W sekcji Ustawienia możesz włączyć lub wyłączyć każdy z nich.",
     "accept_all_label": "Zaakceptuj wszystkie",
     "reject_all_label": "Odrzuć wszystkie",
     "preferences_label": "Ustawienia",

@@ -18,6 +18,8 @@ import {
   parseConfig,
   requiresOptIn,
   requiresRejectAll,
+  resolveRejectAll,
+  toLegacyRejectAllMode,
 } from '../lib/schema.js';
 import { renderBannerScript } from './banner-script.js';
 import { landingPage } from './landing/page.js';
@@ -49,6 +51,7 @@ import type {
   Worker_Index_Record,
   Worker_Index_Records,
   Worker_Index_RecordsPromise,
+  Worker_Index_RejectAllResponse,
   Worker_Index_Request,
   Worker_Index_Response,
   Worker_Index_ResponsePromise,
@@ -414,6 +417,9 @@ function handleBannerConfigGet(
     Reflect.set(headers, 'Vary', 'Origin');
   }
 
+  // Banner scripts cached from before the object form ask without v=2 and only understand the string.
+  const rejectAll: Worker_Index_RejectAllResponse = (new URL(request['url']).searchParams.get('v') === '2') ? resolveRejectAll(banner['reject_all'], banner['preset']) : toLegacyRejectAllMode(resolveRejectAll(banner['reject_all'], banner['preset']));
+
   return Response.json({
     id: banner['id'],
     name: banner['name'],
@@ -425,7 +431,7 @@ function handleBannerConfigGet(
     dismissible: banner['dismissible'],
     show_location: banner['show_location'],
     consent_max_age_days: banner['consent_max_age_days'],
-    reject_all: banner['reject_all'],
+    reject_all: rejectAll,
     default_mode: banner['default_mode'],
     unknown_region_mode: banner['unknown_region_mode'],
     opt_out_default_on: banner['opt_out_default_on'],

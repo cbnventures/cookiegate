@@ -226,6 +226,7 @@ describe('CookieGate multi-banner Worker handler', () => {
         id: 'open-geo',
         default_mode: 'opt-out',
         unknown_region_mode: 'opt-out',
+        reject_all: 'as-required',
         theme: 'dark',
       })],
     });
@@ -246,6 +247,37 @@ describe('CookieGate multi-banner Worker handler', () => {
     expect(unknownGeoBody['unknown_region_mode']).toBe('opt-out');
 
     expect(unknownGeoBody['theme']).toBe('dark');
+
+    // Banner scripts cached from before the object form read the plain URL; current scripts ask for v=2.
+    expect(unknownGeoBody['reject_all']).toBe('as-required');
+
+    const placementWorker: Worker_IndexTest_WorkerHandler = createWorker({
+      ...createDefaultConfig(),
+      banners: [createDefaultBanner({
+        id: 'placements',
+        reject_all: {
+          first_screen: 'never',
+          preferences: 'never',
+        },
+      })],
+    });
+    const placementBody: Worker_IndexTest_JsonBody = await (await placementWorker.fetch(new Request('https://consent.example.com/v1/banners/placements/config?v=2'))).json();
+    const placementLegacyBody: Worker_IndexTest_JsonBody = await (await placementWorker.fetch(new Request('https://consent.example.com/v1/banners/placements/config'))).json();
+
+    expect(placementBody['reject_all']).toEqual({
+      first_screen: 'never',
+      preferences: 'never',
+    });
+
+    expect(placementLegacyBody['reject_all']).toBe('preferences-only');
+
+    const unknownGeoV2Req: Worker_IndexTest_Request = new Request('https://consent.example.com/v1/banners/open-geo/config?v=2');
+    const unknownGeoV2Body: Worker_IndexTest_JsonBody = await (await unknownOptOutWorker.fetch(unknownGeoV2Req)).json();
+
+    expect(unknownGeoV2Body['reject_all']).toEqual({
+      first_screen: 'as-required',
+      preferences: 'always',
+    });
 
     expect(unknownGeoBody['requires_opt_in']).toBe(false);
 

@@ -15,6 +15,7 @@
   "banner": {
     "title": "Your privacy choices",
     "description": "Review which optional cookies and similar technologies are active. You can reject all or change individual settings.",
+    "description_without_reject_all": "Review which optional cookies and similar technologies are active. You can turn each one on or off in Preferences.",
     "accept_all_label": "Accept all",
     "reject_all_label": "Reject all",
     "preferences_label": "Preferences",

@@ -61,7 +61,7 @@ The default compact card styled to sit cleanly beside technical documentation.
 
 ### Preferences Panel
 
-Clicking **Preferences** expands flat per-tag toggles for each configured tracking tag and always includes refusal controls regardless of the `reject_all` setting.
+Clicking **Preferences** expands flat per-tag toggles for each configured tracking tag, so visitors can always switch tags off. `reject_all.preferences` decides whether **Reject all** also appears there.
 
 <img src={preferencesPreview} alt="CookieGate Preferences drawer preview" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
 
@@ -152,7 +152,7 @@ npx cookiegate banner edit --id main-site \
 
 - **Position (`position`)** — Place the prompt at `bottom-bar`, `bottom-left`, or `bottom-right` (default `bottom-right`).
 - **Dismissal and backdrop (`dismissible`)** — Defaults to `true` (no backdrop mask). Set `false` (`--no-dismissible`) to open the banner in a native `<dialog>` modal with a dimmed blocking backdrop so visitors must choose before using the page; the Privacy Policy link remains clickable before consenting.
-- **Refusal button (`reject_all`)** — `"always"` (default, from the `strict` preset) shows **Reject all** on the first screen everywhere, while `"as-required"` (used by `balanced`) shows it on the first screen only when `requires_opt_in` is `true` and inside **Preferences**. Set `"preferences-only"` to hide it on the first screen while keeping it inside **Preferences**. Add `reject_all_regions` to limit the first-screen button under `"as-required"` to some of your opt-in regions.
+- **Refusal button (`reject_all`)** — `first_screen` sets the first screen and `preferences` sets the **Preferences** panel. Each takes `"always"`, `"as-required"` (only in regions that need it), or `"never"`. The `strict` preset (default) uses `"always"` for both, while `balanced` and `permissive` use `"as-required"` on the first screen and `"always"` in **Preferences**. Add `reject_all_regions` to limit `"as-required"` to some of your opt-in regions. The older strings `"always"`, `"as-required"`, and `"preferences-only"` still work.
 - **Location display (`show_location`)** — Defaults to `false`. When `true`, displays the coarse Cloudflare country and region code detected for the request (display only).
 - **Host-site overrides** — Pages can override `theme`, `design`, `position`, `dismissible`, and `showLocation` in `window.CookieGateOptions` without affecting compliance settings in `config.json`.
 

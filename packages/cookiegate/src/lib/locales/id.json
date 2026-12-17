@@ -15,6 +15,7 @@
   "banner": {
     "title": "Pilihan privasi Anda",
     "description": "Tinjau cookie opsional dan teknologi serupa yang aktif. Anda dapat menolak semua atau mengubah pengaturan satu per satu.",
+    "description_without_reject_all": "Tinjau cookie opsional dan teknologi serupa yang aktif. Anda dapat mengaktifkan atau menonaktifkan masing-masing di Preferensi.",
     "accept_all_label": "Terima semua",
     "reject_all_label": "Tolak semua",
     "preferences_label": "Preferensi",

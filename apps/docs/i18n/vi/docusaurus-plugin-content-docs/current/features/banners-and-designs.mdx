@@ -61,7 +61,7 @@ Thẻ gọn gàng mặc định, được thiết kế hài hòa khi đặt cạ
 
 ### Bảng Tùy chỉnh \{#preferences-panel}
 
-Nhấn **Tùy chỉnh** sẽ mở rộng danh sách công tắc riêng cho từng thẻ theo dõi đã cấu hình và luôn có tùy chọn từ chối bất kể thiết lập `reject_all`.
+Nhấn **Tùy chỉnh** sẽ mở rộng danh sách công tắc riêng cho từng thẻ theo dõi đã cấu hình, nên khách truy cập luôn có thể tắt thẻ. `reject_all.preferences` quyết định nút **Từ chối tất cả** có xuất hiện ở đó hay không.
 
 <img src={preferencesPreview} alt="Xem trước bảng Tùy chỉnh của CookieGate" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
 
@@ -152,7 +152,7 @@ npx cookiegate banner edit --id main-site \
 
 - **Vị trí (`position`)** — Đặt thông báo ở `bottom-bar`, `bottom-left` hoặc `bottom-right` (mặc định `bottom-right`).
 - **Đóng tạm và lớp nền mờ (`dismissible`)** — Mặc định là `true` (không có lớp phủ nền). Đặt `false` (`--no-dismissible`) để mở banner trong phần tử `<dialog>` gốc kèm nền tối chặn tương tác, yêu cầu khách chọn trước khi dùng trang; liên kết Chính sách quyền riêng tư vẫn bấm xem được trước khi đồng ý.
-- **Nút từ chối (`reject_all`)** — `"always"` (mặc định, từ preset `strict`) hiển thị **Từ chối tất cả** ngay màn hình đầu ở mọi nơi, trong khi `"as-required"` (dùng trong `balanced`) chỉ hiển thị ở màn hình đầu khi `requires_opt_in` là `true` và luôn có trong **Tùy chỉnh**. Đặt `"preferences-only"` để ẩn ở màn hình đầu nhưng vẫn giữ trong **Tùy chỉnh**. Thêm `reject_all_regions` để chỉ hiển thị nút này ở màn hình đầu với `"as-required"` tại một số khu vực opt-in của bạn.
+- **Nút từ chối (`reject_all`)** — `first_screen` đặt cho màn hình đầu và `preferences` đặt cho bảng **Tùy chỉnh**. Mỗi khóa nhận `"always"`, `"as-required"` (chỉ ở những khu vực cần đến) hoặc `"never"`. Preset `strict` (mặc định) dùng `"always"` cho cả hai, còn `balanced` và `permissive` dùng `"as-required"` ở màn hình đầu và `"always"` trong **Tùy chỉnh**. Thêm `reject_all_regions` để giới hạn `"as-required"` ở một số khu vực opt-in của bạn. Các chuỗi cũ `"always"`, `"as-required"` và `"preferences-only"` vẫn dùng được.
 - **Hiển thị vị trí (`show_location`)** — Mặc định là `false`. Khi bật `true`, hiển thị mã quốc gia và khu vực địa lý khái quát mà Cloudflare nhận diện cho yêu cầu (chỉ để hiển thị).
 - **Ghi đè phía trang web** — Các trang có thể ghi đè `theme`, `design`, `position`, `dismissible` và `showLocation` trong `window.CookieGateOptions` mà không ảnh hưởng đến thiết lập tuân thủ trong `config.json`.
 

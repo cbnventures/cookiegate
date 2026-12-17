@@ -20,7 +20,9 @@ import {
   parseConfig,
   requiresOptIn,
   requiresRejectAll,
+  resolveRejectAll,
   stripLegacyBannerKeys,
+  toLegacyRejectAllMode,
 } from './schema.js';
 
 import type {
@@ -74,7 +76,10 @@ describe('CookieGate multi-banner schema', () => {
       preset: 'strict',
       default_mode: 'opt-in',
       opt_out_default_on: false,
-      reject_all: 'always',
+      reject_all: {
+        first_screen: 'always',
+        preferences: 'always',
+      },
       honor_gpc: true,
       unknown_region_mode: 'opt-in',
       dismissible: true,
@@ -354,7 +359,10 @@ describe('CookieGate multi-banner schema', () => {
       preset: 'strict',
       default_mode: 'opt-in',
       opt_out_default_on: false,
-      reject_all: 'always',
+      reject_all: {
+        first_screen: 'always',
+        preferences: 'always',
+      },
       honor_gpc: true,
       unknown_region_mode: 'opt-in',
       consent_max_age_days: 365,
@@ -383,7 +391,10 @@ describe('CookieGate multi-banner schema', () => {
       preset: 'strict',
       default_mode: 'opt-in',
       opt_out_default_on: false,
-      reject_all: 'always',
+      reject_all: {
+        first_screen: 'always',
+        preferences: 'always',
+      },
       honor_gpc: true,
       unknown_region_mode: 'opt-in',
       dismissible: true,
@@ -401,7 +412,10 @@ describe('CookieGate multi-banner schema', () => {
       preset: 'balanced',
       default_mode: 'opt-out',
       opt_out_default_on: false,
-      reject_all: 'as-required',
+      reject_all: {
+        first_screen: 'as-required',
+        preferences: 'always',
+      },
       honor_gpc: true,
       unknown_region_mode: 'opt-in',
       dismissible: true,
@@ -418,7 +432,10 @@ describe('CookieGate multi-banner schema', () => {
       preset: 'strict',
       default_mode: 'opt-in',
       opt_out_default_on: false,
-      reject_all: 'always',
+      reject_all: {
+        first_screen: 'always',
+        preferences: 'always',
+      },
       honor_gpc: true,
       unknown_region_mode: 'opt-in',
       dismissible: true,
@@ -435,7 +452,10 @@ describe('CookieGate multi-banner schema', () => {
       preset: 'permissive',
       default_mode: 'opt-out',
       opt_out_default_on: true,
-      reject_all: 'as-required',
+      reject_all: {
+        first_screen: 'as-required',
+        preferences: 'always',
+      },
       honor_gpc: true,
       unknown_region_mode: 'opt-in',
       dismissible: true,
@@ -452,7 +472,10 @@ describe('CookieGate multi-banner schema', () => {
       preset: 'custom',
       default_mode: 'opt-in',
       opt_out_default_on: false,
-      reject_all: 'always',
+      reject_all: {
+        first_screen: 'always',
+        preferences: 'always',
+      },
       honor_gpc: true,
       unknown_region_mode: 'opt-in',
       dismissible: true,
@@ -474,7 +497,10 @@ describe('CookieGate multi-banner schema', () => {
     expect(overriddenConfig['banners'][0]).toMatchObject({
       preset: 'strict',
       default_mode: 'opt-out',
-      reject_all: 'preferences-only',
+      reject_all: {
+        first_screen: 'never',
+        preferences: 'always',
+      },
       unknown_region_mode: 'opt-out',
       dismissible: false,
       honor_gpc: false,
@@ -503,6 +529,164 @@ describe('CookieGate multi-banner schema', () => {
     }));
 
     expect(prefsOnlyWarnings.some((warning) => warning.includes('preferences-only'))).toBe(true);
+
+    return;
+  });
+
+  it('normalizes legacy reject_all strings and partial objects into first_screen and preferences', () => {
+    expect(resolveRejectAll('always', 'balanced')).toEqual({
+      first_screen: 'always',
+      preferences: 'always',
+    });
+
+    expect(resolveRejectAll('as-required', 'strict')).toEqual({
+      first_screen: 'as-required',
+      preferences: 'always',
+    });
+
+    expect(resolveRejectAll('preferences-only', 'strict')).toEqual({
+      first_screen: 'never',
+      preferences: 'always',
+    });
+
+    expect(resolveRejectAll(undefined, 'balanced')).toEqual({
+      first_screen: 'as-required',
+      preferences: 'always',
+    });
+
+    expect(resolveRejectAll({ preferences: 'never' }, 'balanced')).toEqual({
+      first_screen: 'as-required',
+      preferences: 'never',
+    });
+
+    expect(resolveRejectAll({ first_screen: 'never' }, 'strict')).toEqual({
+      first_screen: 'never',
+      preferences: 'always',
+    });
+
+    const parsed: Lib_SchemaTest_Config = parseConfig({
+      banners: [
+        createDefaultBanner({
+          id: 'legacy',
+          reject_all: 'preferences-only',
+        }),
+        createDefaultBanner({
+          id: 'full',
+          reject_all: {
+            first_screen: 'as-required',
+            preferences: 'never',
+          },
+        }),
+        createDefaultBanner({
+          id: 'partial',
+          preset: 'balanced',
+          reject_all: {
+            preferences: 'as-required',
+          },
+        }),
+      ],
+    });
+
+    expect(parsed['banners'].map((banner) => banner['reject_all'])).toEqual([
+      {
+        first_screen: 'never',
+        preferences: 'always',
+      },
+      {
+        first_screen: 'as-required',
+        preferences: 'never',
+      },
+      {
+        first_screen: 'as-required',
+        preferences: 'as-required',
+      },
+    ]);
+
+    expect([
+      toLegacyRejectAllMode({
+        first_screen: 'always',
+        preferences: 'never',
+      }),
+      toLegacyRejectAllMode({
+        first_screen: 'as-required',
+        preferences: 'never',
+      }),
+      toLegacyRejectAllMode({
+        first_screen: 'never',
+        preferences: 'never',
+      }),
+    ]).toEqual([
+      'always',
+      'as-required',
+      'preferences-only',
+    ]);
+
+    expect(createDefaultBanner({ preset: 'permissive' })['reject_all']).toEqual({
+      first_screen: 'as-required',
+      preferences: 'always',
+    });
+
+    expect(() => parseConfig({
+      banners: [{
+        ...createDefaultBanner(),
+        reject_all: {
+          first_screen: 'sometimes',
+        },
+      }],
+    })).toThrow();
+
+    expect(() => parseConfig({
+      banners: [{
+        ...createDefaultBanner(),
+        reject_all: {
+          first_screen: 'always',
+          everywhere: 'never',
+        },
+      }],
+    })).toThrow();
+
+    return;
+  });
+
+  it('warns when Reject all is hidden everywhere or when first_screen is "never" with reject_all_regions', () => {
+    const hidden: Lib_SchemaTest_Warnings = collectBannerWarnings(createDefaultBanner({
+      opt_in_regions: [],
+      reject_all: {
+        first_screen: 'never',
+        preferences: 'never',
+      },
+    }));
+
+    expect(hidden).toContain('Banner "main-site": reject_all.first_screen and reject_all.preferences are both "never", so visitors never see Reject all. They can still switch each tag off in Preferences.');
+
+    const hiddenWithOptIn: Lib_SchemaTest_Warnings = collectBannerWarnings(createDefaultBanner({
+      reject_all: {
+        first_screen: 'never',
+        preferences: 'never',
+      },
+    }));
+
+    expect(hiddenWithOptIn.filter((warning) => warning.includes('reject_all'))).toHaveLength(1);
+
+    const firstScreenOff: Lib_SchemaTest_Warnings = collectBannerWarnings(createDefaultBanner({
+      reject_all: {
+        first_screen: 'never',
+        preferences: 'as-required',
+      },
+      reject_all_regions: ['DE'],
+    }));
+
+    expect(firstScreenOff).toContain('Banner "main-site": reject_all.first_screen is "never", so reject_all_regions only limits Reject all inside Preferences.');
+
+    const recommended: Lib_SchemaTest_Warnings = collectBannerWarnings(createDefaultBanner({
+      reject_all: {
+        first_screen: 'as-required',
+        preferences: 'never',
+      },
+      reject_all_regions: ['DE'],
+    }));
+
+    expect(recommended.some((warning) => warning.includes('reject_all'))).toBe(false);
 
     return;
   });
@@ -688,7 +872,7 @@ describe('CookieGate multi-banner schema', () => {
       reject_all_regions: ['DE'],
     }));
 
-    expect(always).toContain('Banner "main-site": reject_all_regions is ignored because reject_all is "always". It only applies with "as-required".');
+    expect(always).toContain('Banner "main-site": reject_all_regions is ignored because neither reject_all.first_screen nor reject_all.preferences is "as-required".');
 
     return;
   });

@@ -15,6 +15,7 @@
   "banner": {
     "title": "Gizlilik tercihleriniz",
     "description": "Hangi isteğe bağlı çerezlerin ve benzer teknolojilerin etkin olduğunu inceleyin. Tümünü reddedebilir veya ayarları tek tek değiştirebilirsiniz.",
+    "description_without_reject_all": "Hangi isteğe bağlı çerezlerin ve benzer teknolojilerin etkin olduğunu inceleyin. Her birini Tercihler bölümünden açıp kapatabilirsiniz.",
     "accept_all_label": "Tümünü kabul et",
     "reject_all_label": "Tümünü reddet",
     "preferences_label": "Tercihler",

@@ -41,7 +41,7 @@ import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
 
 - Worker 必須為該次造訪解析出 `requires_opt_in: false`。在預設的 `unknown_region_mode: "opt-in"` 下，來自美國的首次造訪符合資格，而德國、魁北克、缺少省份資訊的加拿大造訪、未知地區與設定載入失敗時則會保持關閉。
 - 當 `default_mode` 為 `"opt-out"` 時，將 `unknown_region_mode` 設為 `"opt-out"` 也會讓缺少地區中繼資料的造訪符合資格。已排除頁面、生效中的 GPC 訊號，以及已儲存的拒絕或自訂選擇仍具最高優先權。
-- 若設定 `reject_all: "always"`，**全部拒絕**會顯示在第一層畫面；若為 `reject_all: "as-required"`，則顯示於**偏好設定**中（在 opt-in 地區亦會顯示於第一層畫面；若已設定 `reject_all_regions`，則僅限清單中的地區）。此時有效選擇（`choices`）可能為 `true` 而 `decided` 為 `false`，且 CookieGate 絕不會將預設開啟記錄為使用者同意。
+- 若設定 `reject_all.first_screen: "always"`，**全部拒絕**會顯示在第一層畫面；若為 `"as-required"`，則僅在 opt-in 地區的第一層畫面顯示（若已設定 `reject_all_regions`，則僅限清單中的地區）。`reject_all.preferences` 決定它是否也會顯示於**偏好設定**中。此時有效選擇（`choices`）可能為 `true` 而 `decided` 為 `false`，且 CookieGate 絕不會將預設開啟記錄為使用者同意。
 - 按下拒絕會停止所有已連接的標籤，關閉個別標籤開關也會在目前頁面上立即生效。啟用此設定前，請先[連接卸載清理處理函式](./connecting-sites.mdx)。
 
 ## 地區性 Opt-In 規則 \{#regional-opt-in-rules}
@@ -50,9 +50,10 @@ import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
 
 - 預設的 `opt_in_regions` 包含 33 個地區，涵蓋歐盟／歐洲經濟區（EU/EEA）、`GB`（英國）、`CH`（瑞士）與 `CA-QC`（加拿大魁北克省）。
 - 當 `/v1/banners/:id/config` 在 Cloudflare 上執行時，Worker 會讀取 Cloudflare 的粗略國家與地區中繼資料；只要 `default_mode` 為 `"opt-in"` 或訪客地區符合 `opt_in_regions`，即回傳 `requires_opt_in: true`。若缺少地區或加拿大省份資訊，在預設的 `unknown_region_mode: "opt-in"` 下會回傳 `true`，在 `unknown_region_mode: "opt-out"` 下則回傳 `false`。
-- `reject_all: "as-required"` 僅在 `requires_opt_in` 為 `true` 時於第一層畫面顯示**全部拒絕**，並一律在**偏好設定**中提供。
-- `reject_all_regions`（選用）可將 `"as-required"` 限縮至部分 opt-in 地區。清單中的每個代碼都必須同時列於 `opt_in_regions` 中，且 `US` 這類國家代碼也涵蓋 `US-CA`。當訪客的國家或國家-地區代碼符合清單，或地區資訊缺少或未知時，Worker 會回傳 `requires_reject_all: true`。唯有 `requires_opt_in` 與 `requires_reject_all` 皆為 `true` 時，第一層畫面才會顯示**全部拒絕**。其他需要 opt-in 的訪客會看到**全部接受**與**偏好設定**，仍可在**偏好設定**中拒絕所有選項。在 `default_mode: "opt-in"` 下，這包含清單以外的所有訪客。若省略此欄位，只要 `requires_opt_in` 為 `true`，第一層畫面都會顯示**全部拒絕**。
-- `reject_all: "preferences-only"` 會在第一層畫面隱藏**全部拒絕**，僅保留於**偏好設定**內。除非您的法規遵循審查明確核准，否則請避免將 `"preferences-only"` 與 `opt_in_regions`、`dismissible: false` 或 `opt_out_default_on: true` 搭配使用，因為監管機關通常要求在第一層畫面提供同等顯眼的拒絕選項。
+- `reject_all` 包含兩個鍵：`first_screen` 對應第一層畫面，`preferences` 對應**偏好設定**面板。每個鍵可設為 `"always"`、`"as-required"` 或 `"never"`。`"as-required"` 位置僅在 `requires_opt_in` 與 `requires_reject_all` 皆為 `true` 時才會顯示**全部拒絕**。缺少的鍵會取自預設組態。例如，`{ "first_screen": "as-required", "preferences": "never" }` 會在需要的地區於第一層畫面顯示該按鈕，且絕不在**偏好設定**內顯示，訪客改為逐一關閉標籤。
+- `reject_all_regions`（選用）可將 `"as-required"` 限縮至部分 opt-in 地區。清單中的每個代碼都必須同時列於 `opt_in_regions` 中，且 `US` 這類國家代碼也涵蓋 `US-CA`。當訪客的國家或國家-地區代碼符合清單，或地區資訊缺少或未知時，Worker 會回傳 `requires_reject_all: true`。唯有 `requires_opt_in` 與 `requires_reject_all` 皆為 `true` 時，`"as-required"` 的**全部拒絕**才會顯示。其他需要 opt-in 的訪客會看到**全部接受**與**偏好設定**，仍可在**偏好設定**中關閉每個標籤。在 `default_mode: "opt-in"` 下，這包含清單以外的所有訪客。若省略此欄位，只要 `requires_opt_in` 為 `true`，第一層畫面都會顯示**全部拒絕**。
+- 舊的單一字串值仍然有效：`"always"` 會將兩個鍵都設為 `"always"`，`"as-required"` 會將 `first_screen` 設為 `"as-required"`、`preferences` 設為 `"always"`，`"preferences-only"` 則會將 `first_screen` 設為 `"never"`、`preferences` 設為 `"always"`。
+- 除非經合規審查明確核准，否則請避免將 `first_screen: "never"`（或 `"preferences-only"`）與 `opt_in_regions`、`dismissible: false` 或 `opt_out_default_on: true` 搭配使用，因為監管機關通常要求在第一層畫面提供同等顯眼的拒絕選項。當兩個鍵皆為 `"never"` 時，CookieGate 也會發出警告，因為此時訪客永遠看不到**全部拒絕**。
 
 ## Global Privacy Control (GPC) \{#global-privacy-control-gpc}
 

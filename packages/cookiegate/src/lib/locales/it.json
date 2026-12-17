@@ -15,6 +15,7 @@
   "banner": {
     "title": "Le tue scelte sulla privacy",
     "description": "Verifica quali cookie opzionali e tecnologie simili sono attivi. Puoi rifiutarli tutti o modificare le singole impostazioni.",
+    "description_without_reject_all": "Verifica quali cookie opzionali e tecnologie simili sono attivi. Puoi attivarli o disattivarli uno per uno in Preferenze.",
     "accept_all_label": "Accetta tutti",
     "reject_all_label": "Rifiuta tutti",
     "preferences_label": "Preferenze",

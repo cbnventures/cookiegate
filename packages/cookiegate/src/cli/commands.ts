@@ -27,6 +27,7 @@ import {
   findBannerById,
   isValidHttpsUrl,
   parseConfig,
+  resolveRejectAll,
 } from '../lib/schema.js';
 import { parseLoadedConfig, readEnvValue } from './commands/config-io.js';
 import { resolveDefaultEndpoint } from './commands/endpoint.js';
@@ -72,7 +73,11 @@ import type {
   Cli_Commands_Record,
   Cli_Commands_Records,
   Cli_Commands_RecordsPromise,
-  Cli_Commands_RejectAll,
+  Cli_Commands_RejectAllConfig,
+  Cli_Commands_RejectAllInput,
+  Cli_Commands_RejectAllOptions,
+  Cli_Commands_RejectAllPlacement,
+  Cli_Commands_RejectAllPlacements,
   Cli_Commands_Response,
   Cli_Commands_SettingsEditOptions,
   Cli_Commands_SettingsShowOptions,
@@ -164,6 +169,30 @@ function parseRegionList(raw: Cli_Commands_String): Cli_Commands_StringList {
     .split(',')
     .map((entry) => entry.trim())
     .filter((entry) => entry !== '');
+}
+
+/**
+ * Commands - Resolve Reject All Options.
+ *
+ * Builds the reject_all object for banner add and edit: the --reject-all
+ * shorthand (or the current value) first, then --reject-all-first-screen
+ * and --reject-all-preferences on top.
+ *
+ * @param {Cli_Commands_RejectAllInput}   current - Current.
+ * @param {Cli_Commands_Preset}           preset  - Preset.
+ * @param {Cli_Commands_RejectAllOptions} options - Options.
+ *
+ * @returns {Cli_Commands_RejectAllConfig}
+ *
+ * @since 1.2.0
+ */
+function resolveRejectAllOptions(current: Cli_Commands_RejectAllInput, preset: Cli_Commands_Preset, options: Cli_Commands_RejectAllOptions): Cli_Commands_RejectAllConfig {
+  const base: Cli_Commands_RejectAllConfig = resolveRejectAll(options['rejectAll'] ?? current, preset);
+
+  return {
+    first_screen: options['rejectAllFirstScreen'] ?? base['first_screen'],
+    preferences: options['rejectAllPreferences'] ?? base['preferences'],
+  };
 }
 
 /**
@@ -381,6 +410,11 @@ export async function runInit(options: Cli_Commands_InitOptions = {}): Cli_Comma
 
     if (customizeAnswer['customize'] === true) {
       const defaults: Cli_Commands_PresetDefaults = bannerPresets[selectedPreset];
+      const rejectAllPlacements: Cli_Commands_RejectAllPlacements = [
+        'always',
+        'as-required',
+        'never',
+      ];
       const customAnswers: Cli_Commands_OptionalPromptResult = await askInitPrompts([
         {
           type: 'select',
@@ -422,21 +456,41 @@ export async function runInit(options: Cli_Commands_InitOptions = {}): Cli_Comma
         },
         {
           type: 'select',
-          name: 'reject_all',
-          message: 'Where to show the Reject all button',
-          initial: (defaults['reject_all'] === 'as-required') ? 1 : 0,
+          name: 'reject_all_first_screen',
+          message: 'Show Reject all on the first screen',
+          initial: rejectAllPlacements.indexOf(defaults['reject_all']['first_screen']),
           choices: [
             {
-              title: 'Always (first screen and Preferences)',
+              title: 'Always',
               value: 'always',
             },
             {
-              title: 'As required (first screen in opt-in regions, plus Preferences)',
+              title: 'As required (only in regions that need it)',
               value: 'as-required',
             },
             {
-              title: 'Preferences only (inside Preferences; check local compliance rules)',
-              value: 'preferences-only',
+              title: 'Never (check local compliance rules)',
+              value: 'never',
+            },
+          ],
+        },
+        {
+          type: 'select',
+          name: 'reject_all_preferences',
+          message: 'Show Reject all inside Preferences',
+          initial: rejectAllPlacements.indexOf(defaults['reject_all']['preferences']),
+          choices: [
+            {
+              title: 'Always',
+              value: 'always',
+            },
+            {
+              title: 'As required (only in regions that need it)',
+              value: 'as-required',
+            },
+            {
+              title: 'Never (visitors switch tags off one by one)',
+              value: 'never',
             },
           ],
         },
@@ -527,7 +581,10 @@ export async function runInit(options: Cli_Commands_InitOptions = {}): Cli_Comma
         ...((typeof customAnswers['default_mode'] === 'string') ? { default_mode: customAnswers['default_mode'] as Cli_Commands_DefaultMode } : {}),
         ...((typeof customAnswers['unknown_region_mode'] === 'string') ? { unknown_region_mode: customAnswers['unknown_region_mode'] as Cli_Commands_UnknownRegionMode } : {}),
         ...((typeof customAnswers['dismissible'] === 'boolean') ? { dismissible: customAnswers['dismissible'] } : {}),
-        ...((typeof customAnswers['reject_all'] === 'string') ? { reject_all: customAnswers['reject_all'] as Cli_Commands_RejectAll } : {}),
+        reject_all: {
+          first_screen: (typeof customAnswers['reject_all_first_screen'] === 'string') ? customAnswers['reject_all_first_screen'] as Cli_Commands_RejectAllPlacement : defaults['reject_all']['first_screen'],
+          preferences: (typeof customAnswers['reject_all_preferences'] === 'string') ? customAnswers['reject_all_preferences'] as Cli_Commands_RejectAllPlacement : defaults['reject_all']['preferences'],
+        },
         ...((typeof customAnswers['opt_out_default_on'] === 'boolean') ? { opt_out_default_on: customAnswers['opt_out_default_on'] } : {}),
         ...((typeof customAnswers['honor_gpc'] === 'boolean') ? { honor_gpc: customAnswers['honor_gpc'] } : {}),
         ...((typeof customAnswers['theme'] === 'string') ? { theme: customAnswers['theme'] as Cli_Commands_Theme } : {}),
@@ -699,7 +756,7 @@ export async function runBannerAdd(options: Cli_Commands_BannerAddOptions): Cli_
       ...((options['dismissible'] !== undefined) ? { dismissible: options['dismissible'] } : {}),
       ...((options['showLocation'] !== undefined) ? { show_location: options['showLocation'] } : {}),
       ...((options['consentMaxAgeDays'] !== undefined) ? { consent_max_age_days: options['consentMaxAgeDays'] } : {}),
-      ...((options['rejectAll'] !== undefined) ? { reject_all: options['rejectAll'] } : {}),
+      reject_all: resolveRejectAllOptions(undefined, options['preset'] ?? 'strict', options),
       ...((rejectAllRegions.length > 0) ? { reject_all_regions: rejectAllRegions } : {}),
       ...((options['optOutDefaultOn'] !== undefined) ? { opt_out_default_on: options['optOutDefaultOn'] } : {}),
       ...((options['honorGpc'] !== undefined) ? { honor_gpc: options['honorGpc'] } : {}),
@@ -852,7 +909,7 @@ export async function runBannerEdit(options: Cli_Commands_BannerEditOptions): Cl
       ...((options['dismissible'] !== undefined) ? { dismissible: options['dismissible'] } : {}),
       ...((options['showLocation'] !== undefined) ? { show_location: options['showLocation'] } : {}),
       ...((options['consentMaxAgeDays'] !== undefined) ? { consent_max_age_days: options['consentMaxAgeDays'] } : {}),
-      ...((options['rejectAll'] !== undefined) ? { reject_all: options['rejectAll'] } : {}),
+      reject_all: resolveRejectAllOptions((options['preset'] !== undefined && options['preset'] !== existing['preset']) ? undefined : existing['reject_all'], options['preset'] ?? existing['preset'], options),
       ...((options['rejectAllRegions'] !== undefined) ? { reject_all_regions: parseRegionList(options['rejectAllRegions']) } : {}),
       ...((options['optOutDefaultOn'] !== undefined) ? { opt_out_default_on: options['optOutDefaultOn'] } : {}),
       ...((options['honorGpc'] !== undefined) ? { honor_gpc: options['honorGpc'] } : {}),

@@ -15,6 +15,7 @@
   "banner": {
     "title": "Dine privatlivsindstillinger",
     "description": "Se, hvilke valgfrie cookies og lignende teknologier der er aktive. Du kan afvise alle eller tilpasse de enkelte indstillinger.",
+    "description_without_reject_all": "Se, hvilke valgfrie cookies og lignende teknologier der er aktive. Du kan slå hver enkelt til eller fra under Indstillinger.",
     "accept_all_label": "Acceptér alle",
     "reject_all_label": "Afvis alle",
     "preferences_label": "Indstillinger",

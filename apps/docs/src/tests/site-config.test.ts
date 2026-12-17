@@ -1,9 +1,7 @@
 import {
-  afterEach,
   describe,
   expect,
   it,
-  vi,
 } from 'vitest';
 
 import config from '../../docusaurus.config.js';
@@ -18,51 +16,35 @@ import sidebars from '../../sidebars.js';
  * @since 0.0.0
  */
 describe('CookieGate docs configuration', () => {
-  afterEach(() => {
-    vi.unstubAllEnvs();
-
-    vi.resetModules();
-
-    return;
-  });
-
-  it('keeps optional trackers out of the preset’s unconditional HTML injection', () => {
-    expect(config['presets']).not.toHaveProperty('0.1.analytics.googleAnalytics');
-
-    expect(config['presets']).not.toHaveProperty('0.1.analytics.metaPixel');
-
-    expect(config['presets']).not.toHaveProperty('0.1.analytics.clarity');
+  it('loads the CookieGate banner from the cbnventures Worker through the preset', () => {
+    expect(config['presets']).toHaveProperty('0.1.cookieGate', {
+      endpoint: 'https://crumbs.cbnventures.io',
+      bannerId: 'cookiegate',
+    });
 
     return;
   });
 
-  it('omits the consent analytics loader when endpoint or banner ID is unset or blank', async () => {
-    vi.stubEnv('COOKIEGATE_DOCS_ENDPOINT', '   ');
-    vi.stubEnv('COOKIEGATE_DOCS_BANNER_ID', '');
-
-    vi.resetModules();
-
-    expect((await import('../../docusaurus.config.js'))['default']['scripts']).toEqual([]);
+  it('passes the approved tracker IDs to the preset, which loads them only after consent', () => {
+    expect(config['presets']).toHaveProperty('0.1.analytics', {
+      googleAnalytics: {
+        measurementId: 'G-R4VTB0TE6E',
+      },
+      metaPixel: {
+        pixelId: '1351076585685228',
+      },
+      clarity: {
+        projectId: 'zsk5x4xyjr',
+      },
+    });
 
     return;
   });
 
-  it('emits the consent analytics loader with approved tracker IDs when configured', async () => {
-    vi.stubEnv('COOKIEGATE_DOCS_ENDPOINT', 'https://consent.example.com');
-    vi.stubEnv('COOKIEGATE_DOCS_BANNER_ID', 'docs-banner');
+  it('no longer adds the environment-gated consent analytics loader', () => {
+    expect(config['scripts']).toEqual([]);
 
-    vi.resetModules();
-
-    expect((await import('../../docusaurus.config.js'))['default']['scripts']).toEqual([{
-      'id': 'cookiegate-docs-analytics',
-      'src': '/consent-analytics.js',
-      'type': 'module',
-      'data-endpoint': 'https://consent.example.com',
-      'data-cookiegate-banner': 'docs-banner',
-      'data-google-analytics': 'G-R4VTB0TE6E',
-      'data-meta-pixel': '1351076585685228',
-      'data-clarity': 'zsk5x4xyjr',
-    }]);
+    expect(JSON.stringify(config)).not.toContain('consent-analytics.js');
 
     return;
   });

@@ -15,6 +15,7 @@
   "banner": {
     "title": "Persónuverndarstillingar þínar",
     "description": "Skoðaðu hvaða valfrjálsar vafrakökur og sambærileg tækni eru virkar. Þú getur hafnað öllu eða breytt einstökum stillingum.",
+    "description_without_reject_all": "Skoðaðu hvaða valfrjálsar vafrakökur og sambærileg tækni eru virkar. Þú getur kveikt eða slökkt á hverri og einni undir Stillingar.",
     "accept_all_label": "Samþykkja allt",
     "reject_all_label": "Hafna öllu",
     "preferences_label": "Stillingar",

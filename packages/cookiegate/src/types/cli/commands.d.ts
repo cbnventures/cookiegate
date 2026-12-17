@@ -15,7 +15,10 @@ import type {
   Shared_ConsentTag,
   Shared_CookieGateConfig,
   Shared_DefaultMode,
+  Shared_RejectAllConfig,
+  Shared_RejectAllInput,
   Shared_RejectAllMode,
+  Shared_RejectAllPlacement,
   Shared_UnknownRegionMode,
 } from '../shared.d.ts';
 
@@ -60,6 +63,15 @@ export type Cli_Commands_Response = Response;
 export type Cli_Commands_Preset = Shared_BannerPreset;
 export type Cli_Commands_Theme = Shared_BannerTheme;
 export type Cli_Commands_RejectAll = Shared_RejectAllMode;
+export type Cli_Commands_RejectAllPlacement = Shared_RejectAllPlacement;
+export type Cli_Commands_RejectAllPlacements = Shared_RejectAllPlacement[];
+export type Cli_Commands_RejectAllConfig = Shared_RejectAllConfig;
+export type Cli_Commands_RejectAllInput = Shared_RejectAllInput | undefined;
+export type Cli_Commands_RejectAllOptions = {
+  rejectAll?: Shared_RejectAllMode | undefined;
+  rejectAllFirstScreen?: Shared_RejectAllPlacement | undefined;
+  rejectAllPreferences?: Shared_RejectAllPlacement | undefined;
+};
 export type Cli_Commands_UnknownRegionMode = Shared_UnknownRegionMode;
 export type Cli_Commands_DefaultMode = Shared_DefaultMode;
 export type Cli_Commands_Design = Shared_BannerDesign;
@@ -74,7 +86,7 @@ export type Cli_Commands_CancelState = {
 export type Cli_Commands_PresetDefaults = {
   'default_mode': Shared_DefaultMode;
   'opt_out_default_on': boolean;
-  'reject_all': Shared_RejectAllMode;
+  'reject_all': Shared_RejectAllConfig;
   'honor_gpc': boolean;
   'unknown_region_mode': Shared_UnknownRegionMode;
   'dismissible': boolean;
@@ -110,6 +122,8 @@ export type Cli_Commands_BannerAddOptions = {
   consentMaxAgeDays?: number | undefined;
   rejectAll?: Shared_RejectAllMode | undefined;
   rejectAllRegions?: string | undefined;
+  rejectAllFirstScreen?: Shared_RejectAllPlacement | undefined;
+  rejectAllPreferences?: Shared_RejectAllPlacement | undefined;
   unknownRegionMode?: Shared_UnknownRegionMode | undefined;
   embeddedPolicyUpdated?: string | undefined;
   embeddedPolicyBody?: string | undefined;
@@ -138,6 +152,8 @@ export type Cli_Commands_BannerEditOptions = {
   consentMaxAgeDays?: number | undefined;
   rejectAll?: Shared_RejectAllMode | undefined;
   rejectAllRegions?: string | undefined;
+  rejectAllFirstScreen?: Shared_RejectAllPlacement | undefined;
+  rejectAllPreferences?: Shared_RejectAllPlacement | undefined;
   unknownRegionMode?: Shared_UnknownRegionMode | undefined;
   embeddedPolicyUpdated?: string | undefined;
   embeddedPolicyBody?: string | undefined;

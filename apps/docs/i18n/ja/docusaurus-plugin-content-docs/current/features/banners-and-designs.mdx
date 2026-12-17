@@ -61,7 +61,7 @@ import policyModalPreview from './_assets_/banners-and-designs-6.png';
 
 ### 詳細設定パネル \{#preferences-panel}
 
-**詳細設定** をクリックすると、設定済みの各トラッキングタグに対するフラットなトグルが展開され、`reject_all` の設定にかかわらず拒否コントロールが常に表示されます。
+**詳細設定** をクリックすると、設定済みの各トラッキングタグに対するフラットなトグルが展開され、訪問者はいつでもタグをオフにできます。**すべて拒否** もそこに表示するかどうかは `reject_all.preferences` で決まります。
 
 <img src={preferencesPreview} alt="CookieGate 詳細設定ドロワーのプレビュー" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
 
@@ -152,7 +152,7 @@ npx cookiegate banner edit --id main-site \
 
 - **配置（`position`）** — `bottom-bar`、`bottom-left`、`bottom-right`（デフォルト `bottom-right`）から選択します。
 - **閉じる操作と背景マスク（`dismissible`）** — デフォルトは `true`（背景マスクなし）です。`false`（`--no-dismissible`）にすると、ページ利用前に選択を求める背景を暗くしたブロッキング表示のネイティブ `<dialog>` モーダルとして表示されます。同意前でもプライバシーポリシーのリンクはクリックできます。
-- **拒否ボタン（`reject_all`）** — `"always"`（`strict` プリセットのデフォルト）はすべての地域で最初の画面に **すべて拒否** を表示します。`"as-required"`（`balanced` で使用）は `requires_opt_in` が `true` のときのみ最初の画面に表示し、**詳細設定** 内には常に表示します。`"preferences-only"` は最初の画面では非表示にし、**詳細設定** 内にのみ表示します。`reject_all_regions` を追加すると、`"as-required"` で最初の画面にボタンを表示する対象を一部のオプトイン地域に限定できます。
+- **拒否ボタン（`reject_all`）** — `first_screen` は最初の画面、`preferences` は **詳細設定** パネルを指定します。どちらも `"always"`、`"as-required"`（必要な地域のみ）、`"never"` を取ります。`strict` プリセット（デフォルト）は両方とも `"always"` で、`balanced` と `permissive` は最初の画面では `"as-required"`、**詳細設定** 内では `"always"` です。`reject_all_regions` を追加すると、`"as-required"` の対象を一部のオプトイン地域に限定できます。従来の文字列 `"always"`、`"as-required"`、`"preferences-only"` も引き続き使えます。
 - **地域表示（`show_location`）** — デフォルトは `false` です。`true` にすると、リクエストから検出されたCloudflareの大まかな国・地域コードを表示します（表示専用）。
 - **ホストサイト側の上書き** — ページ側から `window.CookieGateOptions` で `theme`、`design`、`position`、`dismissible`、`showLocation` を上書きできます。`config.json` のコンプライアンス設定には影響しません。
 

@@ -76,34 +76,36 @@ import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
 
 ## 橫幅旗標（`banner add` 與 `banner edit`） \{#banner-flags-banner-add-and-banner-edit}
 
-| 旗標                                                 | 說明                                                                                     |
-|----------------------------------------------------|----------------------------------------------------------------------------------------|
-| `--id <id>`                                        | 唯一的小寫橫幅代稱（必填）。                                                                         |
-| `--name <name>`                                    | 顯示於 CLI 與互動式選單的內部名稱。                                                                   |
-| `--entity-name <name>`                             | 顯示於橫幅與託管隱私權政策頁面的組織名稱。                                                                  |
-| `--privacy-url <url>`                              | 外部 `https://` 隱私權政策網址。                                                                 |
-| `--embedded-policy-title <title>`                  | 內嵌 Markdown 隱私權政策的標題。                                                                  |
-| `--embedded-policy-updated <date>`                 | 內嵌 Markdown 隱私權政策的更新日期（`YYYY-MM-DD`）。                                                  |
-| `--embedded-policy-body <body>`                    | 內嵌 Markdown 隱私權政策的內文。                                                                  |
-| `--terms-url <url>`                                | 選用的 `https://` 使用條款連結。                                                                 |
-| `--policy-version <version>`                       | 隨決定一併儲存的版本字串；遞增此值可重新提示回訪訪客。                                                            |
-| `--consent-max-age-days <days>`                    | 已儲存的選擇在橫幅再次詢問前維持有效的天數（預設 `365`）。                                                       |
-| `--origin <origin>`                                | `banner add` 使用的允許來源（可重複指定）。                                                           |
-| `--add-origin <origin>`                            | 在 `banner edit` 中新增允許來源（可重複指定）。                                                        |
-| `--remove-origin <origin>`                         | 在 `banner edit` 中移除允許來源（可重複指定）。                                                        |
-| `--preset <preset>`                                | 初始隱私權預設組態：`strict`、`balanced`、`permissive` 或 `custom`。                                 |
-| `--opt-out-default-on` / `--no-opt-out-default-on` | 開啟或關閉符合條件的 opt-out 造訪自動啟動追蹤。預設關閉。                                                      |
-| `--default-mode <mode>`                            | 同意模式：`opt-in` 或 `opt-out`。                                                             |
-| `--unknown-region-mode <mode>`                     | 無法取得地區時的備用模式：`opt-in`（安全關閉）或 `opt-out`。                                                |
-| `--theme <theme>`                                  | 預設配色模式：`auto`、`light` 或 `dark`。                                                        |
-| `--design <design>`                                | 視覺預設版型：`minimal-bar`、`floating-card`、`frosted-glass` 或 `docs-native`。                  |
-| `--position <position>`                            | 顯示位置：`bottom-bar`、`bottom-left` 或 `bottom-right`。                                      |
-| `--dismissible` / `--no-dismissible`               | 允許未做決定即關閉，或在具阻擋遮罩的 `<dialog>` 視窗中要求先做選擇。                                               |
-| `--show-location` / `--no-show-location`           | 在提示中顯示或隱藏粗略的 Cloudflare 國家與地區代碼。                                                       |
-| `--reject-all <mode>`                              | 控制「全部拒絕」按鈕顯示方式：`always`、`as-required` 或 `preferences-only`。                            |
-| `--reject-all-regions <codes>`                     | 以逗號分隔的 opt-in 地區，這些地區在 `as-required` 下會於第一層畫面顯示「全部拒絕」。在 `banner edit` 中傳入 `""` 可移除此限制。 |
-| `--honor-gpc` / `--no-honor-gpc`                   | 遵循或忽略 Global Privacy Control（`Sec-GPC: 1`）訊號。                                          |
-| `--tags <keys>`                                    | 以逗號分隔的選用追蹤標籤鍵值（適用於 `banner add` 與 `banner edit`）。                                      |
+| 旗標                                                 | 說明                                                                             |
+|----------------------------------------------------|--------------------------------------------------------------------------------|
+| `--id <id>`                                        | 唯一的小寫橫幅代稱（必填）。                                                                 |
+| `--name <name>`                                    | 顯示於 CLI 與互動式選單的內部名稱。                                                           |
+| `--entity-name <name>`                             | 顯示於橫幅與託管隱私權政策頁面的組織名稱。                                                          |
+| `--privacy-url <url>`                              | 外部 `https://` 隱私權政策網址。                                                         |
+| `--embedded-policy-title <title>`                  | 內嵌 Markdown 隱私權政策的標題。                                                          |
+| `--embedded-policy-updated <date>`                 | 內嵌 Markdown 隱私權政策的更新日期（`YYYY-MM-DD`）。                                          |
+| `--embedded-policy-body <body>`                    | 內嵌 Markdown 隱私權政策的內文。                                                          |
+| `--terms-url <url>`                                | 選用的 `https://` 使用條款連結。                                                         |
+| `--policy-version <version>`                       | 隨決定一併儲存的版本字串；遞增此值可重新提示回訪訪客。                                                    |
+| `--consent-max-age-days <days>`                    | 已儲存的選擇在橫幅再次詢問前維持有效的天數（預設 `365`）。                                               |
+| `--origin <origin>`                                | `banner add` 使用的允許來源（可重複指定）。                                                   |
+| `--add-origin <origin>`                            | 在 `banner edit` 中新增允許來源（可重複指定）。                                                |
+| `--remove-origin <origin>`                         | 在 `banner edit` 中移除允許來源（可重複指定）。                                                |
+| `--preset <preset>`                                | 初始隱私權預設組態：`strict`、`balanced`、`permissive` 或 `custom`。                         |
+| `--opt-out-default-on` / `--no-opt-out-default-on` | 開啟或關閉符合條件的 opt-out 造訪自動啟動追蹤。預設關閉。                                              |
+| `--default-mode <mode>`                            | 同意模式：`opt-in` 或 `opt-out`。                                                     |
+| `--unknown-region-mode <mode>`                     | 無法取得地區時的備用模式：`opt-in`（安全關閉）或 `opt-out`。                                        |
+| `--theme <theme>`                                  | 預設配色模式：`auto`、`light` 或 `dark`。                                                |
+| `--design <design>`                                | 視覺預設版型：`minimal-bar`、`floating-card`、`frosted-glass` 或 `docs-native`。          |
+| `--position <position>`                            | 顯示位置：`bottom-bar`、`bottom-left` 或 `bottom-right`。                              |
+| `--dismissible` / `--no-dismissible`               | 允許未做決定即關閉，或在具阻擋遮罩的 `<dialog>` 視窗中要求先做選擇。                                       |
+| `--show-location` / `--no-show-location`           | 在提示中顯示或隱藏粗略的 Cloudflare 國家與地區代碼。                                               |
+| `--reject-all <mode>`                              | 同時設定「全部拒絕」兩個位置的簡寫：`always`、`as-required` 或 `preferences-only`。                 |
+| `--reject-all-first-screen <placement>`            | 第一層畫面的「全部拒絕」：`always`、`as-required` 或 `never`。會覆寫 `--reject-all`。              |
+| `--reject-all-preferences <placement>`             | 偏好設定內的「全部拒絕」：`always`、`as-required` 或 `never`。會覆寫 `--reject-all`。              |
+| `--reject-all-regions <codes>`                     | 以逗號分隔的 opt-in 地區，`as-required` 會在這些地區顯示「全部拒絕」。在 `banner edit` 中傳入 `""` 可移除此限制。 |
+| `--honor-gpc` / `--no-honor-gpc`                   | 遵循或忽略 Global Privacy Control（`Sec-GPC: 1`）訊號。                                  |
+| `--tags <keys>`                                    | 以逗號分隔的選用追蹤標籤鍵值（適用於 `banner add` 與 `banner edit`）。                              |
 
 ## 設定旗標（`settings edit`） \{#settings-flags-settings-edit}
 

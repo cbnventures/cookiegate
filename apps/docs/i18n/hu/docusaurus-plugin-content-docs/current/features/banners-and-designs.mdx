@@ -61,7 +61,7 @@ Az alapértelmezett kompakt kártya, amely kifejezetten műszaki dokumentációk
 
 ### Beállítások panel \{#preferences-panel}
 
-A **Beállítások** gombra kattintva megnyílnak a beállított követési tagek egyedi kapcsolói, és a `reject_all` beállítástól függetlenül mindig elérhetők az elutasítási vezérlők is.
+A **Beállítások** gombra kattintva megnyílnak a beállított követési tagek egyedi kapcsolói, így a látogatók a tageket mindig kikapcsolhatják. A `reject_all.preferences` dönti el, hogy az **Összes elutasítása** gomb ott is megjelenik-e.
 
 <img src={preferencesPreview} alt="CookieGate Beállítások panel előnézet" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
 
@@ -152,7 +152,7 @@ npx cookiegate banner edit --id main-site \
 
 - **Pozíció (`position`)** – Helyezd el az értesítést a `bottom-bar`, `bottom-left` vagy `bottom-right` pozícióban (alapértelmezés: `bottom-right`).
 - **Bezárhatóság és háttérmaszk (`dismissible`)** – Alapértelmezés: `true` (nincs háttérmaszk). Állítsd `false` értékre (`--no-dismissible`), ha a bannert natív `<dialog>` modális ablakban, sötétített blokkoló háttérrel szeretnéd megnyitni, így a látogatóknak dönteniük kell az oldal használata előtt; az Adatvédelmi tájékoztató link a hozzájárulás előtt is kattintható marad.
-- **Elutasítás gomb (`reject_all`)** – Az `"always"` (alapértelmezett, a `strict` sablonból) mindenhol megjeleníti az **Összes elutasítása** gombot az első képernyőn, míg az `"as-required"` (a `balanced` sablon használja) csak akkor mutatja az első képernyőn, ha a `requires_opt_in` értéke `true`, a **Beállítások** panelen viszont mindig. Állítsd `"preferences-only"` értékre, ha el szeretnéd rejteni az első képernyőn, miközben a **Beállítások** panelen megmarad. A `reject_all_regions` megadásával az `"as-required"` esetén az első képernyős gombot az opt-in régióid egy részére korlátozhatod.
+- **Elutasítás gomb (`reject_all`)** – A `first_screen` az első képernyőt, a `preferences` a **Beállítások** panelt szabályozza. Mindkettő értéke `"always"`, `"as-required"` (csak ott, ahol szükséges) vagy `"never"` lehet. A `strict` sablon (alapértelmezett) mindkettőhöz `"always"` értéket használ, a `balanced` és a `permissive` pedig az első képernyőn `"as-required"`, a **Beállítások** panelen `"always"` értéket. A `reject_all_regions` megadásával az `"as-required"` hatását az opt-in régióid egy részére korlátozhatod. A régi `"always"`, `"as-required"` és `"preferences-only"` sztringek továbbra is működnek.
 - **Tartózkodási hely megjelenítése (`show_location`)** – Alapértelmezés: `false`. Ha `true`, megjeleníti a kéréshez felismert hozzávetőleges Cloudflare ország- és régiókódot (csak megjelenítésre).
 - **Oldaloldali felülírások** – Az oldalak a `window.CookieGateOptions` objektumban felülírhatják a `theme`, `design`, `position`, `dismissible` és `showLocation` értékeket anélkül, hogy ez a `config.json` megfelelőségi beállításait érintené.
 

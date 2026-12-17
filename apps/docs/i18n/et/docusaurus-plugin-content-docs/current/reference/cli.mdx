@@ -76,34 +76,36 @@ Iga otsekäsk aktsepteerib lippe `-c, --config <path>` või `-w, --worker <name>
 
 ## Bänneri lipud (`banner add` ja `banner edit`) \{#banner-flags-banner-add-and-banner-edit}
 
-| Lipp                                               | Kirjeldus                                                                                                                                                         |
-|----------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `--id <id>`                                        | Unikaalne väiketähtedes bänneri tunnus (kohustuslik).                                                                                                             |
-| `--name <name>`                                    | Sisemine kuvatav nimi CLI-s ja interaktiivses menüüs.                                                                                                             |
-| `--entity-name <name>`                             | Organisatsiooni nimi, mida kuvatakse bänneris ja majutatud privaatsuspoliitika lehel.                                                                             |
-| `--privacy-url <url>`                              | Väline `https://` privaatsuspoliitika URL.                                                                                                                        |
-| `--embedded-policy-title <title>`                  | Manustatud Markdown-privaatsuspoliitika pealkiri.                                                                                                                 |
-| `--embedded-policy-updated <date>`                 | Kalendrikuupäev (`YYYY-MM-DD`) manustatud Markdown-privaatsuspoliitika jaoks.                                                                                     |
-| `--embedded-policy-body <body>`                    | Manustatud privaatsuspoliitika Markdown-sisu.                                                                                                                     |
-| `--terms-url <url>`                                | Valikuline `https://` kasutustingimuste link.                                                                                                                     |
-| `--policy-version <version>`                       | Otsustega koos salvestatav versioonistring; muuda seda, et naasvatelt külastajatelt uuesti küsida.                                                                |
-| `--consent-max-age-days <days>`                    | Päevade arv, mille jooksul salvestatud valik kehtib, enne kui bänner uuesti küsib (vaikimisi `365`).                                                              |
-| `--origin <origin>`                                | Lubatud päritolu käsule `banner add` (korratav).                                                                                                                  |
-| `--add-origin <origin>`                            | Lisab lubatud päritolu käsuga `banner edit` (korratav).                                                                                                           |
-| `--remove-origin <origin>`                         | Eemaldab lubatud päritolu käsuga `banner edit` (korratav).                                                                                                        |
-| `--preset <preset>`                                | Algne privaatsuseelseadistus: `strict`, `balanced`, `permissive` või `custom`.                                                                                    |
-| `--opt-out-default-on` / `--no-opt-out-default-on` | Lubab või keelab automaatse käivitamise sobivatel opt-out külastustel. Vaikimisi väljas.                                                                          |
-| `--default-mode <mode>`                            | Nõusolekurežiim: `opt-in` või `opt-out`.                                                                                                                          |
-| `--unknown-region-mode <mode>`                     | Varurežiim tundmatu asukoha korral: `opt-in` (fail-closed) või `opt-out`.                                                                                         |
-| `--theme <theme>`                                  | Vaikimisi värviskeem: `auto`, `light` või `dark`.                                                                                                                 |
-| `--design <design>`                                | Visuaalne kujundus: `minimal-bar`, `floating-card`, `frosted-glass` või `docs-native`.                                                                            |
-| `--position <position>`                            | Paigutus: `bottom-bar`, `bottom-left` või `bottom-right`.                                                                                                         |
-| `--dismissible` / `--no-dismissible`               | Lubab sulgemise ilma otsustamata või nõuab valikut blokeeriva `<dialog>` modaaltaustaga.                                                                          |
-| `--show-location` / `--no-show-location`           | Kuvab või peidab aknas Cloudflare'i ligikaudsed riigi- ja piirkonnakoodid.                                                                                        |
-| `--reject-all <mode>`                              | Kuvab nupu Keeldu kõigist režiimis `always`, `as-required` või `preferences-only`.                                                                                |
-| `--reject-all-regions <codes>`                     | Komadega eraldatud opt-in piirkonnad, kus režiimis `as-required` kuvatakse Keeldu kõigist esimesel ekraanil. Käsus `banner edit` anna `""`, et piirang eemaldada. |
-| `--honor-gpc` / `--no-honor-gpc`                   | Austab või eirab Global Privacy Control (`Sec-GPC: 1`) signaale.                                                                                                  |
-| `--tags <keys>`                                    | Komadega eraldatud valikuliste jälgimismärgendite võtmed (`banner add` ja `banner edit`).                                                                         |
+| Lipp                                               | Kirjeldus                                                                                                                          |
+|----------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------|
+| `--id <id>`                                        | Unikaalne väiketähtedes bänneri tunnus (kohustuslik).                                                                              |
+| `--name <name>`                                    | Sisemine kuvatav nimi CLI-s ja interaktiivses menüüs.                                                                              |
+| `--entity-name <name>`                             | Organisatsiooni nimi, mida kuvatakse bänneris ja majutatud privaatsuspoliitika lehel.                                              |
+| `--privacy-url <url>`                              | Väline `https://` privaatsuspoliitika URL.                                                                                         |
+| `--embedded-policy-title <title>`                  | Manustatud Markdown-privaatsuspoliitika pealkiri.                                                                                  |
+| `--embedded-policy-updated <date>`                 | Kalendrikuupäev (`YYYY-MM-DD`) manustatud Markdown-privaatsuspoliitika jaoks.                                                      |
+| `--embedded-policy-body <body>`                    | Manustatud privaatsuspoliitika Markdown-sisu.                                                                                      |
+| `--terms-url <url>`                                | Valikuline `https://` kasutustingimuste link.                                                                                      |
+| `--policy-version <version>`                       | Otsustega koos salvestatav versioonistring; muuda seda, et naasvatelt külastajatelt uuesti küsida.                                 |
+| `--consent-max-age-days <days>`                    | Päevade arv, mille jooksul salvestatud valik kehtib, enne kui bänner uuesti küsib (vaikimisi `365`).                               |
+| `--origin <origin>`                                | Lubatud päritolu käsule `banner add` (korratav).                                                                                   |
+| `--add-origin <origin>`                            | Lisab lubatud päritolu käsuga `banner edit` (korratav).                                                                            |
+| `--remove-origin <origin>`                         | Eemaldab lubatud päritolu käsuga `banner edit` (korratav).                                                                         |
+| `--preset <preset>`                                | Algne privaatsuseelseadistus: `strict`, `balanced`, `permissive` või `custom`.                                                     |
+| `--opt-out-default-on` / `--no-opt-out-default-on` | Lubab või keelab automaatse käivitamise sobivatel opt-out külastustel. Vaikimisi väljas.                                           |
+| `--default-mode <mode>`                            | Nõusolekurežiim: `opt-in` või `opt-out`.                                                                                           |
+| `--unknown-region-mode <mode>`                     | Varurežiim tundmatu asukoha korral: `opt-in` (fail-closed) või `opt-out`.                                                          |
+| `--theme <theme>`                                  | Vaikimisi värviskeem: `auto`, `light` või `dark`.                                                                                  |
+| `--design <design>`                                | Visuaalne kujundus: `minimal-bar`, `floating-card`, `frosted-glass` või `docs-native`.                                             |
+| `--position <position>`                            | Paigutus: `bottom-bar`, `bottom-left` või `bottom-right`.                                                                          |
+| `--dismissible` / `--no-dismissible`               | Lubab sulgemise ilma otsustamata või nõuab valikut blokeeriva `<dialog>` modaaltaustaga.                                           |
+| `--show-location` / `--no-show-location`           | Kuvab või peidab aknas Cloudflare'i ligikaudsed riigi- ja piirkonnakoodid.                                                         |
+| `--reject-all <mode>`                              | Lühend mõlema Keeldu kõigist kuvamise koha jaoks: `always`, `as-required` või `preferences-only`.                                  |
+| `--reject-all-first-screen <placement>`            | Keeldu kõigist esimesel ekraanil: `always`, `as-required` või `never`. Alistab valiku `--reject-all`.                              |
+| `--reject-all-preferences <placement>`             | Keeldu kõigist Eelistustes: `always`, `as-required` või `never`. Alistab valiku `--reject-all`.                                    |
+| `--reject-all-regions <codes>`                     | Komadega eraldatud opt-in piirkonnad, kus `as-required` kuvab Keeldu kõigist. Käsus `banner edit` anna `""`, et piirang eemaldada. |
+| `--honor-gpc` / `--no-honor-gpc`                   | Austab või eirab Global Privacy Control (`Sec-GPC: 1`) signaale.                                                                   |
+| `--tags <keys>`                                    | Komadega eraldatud valikuliste jälgimismärgendite võtmed (`banner add` ja `banner edit`).                                          |
 
 ## Seadete lipud (`settings edit`) \{#settings-flags-settings-edit}
 

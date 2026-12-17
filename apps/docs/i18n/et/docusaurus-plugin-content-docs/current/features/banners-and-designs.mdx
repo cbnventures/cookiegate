@@ -61,7 +61,7 @@ Vaikimisi kompaktne kaart, mis on kujundatud puhtalt tehnilise dokumentatsiooni 
 
 ### Eelistuste paneel \{#preferences-panel}
 
-Nupul **Eelistused** klõpsamine avab iga seadistatud jälgimismärgendi jaoks eraldi lülitid ja sisaldab alati keeldumisnuppe sõltumata `reject_all` seadest.
+Nupul **Eelistused** klõpsamine avab iga seadistatud jälgimismärgendi jaoks eraldi lülitid, nii et külastajad saavad märgendid alati välja lülitada. `reject_all.preferences` määrab, kas **Keeldu kõigist** kuvatakse seal samuti.
 
 <img src={preferencesPreview} alt="CookieGate Eelistuste paneeli eelvaade" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
 
@@ -152,7 +152,7 @@ npx cookiegate banner edit --id main-site \
 
 - **Asukoht (`position`)** — Paiguta aken asukohta `bottom-bar`, `bottom-left` või `bottom-right` (vaikimisi `bottom-right`).
 - **Sulgemine ja taustamask (`dismissible`)** — Vaikimisi `true` (ilma taustamaskita). Määra `false` (`--no-dismissible`), et avada bänner brauseri `<dialog>` modaalaknas tumendatud blokeeriva taustaga, nii et külastaja peab enne lehe kasutamist valiku tegema; privaatsuspoliitika link jääb klõpsatavaks ka enne nõusoleku andmist.
-- **Keeldumisnupp (`reject_all`)** — `"always"` (vaikimisi, eelseadistusest `strict`) kuvab nupu **Keeldu kõigist** esimesel ekraanil kõikjal, samas kui `"as-required"` (kasutusel eelseadistuses `balanced`) kuvab seda esimesel ekraanil ainult siis, kui `requires_opt_in` on `true`, ning alati **Eelistuste** vaates. Määra `"preferences-only"`, et peita see esimeselt ekraanilt, jättes selle alles **Eelistuste** vaatesse. Välja `reject_all_regions` abil saad seadega `"as-required"` piirata esimese ekraani nuppu ainult mõne sinu opt-in piirkonnaga.
+- **Keeldumisnupp (`reject_all`)** — `first_screen` määrab esimese ekraani ja `preferences` **Eelistuste** paneeli. Kumbki saab väärtuse `"always"`, `"as-required"` (ainult piirkondades, kus seda vaja on) või `"never"`. Eelseadistus `strict` (vaikimisi) kasutab mõlemal `"always"`, eelseadistused `balanced` ja `permissive` aga esimesel ekraanil `"as-required"` ning **Eelistustes** `"always"`. Lisa `reject_all_regions`, et piirata `"as-required"` mõne sinu opt-in piirkonnaga. Vanemad stringid `"always"`, `"as-required"` ja `"preferences-only"` töötavad endiselt.
 - **Asukoha kuvamine (`show_location`)** — Vaikimisi `false`. Kui väärtus on `true`, kuvatakse päringu jaoks tuvastatud Cloudflare'i ligikaudne riigi- ja piirkonnakood (ainult kuvamiseks).
 - **Host-saidi ülekirjutused** — Lehed saavad objektis `window.CookieGateOptions` üle kirjutada väärtused `theme`, `design`, `position`, `dismissible` ja `showLocation`, mõjutamata failis `config.json` olevaid vastavusreegleid.
 

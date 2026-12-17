@@ -12,11 +12,6 @@ import type { DocusaurusNovaConfig } from '@cbnventures/docusaurus-preset-nova/t
  */
 const identity = new NovaIdentity().forDocs();
 
-// Configure an opt-in Worker banner for this docs origin with the
-// google_analytics, meta_pixel, and microsoft_clarity tag keys.
-const cookieGateEndpoint = (process.env['COOKIEGATE_DOCS_ENDPOINT'] ?? '').trim();
-const cookieGateBannerId = (process.env['COOKIEGATE_DOCS_BANNER_ID'] ?? '').trim();
-
 /**
  * Docusaurus - Config.
  *
@@ -51,19 +46,7 @@ const config: DocusaurusNovaConfig = {
   // Static Assets.
   staticDirectories: ['static'],
   baseUrlIssueBanner: true,
-  scripts: (
-    cookieGateEndpoint.length > 0
-    && cookieGateBannerId.length > 0
-  ) ? [{
-        'id': 'cookiegate-docs-analytics',
-        'src': `${identity['baseUrl'] ?? '/'}consent-analytics.js`,
-        'type': 'module',
-        'data-endpoint': cookieGateEndpoint,
-        'data-cookiegate-banner': cookieGateBannerId,
-        'data-google-analytics': 'G-R4VTB0TE6E',
-        'data-meta-pixel': '1351076585685228',
-        'data-clarity': 'zsk5x4xyjr',
-      }] : [],
+  scripts: [],
   stylesheets: [],
   clientModules: [],
   themes: [],
@@ -246,8 +229,24 @@ const config: DocusaurusNovaConfig = {
         },
       },
 
+      // CookieGate.
+      cookieGate: {
+        endpoint: 'https://crumbs.cbnventures.io',
+        bannerId: 'cookiegate',
+      },
+
       // Analytics.
-      analytics: undefined,
+      analytics: {
+        googleAnalytics: {
+          measurementId: 'G-R4VTB0TE6E',
+        },
+        metaPixel: {
+          pixelId: '1351076585685228',
+        },
+        clarity: {
+          projectId: 'zsk5x4xyjr',
+        },
+      },
 
       // Search.
       search: {

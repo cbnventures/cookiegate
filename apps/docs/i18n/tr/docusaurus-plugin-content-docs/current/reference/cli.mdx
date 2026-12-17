@@ -76,34 +76,36 @@ Her doğrudan komut (`worker` alt komutları ve `init` hariç) `-c, --config <pa
 
 ## Banner Bayrakları (`banner add` ve `banner edit`) \{#banner-flags-banner-add-and-banner-edit}
 
-| Bayrak                                             | Açıklama                                                                                                                                                         |
-|----------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `--id <id>`                                        | Benzersiz küçük harfli banner tanımlayıcısı (zorunlu).                                                                                                           |
-| `--name <name>`                                    | CLI ve etkileşimli menüde gösterilen dahili görünen ad.                                                                                                          |
-| `--entity-name <name>`                             | Banner'da ve barındırılan gizlilik politikası sayfasında gösterilen kuruluş adı.                                                                                 |
-| `--privacy-url <url>`                              | Harici `https://` gizlilik politikası URL'si.                                                                                                                    |
-| `--embedded-policy-title <title>`                  | Satır içi Markdown gizlilik politikası başlığı.                                                                                                                  |
-| `--embedded-policy-updated <date>`                 | Satır içi Markdown gizlilik politikası takvim tarihi (`YYYY-MM-DD`).                                                                                             |
-| `--embedded-policy-body <body>`                    | Satır içi Markdown gizlilik politikası gövdesi.                                                                                                                  |
-| `--terms-url <url>`                                | İsteğe bağlı `https://` Kullanım Koşulları bağlantısı.                                                                                                           |
-| `--policy-version <version>`                       | Kararlarla birlikte kaydedilen sürüm dizesi; geri dönen ziyaretçilere yeniden sormak için artırın.                                                               |
-| `--consent-max-age-days <days>`                    | Kaydedilen tercihin banner yeniden sormadan önce geçerli kaldığı gün sayısı (varsayılan `365`).                                                                  |
-| `--origin <origin>`                                | `banner add` için izin verilen kaynak (tekrarlanabilir).                                                                                                         |
-| `--add-origin <origin>`                            | `banner edit` içinde izin verilen kaynak ekler (tekrarlanabilir).                                                                                                |
-| `--remove-origin <origin>`                         | `banner edit` içinde izin verilen kaynağı kaldırır (tekrarlanabilir).                                                                                            |
-| `--preset <preset>`                                | Başlangıç gizlilik ön ayarı: `strict`, `balanced`, `permissive` veya `custom`.                                                                                   |
-| `--opt-out-default-on` / `--no-opt-out-default-on` | Uygun opt-out ziyaretlerinde otomatik başlatmayı açar veya kapatır. Varsayılan olarak kapalıdır.                                                                 |
-| `--default-mode <mode>`                            | Onay modu: `opt-in` veya `opt-out`.                                                                                                                              |
-| `--unknown-region-mode <mode>`                     | Konum bilinmediğinde yedek davranış: `opt-in` (güvenli-kapalı) veya `opt-out`.                                                                                   |
-| `--theme <theme>`                                  | Varsayılan renk teması: `auto`, `light` veya `dark`.                                                                                                             |
-| `--design <design>`                                | Görsel ön ayar: `minimal-bar`, `floating-card`, `frosted-glass` veya `docs-native`.                                                                              |
-| `--position <position>`                            | Konum: `bottom-bar`, `bottom-left` veya `bottom-right`.                                                                                                          |
-| `--dismissible` / `--no-dismissible`               | Karar vermeden kapatmaya izin verir veya karartılmış engelleyici `<dialog>` penceresinde seçim zorunlu kılar.                                                    |
-| `--show-location` / `--no-show-location`           | İstemin içinde kaba Cloudflare ülke ve bölge kodlarını gösterir veya gizler.                                                                                     |
-| `--reject-all <mode>`                              | Tümünü reddet düğmesi görünürlüğü: `always`, `as-required` veya `preferences-only`.                                                                              |
-| `--reject-all-regions <codes>`                     | `as-required` altında ilk ekranda Tümünü reddet düğmesini gösteren, virgülle ayrılmış opt-in bölgeleri. `banner edit` içinde sınırı kaldırmak için `""` geçirin. |
-| `--honor-gpc` / `--no-honor-gpc`                   | Global Privacy Control (`Sec-GPC: 1`) sinyallerini dikkate alır veya yok sayar.                                                                                  |
-| `--tags <keys>`                                    | Virgülle ayrılmış isteğe bağlı izleme etiketi anahtarları (`banner add` ve `banner edit`).                                                                       |
+| Bayrak                                             | Açıklama                                                                                                                                                 |
+|----------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `--id <id>`                                        | Benzersiz küçük harfli banner tanımlayıcısı (zorunlu).                                                                                                   |
+| `--name <name>`                                    | CLI ve etkileşimli menüde gösterilen dahili görünen ad.                                                                                                  |
+| `--entity-name <name>`                             | Banner'da ve barındırılan gizlilik politikası sayfasında gösterilen kuruluş adı.                                                                         |
+| `--privacy-url <url>`                              | Harici `https://` gizlilik politikası URL'si.                                                                                                            |
+| `--embedded-policy-title <title>`                  | Satır içi Markdown gizlilik politikası başlığı.                                                                                                          |
+| `--embedded-policy-updated <date>`                 | Satır içi Markdown gizlilik politikası takvim tarihi (`YYYY-MM-DD`).                                                                                     |
+| `--embedded-policy-body <body>`                    | Satır içi Markdown gizlilik politikası gövdesi.                                                                                                          |
+| `--terms-url <url>`                                | İsteğe bağlı `https://` Kullanım Koşulları bağlantısı.                                                                                                   |
+| `--policy-version <version>`                       | Kararlarla birlikte kaydedilen sürüm dizesi; geri dönen ziyaretçilere yeniden sormak için artırın.                                                       |
+| `--consent-max-age-days <days>`                    | Kaydedilen tercihin banner yeniden sormadan önce geçerli kaldığı gün sayısı (varsayılan `365`).                                                          |
+| `--origin <origin>`                                | `banner add` için izin verilen kaynak (tekrarlanabilir).                                                                                                 |
+| `--add-origin <origin>`                            | `banner edit` içinde izin verilen kaynak ekler (tekrarlanabilir).                                                                                        |
+| `--remove-origin <origin>`                         | `banner edit` içinde izin verilen kaynağı kaldırır (tekrarlanabilir).                                                                                    |
+| `--preset <preset>`                                | Başlangıç gizlilik ön ayarı: `strict`, `balanced`, `permissive` veya `custom`.                                                                           |
+| `--opt-out-default-on` / `--no-opt-out-default-on` | Uygun opt-out ziyaretlerinde otomatik başlatmayı açar veya kapatır. Varsayılan olarak kapalıdır.                                                         |
+| `--default-mode <mode>`                            | Onay modu: `opt-in` veya `opt-out`.                                                                                                                      |
+| `--unknown-region-mode <mode>`                     | Konum bilinmediğinde yedek davranış: `opt-in` (güvenli-kapalı) veya `opt-out`.                                                                           |
+| `--theme <theme>`                                  | Varsayılan renk teması: `auto`, `light` veya `dark`.                                                                                                     |
+| `--design <design>`                                | Görsel ön ayar: `minimal-bar`, `floating-card`, `frosted-glass` veya `docs-native`.                                                                      |
+| `--position <position>`                            | Konum: `bottom-bar`, `bottom-left` veya `bottom-right`.                                                                                                  |
+| `--dismissible` / `--no-dismissible`               | Karar vermeden kapatmaya izin verir veya karartılmış engelleyici `<dialog>` penceresinde seçim zorunlu kılar.                                            |
+| `--show-location` / `--no-show-location`           | İstemin içinde kaba Cloudflare ülke ve bölge kodlarını gösterir veya gizler.                                                                             |
+| `--reject-all <mode>`                              | Tümünü reddet için iki yerleşimin birden kısayolu: `always`, `as-required` veya `preferences-only`.                                                      |
+| `--reject-all-first-screen <placement>`            | İlk ekranda Tümünü reddet: `always`, `as-required` veya `never`. `--reject-all` değerini geçersiz kılar.                                                 |
+| `--reject-all-preferences <placement>`             | Tercihler içinde Tümünü reddet: `always`, `as-required` veya `never`. `--reject-all` değerini geçersiz kılar.                                            |
+| `--reject-all-regions <codes>`                     | `as-required` değerinin Tümünü reddet düğmesini gösterdiği, virgülle ayrılmış opt-in bölgeleri. `banner edit` içinde sınırı kaldırmak için `""` geçirin. |
+| `--honor-gpc` / `--no-honor-gpc`                   | Global Privacy Control (`Sec-GPC: 1`) sinyallerini dikkate alır veya yok sayar.                                                                          |
+| `--tags <keys>`                                    | Virgülle ayrılmış isteğe bağlı izleme etiketi anahtarları (`banner add` ve `banner edit`).                                                               |
 
 ## Ayar Bayrakları (`settings edit`) \{#settings-flags-settings-edit}
 

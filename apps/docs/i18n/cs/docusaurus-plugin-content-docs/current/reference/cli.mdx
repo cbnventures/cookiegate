@@ -76,34 +76,36 @@ Každý přímý příkaz přijímá `-c, --config <path>` nebo `-w, --worker <n
 
 ## Přepínače banneru (`banner add` a `banner edit`) \{#banner-flags-banner-add-and-banner-edit}
 
-| Přepínač                                           | Popis                                                                                                                                                        |
-|----------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `--id <id>`                                        | Jedinečný slug banneru malými písmeny (povinné).                                                                                                             |
-| `--name <name>`                                    | Interní zobrazovaný název v CLI a interaktivním menu.                                                                                                        |
-| `--entity-name <name>`                             | Název organizace zobrazovaný v banneru a na hostované stránce zásad ochrany osobních údajů.                                                                  |
-| `--privacy-url <url>`                              | Externí `https://` adresa URL zásad ochrany osobních údajů.                                                                                                  |
-| `--embedded-policy-title <title>`                  | Nadpis pro vložené zásady ochrany osobních údajů v Markdownu.                                                                                                |
-| `--embedded-policy-updated <date>`                 | Kalendářní datum (`YYYY-MM-DD`) pro vložené zásady ochrany osobních údajů v Markdownu.                                                                       |
-| `--embedded-policy-body <body>`                    | Text v Markdownu pro vložené zásady ochrany osobních údajů.                                                                                                  |
-| `--terms-url <url>`                                | Volitelný `https://` odkaz na Podmínky použití.                                                                                                              |
-| `--policy-version <version>`                       | Řetězec verze ukládaný k rozhodnutím; jeho změna znovu vyzve vracející se návštěvníky.                                                                       |
-| `--consent-max-age-days <days>`                    | Počet dnů, po které zůstává uložená volba platná, než se banner zeptá znovu (výchozí `365`).                                                                 |
-| `--origin <origin>`                                | Povolený origin pro `banner add` (lze opakovat).                                                                                                             |
-| `--add-origin <origin>`                            | Přidá povolený origin v `banner edit` (lze opakovat).                                                                                                        |
-| `--remove-origin <origin>`                         | Odebere povolený origin v `banner edit` (lze opakovat).                                                                                                      |
-| `--preset <preset>`                                | Výchozí předvolba soukromí: `strict`, `balanced`, `permissive` nebo `custom`.                                                                                |
-| `--opt-out-default-on` / `--no-opt-out-default-on` | Zapne nebo vypne automatický start u opt-out návštěv splňujících podmínky. Výchozí je vypnuto.                                                               |
-| `--default-mode <mode>`                            | Režim souhlasu: `opt-in` nebo `opt-out`.                                                                                                                     |
-| `--unknown-region-mode <mode>`                     | Záložní režim při neznámé lokalitě: `opt-in` (fail-closed) nebo `opt-out`.                                                                                   |
-| `--theme <theme>`                                  | Výchozí barevný režim: `auto`, `light` nebo `dark`.                                                                                                          |
-| `--design <design>`                                | Vizuální styl: `minimal-bar`, `floating-card`, `frosted-glass` nebo `docs-native`.                                                                           |
-| `--position <position>`                            | Umístění: `bottom-bar`, `bottom-left` nebo `bottom-right`.                                                                                                   |
-| `--dismissible` / `--no-dismissible`               | Povolí zavření bez volby, nebo vynutí volbu v blokujícím modálním `<dialog>` se ztmaveným pozadím.                                                           |
-| `--show-location` / `--no-show-location`           | Zobrazí nebo skryje hrubé kódy země a regionu Cloudflare ve výzvě.                                                                                           |
-| `--reject-all <mode>`                              | Zobrazení tlačítka Odmítnout vše: `always`, `as-required` nebo `preferences-only`.                                                                           |
-| `--reject-all-regions <codes>`                     | Regiony opt-in oddělené čárkami, ve kterých se při `as-required` zobrazí Odmítnout vše na první obrazovce. V `banner edit` omezení odstraníte předáním `""`. |
-| `--honor-gpc` / `--no-honor-gpc`                   | Respektuje nebo ignoruje signály Global Privacy Control (`Sec-GPC: 1`).                                                                                      |
-| `--tags <keys>`                                    | Čárkou oddělené klíče volitelných sledovacích tagů (`banner add` a `banner edit`).                                                                           |
+| Přepínač                                           | Popis                                                                                                                              |
+|----------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------|
+| `--id <id>`                                        | Jedinečný slug banneru malými písmeny (povinné).                                                                                   |
+| `--name <name>`                                    | Interní zobrazovaný název v CLI a interaktivním menu.                                                                              |
+| `--entity-name <name>`                             | Název organizace zobrazovaný v banneru a na hostované stránce zásad ochrany osobních údajů.                                        |
+| `--privacy-url <url>`                              | Externí `https://` adresa URL zásad ochrany osobních údajů.                                                                        |
+| `--embedded-policy-title <title>`                  | Nadpis pro vložené zásady ochrany osobních údajů v Markdownu.                                                                      |
+| `--embedded-policy-updated <date>`                 | Kalendářní datum (`YYYY-MM-DD`) pro vložené zásady ochrany osobních údajů v Markdownu.                                             |
+| `--embedded-policy-body <body>`                    | Text v Markdownu pro vložené zásady ochrany osobních údajů.                                                                        |
+| `--terms-url <url>`                                | Volitelný `https://` odkaz na Podmínky použití.                                                                                    |
+| `--policy-version <version>`                       | Řetězec verze ukládaný k rozhodnutím; jeho změna znovu vyzve vracející se návštěvníky.                                             |
+| `--consent-max-age-days <days>`                    | Počet dnů, po které zůstává uložená volba platná, než se banner zeptá znovu (výchozí `365`).                                       |
+| `--origin <origin>`                                | Povolený origin pro `banner add` (lze opakovat).                                                                                   |
+| `--add-origin <origin>`                            | Přidá povolený origin v `banner edit` (lze opakovat).                                                                              |
+| `--remove-origin <origin>`                         | Odebere povolený origin v `banner edit` (lze opakovat).                                                                            |
+| `--preset <preset>`                                | Výchozí předvolba soukromí: `strict`, `balanced`, `permissive` nebo `custom`.                                                      |
+| `--opt-out-default-on` / `--no-opt-out-default-on` | Zapne nebo vypne automatický start u opt-out návštěv splňujících podmínky. Výchozí je vypnuto.                                     |
+| `--default-mode <mode>`                            | Režim souhlasu: `opt-in` nebo `opt-out`.                                                                                           |
+| `--unknown-region-mode <mode>`                     | Záložní režim při neznámé lokalitě: `opt-in` (fail-closed) nebo `opt-out`.                                                         |
+| `--theme <theme>`                                  | Výchozí barevný režim: `auto`, `light` nebo `dark`.                                                                                |
+| `--design <design>`                                | Vizuální styl: `minimal-bar`, `floating-card`, `frosted-glass` nebo `docs-native`.                                                 |
+| `--position <position>`                            | Umístění: `bottom-bar`, `bottom-left` nebo `bottom-right`.                                                                         |
+| `--dismissible` / `--no-dismissible`               | Povolí zavření bez volby, nebo vynutí volbu v blokujícím modálním `<dialog>` se ztmaveným pozadím.                                 |
+| `--show-location` / `--no-show-location`           | Zobrazí nebo skryje hrubé kódy země a regionu Cloudflare ve výzvě.                                                                 |
+| `--reject-all <mode>`                              | Zkratka pro obě umístění Odmítnout vše: `always`, `as-required` nebo `preferences-only`.                                           |
+| `--reject-all-first-screen <placement>`            | Odmítnout vše na první obrazovce: `always`, `as-required` nebo `never`. Přepíše `--reject-all`.                                    |
+| `--reject-all-preferences <placement>`             | Odmítnout vše v Předvolbách: `always`, `as-required` nebo `never`. Přepíše `--reject-all`.                                         |
+| `--reject-all-regions <codes>`                     | Regiony opt-in oddělené čárkami, ve kterých `as-required` zobrazí Odmítnout vše. V `banner edit` omezení odstraníte předáním `""`. |
+| `--honor-gpc` / `--no-honor-gpc`                   | Respektuje nebo ignoruje signály Global Privacy Control (`Sec-GPC: 1`).                                                            |
+| `--tags <keys>`                                    | Čárkou oddělené klíče volitelných sledovacích tagů (`banner add` a `banner edit`).                                                 |
 
 ## Přepínače nastavení (`settings edit`) \{#settings-flags-settings-edit}
 

@@ -61,7 +61,7 @@ De standaard compacte kaart, ontworpen om strak aan te sluiten bij technische do
 
 ### Voorkeurenpaneel \{#preferences-panel}
 
-Klikken op **Voorkeuren** opent directe schakelaars per geconfigureerde trackingtag en bevat altijd weigerknoppen, ongeacht de instelling van `reject_all`.
+Klikken op **Voorkeuren** opent directe schakelaars per geconfigureerde trackingtag, zodat bezoekers tags altijd kunnen uitschakelen. `reject_all.preferences` bepaalt of **Alles weigeren** daar ook verschijnt.
 
 <img src={preferencesPreview} alt="Voorbeeld van het CookieGate-paneel Voorkeuren" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
 
@@ -152,7 +152,7 @@ npx cookiegate banner edit --id main-site \
 
 - **Positie (`position`)** — Plaats de banner op `bottom-bar`, `bottom-left` of `bottom-right` (standaard `bottom-right`).
 - **Sluitbaarheid en achtergrond (`dismissible`)** — Standaard `true` (zonder blokkerende achtergrond). Zet dit op `false` (`--no-dismissible`) om de banner in een native `<dialog>`-venster met gedimde achtergrond te openen, zodat bezoekers eerst een keuze moeten maken; de link naar het privacybeleid blijft klikbaar vóór toestemming.
-- **Weigerknop (`reject_all`)** — `"always"` (standaard, uit de preset `strict`) toont **Alles weigeren** overal op het eerste scherm, terwijl `"as-required"` (gebruikt door `balanced`) deze alleen op het eerste scherm toont wanneer `requires_opt_in` gelijk is aan `true`, en altijd binnen **Voorkeuren**. Gebruik `"preferences-only"` om de knop op het eerste scherm te verbergen maar binnen **Voorkeuren** te behouden. Voeg `reject_all_regions` toe om de knop op het eerste scherm bij `"as-required"` te beperken tot een deel van je opt-in-regio's.
+- **Weigerknop (`reject_all`)** — `first_screen` bepaalt het eerste scherm en `preferences` het paneel **Voorkeuren**. Elk accepteert `"always"`, `"as-required"` (alleen in regio's waar het nodig is) of `"never"`. De preset `strict` (standaard) gebruikt voor beide `"always"`, terwijl `balanced` en `permissive` `"as-required"` gebruiken op het eerste scherm en `"always"` in **Voorkeuren**. Voeg `reject_all_regions` toe om `"as-required"` te beperken tot een deel van je opt-in-regio's. De oudere strings `"always"`, `"as-required"` en `"preferences-only"` werken nog steeds.
 - **Locatieweergave (`show_location`)** — Standaard `false`. Wanneer dit op `true` staat, wordt de globale Cloudflare-land- en regiocode voor het verzoek getoond (alleen ter weergave).
 - **Overschrijvingen door de hostsite** — Pagina's kunnen `theme`, `design`, `position`, `dismissible` en `showLocation` overschrijven in `window.CookieGateOptions` zonder de compliance-instellingen in `config.json` te beïnvloeden.
 

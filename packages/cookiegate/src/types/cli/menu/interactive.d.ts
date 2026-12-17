@@ -14,7 +14,8 @@ import type {
   Shared_ConsentTag,
   Shared_CookieGateConfig,
   Shared_DefaultMode,
-  Shared_RejectAllMode,
+  Shared_RejectAllConfig,
+  Shared_RejectAllPlacement,
   Shared_UnknownRegionMode,
 } from '../../shared.d.ts';
 
@@ -59,7 +60,9 @@ export type Cli_Menu_Interactive_BannerPresetChoices = {
   value: Shared_BannerPreset;
 }[];
 export type Cli_Menu_Interactive_Theme = Shared_BannerTheme;
-export type Cli_Menu_Interactive_RejectAll = Shared_RejectAllMode;
+export type Cli_Menu_Interactive_RejectAllConfig = Shared_RejectAllConfig;
+export type Cli_Menu_Interactive_RejectAllPlacement = Shared_RejectAllPlacement;
+export type Cli_Menu_Interactive_RejectAllPlacements = Shared_RejectAllPlacement[];
 export type Cli_Menu_Interactive_UnknownRegionMode = Shared_UnknownRegionMode;
 export type Cli_Menu_Interactive_Mode = Shared_DefaultMode;
 export type Cli_Menu_Interactive_Method = Shared_ConsentMethod;

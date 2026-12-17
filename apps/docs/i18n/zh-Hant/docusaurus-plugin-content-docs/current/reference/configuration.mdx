@@ -47,7 +47,7 @@ import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
       "preset": "strict",
       "default_mode": "opt-in",
       "unknown_region_mode": "opt-in",
-      "reject_all": "always",
+      "reject_all": { "first_screen": "always", "preferences": "always" },
       "opt_out_default_on": false,
       "honor_gpc": true,
       "theme": "auto",
@@ -69,34 +69,34 @@ import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
 
 ## `banners[]` 欄位 \{#banners-fields}
 
-| 欄位                        | 型別         | 預設值                                    | 說明                                                                                                                        |
-|---------------------------|------------|----------------------------------------|---------------------------------------------------------------------------------------------------------------------------|
-| `id`                      | `string`   | `"main-site"`                          | 傳入 `data-banner-id` 的小寫代稱（`a-z`、`0-9`、`_`、`-`，最多 64 字元）。                                                                  |
-| `name`                    | `string`   | `"Main Website"`                       | 顯示於 CLI 與互動式選單中的內部名稱。                                                                                                     |
-| `entity_name`             | `string`   | `"Example Organization"`               | 顯示於橫幅與託管隱私權政策頁面的組織名稱。                                                                                                     |
-| `allowed_origins`         | `string[]` | `["https://example.com"]`              | 允許進行 CORS 與 `POST /v1/consent` 的確切 `https://` 或 `http://localhost` 來源。                                                    |
-| `policy_version`          | `string`   | `"2026-12-12"`                         | 隨決定一併儲存的版本字串；變更此值會重新提示回訪訪客。                                                                                               |
-| `consent_max_age_days`    | `number`   | `365`                                  | 已儲存的選擇維持有效的天數。超過此期限後，橫幅會再次詢問訪客。未記錄日期的既有選擇會再詢問一次。                                                                          |
-| `preset`                  | `string`   | `"strict"`                             | 初始隱私權預設組態：`"strict"`、`"balanced"`、`"permissive"` 或 `"custom"`。下方明確設定的欄位一律會覆寫預設組態。                                         |
-| `default_mode`            | `string`   | `"opt-in"`（來自 `strict`）                | `"opt-in"` 或 `"opt-out"`。除非 `opt_out_default_on` 為 `true`，否則兩種模式預設皆關閉選用標籤。                                                |
-| `opt_out_default_on`      | `boolean`  | `false`                                | 僅對符合條件的首次 opt-out 造訪預先開啟標籤。已儲存選擇、排除路徑與生效中的 GPC 仍優先。                                                                       |
-| `opt_in_regions`          | `string[]` | 33 個地區（EU/EEA、`GB`、`CH`、`CA-QC`）       | 即使在 `opt-out` 模式下仍一律要求 opt-in 的 ISO 國家或國家-地區代碼。                                                                           |
-| `unknown_region_mode`     | `string`   | `"opt-in"`                             | 無法取得地區或加拿大省份時的備用模式：`"opt-in"`（安全關閉）或 `"opt-out"`。                                                                         |
-| `honor_gpc`               | `boolean`  | `true`                                 | 設為 `true` 時，啟用中的 Global Privacy Control 訊號會封鎖所有選用標籤。                                                                      |
-| `theme`                   | `string`   | `"auto"`                               | 預設配色模式：`"auto"`、`"light"` 或 `"dark"`。                                                                                     |
-| `design`                  | `string`   | `"docs-native"`                        | 視覺預設版型：`minimal-bar`、`floating-card`、`frosted-glass` 或 `docs-native`。                                                     |
-| `position`                | `string`   | `"bottom-right"`                       | 畫面顯示位置：`bottom-bar`、`bottom-left` 或 `bottom-right`。                                                                       |
-| `dismissible`             | `boolean`  | `true`                                 | 允許未做決定即關閉；設為 `false` 時會以具暗化遮罩的阻擋式 `<dialog>` 視窗開啟，同時保持「隱私權政策」連結可點擊。                                                       |
-| `reject_all`              | `string`   | `"always"`（來自 `strict`）                | `"always"` 在所有地區皆顯示「全部拒絕」；`"as-required"` 僅在 `requires_opt_in` 為 `true` 時於第一層顯示（並保留於偏好設定）；`"preferences-only"` 僅於偏好設定內顯示。 |
-| `reject_all_regions`      | `string[]` | —                                      | 選用。在 `"as-required"` 下僅在這些代碼對應的地區於第一層顯示「全部拒絕」（每個代碼都必須同時列於 `opt_in_regions`）。地區未知的訪客仍會看到此按鈕。其他訪客可在偏好設定中拒絕所有選項。             |
-| `show_location`           | `boolean`  | `false`                                | 在提示中顯示粗略的 Cloudflare 國家與地區代碼（僅供顯示）。                                                                                       |
-| `privacy_policy_url`      | `string`   | `"https://example.com/privacy"`        | 外部 `https://` 隱私權政策網址。除非已設定 `embedded_privacy_policy`，否則必填。                                                               |
-| `embedded_privacy_policy` | `object`   | —                                      | 內嵌 `{ title, body, last_updated }`（`YYYY-MM-DD`），呈現於視窗與 Worker 路由。                                                        |
-| `terms_url`               | `string`   | `"https://example.com/terms"`          | 選用的 `https://` 使用條款連結。                                                                                                    |
-| `tags`                    | `array`    | `google_analytics`、`microsoft_clarity` | 顯示於偏好設定中的選用追蹤標籤平面清單（`{ key, label, description }`，鍵值不得重複）。                                                                |
-| `banner`                  | `object`   | 標準中性文案                                 | 自訂 `title`、`description`、`accept_all_label`、`reject_all_label`、`preferences_label` 與 `save_label` 的文案。                    |
-| `default_locale`          | `string`   | `"en"`                                 | 當自動偵測找不到頁面或瀏覽器語言時使用的預設 BCP-47 語系標籤。                                                                                       |
-| `translations`            | `object`   | —                                      | 選用的對應表，以 BCP-47 語系標籤為鍵，覆寫 `banner`、`tags`、法律連結、`embedded_privacy_policy` 或 `ui`。                                          |
+| 欄位                        | 型別         | 預設值                                    | 說明                                                                                                                                                                                    |
+|---------------------------|------------|----------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `id`                      | `string`   | `"main-site"`                          | 傳入 `data-banner-id` 的小寫代稱（`a-z`、`0-9`、`_`、`-`，最多 64 字元）。                                                                                                                              |
+| `name`                    | `string`   | `"Main Website"`                       | 顯示於 CLI 與互動式選單中的內部名稱。                                                                                                                                                                 |
+| `entity_name`             | `string`   | `"Example Organization"`               | 顯示於橫幅與託管隱私權政策頁面的組織名稱。                                                                                                                                                                 |
+| `allowed_origins`         | `string[]` | `["https://example.com"]`              | 允許進行 CORS 與 `POST /v1/consent` 的確切 `https://` 或 `http://localhost` 來源。                                                                                                                |
+| `policy_version`          | `string`   | `"2026-12-12"`                         | 隨決定一併儲存的版本字串；變更此值會重新提示回訪訪客。                                                                                                                                                           |
+| `consent_max_age_days`    | `number`   | `365`                                  | 已儲存的選擇維持有效的天數。超過此期限後，橫幅會再次詢問訪客。未記錄日期的既有選擇會再詢問一次。                                                                                                                                      |
+| `preset`                  | `string`   | `"strict"`                             | 初始隱私權預設組態：`"strict"`、`"balanced"`、`"permissive"` 或 `"custom"`。下方明確設定的欄位一律會覆寫預設組態。                                                                                                     |
+| `default_mode`            | `string`   | `"opt-in"`（來自 `strict`）                | `"opt-in"` 或 `"opt-out"`。除非 `opt_out_default_on` 為 `true`，否則兩種模式預設皆關閉選用標籤。                                                                                                            |
+| `opt_out_default_on`      | `boolean`  | `false`                                | 僅對符合條件的首次 opt-out 造訪預先開啟標籤。已儲存選擇、排除路徑與生效中的 GPC 仍優先。                                                                                                                                   |
+| `opt_in_regions`          | `string[]` | 33 個地區（EU/EEA、`GB`、`CH`、`CA-QC`）       | 即使在 `opt-out` 模式下仍一律要求 opt-in 的 ISO 國家或國家-地區代碼。                                                                                                                                       |
+| `unknown_region_mode`     | `string`   | `"opt-in"`                             | 無法取得地區或加拿大省份時的備用模式：`"opt-in"`（安全關閉）或 `"opt-out"`。                                                                                                                                     |
+| `honor_gpc`               | `boolean`  | `true`                                 | 設為 `true` 時，啟用中的 Global Privacy Control 訊號會封鎖所有選用標籤。                                                                                                                                  |
+| `theme`                   | `string`   | `"auto"`                               | 預設配色模式：`"auto"`、`"light"` 或 `"dark"`。                                                                                                                                                 |
+| `design`                  | `string`   | `"docs-native"`                        | 視覺預設版型：`minimal-bar`、`floating-card`、`frosted-glass` 或 `docs-native`。                                                                                                                 |
+| `position`                | `string`   | `"bottom-right"`                       | 畫面顯示位置：`bottom-bar`、`bottom-left` 或 `bottom-right`。                                                                                                                                   |
+| `dismissible`             | `boolean`  | `true`                                 | 允許未做決定即關閉；設為 `false` 時會以具暗化遮罩的阻擋式 `<dialog>` 視窗開啟，同時保持「隱私權政策」連結可點擊。                                                                                                                   |
+| `reject_all`              | `object`   | 兩者皆為 `"always"`（透過 `strict`）           | 「全部拒絕」的顯示位置。`first_screen`（第一層畫面）與 `preferences`（偏好設定面板）各自可設為 `"always"`、`"as-required"`（僅限有需要的地區）或 `"never"`。缺少的鍵會取自預設組態。舊的字串仍然有效：`"always"`、`"as-required"` 與 `"preferences-only"`。 |
+| `reject_all_regions`      | `string[]` | —                                      | 選用。將 `"as-required"` 的「全部拒絕」位置限縮於這些代碼（每個代碼也必須列於 `opt_in_regions`）。地區資訊未知時仍會顯示。其他訪客可在偏好設定中關閉每個標籤。                                                                                      |
+| `show_location`           | `boolean`  | `false`                                | 在提示中顯示粗略的 Cloudflare 國家與地區代碼（僅供顯示）。                                                                                                                                                   |
+| `privacy_policy_url`      | `string`   | `"https://example.com/privacy"`        | 外部 `https://` 隱私權政策網址。除非已設定 `embedded_privacy_policy`，否則必填。                                                                                                                           |
+| `embedded_privacy_policy` | `object`   | —                                      | 內嵌 `{ title, body, last_updated }`（`YYYY-MM-DD`），呈現於視窗與 Worker 路由。                                                                                                                    |
+| `terms_url`               | `string`   | `"https://example.com/terms"`          | 選用的 `https://` 使用條款連結。                                                                                                                                                                |
+| `tags`                    | `array`    | `google_analytics`、`microsoft_clarity` | 顯示於偏好設定中的選用追蹤標籤平面清單（`{ key, label, description }`，鍵值不得重複）。                                                                                                                            |
+| `banner`                  | `object`   | 標準中性文案                                 | 自訂 `title`、`description`、`accept_all_label`、`reject_all_label`、`preferences_label` 與 `save_label` 的文案。                                                                                |
+| `default_locale`          | `string`   | `"en"`                                 | 當自動偵測找不到頁面或瀏覽器語言時使用的預設 BCP-47 語系標籤。                                                                                                                                                   |
+| `translations`            | `object`   | —                                      | 選用的對應表，以 BCP-47 語系標籤為鍵，覆寫 `banner`、`tags`、法律連結、`embedded_privacy_policy` 或 `ui`。                                                                                                      |
 
 ## 隱私權預設組態 \{#privacy-presets}
 
@@ -108,6 +108,8 @@ import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
 | `balanced`   | `"opt-out"`    | `false`              | `"as-required"` | `true`      | `"opt-in"`            | `true`        |
 | `permissive` | `"opt-out"`    | `true`               | `"as-required"` | `true`      | `"opt-in"`            | `true`        |
 | `custom`     | `"opt-in"`     | `false`              | `"always"`      | `true`      | `"opt-in"`            | `true`        |
+
+在此表中，`"always"` 代表 `{ "first_screen": "always", "preferences": "always" }`，`"as-required"` 代表 `{ "first_screen": "as-required", "preferences": "always" }`。
 
 :::warning
 `permissive` 預設組態會在嚴格地區以外於訪客做出決定前就啟動追蹤，這會帶來美國 CIPA、工作階段錄影與退出對稱性風險。如果您的網站使用 Microsoft Clarity 或廣告像素，請採用 `strict`。

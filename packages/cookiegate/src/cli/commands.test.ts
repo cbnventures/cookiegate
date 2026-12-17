@@ -156,7 +156,10 @@ describe('CookieGate CLI commands', () => {
           dismissible: false,
           show_location: true,
           consent_max_age_days: 90,
-          reject_all: 'preferences-only',
+          reject_all: {
+            first_screen: 'never',
+            preferences: 'always',
+          },
           unknown_region_mode: 'opt-in',
           embedded_privacy_policy: { last_updated: '2026-12-10' },
         });
@@ -369,7 +372,100 @@ describe('CookieGate CLI commands', () => {
       'reject_all_regions',
     ], ['DE']);
 
-    expect(warnSpy).toHaveBeenCalledWith('Banner "eu-only": reject_all_regions is ignored because reject_all is "always". It only applies with "as-required".');
+    expect(warnSpy).toHaveBeenCalledWith('Banner "eu-only": reject_all_regions is ignored because neither reject_all.first_screen nor reject_all.preferences is "as-required".');
+
+    return;
+  });
+
+  it('sets reject_all placements with --reject-all-first-screen, --reject-all-preferences, and the --reject-all shorthand', async () => {
+    const dir: Cli_CommandsTest_String = await mkdtemp(join(tmpdir(), 'cookiegate-cli-reject-placement-'));
+
+    tempDirs.push(dir);
+
+    const configPath: Cli_CommandsTest_String = join(dir, 'config.json');
+
+    await runInit({ output: configPath });
+
+    const warnSpy: Cli_CommandsTest_WarnSpy = vi.spyOn(Logger, 'warn');
+    const added: Cli_CommandsTest_OptionalConfig = await runBannerAdd({
+      config: configPath,
+      id: 'docs-site',
+      name: 'Docs Site',
+      entityName: 'Example Organization',
+      preset: 'balanced',
+      rejectAllPreferences: 'never',
+    });
+
+    expect(added).toHaveProperty([
+      'banners',
+      1,
+      'reject_all',
+    ], {
+      first_screen: 'as-required',
+      preferences: 'never',
+    });
+
+    const shorthand: Cli_CommandsTest_OptionalConfig = await runBannerEdit({
+      config: configPath,
+      id: 'docs-site',
+      rejectAll: 'preferences-only',
+    });
+
+    expect(shorthand).toHaveProperty([
+      'banners',
+      1,
+      'reject_all',
+    ], {
+      first_screen: 'never',
+      preferences: 'always',
+    });
+
+    const oneKey: Cli_CommandsTest_OptionalConfig = await runBannerEdit({
+      config: configPath,
+      id: 'docs-site',
+      rejectAllPreferences: 'as-required',
+    });
+
+    expect(oneKey).toHaveProperty([
+      'banners',
+      1,
+      'reject_all',
+    ], {
+      first_screen: 'never',
+      preferences: 'as-required',
+    });
+
+    const combined: Cli_CommandsTest_OptionalConfig = await runBannerEdit({
+      config: configPath,
+      id: 'docs-site',
+      rejectAll: 'always',
+      rejectAllFirstScreen: 'never',
+      rejectAllPreferences: 'never',
+    });
+
+    expect(combined).toHaveProperty([
+      'banners',
+      1,
+      'reject_all',
+    ], {
+      first_screen: 'never',
+      preferences: 'never',
+    });
+
+    expect(warnSpy).toHaveBeenCalledWith('Banner "docs-site": reject_all.first_screen and reject_all.preferences are both "never", so visitors never see Reject all. They can still switch each tag off in Preferences.');
+
+    const saved: Cli_CommandsTest_Config = JSON.parse(await readFile(configPath, 'utf8')) as Cli_CommandsTest_Config;
+
+    expect(saved['banners'].map((banner) => banner['reject_all'])).toEqual([
+      {
+        first_screen: 'always',
+        preferences: 'always',
+      },
+      {
+        first_screen: 'never',
+        preferences: 'never',
+      },
+    ]);
 
     return;
   });
@@ -390,7 +486,14 @@ describe('CookieGate CLI commands', () => {
 
     expect(defaultRaw).toContain('"default_mode": "opt-in"');
 
-    expect(defaultRaw).toContain('"reject_all": "always"');
+    expect(JSON.parse(defaultRaw)).toHaveProperty([
+      'banners',
+      0,
+      'reject_all',
+    ], {
+      first_screen: 'always',
+      preferences: 'always',
+    });
 
     return;
   });

@@ -61,7 +61,7 @@ import policyModalPreview from './_assets_/banners-and-designs-6.png';
 
 ### 偏好設定面板 \{#preferences-panel}
 
-點擊**偏好設定**後會展開各項已設定追蹤標籤的獨立開關，且無論 `reject_all` 如何設定，面板中一律提供拒絕控制項。
+點擊**偏好設定**後會展開各項已設定追蹤標籤的獨立開關，因此訪客隨時都能關閉標籤。`reject_all.preferences` 決定**全部拒絕**是否也會出現在其中。
 
 <img src={preferencesPreview} alt="CookieGate 偏好設定面板預覽" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
 
@@ -152,7 +152,7 @@ npx cookiegate banner edit --id main-site \
 
 - **位置（`position`）** — 可將提示置於 `bottom-bar`、`bottom-left` 或 `bottom-right`（預設為 `bottom-right`）。
 - **關閉按鈕與遮罩（`dismissible`）** — 預設為 `true`（無背景遮罩）。設為 `false`（`--no-dismissible`）時，橫幅會以原生 `<dialog>` 視窗搭配暗化阻擋遮罩開啟，要求訪客先做出選擇才能使用頁面；在同意前仍可點擊「隱私權政策」連結。
-- **拒絕按鈕（`reject_all`）** — `"always"`（預設值，來自 `strict` 預設組態）會在所有地區的第一層畫面顯示**全部拒絕**；`"as-required"`（`balanced` 使用）僅在 `requires_opt_in` 為 `true` 時於第一層顯示，並一律在**偏好設定**中提供；設為 `"preferences-only"` 則不在第一層顯示，僅保留於**偏好設定**中。若只想讓部分 opt-in 地區在 `"as-required"` 下於第一層顯示此按鈕，請加入 `reject_all_regions`。
+- **拒絕按鈕（`reject_all`）** — `first_screen` 設定第一層畫面，`preferences` 設定**偏好設定**面板。每個鍵可設為 `"always"`、`"as-required"`（僅限有需要的地區）或 `"never"`。`strict` 預設組態（預設值）兩處都使用 `"always"`，`balanced` 與 `permissive` 則在第一層畫面使用 `"as-required"`、在**偏好設定**中使用 `"always"`。加入 `reject_all_regions` 可將 `"as-required"` 限縮至部分 opt-in 地區。舊的字串 `"always"`、`"as-required"` 與 `"preferences-only"` 仍然有效。
 - **地區顯示（`show_location`）** — 預設為 `false`。設為 `true` 時會顯示 Cloudflare 針對該請求偵測到的粗略國家與地區代碼（僅供顯示用途）。
 - **主網站覆寫** — 網頁可在 `window.CookieGateOptions` 中覆寫 `theme`、`design`、`position`、`dismissible` 與 `showLocation`，不會影響 `config.json` 中的法規遵循設定。
 

@@ -76,34 +76,36 @@ Elke directe opdracht accepteert `-c, --config <path>` of `-w, --worker <name>` 
 
 ## Bannervlaggen (`banner add` en `banner edit`) \{#banner-flags-banner-add-and-banner-edit}
 
-| Vlag                                               | Beschrijving                                                                                                                                                         |
-|----------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `--id <id>`                                        | Unieke banner-slug in kleine letters (vereist).                                                                                                                      |
-| `--name <name>`                                    | Interne weergavenaam in de CLI en het interactieve menu.                                                                                                             |
-| `--entity-name <name>`                             | Organisatienaam weergegeven in de banner en op de gehoste privacybeleidspagina.                                                                                      |
-| `--privacy-url <url>`                              | Externe `https://`-URL naar het privacybeleid.                                                                                                                       |
-| `--embedded-policy-title <title>`                  | Titel voor een ingebouwd Markdown-privacybeleid.                                                                                                                     |
-| `--embedded-policy-updated <date>`                 | Kalenderdatum (`YYYY-MM-DD`) voor een ingebouwd Markdown-privacybeleid.                                                                                              |
-| `--embedded-policy-body <body>`                    | Markdown-tekst voor een ingebouwd privacybeleid.                                                                                                                     |
-| `--terms-url <url>`                                | Optionele `https://`-link naar de gebruiksvoorwaarden.                                                                                                               |
-| `--policy-version <version>`                       | Versiewaarde die bij beslissingen wordt opgeslagen; verhoog om terugkerende bezoekers opnieuw te vragen.                                                             |
-| `--consent-max-age-days <days>`                    | Aantal dagen dat een opgeslagen keuze geldig blijft voordat de banner opnieuw vraagt (standaard `365`).                                                              |
-| `--origin <origin>`                                | Toegestane origin voor `banner add` (herhaalbaar).                                                                                                                   |
-| `--add-origin <origin>`                            | Voeg een toegestane origin toe in `banner edit` (herhaalbaar).                                                                                                       |
-| `--remove-origin <origin>`                         | Verwijder een toegestane origin in `banner edit` (herhaalbaar).                                                                                                      |
-| `--preset <preset>`                                | Privacy-voorinstelling: `strict`, `balanced`, `permissive` of `custom`.                                                                                              |
-| `--opt-out-default-on` / `--no-opt-out-default-on` | Schakel automatisch starten bij in aanmerking komende opt-out-bezoeken in of uit. Standaard uit.                                                                     |
-| `--default-mode <mode>`                            | Toestemmingsmodus: `opt-in` of `opt-out`.                                                                                                                            |
-| `--unknown-region-mode <mode>`                     | Terugval bij onbekende locatie: `opt-in` (fail closed) of `opt-out`.                                                                                                 |
-| `--theme <theme>`                                  | Standaard kleurschema: `auto`, `light` of `dark`.                                                                                                                    |
-| `--design <design>`                                | Visueel ontwerp: `minimal-bar`, `floating-card`, `frosted-glass` of `docs-native`.                                                                                   |
-| `--position <position>`                            | Plaatsing: `bottom-bar`, `bottom-left` of `bottom-right`.                                                                                                            |
-| `--dismissible` / `--no-dismissible`               | Sluiten zonder keuze toestaan, of een keuze afdwingen met een blokkerende `<dialog>`-achtergrond.                                                                    |
-| `--show-location` / `--no-show-location`           | Globale Cloudflare-land- en regiocodes wel of niet in de banner tonen.                                                                                               |
-| `--reject-all <mode>`                              | Toon Alles weigeren: `always`, `as-required` of `preferences-only`.                                                                                                  |
-| `--reject-all-regions <codes>`                     | Kommagescheiden opt-in-regio's waar Alles weigeren op het eerste scherm verschijnt bij `as-required`. Geef in `banner edit` `""` mee om de beperking te verwijderen. |
-| `--honor-gpc` / `--no-honor-gpc`                   | Global Privacy Control (`Sec-GPC: 1`)-signalen respecteren of negeren.                                                                                               |
-| `--tags <keys>`                                    | Kommagescheiden sleutels voor optionele trackingtags (`banner add` en `banner edit`).                                                                                |
+| Vlag                                               | Beschrijving                                                                                                                           |
+|----------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------|
+| `--id <id>`                                        | Unieke banner-slug in kleine letters (vereist).                                                                                        |
+| `--name <name>`                                    | Interne weergavenaam in de CLI en het interactieve menu.                                                                               |
+| `--entity-name <name>`                             | Organisatienaam weergegeven in de banner en op de gehoste privacybeleidspagina.                                                        |
+| `--privacy-url <url>`                              | Externe `https://`-URL naar het privacybeleid.                                                                                         |
+| `--embedded-policy-title <title>`                  | Titel voor een ingebouwd Markdown-privacybeleid.                                                                                       |
+| `--embedded-policy-updated <date>`                 | Kalenderdatum (`YYYY-MM-DD`) voor een ingebouwd Markdown-privacybeleid.                                                                |
+| `--embedded-policy-body <body>`                    | Markdown-tekst voor een ingebouwd privacybeleid.                                                                                       |
+| `--terms-url <url>`                                | Optionele `https://`-link naar de gebruiksvoorwaarden.                                                                                 |
+| `--policy-version <version>`                       | Versiewaarde die bij beslissingen wordt opgeslagen; verhoog om terugkerende bezoekers opnieuw te vragen.                               |
+| `--consent-max-age-days <days>`                    | Aantal dagen dat een opgeslagen keuze geldig blijft voordat de banner opnieuw vraagt (standaard `365`).                                |
+| `--origin <origin>`                                | Toegestane origin voor `banner add` (herhaalbaar).                                                                                     |
+| `--add-origin <origin>`                            | Voeg een toegestane origin toe in `banner edit` (herhaalbaar).                                                                         |
+| `--remove-origin <origin>`                         | Verwijder een toegestane origin in `banner edit` (herhaalbaar).                                                                        |
+| `--preset <preset>`                                | Privacy-voorinstelling: `strict`, `balanced`, `permissive` of `custom`.                                                                |
+| `--opt-out-default-on` / `--no-opt-out-default-on` | Schakel automatisch starten bij in aanmerking komende opt-out-bezoeken in of uit. Standaard uit.                                       |
+| `--default-mode <mode>`                            | Toestemmingsmodus: `opt-in` of `opt-out`.                                                                                              |
+| `--unknown-region-mode <mode>`                     | Terugval bij onbekende locatie: `opt-in` (fail closed) of `opt-out`.                                                                   |
+| `--theme <theme>`                                  | Standaard kleurschema: `auto`, `light` of `dark`.                                                                                      |
+| `--design <design>`                                | Visueel ontwerp: `minimal-bar`, `floating-card`, `frosted-glass` of `docs-native`.                                                     |
+| `--position <position>`                            | Plaatsing: `bottom-bar`, `bottom-left` of `bottom-right`.                                                                              |
+| `--dismissible` / `--no-dismissible`               | Sluiten zonder keuze toestaan, of een keuze afdwingen met een blokkerende `<dialog>`-achtergrond.                                      |
+| `--show-location` / `--no-show-location`           | Globale Cloudflare-land- en regiocodes wel of niet in de banner tonen.                                                                 |
+| `--reject-all <mode>`                              | Afkorting voor beide plaatsingen van Alles weigeren: `always`, `as-required` of `preferences-only`.                                    |
+| `--reject-all-first-screen <placement>`            | Alles weigeren op het eerste scherm: `always`, `as-required` of `never`. Overschrijft `--reject-all`.                                  |
+| `--reject-all-preferences <placement>`             | Alles weigeren in Voorkeuren: `always`, `as-required` of `never`. Overschrijft `--reject-all`.                                         |
+| `--reject-all-regions <codes>`                     | Kommagescheiden opt-in-regio's waar `as-required` Alles weigeren toont. Geef in `banner edit` `""` mee om de beperking te verwijderen. |
+| `--honor-gpc` / `--no-honor-gpc`                   | Global Privacy Control (`Sec-GPC: 1`)-signalen respecteren of negeren.                                                                 |
+| `--tags <keys>`                                    | Kommagescheiden sleutels voor optionele trackingtags (`banner add` en `banner edit`).                                                  |
 
 ## Instellingenvlaggen (`settings edit`) \{#settings-flags-settings-edit}
 

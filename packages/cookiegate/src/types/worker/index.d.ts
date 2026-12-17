@@ -9,6 +9,8 @@ import type {
   Shared_ConsentSubmission,
   Shared_ConsentSummary,
   Shared_CookieGateConfig,
+  Shared_RejectAllConfig,
+  Shared_RejectAllMode,
 } from '../shared.d.ts';
 
 /**
@@ -48,6 +50,7 @@ export type Worker_Index_Boolean = boolean;
 export type Worker_Index_Number = number;
 export type Worker_Index_Headers = Record<string, string>;
 export type Worker_Index_Url = URL;
+export type Worker_Index_RejectAllResponse = Shared_RejectAllConfig | Shared_RejectAllMode;
 export type Worker_Index_Unknown = unknown;
 export type Worker_Index_Submission = Shared_ConsentSubmission;
 export type Worker_Index_OptionalSubmission = Shared_ConsentSubmission | undefined;

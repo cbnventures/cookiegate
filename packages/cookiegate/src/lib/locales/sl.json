@@ -15,6 +15,7 @@
   "banner": {
     "title": "Vaše nastavitve zasebnosti",
     "description": "Preglejte, kateri izbirni piškotki in podobne tehnologije so aktivni. Lahko zavrnete vse ali prilagodite posamezne nastavitve.",
+    "description_without_reject_all": "Preglejte, kateri izbirni piškotki in podobne tehnologije so aktivni. V razdelku Nastavitve lahko vsakega posebej vklopite ali izklopite.",
     "accept_all_label": "Sprejmi vse",
     "reject_all_label": "Zavrni vse",
     "preferences_label": "Nastavitve",

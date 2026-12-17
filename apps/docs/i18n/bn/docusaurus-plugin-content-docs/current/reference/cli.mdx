@@ -76,34 +76,36 @@ Worker ফোল্ডার পরিচালনা করতে, ব্যা
 
 ## ব্যানার ফ্ল্যাগ (`banner add` এবং `banner edit`) \{#banner-flags-banner-add-and-banner-edit}
 
-| ফ্ল্যাগ                                            | বিবরণ                                                                                                                                       |
-|----------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------|
-| `--id <id>`                                        | অনন্য ছোট হাতের ব্যানার স্লাগ (আবশ্যক)।                                                                                                     |
-| `--name <name>`                                    | CLI ও ইন্টারঅ্যাক্টিভ মেনুতে দেখানো অভ্যন্তরীণ প্রদর্শন নাম।                                                                                |
-| `--entity-name <name>`                             | ব্যানার ও হোস্টেড গোপনীয়তা নীতি পেজে দেখানো প্রতিষ্ঠানের নাম।                                                                              |
-| `--privacy-url <url>`                              | বাইরের `https://` গোপনীয়তা নীতির URL।                                                                                                      |
-| `--embedded-policy-title <title>`                  | ইনলাইন Markdown গোপনীয়তা নীতির শিরোনাম।                                                                                                    |
-| `--embedded-policy-updated <date>`                 | ইনলাইন Markdown গোপনীয়তা নীতির ক্যালেন্ডার তারিখ (`YYYY-MM-DD`)।                                                                           |
-| `--embedded-policy-body <body>`                    | ইনলাইন গোপনীয়তা নীতির Markdown মূল লেখা।                                                                                                   |
-| `--terms-url <url>`                                | ঐচ্ছিক `https://` ব্যবহারের শর্তাবলি লিঙ্ক।                                                                                                 |
-| `--policy-version <version>`                       | সিদ্ধান্তের সাথে সংরক্ষিত সংস্করণ স্ট্রিং; ফিরে আসা ভিজিটরদের আবার প্রম্পট দেখাতে এটি বাড়ান।                                               |
-| `--consent-max-age-days <days>`                    | ব্যানার আবার জিজ্ঞাসা করার আগে সংরক্ষিত সিদ্ধান্ত কত দিন বৈধ থাকবে (ডিফল্ট `365`)।                                                          |
-| `--origin <origin>`                                | `banner add`-এর জন্য অনুমোদিত অরিজিন (একাধিকবার দেওয়া যায়)।                                                                               |
-| `--add-origin <origin>`                            | `banner edit`-এ অনুমোদিত অরিজিন যোগ করে (একাধিকবার দেওয়া যায়)।                                                                            |
-| `--remove-origin <origin>`                         | `banner edit`-এ অনুমোদিত অরিজিন সরিয়ে দেয় (একাধিকবার দেওয়া যায়)।                                                                        |
-| `--preset <preset>`                                | প্রাথমিক গোপনীয়তা প্রিসেট: `strict`, `balanced`, `permissive` বা `custom`।                                                                 |
-| `--opt-out-default-on` / `--no-opt-out-default-on` | উপযুক্ত `opt-out` ভিজিটে স্বয়ংক্রিয় শুরু চালু বা বন্ধ করে। ডিফল্টভাবে বন্ধ।                                                               |
-| `--default-mode <mode>`                            | সম্মতি মোড: `opt-in` বা `opt-out`।                                                                                                          |
-| `--unknown-region-mode <mode>`                     | অবস্থান অজানা হলে ফলব্যাক: `opt-in` (নিরাপদভাবে বন্ধ) বা `opt-out`।                                                                         |
-| `--theme <theme>`                                  | ডিফল্ট কালার স্কিম: `auto`, `light` বা `dark`।                                                                                              |
-| `--design <design>`                                | ভিজ্যুয়াল প্রিসেট: `minimal-bar`, `floating-card`, `frosted-glass` বা `docs-native`।                                                       |
-| `--position <position>`                            | অবস্থান: `bottom-bar`, `bottom-left` বা `bottom-right`।                                                                                     |
-| `--dismissible` / `--no-dismissible`               | সিদ্ধান্ত ছাড়াই বন্ধ করার অনুমতি দেয়, অথবা ব্লকিং `<dialog>` মোডাল ব্যাকড্রপে পছন্দ বাধ্যতামূলক করে।                                      |
-| `--show-location` / `--no-show-location`           | প্রম্পটে Cloudflare-এর সাধারণ দেশ ও অঞ্চল কোড দেখায় বা লুকায়।                                                                             |
-| `--reject-all <mode>`                              | সব প্রত্যাখ্যান করুন দেখানোর মোড: `always`, `as-required` বা `preferences-only`।                                                            |
-| `--reject-all-regions <codes>`                     | কমা দিয়ে আলাদা করা `opt-in` অঞ্চল, যেখানে `as-required`-এ প্রথম স্ক্রিনে সব প্রত্যাখ্যান করুন দেখায়। `banner edit`-এ সীমা সরাতে `""` দিন। |
-| `--honor-gpc` / `--no-honor-gpc`                   | Global Privacy Control (`Sec-GPC: 1`) সিগন্যাল মেনে চলে বা উপেক্ষা করে।                                                                     |
-| `--tags <keys>`                                    | কমা দিয়ে আলাদা করা ঐচ্ছিক ট্র্যাকিং ট্যাগ কী (`banner add` এবং `banner edit`)।                                                             |
+| ফ্ল্যাগ                                            | বিবরণ                                                                                                                      |
+|----------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------|
+| `--id <id>`                                        | অনন্য ছোট হাতের ব্যানার স্লাগ (আবশ্যক)।                                                                                    |
+| `--name <name>`                                    | CLI ও ইন্টারঅ্যাক্টিভ মেনুতে দেখানো অভ্যন্তরীণ প্রদর্শন নাম।                                                               |
+| `--entity-name <name>`                             | ব্যানার ও হোস্টেড গোপনীয়তা নীতি পেজে দেখানো প্রতিষ্ঠানের নাম।                                                             |
+| `--privacy-url <url>`                              | বাইরের `https://` গোপনীয়তা নীতির URL।                                                                                     |
+| `--embedded-policy-title <title>`                  | ইনলাইন Markdown গোপনীয়তা নীতির শিরোনাম।                                                                                   |
+| `--embedded-policy-updated <date>`                 | ইনলাইন Markdown গোপনীয়তা নীতির ক্যালেন্ডার তারিখ (`YYYY-MM-DD`)।                                                          |
+| `--embedded-policy-body <body>`                    | ইনলাইন গোপনীয়তা নীতির Markdown মূল লেখা।                                                                                  |
+| `--terms-url <url>`                                | ঐচ্ছিক `https://` ব্যবহারের শর্তাবলি লিঙ্ক।                                                                                |
+| `--policy-version <version>`                       | সিদ্ধান্তের সাথে সংরক্ষিত সংস্করণ স্ট্রিং; ফিরে আসা ভিজিটরদের আবার প্রম্পট দেখাতে এটি বাড়ান।                              |
+| `--consent-max-age-days <days>`                    | ব্যানার আবার জিজ্ঞাসা করার আগে সংরক্ষিত সিদ্ধান্ত কত দিন বৈধ থাকবে (ডিফল্ট `365`)।                                         |
+| `--origin <origin>`                                | `banner add`-এর জন্য অনুমোদিত অরিজিন (একাধিকবার দেওয়া যায়)।                                                              |
+| `--add-origin <origin>`                            | `banner edit`-এ অনুমোদিত অরিজিন যোগ করে (একাধিকবার দেওয়া যায়)।                                                           |
+| `--remove-origin <origin>`                         | `banner edit`-এ অনুমোদিত অরিজিন সরিয়ে দেয় (একাধিকবার দেওয়া যায়)।                                                       |
+| `--preset <preset>`                                | প্রাথমিক গোপনীয়তা প্রিসেট: `strict`, `balanced`, `permissive` বা `custom`।                                                |
+| `--opt-out-default-on` / `--no-opt-out-default-on` | উপযুক্ত `opt-out` ভিজিটে স্বয়ংক্রিয় শুরু চালু বা বন্ধ করে। ডিফল্টভাবে বন্ধ।                                              |
+| `--default-mode <mode>`                            | সম্মতি মোড: `opt-in` বা `opt-out`।                                                                                         |
+| `--unknown-region-mode <mode>`                     | অবস্থান অজানা হলে ফলব্যাক: `opt-in` (নিরাপদভাবে বন্ধ) বা `opt-out`।                                                        |
+| `--theme <theme>`                                  | ডিফল্ট কালার স্কিম: `auto`, `light` বা `dark`।                                                                             |
+| `--design <design>`                                | ভিজ্যুয়াল প্রিসেট: `minimal-bar`, `floating-card`, `frosted-glass` বা `docs-native`।                                      |
+| `--position <position>`                            | অবস্থান: `bottom-bar`, `bottom-left` বা `bottom-right`।                                                                    |
+| `--dismissible` / `--no-dismissible`               | সিদ্ধান্ত ছাড়াই বন্ধ করার অনুমতি দেয়, অথবা ব্লকিং `<dialog>` মোডাল ব্যাকড্রপে পছন্দ বাধ্যতামূলক করে।                     |
+| `--show-location` / `--no-show-location`           | প্রম্পটে Cloudflare-এর সাধারণ দেশ ও অঞ্চল কোড দেখায় বা লুকায়।                                                            |
+| `--reject-all <mode>`                              | সব প্রত্যাখ্যান করুন-এর দুটো অবস্থানের শর্টহ্যান্ড: `always`, `as-required` বা `preferences-only`।                         |
+| `--reject-all-first-screen <placement>`            | প্রথম স্ক্রিনে সব প্রত্যাখ্যান করুন: `always`, `as-required` বা `never`। `--reject-all`-কে ওভাররাইড করে।                   |
+| `--reject-all-preferences <placement>`             | পছন্দসমূহের ভেতরে সব প্রত্যাখ্যান করুন: `always`, `as-required` বা `never`। `--reject-all`-কে ওভাররাইড করে।                |
+| `--reject-all-regions <codes>`                     | কমা দিয়ে আলাদা করা `opt-in` অঞ্চল, যেখানে `as-required` সব প্রত্যাখ্যান করুন দেখায়। `banner edit`-এ সীমা সরাতে `""` দিন। |
+| `--honor-gpc` / `--no-honor-gpc`                   | Global Privacy Control (`Sec-GPC: 1`) সিগন্যাল মেনে চলে বা উপেক্ষা করে।                                                    |
+| `--tags <keys>`                                    | কমা দিয়ে আলাদা করা ঐচ্ছিক ট্র্যাকিং ট্যাগ কী (`banner add` এবং `banner edit`)।                                            |
 
 ## সেটিংস ফ্ল্যাগ (`settings edit`) \{#settings-flags-settings-edit}
 

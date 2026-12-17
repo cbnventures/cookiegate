@@ -76,34 +76,36 @@ import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
 
 ## 横幅参数（`banner add` 与 `banner edit`） \{#banner-flags-banner-add-and-banner-edit}
 
-| 参数                                                 | 说明                                                                                  |
-|----------------------------------------------------|-------------------------------------------------------------------------------------|
-| `--id <id>`                                        | 唯一的小写横幅标识（必填）。                                                                      |
-| `--name <name>`                                    | 显示在 CLI 与交互式菜单中的内部名称。                                                               |
-| `--entity-name <name>`                             | 显示在横幅与托管隐私政策页面中的组织名称。                                                               |
-| `--privacy-url <url>`                              | 外部 `https://` 隐私政策 URL。                                                             |
-| `--embedded-policy-title <title>`                  | 内嵌 Markdown 隐私政策的标题。                                                                |
-| `--embedded-policy-updated <date>`                 | 内嵌 Markdown 隐私政策的日历日期（`YYYY-MM-DD`）。                                                |
-| `--embedded-policy-body <body>`                    | 内嵌隐私政策的 Markdown 正文。                                                                |
-| `--terms-url <url>`                                | 可选的 `https://` 使用条款链接。                                                              |
-| `--policy-version <version>`                       | 随决策保存的版本字符串；递增该值可促使回访访客重新确认。                                                        |
-| `--consent-max-age-days <days>`                    | 已保存的选择在横幅再次询问前的有效天数（默认 `365`）。                                                      |
-| `--origin <origin>`                                | `banner add` 时指定的允许来源（可重复传入）。                                                       |
-| `--add-origin <origin>`                            | `banner edit` 时新增允许来源（可重复传入）。                                                       |
-| `--remove-origin <origin>`                         | `banner edit` 时移除允许来源（可重复传入）。                                                       |
-| `--preset <preset>`                                | 初始隐私预设：`strict`、`balanced`、`permissive` 或 `custom`。                                 |
-| `--opt-out-default-on` / `--no-opt-out-default-on` | 开启或关闭符合条件 opt-out 访问的默认启动，默认为关闭。                                                    |
-| `--default-mode <mode>`                            | 同意模式：`opt-in` 或 `opt-out`。                                                          |
-| `--unknown-region-mode <mode>`                     | 地区未知时的回退模式：`opt-in`（故障关闭）或 `opt-out`。                                               |
-| `--theme <theme>`                                  | 默认配色方案：`auto`、`light` 或 `dark`。                                                     |
-| `--design <design>`                                | 视觉预设：`minimal-bar`、`floating-card`、`frosted-glass` 或 `docs-native`。                 |
-| `--position <position>`                            | 展示位置：`bottom-bar`、`bottom-left` 或 `bottom-right`。                                   |
-| `--dismissible` / `--no-dismissible`               | 允许不作选择直接关闭，或在带阻断遮罩的 `<dialog>` 模态框中要求必须选择。                                          |
-| `--show-location` / `--no-show-location`           | 在提示中显示或隐藏粗粒度 Cloudflare 国家与地区代码。                                                    |
-| `--reject-all <mode>`                              | 控制“全部拒绝”按钮显示策略：`always`、`as-required` 或 `preferences-only`。                         |
-| `--reject-all-regions <codes>`                     | 以逗号分隔的 opt-in 地区，这些地区在 `as-required` 下会于首屏显示“全部拒绝”。在 `banner edit` 中传入 `""` 可取消该限制。 |
-| `--honor-gpc` / `--no-honor-gpc`                   | 遵循或忽略全球隐私控制（GPC，`Sec-GPC: 1`）信号。                                                    |
-| `--tags <keys>`                                    | 以逗号分隔的可选追踪标签键名（适用于 `banner add` 和 `banner edit`）。                                   |
+| 参数                                                 | 说明                                                                            |
+|----------------------------------------------------|-------------------------------------------------------------------------------|
+| `--id <id>`                                        | 唯一的小写横幅标识（必填）。                                                                |
+| `--name <name>`                                    | 显示在 CLI 与交互式菜单中的内部名称。                                                         |
+| `--entity-name <name>`                             | 显示在横幅与托管隐私政策页面中的组织名称。                                                         |
+| `--privacy-url <url>`                              | 外部 `https://` 隐私政策 URL。                                                       |
+| `--embedded-policy-title <title>`                  | 内嵌 Markdown 隐私政策的标题。                                                          |
+| `--embedded-policy-updated <date>`                 | 内嵌 Markdown 隐私政策的日历日期（`YYYY-MM-DD`）。                                          |
+| `--embedded-policy-body <body>`                    | 内嵌隐私政策的 Markdown 正文。                                                          |
+| `--terms-url <url>`                                | 可选的 `https://` 使用条款链接。                                                        |
+| `--policy-version <version>`                       | 随决策保存的版本字符串；递增该值可促使回访访客重新确认。                                                  |
+| `--consent-max-age-days <days>`                    | 已保存的选择在横幅再次询问前的有效天数（默认 `365`）。                                                |
+| `--origin <origin>`                                | `banner add` 时指定的允许来源（可重复传入）。                                                 |
+| `--add-origin <origin>`                            | `banner edit` 时新增允许来源（可重复传入）。                                                 |
+| `--remove-origin <origin>`                         | `banner edit` 时移除允许来源（可重复传入）。                                                 |
+| `--preset <preset>`                                | 初始隐私预设：`strict`、`balanced`、`permissive` 或 `custom`。                           |
+| `--opt-out-default-on` / `--no-opt-out-default-on` | 开启或关闭符合条件 opt-out 访问的默认启动，默认为关闭。                                              |
+| `--default-mode <mode>`                            | 同意模式：`opt-in` 或 `opt-out`。                                                    |
+| `--unknown-region-mode <mode>`                     | 地区未知时的回退模式：`opt-in`（故障关闭）或 `opt-out`。                                         |
+| `--theme <theme>`                                  | 默认配色方案：`auto`、`light` 或 `dark`。                                               |
+| `--design <design>`                                | 视觉预设：`minimal-bar`、`floating-card`、`frosted-glass` 或 `docs-native`。           |
+| `--position <position>`                            | 展示位置：`bottom-bar`、`bottom-left` 或 `bottom-right`。                             |
+| `--dismissible` / `--no-dismissible`               | 允许不作选择直接关闭，或在带阻断遮罩的 `<dialog>` 模态框中要求必须选择。                                    |
+| `--show-location` / `--no-show-location`           | 在提示中显示或隐藏粗粒度 Cloudflare 国家与地区代码。                                              |
+| `--reject-all <mode>`                              | 同时设置“全部拒绝”两个位置的简写：`always`、`as-required` 或 `preferences-only`。                |
+| `--reject-all-first-screen <placement>`            | 首屏的“全部拒绝”：`always`、`as-required` 或 `never`。会覆盖 `--reject-all`。                |
+| `--reject-all-preferences <placement>`             | 偏好设置内的“全部拒绝”：`always`、`as-required` 或 `never`。会覆盖 `--reject-all`。             |
+| `--reject-all-regions <codes>`                     | 以逗号分隔的 opt-in 地区，`as-required` 在这些地区显示“全部拒绝”。在 `banner edit` 中传入 `""` 可取消该限制。 |
+| `--honor-gpc` / `--no-honor-gpc`                   | 遵循或忽略全球隐私控制（GPC，`Sec-GPC: 1`）信号。                                              |
+| `--tags <keys>`                                    | 以逗号分隔的可选追踪标签键名（适用于 `banner add` 和 `banner edit`）。                             |
 
 ## 设置参数（`settings edit`） \{#settings-flags-settings-edit}
 

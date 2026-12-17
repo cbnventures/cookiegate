@@ -15,6 +15,7 @@
   "banner": {
     "title": "Vaše nastavení soukromí",
     "description": "Zkontrolujte, které volitelné soubory cookie a podobné technologie jsou aktivní. Můžete odmítnout vše nebo si jednotlivá nastavení upravit.",
+    "description_without_reject_all": "Zkontrolujte, které volitelné soubory cookie a podobné technologie jsou aktivní. Každý z nich můžete zapnout nebo vypnout v části Předvolby.",
     "accept_all_label": "Přijmout vše",
     "reject_all_label": "Odmítnout vše",
     "preferences_label": "Předvolby",

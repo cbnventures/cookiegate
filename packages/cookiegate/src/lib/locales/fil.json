@@ -15,6 +15,7 @@
   "banner": {
     "title": "Ang iyong mga opsyon sa privacy",
     "description": "Suriin kung aling mga opsyonal na cookie at katulad na teknolohiya ang aktibo. Maaari mong tanggihan ang lahat o baguhin ang bawat setting.",
+    "description_without_reject_all": "Suriin kung aling mga opsyonal na cookie at katulad na teknolohiya ang aktibo. Maaari mong i-on o i-off ang bawat isa sa Mga kagustuhan.",
     "accept_all_label": "Tanggapin lahat",
     "reject_all_label": "Tanggihan lahat",
     "preferences_label": "Mga kagustuhan",

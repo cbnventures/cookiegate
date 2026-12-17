@@ -15,6 +15,7 @@
   "banner": {
     "title": "Uw privacyvoorkeuren",
     "description": "Bekijk welke optionele cookies en vergelijkbare technieken actief zijn. U kunt alles weigeren of uw instellingen per onderdeel aanpassen.",
+    "description_without_reject_all": "Bekijk welke optionele cookies en vergelijkbare technieken actief zijn. Onder Voorkeuren kunt u elk onderdeel aan- of uitzetten.",
     "accept_all_label": "Alles accepteren",
     "reject_all_label": "Alles weigeren",
     "preferences_label": "Voorkeuren",

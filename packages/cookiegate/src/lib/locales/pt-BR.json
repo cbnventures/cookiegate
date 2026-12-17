@@ -15,6 +15,7 @@
   "banner": {
     "title": "Suas preferências de privacidade",
     "description": "Confira quais cookies opcionais e tecnologias semelhantes estão ativos. Você pode rejeitar todos ou alterar as configurações individuais.",
+    "description_without_reject_all": "Confira quais cookies opcionais e tecnologias semelhantes estão ativos. Você pode ativar ou desativar cada um em Preferências.",
     "accept_all_label": "Aceitar todos",
     "reject_all_label": "Rejeitar todos",
     "preferences_label": "Preferências",

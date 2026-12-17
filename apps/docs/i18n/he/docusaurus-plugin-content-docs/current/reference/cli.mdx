@@ -76,34 +76,36 @@ import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
 
 ## דגלי באנרים (`banner add` ו-`banner edit`) \{#banner-flags-banner-add-and-banner-edit}
 
-| דגל                                                | תיאור                                                                                                                                    |
-|----------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------|
-| `--id <id>`                                        | מזהה באנר ייחודי באותיות קטנות (חובה).                                                                                                   |
-| `--name <name>`                                    | שם תצוגה פנימי המופיע ב-CLI ובתפריט האינטראקטיבי.                                                                                        |
-| `--entity-name <name>`                             | שם הארגון המוצג בבאנר ובעמוד מדיניות הפרטיות המאורח.                                                                                     |
-| `--privacy-url <url>`                              | כתובת `https://` חיצונית של מדיניות הפרטיות.                                                                                             |
-| `--embedded-policy-title <title>`                  | כותרת עבור מדיניות פרטיות מוטמעת ב-Markdown.                                                                                             |
-| `--embedded-policy-updated <date>`                 | תאריך לוח שנה (`YYYY-MM-DD`) עבור מדיניות פרטיות מוטמעת ב-Markdown.                                                                      |
-| `--embedded-policy-body <body>`                    | תוכן Markdown עבור מדיניות פרטיות מוטמעת.                                                                                                |
-| `--terms-url <url>`                                | קישור `https://` אופציונלי לתנאי השימוש.                                                                                                 |
-| `--policy-version <version>`                       | מחרוזת גרסה הנשמרת עם החלטות; עדכנו כדי להציג מחדש למבקרים חוזרים.                                                                       |
-| `--consent-max-age-days <days>`                    | מספר הימים שבהם בחירה שמורה נשארת בתוקף לפני שהבאנר שואל שוב (ברירת מחדל: `365`).                                                        |
-| `--origin <origin>`                                | מקור מורשה (origin) עבור `banner add` (ניתן לציין יותר מפעם אחת).                                                                        |
-| `--add-origin <origin>`                            | הוספת מקור מורשה ב-`banner edit` (ניתן לציין יותר מפעם אחת).                                                                             |
-| `--remove-origin <origin>`                         | הסרת מקור מורשה ב-`banner edit` (ניתן לציין יותר מפעם אחת).                                                                              |
-| `--preset <preset>`                                | תבנית פרטיות התחלתית: `strict`, `balanced`, `permissive` או `custom`.                                                                    |
-| `--opt-out-default-on` / `--no-opt-out-default-on` | הפעלה או כיבוי של הפעלה אוטומטית בביקורי opt-out מתאימים. כבוי כברירת מחדל.                                                              |
-| `--default-mode <mode>`                            | מצב הסכמה: `opt-in` או `opt-out`.                                                                                                        |
-| `--unknown-region-mode <mode>`                     | ברירת מחדל כשמיקום לא ידוע: `opt-in` (fail closed) או `opt-out`.                                                                         |
-| `--theme <theme>`                                  | ערכת צבעים ברירת מחדל: `auto`, `light` או `dark`.                                                                                        |
-| `--design <design>`                                | תבנית עיצוב: `minimal-bar`, `floating-card`, `frosted-glass` או `docs-native`.                                                           |
-| `--position <position>`                            | מיקום על המסך: `bottom-bar`, `bottom-left` או `bottom-right`.                                                                            |
-| `--dismissible` / `--no-dismissible`               | לאפשר סגירה ללא בחירה, או לדרוש בחירה במודאל `<dialog>` חוסם.                                                                            |
-| `--show-location` / `--no-show-location`           | הצגה או הסתרה של קודי מדינה ואזור כלליים מ-Cloudflare בחלונית.                                                                           |
-| `--reject-all <mode>`                              | הצגת כפתור דחיית הכול: `always`, `as-required` או `preferences-only`.                                                                    |
-| `--reject-all-regions <codes>`                     | אזורי opt-in מופרדים בפסיקים שבהם כפתור דחיית הכול מוצג במסך הראשון תחת `as-required`. ב-`banner edit`, העבירו `""` כדי להסיר את ההגבלה. |
-| `--honor-gpc` / `--no-honor-gpc`                   | כיבוד או התעלמות מאותות Global Privacy Control (`Sec-GPC: 1`).                                                                           |
-| `--tags <keys>`                                    | מפתחות תגי מעקב אופציונליים מופרדים בפסיקים (`banner add` ו-`banner edit`).                                                              |
+| דגל                                                | תיאור                                                                                                                 |
+|----------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------|
+| `--id <id>`                                        | מזהה באנר ייחודי באותיות קטנות (חובה).                                                                                |
+| `--name <name>`                                    | שם תצוגה פנימי המופיע ב-CLI ובתפריט האינטראקטיבי.                                                                     |
+| `--entity-name <name>`                             | שם הארגון המוצג בבאנר ובעמוד מדיניות הפרטיות המאורח.                                                                  |
+| `--privacy-url <url>`                              | כתובת `https://` חיצונית של מדיניות הפרטיות.                                                                          |
+| `--embedded-policy-title <title>`                  | כותרת עבור מדיניות פרטיות מוטמעת ב-Markdown.                                                                          |
+| `--embedded-policy-updated <date>`                 | תאריך לוח שנה (`YYYY-MM-DD`) עבור מדיניות פרטיות מוטמעת ב-Markdown.                                                   |
+| `--embedded-policy-body <body>`                    | תוכן Markdown עבור מדיניות פרטיות מוטמעת.                                                                             |
+| `--terms-url <url>`                                | קישור `https://` אופציונלי לתנאי השימוש.                                                                              |
+| `--policy-version <version>`                       | מחרוזת גרסה הנשמרת עם החלטות; עדכנו כדי להציג מחדש למבקרים חוזרים.                                                    |
+| `--consent-max-age-days <days>`                    | מספר הימים שבהם בחירה שמורה נשארת בתוקף לפני שהבאנר שואל שוב (ברירת מחדל: `365`).                                     |
+| `--origin <origin>`                                | מקור מורשה (origin) עבור `banner add` (ניתן לציין יותר מפעם אחת).                                                     |
+| `--add-origin <origin>`                            | הוספת מקור מורשה ב-`banner edit` (ניתן לציין יותר מפעם אחת).                                                          |
+| `--remove-origin <origin>`                         | הסרת מקור מורשה ב-`banner edit` (ניתן לציין יותר מפעם אחת).                                                           |
+| `--preset <preset>`                                | תבנית פרטיות התחלתית: `strict`, `balanced`, `permissive` או `custom`.                                                 |
+| `--opt-out-default-on` / `--no-opt-out-default-on` | הפעלה או כיבוי של הפעלה אוטומטית בביקורי opt-out מתאימים. כבוי כברירת מחדל.                                           |
+| `--default-mode <mode>`                            | מצב הסכמה: `opt-in` או `opt-out`.                                                                                     |
+| `--unknown-region-mode <mode>`                     | ברירת מחדל כשמיקום לא ידוע: `opt-in` (fail closed) או `opt-out`.                                                      |
+| `--theme <theme>`                                  | ערכת צבעים ברירת מחדל: `auto`, `light` או `dark`.                                                                     |
+| `--design <design>`                                | תבנית עיצוב: `minimal-bar`, `floating-card`, `frosted-glass` או `docs-native`.                                        |
+| `--position <position>`                            | מיקום על המסך: `bottom-bar`, `bottom-left` או `bottom-right`.                                                         |
+| `--dismissible` / `--no-dismissible`               | לאפשר סגירה ללא בחירה, או לדרוש בחירה במודאל `<dialog>` חוסם.                                                         |
+| `--show-location` / `--no-show-location`           | הצגה או הסתרה של קודי מדינה ואזור כלליים מ-Cloudflare בחלונית.                                                        |
+| `--reject-all <mode>`                              | קיצור לשני המיקומים של דחיית הכול: `always`, `as-required` או `preferences-only`.                                     |
+| `--reject-all-first-screen <placement>`            | דחיית הכול במסך הראשון: `always`, `as-required` או `never`. גובר על `--reject-all`.                                   |
+| `--reject-all-preferences <placement>`             | דחיית הכול בתוך העדפות: `always`, `as-required` או `never`. גובר על `--reject-all`.                                   |
+| `--reject-all-regions <codes>`                     | אזורי opt-in מופרדים בפסיקים שבהם `as-required` מציג את דחיית הכול. ב-`banner edit`, העבירו `""` כדי להסיר את ההגבלה. |
+| `--honor-gpc` / `--no-honor-gpc`                   | כיבוד או התעלמות מאותות Global Privacy Control (`Sec-GPC: 1`).                                                        |
+| `--tags <keys>`                                    | מפתחות תגי מעקב אופציונליים מופרדים בפסיקים (`banner add` ו-`banner edit`).                                           |
 
 ## דגלי הגדרות (`settings edit`) \{#settings-flags-settings-edit}
 

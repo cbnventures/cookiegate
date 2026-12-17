@@ -61,7 +61,7 @@ Domyślna, kompaktowa karta zaprojektowana tak, aby naturalnie współgrała z d
 
 ### Panel ustawień \{#preferences-panel}
 
-Kliknięcie **Ustawienia** rozwija płaską listę przełączników dla każdego skonfigurowanego tagu śledzącego i zawsze zawiera opcję odmowy, niezależnie od ustawienia `reject_all`.
+Kliknięcie **Ustawienia** rozwija płaską listę przełączników dla każdego skonfigurowanego tagu śledzącego, więc odwiedzający zawsze mogą wyłączyć tagi. `reject_all.preferences` decyduje, czy **Odrzuć wszystkie** pojawia się tam również.
 
 <img src={preferencesPreview} alt="Podgląd panelu ustawień CookieGate" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
 
@@ -152,7 +152,7 @@ npx cookiegate banner edit --id main-site \
 
 - **Położenie (`position`)** — Umieść komunikat w pozycji `bottom-bar`, `bottom-left` lub `bottom-right` (domyślnie `bottom-right`).
 - **Zamykanie i tło blokujące (`dismissible`)** — Domyślnie `true` (bez przyciemnionego tła). Ustaw `false` (`--no-dismissible`), aby otworzyć baner w natywnym oknie modalnym `<dialog>` z przyciemnionym, blokującym tłem, wymagając od odwiedzającego podjęcia decyzji przed korzystaniem ze strony; link do Polityki prywatności pozostaje klikalny przed wyrażeniem zgody.
-- **Przycisk odmowy (`reject_all`)** — `"always"` (domyślnie, z presetu `strict`) pokazuje **Odrzuć wszystkie** na pierwszym ekranie wszędzie, natomiast `"as-required"` (używane przez `balanced`) pokazuje go na pierwszym ekranie tylko wtedy, gdy `requires_opt_in` ma wartość `true`, oraz zawsze w **Ustawieniach**. Ustaw `"preferences-only"`, aby ukryć go na pierwszym ekranie przy jednoczesnym zachowaniu go w **Ustawieniach**. Dodaj `reject_all_regions`, aby w trybie `"as-required"` ograniczyć przycisk na pierwszym ekranie do wybranych regionów `opt-in`.
+- **Przycisk odmowy (`reject_all`)** — `first_screen` ustawia pierwszy ekran, a `preferences` panel **Ustawienia**. Każdy przyjmuje `"always"`, `"as-required"` (tylko w regionach, które tego wymagają) lub `"never"`. Preset `strict` (domyślny) używa `"always"` dla obu, a `balanced` i `permissive` używają `"as-required"` na pierwszym ekranie i `"always"` w **Ustawieniach**. Dodaj `reject_all_regions`, aby ograniczyć `"as-required"` do wybranych regionów `opt-in`. Starsze ciągi `"always"`, `"as-required"` i `"preferences-only"` nadal działają.
 - **Wyświetlanie lokalizacji (`show_location`)** — Domyślnie `false`. Gdy ma wartość `true`, wyświetla przybliżony kod kraju i regionu Cloudflare wykryty dla żądania (wyłącznie w celach informacyjnych).
 - **Nadpisania po stronie witryny** — Strony mogą nadpisywać `theme`, `design`, `position`, `dismissible` oraz `showLocation` w `window.CookieGateOptions` bez wpływu na ustawienia zgodności z prawem w `config.json`.
 

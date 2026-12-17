@@ -61,7 +61,7 @@ Det kompakte standardkortet som er utformet for å passe pent ved siden av tekni
 
 ### Innstillinger-panelet \{#preferences-panel}
 
-Når brukeren klikker på **Innstillinger**, utvides enkle av/på-brytere for hver konfigurerte sporingstagg, og avvisningsknapper er alltid tilgjengelige uansett innstilling for `reject_all`.
+Når brukeren klikker på **Innstillinger**, utvides enkle av/på-brytere for hver konfigurerte sporingstagg, slik at besøkende alltid kan slå av tagger. `reject_all.preferences` avgjør om **Avvis alle** også vises der.
 
 <img src={preferencesPreview} alt="Forhåndsvisning av CookieGates Innstillinger-panel" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
 
@@ -152,7 +152,7 @@ npx cookiegate banner edit --id main-site \
 
 - **Plassering (`position`)** — Plasser banneret på `bottom-bar`, `bottom-left` eller `bottom-right` (standard `bottom-right`).
 - **Lukking og bakgrunn (`dismissible`)** — Standard er `true` (ingen bakgrunnsmaske). Sett `false` (`--no-dismissible`) for å åpne banneret i en innebygd `<dialog>`-modal med dempet, blokkerende bakgrunn slik at besøkende må velge før de bruker siden; lenken til personvernerklæringen kan fortsatt klikkes før samtykke.
-- **Avvisningsknapp (`reject_all`)** — `"always"` (standard, fra profilen `strict`) viser **Avvis alle** på første skjermbilde overalt, mens `"as-required"` (brukes av `balanced`) bare viser den på første skjermbilde når `requires_opt_in` er `true`, samt inne i **Innstillinger**. Sett `"preferences-only"` for å skjule den på første skjermbilde mens den beholdes i **Innstillinger**. Legg til `reject_all_regions` for å begrense knappen på første skjermbilde under `"as-required"` til noen av opt-in-regionene dine.
+- **Avvisningsknapp (`reject_all`)** — `first_screen` styrer første skjermbilde, og `preferences` styrer **Innstillinger**-panelet. Hver av dem tar `"always"`, `"as-required"` (bare i regioner som trenger det) eller `"never"`. Profilen `strict` (standard) bruker `"always"` for begge, mens `balanced` og `permissive` bruker `"as-required"` på første skjermbilde og `"always"` i **Innstillinger**. Legg til `reject_all_regions` for å begrense `"as-required"` til noen av opt-in-regionene dine. De eldre strengene `"always"`, `"as-required"` og `"preferences-only"` fungerer fortsatt.
 - **Visning av sted (`show_location`)** — Standard er `false`. Når den er `true`, vises den omtrentlige land- og regionskoden fra Cloudflare som ble oppdaget for forespørselen (kun til visning).
 - **Overstyringer fra vertsnettsted** — Sider kan overstyre `theme`, `design`, `position`, `dismissible` og `showLocation` i `window.CookieGateOptions` uten å påvirke samsvarsinnstillingene i `config.json`.
 

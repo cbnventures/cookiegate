@@ -61,7 +61,7 @@ import policyModalPreview from './_assets_/banners-and-designs-6.png';
 
 ### חלונית ההעדפות \{#preferences-panel}
 
-לחיצה על **העדפות** פותחת מתגים שטוחים לכל תג מעקב מוגדר, ותמיד כוללת פקדי דחייה ללא תלות בהגדרת `reject_all`.
+לחיצה על **העדפות** פותחת מתגים שטוחים לכל תג מעקב מוגדר, כך שמבקרים תמיד יכולים לכבות תגים. `reject_all.preferences` קובע אם **דחיית הכול** מופיעה שם גם כן.
 
 <img src={preferencesPreview} alt="תצוגה מקדימה של מגירת ההעדפות ב-CookieGate" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
 
@@ -152,7 +152,7 @@ npx cookiegate banner edit --id main-site \
 
 - **מיקום (`position`)** — מקמו את החלונית ב-`bottom-bar`, `bottom-left` או `bottom-right` (ברירת מחדל: `bottom-right`).
 - **אפשרות סגירה ורקע חוסם (`dismissible`)** — ברירת המחדל היא `true` (ללא רקע מעומעם). הגדירו `false` (`--no-dismissible`) כדי לפתוח את הבאנר במודאל `<dialog>` טבעי עם רקע מעומעם חוסם כך שהמבקרים חייבים לבחור לפני השימוש בעמוד; הקישור למדיניות הפרטיות נשאר לחיץ גם לפני ההסכמה.
-- **כפתור דחייה (`reject_all`)** — `"always"` (ברירת מחדל, מהתבנית `strict`) מציג את **דחיית הכול** במסך הראשון בכל מקום, בעוד `"as-required"` (בשימוש `balanced`) מציג אותו במסך הראשון רק כאשר `requires_opt_in` הוא `true`, וכן בתוך **העדפות**. הגדירו `"preferences-only"` כדי להסתיר אותו במסך הראשון תוך שמירה עליו בתוך **העדפות**. הוסיפו `reject_all_regions` כדי להגביל את הכפתור במסך הראשון תחת `"as-required"` לחלק מאזורי ה-opt-in שלכם.
+- **כפתור דחייה (`reject_all`)** — `first_screen` קובע את המסך הראשון ו-`preferences` קובע את חלונית **העדפות**. כל אחד מקבל `"always"`, `"as-required"` (רק באזורים שזקוקים לכך) או `"never"`. התבנית `strict` (ברירת מחדל) משתמשת ב-`"always"` בשניהם, ואילו `balanced` ו-`permissive` משתמשות ב-`"as-required"` במסך הראשון וב-`"always"` בתוך **העדפות**. הוסיפו `reject_all_regions` כדי להגביל את `"as-required"` לחלק מאזורי ה-opt-in שלכם. המחרוזות הישנות `"always"`, `"as-required"` ו-`"preferences-only"` עדיין עובדות.
 - **הצגת מיקום (`show_location`)** — ברירת המחדל היא `false`. כאשר מוגדר `true`, מציג את קוד המדינה והאזור הכללי שזוהה על ידי Cloudflare עבור הבקשה (לתצוגה בלבד).
 - **עקיפות מהאתר המארח** — עמודים יכולים לעקוף את `theme`, `design`, `position`, `dismissible` ו-`showLocation` דרך `window.CookieGateOptions` מבלי להשפיע על הגדרות הציות ב-`config.json`.
 

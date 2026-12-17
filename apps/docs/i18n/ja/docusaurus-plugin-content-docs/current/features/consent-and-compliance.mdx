@@ -41,7 +41,7 @@ import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
 
 - この動作が適用されるには、Workerがその訪問に対して `requires_opt_in: false` を返す必要があります。デフォルトの `unknown_region_mode: "opt-in"` では米国からの初回訪問は対象となりますが、ドイツ、ケベック州、州情報が欠落したカナダからの訪問、地域不明、設定読み込み失敗時はオフのままです。
 - `unknown_region_mode: "opt-out"` を設定すると、`default_mode` が `"opt-out"` のときに地域メタデータ不明の訪問も対象になります。ただし、除外ページ、有効なGPC、保存済みの拒否やカスタム選択は引き続き優先されます。
-- `reject_all: "always"` では最初の画面に **すべて拒否** が表示され、`reject_all: "as-required"` では **詳細設定** 内（およびオプトイン地域の最初の画面。`reject_all_regions` を設定した場合はその地域のみ）に表示されます。`decided` が `false` の状態でも実効的な `choices` が `true` になり得ますが、CookieGateがデフォルト開始を「同意」としてログ記録することはありません。
+- `reject_all.first_screen: "always"` では最初の画面に **すべて拒否** が表示され、`"as-required"` ではオプトイン地域の最初の画面のみ（`reject_all_regions` を設定した場合はその地域のみ）に表示されます。**詳細設定** 内にも表示するかどうかは `reject_all.preferences` で決まります。`decided` が `false` の状態でも実効的な `choices` が `true` になり得ますが、CookieGateがデフォルト開始を「同意」としてログ記録することはありません。
 - 拒否すると接続されたすべてのタグが停止し、個別タグをオフにすると現在のページ上で即座に停止します。この設定を有効化する前に [クリーンアップハンドラーを接続](./connecting-sites.mdx) してください。
 
 ## 地域別オプトインルール \{#regional-opt-in-rules}
@@ -50,9 +50,10 @@ import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
 
 - デフォルトの `opt_in_regions` にはEU/EEA、`GB`（英国）、`CH`（スイス）、`CA-QC`（ケベック州）をカバーする33地域が含まれます。
 - Cloudflare上で `/v1/banners/:id/config` が実行されると、WorkerはCloudflareの大まかな国・地域メタデータを読み取り、`default_mode` が `"opt-in"` であるか訪問者の地域が `opt_in_regions` に一致する場合に `requires_opt_in: true` を返します。地域情報やカナダの州情報が欠落している場合は、`unknown_region_mode: "opt-in"`（デフォルト）なら `true`、`"opt-out"` なら `false` を返します。
-- `reject_all: "as-required"` は `requires_opt_in` が `true` のときだけ最初の画面に **すべて拒否** を表示し、**詳細設定** 内には常に表示します。
-- `reject_all_regions`（任意）は、`"as-required"` の対象を一部のオプトイン地域に絞り込みます。各コードは `opt_in_regions` にも含まれている必要があり、`US` のような国コードは `US-CA` も対象に含みます。訪問者の国コードまたは国-地域コードがこのリストに一致する場合、または位置情報が欠落しているか不明な場合、Workerは `requires_reject_all: true` を返します。最初の画面の **すべて拒否** は、`requires_opt_in` と `requires_reject_all` がどちらも `true` のときだけ表示されます。オプトインが必要なその他の訪問者には **すべて同意** と **詳細設定** が表示され、詳細設定からすべてを拒否することもできます。`default_mode: "opt-in"` の場合、リスト外のすべての訪問者がこれに該当します。このフィールドを省略すると、`requires_opt_in` が `true` となるすべての訪問者に最初の画面で **すべて拒否** が表示されます。
-- `reject_all: "preferences-only"` は最初の画面から **すべて拒否** を隠し、**詳細設定** 内にのみ表示します。規制当局は最初の画面に同意と同等の拒否手段を設けることを求める場合が多いため、法務レビューの承認なしに `opt_in_regions`、`dismissible: false`、`opt_out_default_on: true` と組み合わせるのは避けてください。
+- `reject_all` は2つのキーを取ります。最初の画面用の `first_screen` と、**詳細設定** パネル用の `preferences` です。どちらも `"always"`、`"as-required"`、`"never"` を指定できます。`"as-required"` の場合、`requires_opt_in` と `requires_reject_all` がどちらも `true` のときだけ **すべて拒否** を表示します。指定のないキーはプリセットから引き継がれます。たとえば `{ "first_screen": "as-required", "preferences": "never" }` は、必要な地域では最初の画面にボタンを表示し、**詳細設定** 内には表示しません。その場合、訪問者はタグを1つずつオフにします。
+- `reject_all_regions`（任意）は、`"as-required"` の対象を一部のオプトイン地域に絞り込みます。各コードは `opt_in_regions` にも含まれている必要があり、`US` のような国コードは `US-CA` も対象に含みます。訪問者の国コードまたは国-地域コードがこのリストに一致する場合、または位置情報が欠落しているか不明な場合、Workerは `requires_reject_all: true` を返します。`"as-required"` の **すべて拒否** は、`requires_opt_in` と `requires_reject_all` がどちらも `true` のときだけ表示されます。オプトインが必要なその他の訪問者には **すべて同意** と **詳細設定** が表示され、詳細設定からすべてのタグをオフにすることもできます。`default_mode: "opt-in"` の場合、リスト外のすべての訪問者がこれに該当します。このフィールドを省略すると、`requires_opt_in` が `true` となるすべての訪問者に最初の画面で **すべて拒否** が表示されます。
+- 従来の単一文字列も引き続き使えます。`"always"` は両方のキーを `"always"` に、`"as-required"` は `first_screen` を `"as-required"`、`preferences` を `"always"` に、`"preferences-only"` は `first_screen` を `"never"`、`preferences` を `"always"` に設定します。
+- 法務レビューの承認なしに、`first_screen: "never"`（または `"preferences-only"`）を `opt_in_regions`、`dismissible: false`、`opt_out_default_on: true` と組み合わせるのは避けてください。規制当局は最初の画面に同意と同等の拒否手段を設けることを求める場合が多いためです。また、両方のキーが `"never"` の場合、訪問者に **すべて拒否** が一度も表示されないため、CookieGateは警告を出します。
 
 ## Global Privacy Control (GPC) \{#global-privacy-control-gpc}
 

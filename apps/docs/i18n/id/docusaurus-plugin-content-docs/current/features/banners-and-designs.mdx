@@ -61,7 +61,7 @@ Kartu ringkas default yang dirancang agar menyatu rapi dengan dokumentasi teknis
 
 ### Panel Preferensi \{#preferences-panel}
 
-Mengklik **Preferensi** membuka sakelar datar per tag untuk setiap tag pelacakan yang dikonfigurasi dan selalu menyertakan kontrol penolakan terlepas dari pengaturan `reject_all`.
+Mengklik **Preferensi** membuka sakelar datar per tag untuk setiap tag pelacakan yang dikonfigurasi, sehingga pengunjung selalu bisa menonaktifkan tag. `reject_all.preferences` menentukan apakah **Tolak semua** juga muncul di sana.
 
 <img src={preferencesPreview} alt="Pratinjau panel Preferensi CookieGate" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
 
@@ -152,7 +152,7 @@ npx cookiegate banner edit --id main-site \
 
 - **Posisi (`position`)** — Tempatkan prompt di `bottom-bar`, `bottom-left`, atau `bottom-right` (default `bottom-right`).
 - **Penutupan sementara dan backdrop (`dismissible`)** — Default `true` (tanpa lapisan penutup latar). Atur ke `false` (`--no-dismissible`) untuk membuka banner di dalam modal `<dialog>` native dengan latar gelap pemblokir sehingga pengunjung harus memilih sebelum menggunakan halaman; tautan Kebijakan Privasi tetap dapat diklik sebelum memberi persetujuan.
-- **Tombol penolakan (`reject_all`)** — `"always"` (default, dari preset `strict`) menampilkan **Tolak semua** di layar pertama di semua wilayah, sedangkan `"as-required"` (dipakai oleh `balanced`) menampilkannya di layar pertama hanya saat `requires_opt_in` bernilai `true` serta di dalam **Preferensi**. Atur `"preferences-only"` untuk menyembunyikannya di layar pertama sambil tetap menyediakannya di dalam **Preferensi**. Tambahkan `reject_all_regions` untuk membatasi tombol di layar pertama pada `"as-required"` ke sebagian wilayah opt-in Anda.
+- **Tombol penolakan (`reject_all`)** — `first_screen` mengatur layar pertama dan `preferences` mengatur panel **Preferensi**. Masing-masing menerima `"always"`, `"as-required"` (hanya di wilayah yang memerlukannya), atau `"never"`. Preset `strict` (default) memakai `"always"` untuk keduanya, sedangkan `balanced` dan `permissive` memakai `"as-required"` di layar pertama dan `"always"` di **Preferensi**. Tambahkan `reject_all_regions` untuk membatasi `"as-required"` ke sebagian wilayah opt-in Anda. String lama `"always"`, `"as-required"`, dan `"preferences-only"` tetap berfungsi.
 - **Tampilan lokasi (`show_location`)** — Default `false`. Saat `true`, menampilkan kode negara dan wilayah kasar Cloudflare yang terdeteksi untuk permintaan tersebut (hanya untuk tampilan).
 - **Override situs host** — Halaman dapat menimpa `theme`, `design`, `position`, `dismissible`, dan `showLocation` di `window.CookieGateOptions` tanpa memengaruhi pengaturan kepatuhan di `config.json`.
 

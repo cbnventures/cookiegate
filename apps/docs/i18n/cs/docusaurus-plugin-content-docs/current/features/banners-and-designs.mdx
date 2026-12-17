@@ -61,7 +61,7 @@ Výchozí kompaktní karta navržená tak, aby přirozeně zapadla k technické 
 
 ### Panel Předvolby \{#preferences-panel}
 
-Kliknutím na **Předvolby** se rozbalí přehledné přepínače pro každý nastavený sledovací tag a vždy obsahuje i možnost odmítnutí bez ohledu na nastavení `reject_all`.
+Kliknutím na **Předvolby** se rozbalí přehledné přepínače pro každý nastavený sledovací tag, takže návštěvníci mohou tagy vždy vypnout. `reject_all.preferences` určuje, zda se tam zobrazí i **Odmítnout vše**.
 
 <img src={preferencesPreview} alt="Náhled panelu Předvolby v CookieGate" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
 
@@ -152,7 +152,7 @@ npx cookiegate banner edit --id main-site \
 
 - **Umístění (`position`)** — Umístěte výzvu na `bottom-bar`, `bottom-left` nebo `bottom-right` (výchozí `bottom-right`).
 - **Zavření a překrytí pozadí (`dismissible`)** — Výchozí hodnota je `true` (bez překrytí pozadí). Nastavením `false` (`--no-dismissible`) otevřete banner v nativním modálním prvku `<dialog>` se ztmaveným blokujícím pozadím, takže návštěvníci musí před použitím stránky učinit volbu; odkaz na Zásady ochrany osobních údajů zůstává klikatelný i před udělením souhlasu.
-- **Tlačítko pro odmítnutí (`reject_all`)** — `"always"` (výchozí, z předvolby `strict`) zobrazí **Odmítnout vše** všude už na první obrazovce, zatímco `"as-required"` (používá `balanced`) jej na první obrazovce zobrazí jen tehdy, když je `requires_opt_in` nastaveno na `true`, a vždy v **Předvolbách**. Hodnota `"preferences-only"` jej skryje na první obrazovce a ponechá v **Předvolbách**. Pomocí `reject_all_regions` můžete tlačítko na první obrazovce při `"as-required"` omezit jen na některé z vašich regionů opt-in.
+- **Tlačítko pro odmítnutí (`reject_all`)** — `first_screen` nastavuje první obrazovku a `preferences` panel **Předvolby**. Každý přijímá `"always"`, `"as-required"` (jen v regionech, kde je to potřeba) nebo `"never"`. Předvolba `strict` (výchozí) používá `"always"` pro obojí, zatímco `balanced` a `permissive` používají `"as-required"` na první obrazovce a `"always"` v **Předvolbách**. Pomocí `reject_all_regions` můžete `"as-required"` omezit jen na některé z vašich regionů opt-in. Starší řetězce `"always"`, `"as-required"` a `"preferences-only"` stále fungují.
 - **Zobrazení lokality (`show_location`)** — Výchozí hodnota je `false`. Při `true` zobrazí hrubý kód země a regionu Cloudflare zjištěný pro daný požadavek (pouze pro zobrazení).
 - **Přepsání na hostitelském webu** — Stránky mohou v `window.CookieGateOptions` přepsat `theme`, `design`, `position`, `dismissible` a `showLocation`, aniž by ovlivnily pravidla souladu v `config.json`.
 

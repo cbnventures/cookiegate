@@ -76,34 +76,36 @@ Hver bein skipun tekur við `-c, --config <path>` eða `-w, --worker <name>` (ne
 
 ## Borðaflögg (`banner add` og `banner edit`) \{#banner-flags-banner-add-and-banner-edit}
 
-| Flagg                                              | Lýsing                                                                                                                                                |
-|----------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `--id <id>`                                        | Einkvæmt lágstafaslóðarheiti borða (nauðsynlegt).                                                                                                     |
-| `--name <name>`                                    | Innra birtingarheiti sem sýnt er í CLI og gagnvirku valmyndinni.                                                                                      |
-| `--entity-name <name>`                             | Heiti skipulagsheildar sem birtist í borðanum og á hýstri persónuverndarstefnusíðu.                                                                   |
-| `--privacy-url <url>`                              | Ytri `https://`-slóð á persónuverndarstefnu.                                                                                                          |
-| `--embedded-policy-title <title>`                  | Titill fyrir innfellda Markdown-persónuverndarstefnu.                                                                                                 |
-| `--embedded-policy-updated <date>`                 | Dagsetning (`YYYY-MM-DD`) fyrir innfellda Markdown-persónuverndarstefnu.                                                                              |
-| `--embedded-policy-body <body>`                    | Markdown-meginmál fyrir innfellda persónuverndarstefnu.                                                                                               |
-| `--terms-url <url>`                                | Valfrjáls `https://`-tengill á notkunarskilmála.                                                                                                      |
-| `--policy-version <version>`                       | Útgáfustrengur vistaður með ákvörðunum; hækkaðu hann til að spyrja gesti aftur.                                                                       |
-| `--consent-max-age-days <days>`                    | Fjöldi daga sem vistað val gildir áður en borðinn spyr aftur (sjálfgefið `365`).                                                                      |
-| `--origin <origin>`                                | Leyfilegt upprunalén fyrir `banner add` (má endurtaka).                                                                                               |
-| `--add-origin <origin>`                            | Bæta við leyfilegu upprunaléni í `banner edit` (má endurtaka).                                                                                        |
-| `--remove-origin <origin>`                         | Fjarlægja leyfilegt upprunalén í `banner edit` (má endurtaka).                                                                                        |
-| `--preset <preset>`                                | Upphafsforstilling persónuverndar: `strict`, `balanced`, `permissive` eða `custom`.                                                                   |
-| `--opt-out-default-on` / `--no-opt-out-default-on` | Virkja eða slökkva á sjálfvirkri ræsingu í `opt-out`-heimsóknum þar sem slíkt er heimilt. Sjálfgefið slökkt.                                          |
-| `--default-mode <mode>`                            | Samþykkishamur: `opt-in` eða `opt-out`.                                                                                                               |
-| `--unknown-region-mode <mode>`                     | Varahamur þegar staðsetning er óþekkt: `opt-in` (lokað) eða `opt-out`.                                                                                |
-| `--theme <theme>`                                  | Sjálfgefið litakerfi: `auto`, `light` eða `dark`.                                                                                                     |
-| `--design <design>`                                | Útlitsforstilling: `minimal-bar`, `floating-card`, `frosted-glass` eða `docs-native`.                                                                 |
-| `--position <position>`                            | Staðsetning: `bottom-bar`, `bottom-left` eða `bottom-right`.                                                                                          |
-| `--dismissible` / `--no-dismissible`               | Leyfa lokun án ákvörðunar, eða krefjast vals í lokandi `<dialog>`-glugga með bakgrunnsgrímu.                                                          |
-| `--show-location` / `--no-show-location`           | Sýna eða fela grófa lands- og svæðiskóða Cloudflare í borðanum.                                                                                       |
-| `--reject-all <mode>`                              | Sýna Hafna öllu: `always`, `as-required` eða `preferences-only`.                                                                                      |
-| `--reject-all-regions <codes>`                     | Kommuaðskilin opt-in svæði þar sem Hafna öllu birtist á fyrsta skjá undir `as-required`. Í `banner edit` sendirðu `""` til að fjarlægja takmörkunina. |
-| `--honor-gpc` / `--no-honor-gpc`                   | Virða eða hunsa Global Privacy Control (`Sec-GPC: 1`) merki.                                                                                          |
-| `--tags <keys>`                                    | Kommuaðskildir lyklar valfrjálsra rakningarmerkja (`banner add` og `banner edit`).                                                                    |
+| Flagg                                              | Lýsing                                                                                                                          |
+|----------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------|
+| `--id <id>`                                        | Einkvæmt lágstafaslóðarheiti borða (nauðsynlegt).                                                                               |
+| `--name <name>`                                    | Innra birtingarheiti sem sýnt er í CLI og gagnvirku valmyndinni.                                                                |
+| `--entity-name <name>`                             | Heiti skipulagsheildar sem birtist í borðanum og á hýstri persónuverndarstefnusíðu.                                             |
+| `--privacy-url <url>`                              | Ytri `https://`-slóð á persónuverndarstefnu.                                                                                    |
+| `--embedded-policy-title <title>`                  | Titill fyrir innfellda Markdown-persónuverndarstefnu.                                                                           |
+| `--embedded-policy-updated <date>`                 | Dagsetning (`YYYY-MM-DD`) fyrir innfellda Markdown-persónuverndarstefnu.                                                        |
+| `--embedded-policy-body <body>`                    | Markdown-meginmál fyrir innfellda persónuverndarstefnu.                                                                         |
+| `--terms-url <url>`                                | Valfrjáls `https://`-tengill á notkunarskilmála.                                                                                |
+| `--policy-version <version>`                       | Útgáfustrengur vistaður með ákvörðunum; hækkaðu hann til að spyrja gesti aftur.                                                 |
+| `--consent-max-age-days <days>`                    | Fjöldi daga sem vistað val gildir áður en borðinn spyr aftur (sjálfgefið `365`).                                                |
+| `--origin <origin>`                                | Leyfilegt upprunalén fyrir `banner add` (má endurtaka).                                                                         |
+| `--add-origin <origin>`                            | Bæta við leyfilegu upprunaléni í `banner edit` (má endurtaka).                                                                  |
+| `--remove-origin <origin>`                         | Fjarlægja leyfilegt upprunalén í `banner edit` (má endurtaka).                                                                  |
+| `--preset <preset>`                                | Upphafsforstilling persónuverndar: `strict`, `balanced`, `permissive` eða `custom`.                                             |
+| `--opt-out-default-on` / `--no-opt-out-default-on` | Virkja eða slökkva á sjálfvirkri ræsingu í `opt-out`-heimsóknum þar sem slíkt er heimilt. Sjálfgefið slökkt.                    |
+| `--default-mode <mode>`                            | Samþykkishamur: `opt-in` eða `opt-out`.                                                                                         |
+| `--unknown-region-mode <mode>`                     | Varahamur þegar staðsetning er óþekkt: `opt-in` (lokað) eða `opt-out`.                                                          |
+| `--theme <theme>`                                  | Sjálfgefið litakerfi: `auto`, `light` eða `dark`.                                                                               |
+| `--design <design>`                                | Útlitsforstilling: `minimal-bar`, `floating-card`, `frosted-glass` eða `docs-native`.                                           |
+| `--position <position>`                            | Staðsetning: `bottom-bar`, `bottom-left` eða `bottom-right`.                                                                    |
+| `--dismissible` / `--no-dismissible`               | Leyfa lokun án ákvörðunar, eða krefjast vals í lokandi `<dialog>`-glugga með bakgrunnsgrímu.                                    |
+| `--show-location` / `--no-show-location`           | Sýna eða fela grófa lands- og svæðiskóða Cloudflare í borðanum.                                                                 |
+| `--reject-all <mode>`                              | Stytting fyrir báðar staðsetningar Hafna öllu: `always`, `as-required` eða `preferences-only`.                                  |
+| `--reject-all-first-screen <placement>`            | Hafna öllu á fyrsta skjá: `always`, `as-required` eða `never`. Yfirskrifar `--reject-all`.                                      |
+| `--reject-all-preferences <placement>`             | Hafna öllu inni í Stillingum: `always`, `as-required` eða `never`. Yfirskrifar `--reject-all`.                                  |
+| `--reject-all-regions <codes>`                     | Kommuaðskilin opt-in svæði þar sem `as-required` sýnir Hafna öllu. Í `banner edit` sendirðu `""` til að fjarlægja takmörkunina. |
+| `--honor-gpc` / `--no-honor-gpc`                   | Virða eða hunsa Global Privacy Control (`Sec-GPC: 1`) merki.                                                                    |
+| `--tags <keys>`                                    | Kommuaðskildir lyklar valfrjálsra rakningarmerkja (`banner add` og `banner edit`).                                              |
 
 ## Stillingaflögg (`settings edit`) \{#settings-flags-settings-edit}
 

@@ -15,6 +15,7 @@
   "banner": {
     "title": "Adatvédelmi beállítások",
     "description": "Tekintse át, mely opcionális sütik és hasonló technológiák aktívak. Az összeset elutasíthatja, vagy egyenként is módosíthatja a beállításokat.",
+    "description_without_reject_all": "Tekintse át, mely opcionális sütik és hasonló technológiák aktívak. A Beállítások alatt mindegyiket külön be- vagy kikapcsolhatja.",
     "accept_all_label": "Összes elfogadása",
     "reject_all_label": "Összes elutasítása",
     "preferences_label": "Beállítások",

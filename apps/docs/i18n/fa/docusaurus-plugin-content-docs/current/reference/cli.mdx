@@ -76,34 +76,36 @@ import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
 
 ## پرچم‌های بنر (`banner add` و `banner edit`) \{#banner-flags-banner-add-and-banner-edit}
 
-| پرچم                                               | توضیح                                                                                                                                    |
-|----------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------|
-| `--id <id>`                                        | اسلاگ یکتای حروف کوچک بنر (الزامی).                                                                                                      |
-| `--name <name>`                                    | نام نمایشی داخلی در CLI و منوی تعاملی.                                                                                                   |
-| `--entity-name <name>`                             | نام سازمان نمایش‌داده‌شده در بنر و صفحه میزبانی‌شده سیاست حریم خصوصی.                                                                    |
-| `--privacy-url <url>`                              | نشانی `https://` خارجی سیاست حریم خصوصی.                                                                                                 |
-| `--embedded-policy-title <title>`                  | عنوان سیاست حریم خصوصی Markdown تعبیه‌شده.                                                                                               |
-| `--embedded-policy-updated <date>`                 | تاریخ تقویمی (`YYYY-MM-DD`) برای سیاست حریم خصوصی Markdown تعبیه‌شده.                                                                    |
-| `--embedded-policy-body <body>`                    | متن Markdown برای سیاست حریم خصوصی تعبیه‌شده.                                                                                            |
-| `--terms-url <url>`                                | لینک `https://` اختیاری شرایط استفاده.                                                                                                   |
-| `--policy-version <version>`                       | رشته نسخه ذخیره‌شده همراه با تصمیم‌ها؛ برای پرسش مجدد از بازدیدکنندگان بازگشتی آن را تغییر دهید.                                         |
-| `--consent-max-age-days <days>`                    | تعداد روزهایی که انتخاب ذخیره‌شده معتبر می‌ماند تا بنر دوباره بپرسد (پیش‌فرض `365`).                                                     |
-| `--origin <origin>`                                | مبدأ مجاز برای `banner add` (قابل تکرار).                                                                                                |
-| `--add-origin <origin>`                            | افزودن مبدأ مجاز در `banner edit` (قابل تکرار).                                                                                          |
-| `--remove-origin <origin>`                         | حذف مبدأ مجاز در `banner edit` (قابل تکرار).                                                                                             |
-| `--preset <preset>`                                | الگوی اولیه حریم خصوصی: `strict`، `balanced`، `permissive` یا `custom`.                                                                  |
-| `--opt-out-default-on` / `--no-opt-out-default-on` | فعال یا غیرفعال کردن شروع خودکار در بازدیدهای opt-out واجد شرایط. به‌طور پیش‌فرض خاموش است.                                              |
-| `--default-mode <mode>`                            | حالت رضایت: `opt-in` یا `opt-out`.                                                                                                       |
-| `--unknown-region-mode <mode>`                     | رفتار جایگزین هنگام نامشخص بودن موقعیت: `opt-in` (fail closed) یا `opt-out`.                                                             |
-| `--theme <theme>`                                  | تم رنگی پیش‌فرض: `auto`، `light` یا `dark`.                                                                                              |
-| `--design <design>`                                | الگوی ظاهری: `minimal-bar`، `floating-card`، `frosted-glass` یا `docs-native`.                                                           |
-| `--position <position>`                            | جایگاه نمایش: `bottom-bar`، `bottom-left` یا `bottom-right`.                                                                             |
-| `--dismissible` / `--no-dismissible`               | اجازه بستن بدون تصمیم‌گیری، یا الزام به انتخاب در مودال مسدودکننده `<dialog>` با پس‌زمینه تیره.                                          |
-| `--show-location` / `--no-show-location`           | نمایش یا پنهان کردن کدهای کلی کشور و منطقه Cloudflare در بنر.                                                                            |
-| `--reject-all <mode>`                              | نمایش دکمه «رد همه» به‌صورت `always`، `as-required` یا `preferences-only`.                                                               |
-| `--reject-all-regions <codes>`                     | مناطق opt-in جداشده با کاما که تحت `as-required` دکمه «رد همه» را در صفحه اول نشان می‌دهند. در `banner edit` با `""` محدودیت را بردارید. |
-| `--honor-gpc` / `--no-honor-gpc`                   | احترام گذاشتن یا نادیده گرفتن سیگنال‌های Global Privacy Control (`Sec-GPC: 1`).                                                          |
-| `--tags <keys>`                                    | کلیدهای تگ ردیابی اختیاری جداشده با کاما (`banner add` و `banner edit`).                                                                 |
+| پرچم                                               | توضیح                                                                                                                        |
+|----------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------|
+| `--id <id>`                                        | اسلاگ یکتای حروف کوچک بنر (الزامی).                                                                                          |
+| `--name <name>`                                    | نام نمایشی داخلی در CLI و منوی تعاملی.                                                                                       |
+| `--entity-name <name>`                             | نام سازمان نمایش‌داده‌شده در بنر و صفحه میزبانی‌شده سیاست حریم خصوصی.                                                        |
+| `--privacy-url <url>`                              | نشانی `https://` خارجی سیاست حریم خصوصی.                                                                                     |
+| `--embedded-policy-title <title>`                  | عنوان سیاست حریم خصوصی Markdown تعبیه‌شده.                                                                                   |
+| `--embedded-policy-updated <date>`                 | تاریخ تقویمی (`YYYY-MM-DD`) برای سیاست حریم خصوصی Markdown تعبیه‌شده.                                                        |
+| `--embedded-policy-body <body>`                    | متن Markdown برای سیاست حریم خصوصی تعبیه‌شده.                                                                                |
+| `--terms-url <url>`                                | لینک `https://` اختیاری شرایط استفاده.                                                                                       |
+| `--policy-version <version>`                       | رشته نسخه ذخیره‌شده همراه با تصمیم‌ها؛ برای پرسش مجدد از بازدیدکنندگان بازگشتی آن را تغییر دهید.                             |
+| `--consent-max-age-days <days>`                    | تعداد روزهایی که انتخاب ذخیره‌شده معتبر می‌ماند تا بنر دوباره بپرسد (پیش‌فرض `365`).                                         |
+| `--origin <origin>`                                | مبدأ مجاز برای `banner add` (قابل تکرار).                                                                                    |
+| `--add-origin <origin>`                            | افزودن مبدأ مجاز در `banner edit` (قابل تکرار).                                                                              |
+| `--remove-origin <origin>`                         | حذف مبدأ مجاز در `banner edit` (قابل تکرار).                                                                                 |
+| `--preset <preset>`                                | الگوی اولیه حریم خصوصی: `strict`، `balanced`، `permissive` یا `custom`.                                                      |
+| `--opt-out-default-on` / `--no-opt-out-default-on` | فعال یا غیرفعال کردن شروع خودکار در بازدیدهای opt-out واجد شرایط. به‌طور پیش‌فرض خاموش است.                                  |
+| `--default-mode <mode>`                            | حالت رضایت: `opt-in` یا `opt-out`.                                                                                           |
+| `--unknown-region-mode <mode>`                     | رفتار جایگزین هنگام نامشخص بودن موقعیت: `opt-in` (fail closed) یا `opt-out`.                                                 |
+| `--theme <theme>`                                  | تم رنگی پیش‌فرض: `auto`، `light` یا `dark`.                                                                                  |
+| `--design <design>`                                | الگوی ظاهری: `minimal-bar`، `floating-card`، `frosted-glass` یا `docs-native`.                                               |
+| `--position <position>`                            | جایگاه نمایش: `bottom-bar`، `bottom-left` یا `bottom-right`.                                                                 |
+| `--dismissible` / `--no-dismissible`               | اجازه بستن بدون تصمیم‌گیری، یا الزام به انتخاب در مودال مسدودکننده `<dialog>` با پس‌زمینه تیره.                              |
+| `--show-location` / `--no-show-location`           | نمایش یا پنهان کردن کدهای کلی کشور و منطقه Cloudflare در بنر.                                                                |
+| `--reject-all <mode>`                              | میان‌بر برای هر دو محل نمایش «رد همه»: `always`، `as-required` یا `preferences-only`.                                        |
+| `--reject-all-first-screen <placement>`            | نمایش «رد همه» در صفحه اول: `always`، `as-required` یا `never`. بر `--reject-all` اولویت دارد.                               |
+| `--reject-all-preferences <placement>`             | نمایش «رد همه» درون تنظیمات: `always`، `as-required` یا `never`. بر `--reject-all` اولویت دارد.                              |
+| `--reject-all-regions <codes>`                     | مناطق opt-in جداشده با کاما که تحت `as-required` دکمه «رد همه» را نشان می‌دهند. در `banner edit` با `""` محدودیت را بردارید. |
+| `--honor-gpc` / `--no-honor-gpc`                   | احترام گذاشتن یا نادیده گرفتن سیگنال‌های Global Privacy Control (`Sec-GPC: 1`).                                              |
+| `--tags <keys>`                                    | کلیدهای تگ ردیابی اختیاری جداشده با کاما (`banner add` و `banner edit`).                                                     |
 
 ## پرچم‌های تنظیمات (`settings edit`) \{#settings-flags-settings-edit}
 

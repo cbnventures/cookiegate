@@ -15,6 +15,7 @@
   "banner": {
     "title": "您的隱私權選擇",
     "description": "檢視目前啟用的選用 Cookie 及類似技術。您可以全部拒絕，或個別調整各項設定。",
+    "description_without_reject_all": "檢視目前啟用的選用 Cookie 及類似技術。您可以在「偏好設定」中逐項開啟或關閉。",
     "accept_all_label": "全部接受",
     "reject_all_label": "全部拒絕",
     "preferences_label": "偏好設定",

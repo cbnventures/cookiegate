@@ -230,6 +230,7 @@ describe('CookieGate interactive TUI', () => {
       false,
       180,
       'always',
+      'always',
       true,
       true,
       'google_analytics, microsoft_clarity',
@@ -252,6 +253,7 @@ describe('CookieGate interactive TUI', () => {
       true,
       false,
       90,
+      'always',
       'always',
       true,
       false,
@@ -341,6 +343,7 @@ describe('CookieGate interactive TUI', () => {
       false,
       120,
       'always',
+      'always',
       true,
       true,
       'google_analytics, microsoft_clarity',
@@ -403,6 +406,7 @@ describe('CookieGate interactive TUI', () => {
       false,
       45,
       'always',
+      'always',
       false,
       true,
       'google_analytics, microsoft_clarity',
@@ -419,7 +423,7 @@ describe('CookieGate interactive TUI', () => {
     return;
   });
 
-  it('asks for reject_all_regions only under "as-required" when creating or modifying a banner, and clears it when left blank', async () => {
+  it('asks where Reject all goes on the first screen and in Preferences, asks for reject_all_regions only under "as-required", and clears it when left blank', async () => {
     const dir: Cli_Menu_InteractiveTest_String = await mkdtemp(join(tmpdir(), 'cookiegate-tui-reject-regions-'));
 
     tempDirs.push(dir);
@@ -446,6 +450,7 @@ describe('CookieGate interactive TUI', () => {
       false,
       365,
       'as-required',
+      'never',
     ];
     const modifyTail: Cli_Menu_InteractiveTest_PromptAnswers = [
       false,
@@ -477,6 +482,7 @@ describe('CookieGate interactive TUI', () => {
       false,
       365,
       'as-required',
+      'never',
       'FR, IT',
       false,
       true,
@@ -501,6 +507,17 @@ describe('CookieGate interactive TUI', () => {
         'FR',
         'IT',
       ],
+    ]);
+
+    expect(limitedConfig['banners'].map((banner) => banner['reject_all'])).toEqual([
+      {
+        first_screen: 'as-required',
+        preferences: 'never',
+      },
+      {
+        first_screen: 'as-required',
+        preferences: 'never',
+      },
     ]);
 
     prompts.inject([
@@ -583,6 +600,7 @@ describe('CookieGate interactive TUI', () => {
       false,
       false,
       'always',
+      'always',
       true,
       true,
       'google_analytics, microsoft_clarity',
@@ -656,6 +674,7 @@ describe('CookieGate interactive TUI', () => {
       true,
       false,
       365,
+      'always',
       'always',
       true,
       true,

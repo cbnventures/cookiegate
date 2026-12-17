@@ -79,11 +79,16 @@ describe('CookieGate built-in locales', () => {
       expect(Object.keys(bundle['banner']).sort()).toEqual([
         'accept_all_label',
         'description',
+        'description_without_reject_all',
         'preferences_label',
         'reject_all_label',
         'save_label',
         'title',
       ]);
+
+      expect(bundle['banner']['description_without_reject_all'].trim().length).toBeGreaterThan(0);
+
+      expect(bundle['banner']['description_without_reject_all']).not.toBe(bundle['banner']['description']);
 
       expect(Object.keys(bundle['tags']).sort()).toEqual([
         'google_analytics',

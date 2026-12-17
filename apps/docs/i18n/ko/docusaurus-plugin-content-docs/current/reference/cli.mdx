@@ -76,34 +76,36 @@ import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
 
 ## 배너 플래그 (`banner add` 및 `banner edit`) \{#banner-flags-banner-add-and-banner-edit}
 
-| 플래그                                                | 설명                                                                                          |
-|----------------------------------------------------|---------------------------------------------------------------------------------------------|
-| `--id <id>`                                        | 고유한 소문자 배너 슬러그 (필수).                                                                        |
-| `--name <name>`                                    | CLI와 대화형 메뉴에 표시되는 내부 이름.                                                                    |
-| `--entity-name <name>`                             | 배너와 호스팅된 개인정보 처리방침 페이지에 표시되는 조직명.                                                           |
-| `--privacy-url <url>`                              | 외부 `https://` 개인정보 처리방침 URL.                                                                |
-| `--embedded-policy-title <title>`                  | 인라인 Markdown 개인정보 처리방침 제목.                                                                  |
-| `--embedded-policy-updated <date>`                 | 인라인 Markdown 개인정보 처리방침의 날짜 (`YYYY-MM-DD`).                                                  |
-| `--embedded-policy-body <body>`                    | 인라인 개인정보 처리방침 Markdown 본문.                                                                  |
-| `--terms-url <url>`                                | 선택적 `https://` 이용약관 링크.                                                                     |
-| `--policy-version <version>`                       | 결정과 함께 저장되는 버전 문자열. 값을 올리면 재방문자에게 다시 동의를 요청합니다.                                             |
-| `--consent-max-age-days <days>`                    | 배너가 다시 선택을 요청하기 전까지 저장된 선택이 유효한 일수 (기본 `365`).                                              |
-| `--origin <origin>`                                | `banner add`에서 허용할 출처 (반복 지정 가능).                                                           |
-| `--add-origin <origin>`                            | `banner edit`에서 허용 출처 추가 (반복 지정 가능).                                                        |
-| `--remove-origin <origin>`                         | `banner edit`에서 허용 출처 제거 (반복 지정 가능).                                                        |
-| `--preset <preset>`                                | 기본 개인정보 프리셋: `strict`, `balanced`, `permissive`, `custom`.                                  |
-| `--opt-out-default-on` / `--no-opt-out-default-on` | 조건에 맞는 opt-out 방문에서 자동 시작 허용 또는 비활성화. 기본값은 비활성.                                             |
-| `--default-mode <mode>`                            | 동의 모드: `opt-in` 또는 `opt-out`.                                                               |
-| `--unknown-region-mode <mode>`                     | 위치를 알 수 없을 때의 폴백: `opt-in` (fail closed) 또는 `opt-out`.                                      |
-| `--theme <theme>`                                  | 기본 색상 테마: `auto`, `light`, `dark`.                                                          |
-| `--design <design>`                                | 시각적 프리셋: `minimal-bar`, `floating-card`, `frosted-glass`, `docs-native`.                    |
-| `--position <position>`                            | 배치 위치: `bottom-bar`, `bottom-left`, `bottom-right`.                                         |
-| `--dismissible` / `--no-dismissible`               | 선택 없이 닫기 허용, 또는 차단 배경이 있는 `<dialog>` 모달에서 선택 강제.                                            |
-| `--show-location` / `--no-show-location`           | 프롬프트에 Cloudflare의 대략적인 국가 및 지역 코드 표시 여부.                                                    |
-| `--reject-all <mode>`                              | 모두 거부 버튼 표시 방식: `always`, `as-required`, `preferences-only`.                                |
-| `--reject-all-regions <codes>`                     | `as-required`일 때 첫 화면에 모두 거부를 표시할 opt-in 지역 (쉼표로 구분). `banner edit`에서 `""`를 전달하면 제한을 해제합니다. |
-| `--honor-gpc` / `--no-honor-gpc`                   | Global Privacy Control (`Sec-GPC: 1`) 신호 준수 또는 무시.                                          |
-| `--tags <keys>`                                    | 쉼표로 구분된 선택적 추적 태그 키 목록 (`banner add` 및 `banner edit`).                                      |
+| 플래그                                                | 설명                                                                                    |
+|----------------------------------------------------|---------------------------------------------------------------------------------------|
+| `--id <id>`                                        | 고유한 소문자 배너 슬러그 (필수).                                                                  |
+| `--name <name>`                                    | CLI와 대화형 메뉴에 표시되는 내부 이름.                                                              |
+| `--entity-name <name>`                             | 배너와 호스팅된 개인정보 처리방침 페이지에 표시되는 조직명.                                                     |
+| `--privacy-url <url>`                              | 외부 `https://` 개인정보 처리방침 URL.                                                          |
+| `--embedded-policy-title <title>`                  | 인라인 Markdown 개인정보 처리방침 제목.                                                            |
+| `--embedded-policy-updated <date>`                 | 인라인 Markdown 개인정보 처리방침의 날짜 (`YYYY-MM-DD`).                                            |
+| `--embedded-policy-body <body>`                    | 인라인 개인정보 처리방침 Markdown 본문.                                                            |
+| `--terms-url <url>`                                | 선택적 `https://` 이용약관 링크.                                                               |
+| `--policy-version <version>`                       | 결정과 함께 저장되는 버전 문자열. 값을 올리면 재방문자에게 다시 동의를 요청합니다.                                       |
+| `--consent-max-age-days <days>`                    | 배너가 다시 선택을 요청하기 전까지 저장된 선택이 유효한 일수 (기본 `365`).                                        |
+| `--origin <origin>`                                | `banner add`에서 허용할 출처 (반복 지정 가능).                                                     |
+| `--add-origin <origin>`                            | `banner edit`에서 허용 출처 추가 (반복 지정 가능).                                                  |
+| `--remove-origin <origin>`                         | `banner edit`에서 허용 출처 제거 (반복 지정 가능).                                                  |
+| `--preset <preset>`                                | 기본 개인정보 프리셋: `strict`, `balanced`, `permissive`, `custom`.                            |
+| `--opt-out-default-on` / `--no-opt-out-default-on` | 조건에 맞는 opt-out 방문에서 자동 시작 허용 또는 비활성화. 기본값은 비활성.                                       |
+| `--default-mode <mode>`                            | 동의 모드: `opt-in` 또는 `opt-out`.                                                         |
+| `--unknown-region-mode <mode>`                     | 위치를 알 수 없을 때의 폴백: `opt-in` (fail closed) 또는 `opt-out`.                                |
+| `--theme <theme>`                                  | 기본 색상 테마: `auto`, `light`, `dark`.                                                    |
+| `--design <design>`                                | 시각적 프리셋: `minimal-bar`, `floating-card`, `frosted-glass`, `docs-native`.              |
+| `--position <position>`                            | 배치 위치: `bottom-bar`, `bottom-left`, `bottom-right`.                                   |
+| `--dismissible` / `--no-dismissible`               | 선택 없이 닫기 허용, 또는 차단 배경이 있는 `<dialog>` 모달에서 선택 강제.                                      |
+| `--show-location` / `--no-show-location`           | 프롬프트에 Cloudflare의 대략적인 국가 및 지역 코드 표시 여부.                                              |
+| `--reject-all <mode>`                              | 모두 거부의 두 표시 위치에 한꺼번에 적용하는 단축 옵션: `always`, `as-required`, `preferences-only`.         |
+| `--reject-all-first-screen <placement>`            | 첫 화면의 모두 거부: `always`, `as-required`, `never`. `--reject-all`보다 우선합니다.                |
+| `--reject-all-preferences <placement>`             | 상세 설정 내부의 모두 거부: `always`, `as-required`, `never`. `--reject-all`보다 우선합니다.            |
+| `--reject-all-regions <codes>`                     | `as-required`일 때 모두 거부를 표시할 opt-in 지역 (쉼표로 구분). `banner edit`에서 `""`를 전달하면 제한을 해제합니다. |
+| `--honor-gpc` / `--no-honor-gpc`                   | Global Privacy Control (`Sec-GPC: 1`) 신호 준수 또는 무시.                                    |
+| `--tags <keys>`                                    | 쉼표로 구분된 선택적 추적 태그 키 목록 (`banner add` 및 `banner edit`).                                |
 
 ## 설정 플래그 (`settings edit`) \{#settings-flags-settings-edit}
 

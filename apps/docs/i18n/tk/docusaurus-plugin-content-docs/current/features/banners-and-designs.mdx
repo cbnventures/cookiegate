@@ -61,7 +61,7 @@ Tehniki resminamalaryň ýanynda arassa oturmak üçin niýetlenen başlangyç y
 
 ### Sazlamalar paneli \{#preferences-panel}
 
-**Sazlamalar** düwmesine basylanda her sazlanan yzarlama tegi üçin aýratyn öçürip-ýakyjylar açylýar we `reject_all` sazlamasyna garamazdan elmydama ret etmek dolandyryşlaryny öz içine alýar.
+**Sazlamalar** düwmesine basylanda her sazlanan yzarlama tegi üçin aýratyn öçürip-ýakyjylar açylýar, şonuň üçin myhmanlar tegleri elmydama öçürip bilýär. `reject_all.preferences` **Hemmesini ret et** düwmesiniň şol ýerde hem görünýändigini kesgitleýär.
 
 <img src={preferencesPreview} alt="CookieGate Sazlamalar paneliniň görnüşi" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
 
@@ -152,7 +152,7 @@ npx cookiegate banner edit --id main-site \
 
 - **Ýerleşiş (`position`)** — Bildirişi `bottom-bar`, `bottom-left` ýa-da `bottom-right` ýerine goýuň (başlangyç `bottom-right`).
 - **Ýapmak we arka fon (`dismissible`)** — Başlangyçda `true` (arka fon maskasy ýok). Myhmanlar sahypany ulanmazdan öň saýlaw etmeli bolar ýaly banneri garaldylan petikleýji arka fonly `<dialog>` penjiresinde açmak üçin `false` (`--no-dismissible`) belläň; Gizlinlik syýasaty baglanyşygy razylyk bermezden öň hem basyp bolýan ýagdaýda galýar.
-- **Ret etmek düwmesi (`reject_all`)** — `"always"` (başlangyç, `strict` şablonyndan) ähli ýerde ilkinji ekranda **Hemmesini ret et** düwmesini görkezýär, `"as-required"` (`balanced` ulanýar) bolsa ony diňe `requires_opt_in` `true` bolanda ilkinji ekranda hem-de **Sazlamalar** içinde görkezýär. Ilkinji ekranda gizläp, **Sazlamalar** içinde saklamak üçin `"preferences-only"` belläň. `"as-required"` astynda ilkinji ekrandaky düwmäni opt-in sebitleriňiziň diňe käbirinde görkezmek üçin `reject_all_regions` goşuň.
+- **Ret etmek düwmesi (`reject_all`)** — `first_screen` ilkinji ekrany, `preferences` bolsa **Sazlamalar** panelini kesgitleýär. Olaryň her biri `"always"`, `"as-required"` (diňe zerur sebitlerde) ýa-da `"never"` kabul edýär. `strict` şablony (başlangyç) ikisi üçin hem `"always"` ulanýar, `balanced` we `permissive` bolsa ilkinji ekranda `"as-required"`, **Sazlamalar** içinde `"always"` ulanýar. `"as-required"` ýerleşdirmesini opt-in sebitleriňiziň diňe käbirine çäklendirmek üçin `reject_all_regions` goşuň. Köne `"always"`, `"as-required"` we `"preferences-only"` setirleri henizem işleýär.
 - **Ýerleşişi görkezmek (`show_location`)** — Başlangyçda `false`. `true` bolanda talap üçin kesgitlenen umumy Cloudflare ýurt we sebit koduny görkezýär (diňe görkezmek üçin).
 - **Host saýt üýtgetmeleri** — Sahypalar `config.json` faýlyndaky laýyklyk sazlamalaryna täsir etmezden `window.CookieGateOptions` içinde `theme`, `design`, `position`, `dismissible` we `showLocation` görkezijilerini üýtgedip biler.
 

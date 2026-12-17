@@ -15,6 +15,7 @@
   "banner": {
     "title": "您的隐私选择",
     "description": "查看当前启用的可选 Cookie 及类似技术。您可以全部拒绝，或逐项调整设置。",
+    "description_without_reject_all": "查看当前启用的可选 Cookie 及类似技术。您可以在“偏好设置”中逐项开启或关闭。",
     "accept_all_label": "全部接受",
     "reject_all_label": "全部拒绝",
     "preferences_label": "偏好设置",

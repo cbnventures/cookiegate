@@ -28,9 +28,12 @@ import type {
   Cli_IndexTest_ConfigIoModule,
   Cli_IndexTest_LoggerSpy,
   Cli_IndexTest_OptionalBoolean,
+  Cli_IndexTest_OptionalOption,
   Cli_IndexTest_OptionalProgram,
   Cli_IndexTest_OptionalString,
+  Cli_IndexTest_ParseArg,
   Cli_IndexTest_Program,
+  Cli_IndexTest_ProgramList,
   Cli_IndexTest_String,
   Cli_IndexTest_StringList,
 } from '../types/cli/index.test.d.ts';
@@ -120,6 +123,52 @@ describe('CookieGate CLI entry point', () => {
       'add',
       'edit',
     ]);
+
+    return;
+  });
+
+  it('accepts only always, as-required, or never for the reject_all placement flags on banner add and edit', () => {
+    const program: Cli_IndexTest_Program = createProgram();
+    const bannerCommand: Cli_IndexTest_OptionalProgram = program.commands.find((cmd) => cmd.name() === 'banner');
+    const subcommands: Cli_IndexTest_ProgramList = (bannerCommand !== undefined) ? bannerCommand.commands.filter((cmd) => [
+      'add',
+      'edit',
+    ].includes(cmd.name())) : [];
+
+    expect(subcommands).toHaveLength(2);
+
+    for (const subcommand of subcommands) {
+      for (const long of [
+        '--reject-all-first-screen',
+        '--reject-all-preferences',
+      ]) {
+        const flag: Cli_IndexTest_OptionalOption = subcommand.options.find((option) => option.long === long);
+
+        if (flag === undefined || flag.parseArg === undefined) {
+          throw new Error(`Missing ${long} parser.`);
+        }
+
+        const parseArg: Cli_IndexTest_ParseArg = flag.parseArg;
+
+        expect(parseArg('never', undefined)).toBe('never');
+
+        expect(parseArg('as-required', undefined)).toBe('as-required');
+
+        expect(() => parseArg('sometimes', undefined)).toThrow('Use always, as-required, or never.');
+      }
+
+      const shorthand: Cli_IndexTest_OptionalOption = subcommand.options.find((option) => option.long === '--reject-all');
+
+      if (shorthand === undefined || shorthand.parseArg === undefined) {
+        throw new Error('Missing --reject-all parser.');
+      }
+
+      const parseShorthand: Cli_IndexTest_ParseArg = shorthand.parseArg;
+
+      expect(parseShorthand('preferences-only', undefined)).toBe('preferences-only');
+
+      expect(() => parseShorthand('never', undefined)).toThrow('Use always, as-required, or preferences-only.');
+    }
 
     return;
   });
@@ -226,6 +275,26 @@ describe('CookieGate CLI entry point', () => {
     ]);
 
     expect(JSON.parse(readFileSync(workerConfigPath, 'utf-8'))['banners'][0]['consent_max_age_days']).toBe(180);
+
+    await main([
+      'node',
+      'cookiegate',
+      'banner',
+      'edit',
+      '--worker',
+      'docs-edge',
+      '--id',
+      'main-site',
+      '--reject-all',
+      'as-required',
+      '--reject-all-preferences',
+      'never',
+    ]);
+
+    expect(JSON.parse(readFileSync(workerConfigPath, 'utf-8'))['banners'][0]['reject_all']).toEqual({
+      first_screen: 'as-required',
+      preferences: 'never',
+    });
 
     await main([
       'node',

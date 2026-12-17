@@ -15,6 +15,7 @@
   "banner": {
     "title": "Tùy chọn quyền riêng tư của bạn",
     "description": "Xem lại các cookie tùy chọn và công nghệ tương tự đang hoạt động. Bạn có thể từ chối tất cả hoặc thay đổi từng cài đặt riêng lẻ.",
+    "description_without_reject_all": "Xem lại các cookie tùy chọn và công nghệ tương tự đang hoạt động. Bạn có thể bật hoặc tắt từng mục trong Tùy chỉnh.",
     "accept_all_label": "Chấp nhận tất cả",
     "reject_all_label": "Từ chối tất cả",
     "preferences_label": "Tùy chỉnh",

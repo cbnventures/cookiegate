@@ -15,6 +15,7 @@
   "banner": {
     "title": "Dine personvernvalg",
     "description": "Se gjennom hvilke valgfrie informasjonskapsler og lignende teknologier som er aktive. Du kan avvise alle eller endre enkeltinnstillinger.",
+    "description_without_reject_all": "Se gjennom hvilke valgfrie informasjonskapsler og lignende teknologier som er aktive. Du kan slå hver enkelt av eller på under Innstillinger.",
     "accept_all_label": "Godta alle",
     "reject_all_label": "Avvis alle",
     "preferences_label": "Innstillinger",

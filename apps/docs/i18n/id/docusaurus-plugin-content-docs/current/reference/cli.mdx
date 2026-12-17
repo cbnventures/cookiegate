@@ -76,34 +76,36 @@ Setiap perintah langsung menerima `-c, --config <path>` atau `-w, --worker <name
 
 ## Flag Banner (`banner add` dan `banner edit`) \{#banner-flags-banner-add-and-banner-edit}
 
-| Flag                                               | Deskripsi                                                                                                                                                        |
-|----------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `--id <id>`                                        | Slug banner huruf kecil yang unik (wajib).                                                                                                                       |
-| `--name <name>`                                    | Nama tampilan internal yang muncul di CLI dan menu interaktif.                                                                                                   |
-| `--entity-name <name>`                             | Nama organisasi yang ditampilkan di banner dan halaman kebijakan privasi yang dihosting.                                                                         |
-| `--privacy-url <url>`                              | URL kebijakan privasi `https://` eksternal.                                                                                                                      |
-| `--embedded-policy-title <title>`                  | Judul untuk kebijakan privasi Markdown sematan.                                                                                                                  |
-| `--embedded-policy-updated <date>`                 | Tanggal kalender (`YYYY-MM-DD`) untuk kebijakan privasi Markdown sematan.                                                                                        |
-| `--embedded-policy-body <body>`                    | Isi Markdown untuk kebijakan privasi sematan.                                                                                                                    |
-| `--terms-url <url>`                                | Tautan Ketentuan Penggunaan `https://` opsional.                                                                                                                 |
-| `--policy-version <version>`                       | String versi yang disimpan bersama keputusan; naikkan untuk meminta persetujuan ulang pengunjung yang kembali.                                                   |
-| `--consent-max-age-days <days>`                    | Jumlah hari pilihan yang tersimpan tetap berlaku sebelum banner meminta pilihan lagi (default `365`).                                                            |
-| `--origin <origin>`                                | Origin yang diizinkan untuk `banner add` (dapat diulang).                                                                                                        |
-| `--add-origin <origin>`                            | Menambahkan origin yang diizinkan di `banner edit` (dapat diulang).                                                                                              |
-| `--remove-origin <origin>`                         | Menghapus origin yang diizinkan di `banner edit` (dapat diulang).                                                                                                |
-| `--preset <preset>`                                | Preset privasi awal: `strict`, `balanced`, `permissive`, atau `custom`.                                                                                          |
-| `--opt-out-default-on` / `--no-opt-out-default-on` | Mengaktifkan atau menonaktifkan mulai otomatis pada kunjungan `opt-out` yang memenuhi syarat. Default nonaktif.                                                  |
-| `--default-mode <mode>`                            | Mode persetujuan: `opt-in` atau `opt-out`.                                                                                                                       |
-| `--unknown-region-mode <mode>`                     | Fallback saat lokasi tidak diketahui: `opt-in` (fail closed) atau `opt-out`.                                                                                     |
-| `--theme <theme>`                                  | Skema warna default: `auto`, `light`, atau `dark`.                                                                                                               |
-| `--design <design>`                                | Preset visual: `minimal-bar`, `floating-card`, `frosted-glass`, atau `docs-native`.                                                                              |
-| `--position <position>`                            | Penempatan: `bottom-bar`, `bottom-left`, atau `bottom-right`.                                                                                                    |
-| `--dismissible` / `--no-dismissible`               | Izinkan menutup tanpa memilih, atau wajibkan pilihan di dalam modal `<dialog>` dengan latar pemblokir.                                                           |
-| `--show-location` / `--no-show-location`           | Menampilkan atau menyembunyikan kode negara dan wilayah kasar Cloudflare di prompt.                                                                              |
-| `--reject-all <mode>`                              | Menampilkan tombol Tolak semua: `always`, `as-required`, atau `preferences-only`.                                                                                |
-| `--reject-all-regions <codes>`                     | Wilayah opt-in yang dipisahkan koma dan menampilkan Tolak semua di layar pertama pada `as-required`. Di `banner edit`, berikan `""` untuk menghapus batasan ini. |
-| `--honor-gpc` / `--no-honor-gpc`                   | Mematuhi atau mengabaikan sinyal Global Privacy Control (`Sec-GPC: 1`).                                                                                          |
-| `--tags <keys>`                                    | Daftar kunci tag pelacakan opsional dipisahkan koma (`banner add` dan `banner edit`).                                                                            |
+| Flag                                               | Deskripsi                                                                                                                                     |
+|----------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------|
+| `--id <id>`                                        | Slug banner huruf kecil yang unik (wajib).                                                                                                    |
+| `--name <name>`                                    | Nama tampilan internal yang muncul di CLI dan menu interaktif.                                                                                |
+| `--entity-name <name>`                             | Nama organisasi yang ditampilkan di banner dan halaman kebijakan privasi yang dihosting.                                                      |
+| `--privacy-url <url>`                              | URL kebijakan privasi `https://` eksternal.                                                                                                   |
+| `--embedded-policy-title <title>`                  | Judul untuk kebijakan privasi Markdown sematan.                                                                                               |
+| `--embedded-policy-updated <date>`                 | Tanggal kalender (`YYYY-MM-DD`) untuk kebijakan privasi Markdown sematan.                                                                     |
+| `--embedded-policy-body <body>`                    | Isi Markdown untuk kebijakan privasi sematan.                                                                                                 |
+| `--terms-url <url>`                                | Tautan Ketentuan Penggunaan `https://` opsional.                                                                                              |
+| `--policy-version <version>`                       | String versi yang disimpan bersama keputusan; naikkan untuk meminta persetujuan ulang pengunjung yang kembali.                                |
+| `--consent-max-age-days <days>`                    | Jumlah hari pilihan yang tersimpan tetap berlaku sebelum banner meminta pilihan lagi (default `365`).                                         |
+| `--origin <origin>`                                | Origin yang diizinkan untuk `banner add` (dapat diulang).                                                                                     |
+| `--add-origin <origin>`                            | Menambahkan origin yang diizinkan di `banner edit` (dapat diulang).                                                                           |
+| `--remove-origin <origin>`                         | Menghapus origin yang diizinkan di `banner edit` (dapat diulang).                                                                             |
+| `--preset <preset>`                                | Preset privasi awal: `strict`, `balanced`, `permissive`, atau `custom`.                                                                       |
+| `--opt-out-default-on` / `--no-opt-out-default-on` | Mengaktifkan atau menonaktifkan mulai otomatis pada kunjungan `opt-out` yang memenuhi syarat. Default nonaktif.                               |
+| `--default-mode <mode>`                            | Mode persetujuan: `opt-in` atau `opt-out`.                                                                                                    |
+| `--unknown-region-mode <mode>`                     | Fallback saat lokasi tidak diketahui: `opt-in` (fail closed) atau `opt-out`.                                                                  |
+| `--theme <theme>`                                  | Skema warna default: `auto`, `light`, atau `dark`.                                                                                            |
+| `--design <design>`                                | Preset visual: `minimal-bar`, `floating-card`, `frosted-glass`, atau `docs-native`.                                                           |
+| `--position <position>`                            | Penempatan: `bottom-bar`, `bottom-left`, atau `bottom-right`.                                                                                 |
+| `--dismissible` / `--no-dismissible`               | Izinkan menutup tanpa memilih, atau wajibkan pilihan di dalam modal `<dialog>` dengan latar pemblokir.                                        |
+| `--show-location` / `--no-show-location`           | Menampilkan atau menyembunyikan kode negara dan wilayah kasar Cloudflare di prompt.                                                           |
+| `--reject-all <mode>`                              | Singkatan untuk kedua penempatan Tolak semua: `always`, `as-required`, atau `preferences-only`.                                               |
+| `--reject-all-first-screen <placement>`            | Tolak semua di layar pertama: `always`, `as-required`, atau `never`. Menimpa `--reject-all`.                                                  |
+| `--reject-all-preferences <placement>`             | Tolak semua di dalam Preferensi: `always`, `as-required`, atau `never`. Menimpa `--reject-all`.                                               |
+| `--reject-all-regions <codes>`                     | Wilayah opt-in yang dipisahkan koma tempat `as-required` menampilkan Tolak semua. Di `banner edit`, berikan `""` untuk menghapus batasan ini. |
+| `--honor-gpc` / `--no-honor-gpc`                   | Mematuhi atau mengabaikan sinyal Global Privacy Control (`Sec-GPC: 1`).                                                                       |
+| `--tags <keys>`                                    | Daftar kunci tag pelacakan opsional dipisahkan koma (`banner add` dan `banner edit`).                                                         |
 
 ## Flag Pengaturan (`settings edit`) \{#settings-flags-settings-edit}
 

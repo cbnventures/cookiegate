@@ -76,34 +76,36 @@ import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
 
 ## Прапорці банера (`banner add` і `banner edit`) \{#banner-flags-banner-add-and-banner-edit}
 
-| Прапорець                                          | Опис                                                                                                                                                           |
-|----------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `--id <id>`                                        | Унікальний слаг банера в нижньому регістрі (обов'язковий).                                                                                                     |
-| `--name <name>`                                    | Внутрішня назва, що відображається в CLI та інтерактивному меню.                                                                                               |
-| `--entity-name <name>`                             | Назва організації, яка відображається на банері та на сторінці політики конфіденційності.                                                                      |
-| `--privacy-url <url>`                              | Зовнішній `https://` URL політики конфіденційності.                                                                                                            |
-| `--embedded-policy-title <title>`                  | Заголовок для вбудованої політики конфіденційності у Markdown.                                                                                                 |
-| `--embedded-policy-updated <date>`                 | Календарна дата (`YYYY-MM-DD`) для вбудованої політики конфіденційності у Markdown.                                                                            |
-| `--embedded-policy-body <body>`                    | Текст у форматі Markdown для вбудованої політики конфіденційності.                                                                                             |
-| `--terms-url <url>`                                | Необов'язкове `https://` посилання на Умови використання.                                                                                                      |
-| `--policy-version <version>`                       | Рядок версії, який зберігається з рішеннями; змініть, щоб повторно запитати постійних відвідувачів.                                                            |
-| `--consent-max-age-days <days>`                    | Кількість днів, протягом яких збережений вибір залишається чинним, перш ніж банер запитає знову (типово `365`).                                                |
-| `--origin <origin>`                                | Дозволене джерело для `banner add` (можна вказувати кілька разів).                                                                                             |
-| `--add-origin <origin>`                            | Додати дозволене джерело в `banner edit` (можна вказувати кілька разів).                                                                                       |
-| `--remove-origin <origin>`                         | Видалити дозволене джерело в `banner edit` (можна вказувати кілька разів).                                                                                     |
-| `--preset <preset>`                                | Стартовий пресет конфіденційності: `strict`, `balanced`, `permissive` або `custom`.                                                                            |
-| `--opt-out-default-on` / `--no-opt-out-default-on` | Увімкнути або вимкнути автоматичний старт для відповідних візитів `opt-out`. Типово вимкнено.                                                                  |
-| `--default-mode <mode>`                            | Режим згоди: `opt-in` або `opt-out`.                                                                                                                           |
-| `--unknown-region-mode <mode>`                     | Поведінка для невідомої локації: `opt-in` (fail closed) або `opt-out`.                                                                                         |
-| `--theme <theme>`                                  | Типова колірна схема: `auto`, `light` або `dark`.                                                                                                              |
-| `--design <design>`                                | Візуальний пресет: `minimal-bar`, `floating-card`, `frosted-glass` або `docs-native`.                                                                          |
-| `--position <position>`                            | Розташування: `bottom-bar`, `bottom-left` або `bottom-right`.                                                                                                  |
-| `--dismissible` / `--no-dismissible`               | Дозволити закриття без вибору або вимагати рішення в блокувальному модальному `<dialog>` із затемненням.                                                       |
-| `--show-location` / `--no-show-location`           | Показувати або приховувати приблизний код країни й регіону Cloudflare у банері.                                                                                |
-| `--reject-all <mode>`                              | Показувати «Відхилити всі»: `always`, `as-required` або `preferences-only`.                                                                                    |
-| `--reject-all-regions <codes>`                     | Регіони `opt-in` через кому, у яких «Відхилити всі» показується на першому екрані в режимі `as-required`. У `banner edit` передайте `""`, щоб зняти обмеження. |
-| `--honor-gpc` / `--no-honor-gpc`                   | Враховувати або ігнорувати сигнали Global Privacy Control (`Sec-GPC: 1`).                                                                                      |
-| `--tags <keys>`                                    | Ключі необов'язкових тегів відстеження через кому (`banner add` і `banner edit`).                                                                              |
+| Прапорець                                          | Опис                                                                                                                        |
+|----------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------|
+| `--id <id>`                                        | Унікальний слаг банера в нижньому регістрі (обов'язковий).                                                                  |
+| `--name <name>`                                    | Внутрішня назва, що відображається в CLI та інтерактивному меню.                                                            |
+| `--entity-name <name>`                             | Назва організації, яка відображається на банері та на сторінці політики конфіденційності.                                   |
+| `--privacy-url <url>`                              | Зовнішній `https://` URL політики конфіденційності.                                                                         |
+| `--embedded-policy-title <title>`                  | Заголовок для вбудованої політики конфіденційності у Markdown.                                                              |
+| `--embedded-policy-updated <date>`                 | Календарна дата (`YYYY-MM-DD`) для вбудованої політики конфіденційності у Markdown.                                         |
+| `--embedded-policy-body <body>`                    | Текст у форматі Markdown для вбудованої політики конфіденційності.                                                          |
+| `--terms-url <url>`                                | Необов'язкове `https://` посилання на Умови використання.                                                                   |
+| `--policy-version <version>`                       | Рядок версії, який зберігається з рішеннями; змініть, щоб повторно запитати постійних відвідувачів.                         |
+| `--consent-max-age-days <days>`                    | Кількість днів, протягом яких збережений вибір залишається чинним, перш ніж банер запитає знову (типово `365`).             |
+| `--origin <origin>`                                | Дозволене джерело для `banner add` (можна вказувати кілька разів).                                                          |
+| `--add-origin <origin>`                            | Додати дозволене джерело в `banner edit` (можна вказувати кілька разів).                                                    |
+| `--remove-origin <origin>`                         | Видалити дозволене джерело в `banner edit` (можна вказувати кілька разів).                                                  |
+| `--preset <preset>`                                | Стартовий пресет конфіденційності: `strict`, `balanced`, `permissive` або `custom`.                                         |
+| `--opt-out-default-on` / `--no-opt-out-default-on` | Увімкнути або вимкнути автоматичний старт для відповідних візитів `opt-out`. Типово вимкнено.                               |
+| `--default-mode <mode>`                            | Режим згоди: `opt-in` або `opt-out`.                                                                                        |
+| `--unknown-region-mode <mode>`                     | Поведінка для невідомої локації: `opt-in` (fail closed) або `opt-out`.                                                      |
+| `--theme <theme>`                                  | Типова колірна схема: `auto`, `light` або `dark`.                                                                           |
+| `--design <design>`                                | Візуальний пресет: `minimal-bar`, `floating-card`, `frosted-glass` або `docs-native`.                                       |
+| `--position <position>`                            | Розташування: `bottom-bar`, `bottom-left` або `bottom-right`.                                                               |
+| `--dismissible` / `--no-dismissible`               | Дозволити закриття без вибору або вимагати рішення в блокувальному модальному `<dialog>` із затемненням.                    |
+| `--show-location` / `--no-show-location`           | Показувати або приховувати приблизний код країни й регіону Cloudflare у банері.                                             |
+| `--reject-all <mode>`                              | Скорочення для обох розміщень «Відхилити всі»: `always`, `as-required` або `preferences-only`.                              |
+| `--reject-all-first-screen <placement>`            | «Відхилити всі» на першому екрані: `always`, `as-required` або `never`. Має пріоритет над `--reject-all`.                   |
+| `--reject-all-preferences <placement>`             | «Відхилити всі» в «Налаштуваннях»: `always`, `as-required` або `never`. Має пріоритет над `--reject-all`.                   |
+| `--reject-all-regions <codes>`                     | Регіони `opt-in` через кому, де `as-required` показує «Відхилити всі». У `banner edit` передайте `""`, щоб зняти обмеження. |
+| `--honor-gpc` / `--no-honor-gpc`                   | Враховувати або ігнорувати сигнали Global Privacy Control (`Sec-GPC: 1`).                                                   |
+| `--tags <keys>`                                    | Ключі необов'язкових тегів відстеження через кому (`banner add` і `banner edit`).                                           |
 
 ## Прапорці налаштувань (`settings edit`) \{#settings-flags-settings-edit}
 

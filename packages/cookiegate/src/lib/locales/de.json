@@ -15,6 +15,7 @@
   "banner": {
     "title": "Ihre Datenschutzeinstellungen",
     "description": "Prüfen Sie, welche optionalen Cookies und ähnlichen Technologien aktiv sind. Sie können alle ablehnen oder einzelne Einstellungen anpassen.",
+    "description_without_reject_all": "Prüfen Sie, welche optionalen Cookies und ähnlichen Technologien aktiv sind. Unter „Einstellungen“ können Sie jede einzeln ein- oder ausschalten.",
     "accept_all_label": "Alle akzeptieren",
     "reject_all_label": "Alle ablehnen",
     "preferences_label": "Einstellungen",

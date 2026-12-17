@@ -57,7 +57,10 @@
       "dismissible": true,
       "show_location": false,
       "consent_max_age_days": 365,
-      "reject_all": "always",
+      "reject_all": {
+        "first_screen": "always",
+        "preferences": "always"
+      },
       "opt_out_default_on": false,
       "honor_gpc": true,
       "theme": "auto",

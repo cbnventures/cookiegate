@@ -5,6 +5,7 @@ import { PATTERN_CLOUDFLARE_ACCOUNT_ID, PATTERN_DNS_LABEL } from './regex.js';
 import type {
   Lib_Schema_BannerPresets,
   Lib_Schema_CollectBannerWarnings_Banner,
+  Lib_Schema_CollectBannerWarnings_RejectAll,
   Lib_Schema_CollectBannerWarnings_Returns,
   Lib_Schema_CollectBannerWarnings_Warnings,
   Lib_Schema_CollectConfigWarnings_Config,
@@ -73,11 +74,19 @@ import type {
   Lib_Schema_RequiresRejectAll_RegionSet,
   Lib_Schema_RequiresRejectAll_RejectAllRegions,
   Lib_Schema_RequiresRejectAll_Returns,
+  Lib_Schema_ResolveRejectAll_Defaults,
+  Lib_Schema_ResolveRejectAll_LegacyMap,
+  Lib_Schema_ResolveRejectAll_Placement,
+  Lib_Schema_ResolveRejectAll_Preset,
+  Lib_Schema_ResolveRejectAll_Returns,
+  Lib_Schema_ResolveRejectAll_Value,
   Lib_Schema_StringSet,
   Lib_Schema_StripLegacyBannerKeys_Banners,
   Lib_Schema_StripLegacyBannerKeys_Input,
   Lib_Schema_StripLegacyBannerKeys_RemovedMask,
   Lib_Schema_StripLegacyBannerKeys_Returns,
+  Lib_Schema_ToLegacyRejectAllMode_RejectAll,
+  Lib_Schema_ToLegacyRejectAllMode_Returns,
 } from '../types/lib/schema.d.ts';
 
 /**
@@ -704,7 +713,10 @@ export const bannerPresets: Lib_Schema_BannerPresets = {
   strict: {
     default_mode: 'opt-in',
     opt_out_default_on: false,
-    reject_all: 'always',
+    reject_all: {
+      first_screen: 'always',
+      preferences: 'always',
+    },
     honor_gpc: true,
     unknown_region_mode: 'opt-in',
     dismissible: true,
@@ -712,7 +724,10 @@ export const bannerPresets: Lib_Schema_BannerPresets = {
   balanced: {
     default_mode: 'opt-out',
     opt_out_default_on: false,
-    reject_all: 'as-required',
+    reject_all: {
+      first_screen: 'as-required',
+      preferences: 'always',
+    },
     honor_gpc: true,
     unknown_region_mode: 'opt-in',
     dismissible: true,
@@ -720,7 +735,10 @@ export const bannerPresets: Lib_Schema_BannerPresets = {
   permissive: {
     default_mode: 'opt-out',
     opt_out_default_on: true,
-    reject_all: 'as-required',
+    reject_all: {
+      first_screen: 'as-required',
+      preferences: 'always',
+    },
     honor_gpc: true,
     unknown_region_mode: 'opt-in',
     dismissible: true,
@@ -728,12 +746,103 @@ export const bannerPresets: Lib_Schema_BannerPresets = {
   custom: {
     default_mode: 'opt-in',
     opt_out_default_on: false,
-    reject_all: 'always',
+    reject_all: {
+      first_screen: 'always',
+      preferences: 'always',
+    },
     honor_gpc: true,
     unknown_region_mode: 'opt-in',
     dismissible: true,
   },
 };
+
+/**
+ * Schema - Legacy Reject All Modes.
+ *
+ * Maps the older single-string reject_all values to the first_screen and
+ * preferences placements they always meant, so existing configs keep working.
+ *
+ * @since 1.2.0
+ */
+const legacyRejectAllModes: Lib_Schema_ResolveRejectAll_LegacyMap = {
+  'always': {
+    first_screen: 'always',
+    preferences: 'always',
+  },
+  'as-required': {
+    first_screen: 'as-required',
+    preferences: 'always',
+  },
+  'preferences-only': {
+    first_screen: 'never',
+    preferences: 'always',
+  },
+};
+
+/**
+ * Schema - Reject All Placement Schema.
+ *
+ * Validates where Reject all appears on one banner layer: on every visit,
+ * only where the visitor's region requires it, or not at all.
+ *
+ * @since 1.2.0
+ */
+const rejectAllPlacementSchema = z.enum([
+  'always',
+  'as-required',
+  'never',
+]);
+
+/**
+ * Schema - Resolve Reject All.
+ *
+ * Turns a reject_all value (an older string, a full or partial object, or
+ * nothing) into both placements, filling any missing key from the preset.
+ *
+ * @param {Lib_Schema_ResolveRejectAll_Value}  value  - Value.
+ * @param {Lib_Schema_ResolveRejectAll_Preset} preset - Preset.
+ *
+ * @returns {Lib_Schema_ResolveRejectAll_Returns}
+ *
+ * @since 1.2.0
+ */
+export function resolveRejectAll(value: Lib_Schema_ResolveRejectAll_Value, preset: Lib_Schema_ResolveRejectAll_Preset): Lib_Schema_ResolveRejectAll_Returns {
+  const defaults: Lib_Schema_ResolveRejectAll_Defaults = (Object.hasOwn(bannerPresets, preset) === true) ? bannerPresets[preset]['reject_all'] : bannerPresets['strict']['reject_all'];
+
+  if (typeof value === 'string') {
+    const legacy: Lib_Schema_ResolveRejectAll_Defaults = (Object.hasOwn(legacyRejectAllModes, value) === true) ? legacyRejectAllModes[value] as Lib_Schema_ResolveRejectAll_Defaults : defaults;
+
+    return { ...legacy };
+  }
+
+  const firstScreen: Lib_Schema_ResolveRejectAll_Placement = (value !== undefined && value['first_screen'] !== undefined) ? value['first_screen'] : defaults['first_screen'];
+  const preferences: Lib_Schema_ResolveRejectAll_Placement = (value !== undefined && value['preferences'] !== undefined) ? value['preferences'] : defaults['preferences'];
+
+  return {
+    first_screen: firstScreen,
+    preferences,
+  };
+}
+
+/**
+ * Schema - To Legacy Reject All Mode.
+ *
+ * Maps a resolved reject_all object back to the older single string by its
+ * first_screen placement, for banner scripts cached before the object form.
+ *
+ * @param {Lib_Schema_ToLegacyRejectAllMode_RejectAll} rejectAll - Reject all.
+ *
+ * @returns {Lib_Schema_ToLegacyRejectAllMode_Returns}
+ *
+ * @since 1.2.0
+ */
+export function toLegacyRejectAllMode(rejectAll: Lib_Schema_ToLegacyRejectAllMode_RejectAll): Lib_Schema_ToLegacyRejectAllMode_Returns {
+  if (rejectAll['first_screen'] === 'never') {
+    return 'preferences-only';
+  }
+
+  return rejectAll['first_screen'];
+}
 
 /**
  * Schema - Banner Definition Schema.
@@ -772,10 +881,16 @@ export const bannerDefinitionSchema = z.object({
   dismissible: z.boolean().optional(),
   show_location: z.boolean().default(false),
   consent_max_age_days: z.number().int().positive().default(defaultConsentMaxAgeDays),
-  reject_all: z.enum([
-    'always',
-    'as-required',
-    'preferences-only',
+  reject_all: z.union([
+    z.enum([
+      'always',
+      'as-required',
+      'preferences-only',
+    ]),
+    z.object({
+      first_screen: rejectAllPlacementSchema.optional(),
+      preferences: rejectAllPlacementSchema.optional(),
+    }).strict(),
   ]).optional(),
   reject_all_regions: z.array(regionCodeSchema).min(1, {
     message: 'reject_all_regions needs at least one region. Leave it out to show Reject all in every opt-in region.',
@@ -843,7 +958,7 @@ export const bannerDefinitionSchema = z.object({
     default_mode: banner['default_mode'] ?? defaults['default_mode'],
     unknown_region_mode: banner['unknown_region_mode'] ?? defaults['unknown_region_mode'],
     dismissible: banner['dismissible'] ?? defaults['dismissible'],
-    reject_all: banner['reject_all'] ?? defaults['reject_all'],
+    reject_all: resolveRejectAll(banner['reject_all'], banner['preset']),
     opt_out_default_on: banner['opt_out_default_on'] ?? defaults['opt_out_default_on'],
     honor_gpc: banner['honor_gpc'] ?? defaults['honor_gpc'],
   };
@@ -1169,7 +1284,7 @@ export function createDefaultBanner(overrides: Lib_Schema_CreateDefaultBanner_Ov
     dismissible: presetValues['dismissible'],
     show_location: false,
     consent_max_age_days: defaultConsentMaxAgeDays,
-    reject_all: presetValues['reject_all'],
+    reject_all: { ...presetValues['reject_all'] },
     opt_out_default_on: presetValues['opt_out_default_on'],
     honor_gpc: presetValues['honor_gpc'],
     theme: 'auto',
@@ -1202,6 +1317,7 @@ export function createDefaultBanner(overrides: Lib_Schema_CreateDefaultBanner_Ov
  */
 export function collectBannerWarnings(banner: Lib_Schema_CollectBannerWarnings_Banner): Lib_Schema_CollectBannerWarnings_Returns {
   const warnings: Lib_Schema_CollectBannerWarnings_Warnings = [];
+  const rejectAll: Lib_Schema_CollectBannerWarnings_RejectAll = resolveRejectAll(banner['reject_all'], banner['preset']);
 
   if (banner['preset'] === 'permissive' || banner['opt_out_default_on'] === true) {
     warnings.push(
@@ -1216,7 +1332,8 @@ export function collectBannerWarnings(banner: Lib_Schema_CollectBannerWarnings_B
   }
 
   if (
-    banner['reject_all'] === 'preferences-only'
+    rejectAll['first_screen'] === 'never'
+    && rejectAll['preferences'] !== 'never'
     && (
       banner['dismissible'] === false
       || banner['opt_in_regions'].length > 0
@@ -1224,14 +1341,26 @@ export function collectBannerWarnings(banner: Lib_Schema_CollectBannerWarnings_B
     )
   ) {
     warnings.push(
-      `Banner "${banner['id']}": reject_all is set to "preferences-only" alongside opt-in regions, non-dismissible blocking, or opt_out_default_on. Regulators in opt-in regions (such as EU/EEA/GB/CH/CA-QC) and US opt-out symmetry rules often expect an equal-prominence Reject all button on the first screen.`,
+      `Banner "${banner['id']}": reject_all.first_screen is "never" (the older "preferences-only") alongside opt-in regions, non-dismissible blocking, or opt_out_default_on. Regulators in opt-in regions (such as EU/EEA/GB/CH/CA-QC) and US opt-out symmetry rules often expect an equal-prominence Reject all button on the first screen.`,
     );
   }
 
-  if (banner['reject_all_regions'] !== undefined && banner['reject_all'] !== 'as-required') {
+  if (rejectAll['first_screen'] === 'never' && rejectAll['preferences'] === 'never') {
     warnings.push(
-      `Banner "${banner['id']}": reject_all_regions is ignored because reject_all is "${banner['reject_all']}". It only applies with "as-required".`,
+      `Banner "${banner['id']}": reject_all.first_screen and reject_all.preferences are both "never", so visitors never see Reject all. They can still switch each tag off in Preferences.`,
     );
+  }
+
+  if (banner['reject_all_regions'] !== undefined) {
+    if (rejectAll['first_screen'] !== 'as-required' && rejectAll['preferences'] !== 'as-required') {
+      warnings.push(
+        `Banner "${banner['id']}": reject_all_regions is ignored because neither reject_all.first_screen nor reject_all.preferences is "as-required".`,
+      );
+    } else if (rejectAll['first_screen'] === 'never') {
+      warnings.push(
+        `Banner "${banner['id']}": reject_all.first_screen is "never", so reject_all_regions only limits Reject all inside Preferences.`,
+      );
+    }
   }
 
   return warnings;

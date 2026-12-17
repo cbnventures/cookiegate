@@ -1,5 +1,7 @@
 import type { Command } from 'commander';
 
+import type { Shared_RejectAllMode, Shared_RejectAllPlacement } from '../shared.d.ts';
+
 /**
  * Index.
  *
@@ -27,3 +29,5 @@ export type Cli_Index_Void = void;
 export type Cli_Index_Command = Command;
 export type Cli_Index_Unknown = unknown;
 export type Cli_Index_OptionsRecord = Record<string, unknown>;
+export type Cli_Index_RejectAllMode = Shared_RejectAllMode;
+export type Cli_Index_RejectAllPlacement = Shared_RejectAllPlacement;

@@ -61,7 +61,7 @@ Teknik belgelerin yanında sade biçimde duracak şekilde tasarlanmış varsayı
 
 ### Tercihler Paneli \{#preferences-panel}
 
-**Tercihler** düğmesine tıklandığında, yapılandırılmış her izleme etiketi için tek tek açma/kapama anahtarları açılır ve `reject_all` ayarından bağımsız olarak her zaman reddetme kontrollerini içerir.
+**Tercihler** düğmesine tıklandığında, yapılandırılmış her izleme etiketi için tek tek açma/kapama anahtarları açılır; böylece ziyaretçiler etiketleri her zaman kapatabilir. `reject_all.preferences`, **Tümünü reddet** düğmesinin orada da görünüp görünmeyeceğini belirler.
 
 <img src={preferencesPreview} alt="CookieGate Tercihler çekmecesi önizlemesi" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
 
@@ -152,7 +152,7 @@ npx cookiegate banner edit --id main-site \
 
 - **Konum (`position`)** — İstemi `bottom-bar`, `bottom-left` veya `bottom-right` konumuna yerleştirin (varsayılan `bottom-right`).
 - **Kapatılabilirlik ve arka plan perdesi (`dismissible`)** — Varsayılan olarak `true` değerindedir (arka plan perdesi yoktur). Ziyaretçilerin sayfayı kullanmadan önce seçim yapmasını gerektiren karartılmış engelleyici arka planlı yerel bir `<dialog>` penceresi açmak için `false` (`--no-dismissible`) yapın; Gizlilik Politikası bağlantısı onay verilmeden önce de tıklanabilir kalır.
-- **Reddetme düğmesi (`reject_all`)** — `"always"` (varsayılan, `strict` ön ayarından) her yerde ilk ekranda **Tümünü reddet** düğmesini gösterir; `"as-required"` (`balanced` tarafından kullanılır) ise ilk ekranda yalnızca `requires_opt_in` değeri `true` olduğunda ve her zaman **Tercihler** içinde gösterir. İlk ekranda gizleyip yalnızca **Tercihler** içinde tutmak için `"preferences-only"` kullanın. `"as-required"` altında ilk ekrandaki düğmeyi opt-in bölgelerinizin yalnızca bir kısmında göstermek için `reject_all_regions` ekleyin.
+- **Reddetme düğmesi (`reject_all`)** — `first_screen` ilk ekranı, `preferences` ise **Tercihler** panelini belirler. Her biri `"always"`, `"as-required"` (yalnızca gerekli olan bölgelerde) veya `"never"` değerini alır. `strict` ön ayarı (varsayılan) ikisi için de `"always"` kullanır; `balanced` ve `permissive` ise ilk ekranda `"as-required"`, **Tercihler** içinde `"always"` kullanır. `"as-required"` ayarını opt-in bölgelerinizin yalnızca bir kısmıyla sınırlamak için `reject_all_regions` ekleyin. Eski `"always"`, `"as-required"` ve `"preferences-only"` dizeleri de çalışmaya devam eder.
 - **Konum gösterimi (`show_location`)** — Varsayılan olarak `false` değerindedir. `true` yapıldığında istek için algılanan kaba Cloudflare ülke ve bölge kodunu gösterir (yalnızca görüntüleme amaçlı).
 - **Ana site geçersiz kılmaları** — Sayfalar, `config.json` içindeki uyumluluk ayarlarını etkilemeden `window.CookieGateOptions` üzerinden `theme`, `design`, `position`, `dismissible` ve `showLocation` değerlerini geçersiz kılabilir.
 

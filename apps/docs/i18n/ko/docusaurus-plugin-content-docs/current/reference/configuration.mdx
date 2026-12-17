@@ -47,7 +47,7 @@ gitignore 대상 `config.json` 파일에서 전역 Worker 설정과 배너별 �
       "preset": "strict",
       "default_mode": "opt-in",
       "unknown_region_mode": "opt-in",
-      "reject_all": "always",
+      "reject_all": { "first_screen": "always", "preferences": "always" },
       "opt_out_default_on": false,
       "honor_gpc": true,
       "theme": "auto",
@@ -69,34 +69,34 @@ gitignore 대상 `config.json` 파일에서 전역 Worker 설정과 배너별 �
 
 ## `banners[]` 필드 \{#banners-fields}
 
-| 필드                        | 타입         | 기본값                                     | 설명                                                                                                                                  |
-|---------------------------|------------|-----------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------|
-| `id`                      | `string`   | `"main-site"`                           | `data-banner-id`에 전달되는 소문자 슬러그 (`a-z`, `0-9`, `_`, `-`, 최대 64자).                                                                    |
-| `name`                    | `string`   | `"Main Website"`                        | CLI와 대화형 메뉴에 표시되는 내부 이름.                                                                                                            |
-| `entity_name`             | `string`   | `"Example Organization"`                | 배너와 호스팅된 개인정보 처리방침 페이지에 표시되는 조직명.                                                                                                   |
-| `allowed_origins`         | `string[]` | `["https://example.com"]`               | CORS와 `POST /v1/consent`에 허용되는 정확한 `https://` 또는 `http://localhost` 출처 목록.                                                          |
-| `policy_version`          | `string`   | `"2026-12-12"`                          | 결정과 함께 저장되는 버전 문자열. 값을 변경하면 재방문자에게 다시 선택을 요청합니다.                                                                                    |
-| `consent_max_age_days`    | `number`   | `365`                                   | 저장된 선택이 유효한 일수. 이 기간이 지나면 배너가 방문자에게 다시 선택을 요청합니다. 저장 날짜가 없는 선택은 한 번 다시 요청합니다.                                                       |
-| `preset`                  | `string`   | `"strict"`                              | 기본 개인정보 프리셋: `"strict"`, `"balanced"`, `"permissive"`, `"custom"`. 아래 명시적 필드가 항상 프리셋 기본값을 재정의합니다.                                   |
-| `default_mode`            | `string`   | `"opt-in"` (`strict` 기준)                | `"opt-in"` 또는 `"opt-out"`. `opt_out_default_on`이 `true`가 아니면 두 모드 모두 선택적 태그를 끈 상태로 시작합니다.                                           |
-| `opt_out_default_on`      | `boolean`  | `false`                                 | 조건에 맞는 신규 opt-out 방문에 한해 태그를 켠 상태로 시작합니다. 저장된 선택, 제외 경로, GPC 준수가 우선합니다.                                                             |
-| `opt_in_regions`          | `string[]` | 33개 지역 (EU/EEA, `GB`, `CH`, `CA-QC`)    | `opt-out` 모드에서도 항상 opt-in을 요구하는 ISO 국가 또는 국가-지역 코드 목록.                                                                              |
-| `unknown_region_mode`     | `string`   | `"opt-in"`                              | 위치 또는 캐나다 주 정보를 알 수 없을 때의 폴백: `"opt-in"` (fail closed) 또는 `"opt-out"`.                                                              |
-| `honor_gpc`               | `boolean`  | `true`                                  | `true`이면 활성 Global Privacy Control 신호가 있을 때 선택적 태그를 차단합니다.                                                                          |
-| `theme`                   | `string`   | `"auto"`                                | 기본 색상 테마: `"auto"`, `"light"`, `"dark"`.                                                                                            |
-| `design`                  | `string`   | `"docs-native"`                         | 시각적 프리셋: `minimal-bar`, `floating-card`, `frosted-glass`, `docs-native`.                                                            |
-| `position`                | `string`   | `"bottom-right"`                        | 화면 배치 위치: `bottom-bar`, `bottom-left`, `bottom-right`.                                                                              |
-| `dismissible`             | `boolean`  | `true`                                  | 선택 없이 닫기 허용. `false`이면 어두운 배경의 차단 `<dialog>` 모달을 열며 개인정보 처리방침 링크는 클릭 가능하게 유지합니다.                                                    |
-| `reject_all`              | `string`   | `"always"` (`strict` 기준)                | `"always"`는 모든 곳에 모두 거부 표시; `"as-required"`는 `requires_opt_in`이 `true`일 때만 첫 화면(및 상세 설정)에 표시; `"preferences-only"`는 상세 설정 내부에만 표시.  |
-| `reject_all_regions`      | `string[]` | —                                       | 선택 사항. `"as-required"`에서 첫 화면의 모두 거부를 이 코드로 제한 (각 코드는 `opt_in_regions`에도 있어야 함). 위치를 알 수 없는 방문자에게는 계속 표시. 다른 방문자도 상세 설정에서 모두 거부 가능. |
-| `show_location`           | `boolean`  | `false`                                 | 프롬프트에 Cloudflare의 대략적인 국가 및 지역 코드 표시 (표시 전용).                                                                                       |
-| `privacy_policy_url`      | `string`   | `"https://example.com/privacy"`         | 외부 `https://` 개인정보 처리방침 URL. `embedded_privacy_policy`가 없으면 필수.                                                                     |
-| `embedded_privacy_policy` | `object`   | —                                       | 모달과 Worker 라우트에서 렌더링되는 인라인 `{ title, body, last_updated }` (`YYYY-MM-DD`).                                                          |
-| `terms_url`               | `string`   | `"https://example.com/terms"`           | 선택적 `https://` 이용약관 링크.                                                                                                             |
-| `tags`                    | `array`    | `google_analytics`, `microsoft_clarity` | 상세 설정에 표시되는 선택적 추적 태그 평면 목록 (`{ key, label, description }`, 고유 키).                                                                  |
-| `banner`                  | `object`   | 표준 중립 문구                                | `title`, `description`, `accept_all_label`, `reject_all_label`, `preferences_label`, `save_label` 커스텀 레이블.                          |
-| `default_locale`          | `string`   | `"en"`                                  | 자동 감지로 페이지나 브라우저 언어를 찾지 못했을 때 사용하는 기본 BCP-47 로케일 태그.                                                                                |
-| `translations`            | `object`   | —                                       | BCP-47 로케일 태그를 키로 `banner`, `tags`, 법적 링크, `embedded_privacy_policy`, `ui`를 재정의하는 선택적 맵.                                            |
+| 필드                        | 타입         | 기본값                                     | 설명                                                                                                                                                                                                                     |
+|---------------------------|------------|-----------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `id`                      | `string`   | `"main-site"`                           | `data-banner-id`에 전달되는 소문자 슬러그 (`a-z`, `0-9`, `_`, `-`, 최대 64자).                                                                                                                                                       |
+| `name`                    | `string`   | `"Main Website"`                        | CLI와 대화형 메뉴에 표시되는 내부 이름.                                                                                                                                                                                               |
+| `entity_name`             | `string`   | `"Example Organization"`                | 배너와 호스팅된 개인정보 처리방침 페이지에 표시되는 조직명.                                                                                                                                                                                      |
+| `allowed_origins`         | `string[]` | `["https://example.com"]`               | CORS와 `POST /v1/consent`에 허용되는 정확한 `https://` 또는 `http://localhost` 출처 목록.                                                                                                                                             |
+| `policy_version`          | `string`   | `"2026-12-12"`                          | 결정과 함께 저장되는 버전 문자열. 값을 변경하면 재방문자에게 다시 선택을 요청합니다.                                                                                                                                                                       |
+| `consent_max_age_days`    | `number`   | `365`                                   | 저장된 선택이 유효한 일수. 이 기간이 지나면 배너가 방문자에게 다시 선택을 요청합니다. 저장 날짜가 없는 선택은 한 번 다시 요청합니다.                                                                                                                                          |
+| `preset`                  | `string`   | `"strict"`                              | 기본 개인정보 프리셋: `"strict"`, `"balanced"`, `"permissive"`, `"custom"`. 아래 명시적 필드가 항상 프리셋 기본값을 재정의합니다.                                                                                                                      |
+| `default_mode`            | `string`   | `"opt-in"` (`strict` 기준)                | `"opt-in"` 또는 `"opt-out"`. `opt_out_default_on`이 `true`가 아니면 두 모드 모두 선택적 태그를 끈 상태로 시작합니다.                                                                                                                              |
+| `opt_out_default_on`      | `boolean`  | `false`                                 | 조건에 맞는 신규 opt-out 방문에 한해 태그를 켠 상태로 시작합니다. 저장된 선택, 제외 경로, GPC 준수가 우선합니다.                                                                                                                                                |
+| `opt_in_regions`          | `string[]` | 33개 지역 (EU/EEA, `GB`, `CH`, `CA-QC`)    | `opt-out` 모드에서도 항상 opt-in을 요구하는 ISO 국가 또는 국가-지역 코드 목록.                                                                                                                                                                 |
+| `unknown_region_mode`     | `string`   | `"opt-in"`                              | 위치 또는 캐나다 주 정보를 알 수 없을 때의 폴백: `"opt-in"` (fail closed) 또는 `"opt-out"`.                                                                                                                                                 |
+| `honor_gpc`               | `boolean`  | `true`                                  | `true`이면 활성 Global Privacy Control 신호가 있을 때 선택적 태그를 차단합니다.                                                                                                                                                             |
+| `theme`                   | `string`   | `"auto"`                                | 기본 색상 테마: `"auto"`, `"light"`, `"dark"`.                                                                                                                                                                               |
+| `design`                  | `string`   | `"docs-native"`                         | 시각적 프리셋: `minimal-bar`, `floating-card`, `frosted-glass`, `docs-native`.                                                                                                                                               |
+| `position`                | `string`   | `"bottom-right"`                        | 화면 배치 위치: `bottom-bar`, `bottom-left`, `bottom-right`.                                                                                                                                                                 |
+| `dismissible`             | `boolean`  | `true`                                  | 선택 없이 닫기 허용. `false`이면 어두운 배경의 차단 `<dialog>` 모달을 열며 개인정보 처리방침 링크는 클릭 가능하게 유지합니다.                                                                                                                                       |
+| `reject_all`              | `object`   | 둘 다 `"always"` (`strict` 기준)            | 모두 거부가 표시되는 위치. `first_screen`(첫 화면)과 `preferences`(상세 설정 패널)는 각각 `"always"`, `"as-required"`(필요한 지역에서만), `"never"` 중 하나를 받습니다. 빠진 키는 프리셋에서 가져옵니다. 기존 문자열 `"always"`, `"as-required"`, `"preferences-only"`도 계속 동작합니다. |
+| `reject_all_regions`      | `string[]` | —                                       | 선택 사항. `"as-required"` 모두 거부 표시 위치를 이 코드로 제한 (각 코드는 `opt_in_regions`에도 있어야 함). 위치를 알 수 없는 방문자에게는 계속 표시. 다른 방문자는 상세 설정에서 모든 태그를 끌 수 있음.                                                                                 |
+| `show_location`           | `boolean`  | `false`                                 | 프롬프트에 Cloudflare의 대략적인 국가 및 지역 코드 표시 (표시 전용).                                                                                                                                                                          |
+| `privacy_policy_url`      | `string`   | `"https://example.com/privacy"`         | 외부 `https://` 개인정보 처리방침 URL. `embedded_privacy_policy`가 없으면 필수.                                                                                                                                                        |
+| `embedded_privacy_policy` | `object`   | —                                       | 모달과 Worker 라우트에서 렌더링되는 인라인 `{ title, body, last_updated }` (`YYYY-MM-DD`).                                                                                                                                             |
+| `terms_url`               | `string`   | `"https://example.com/terms"`           | 선택적 `https://` 이용약관 링크.                                                                                                                                                                                                |
+| `tags`                    | `array`    | `google_analytics`, `microsoft_clarity` | 상세 설정에 표시되는 선택적 추적 태그 평면 목록 (`{ key, label, description }`, 고유 키).                                                                                                                                                     |
+| `banner`                  | `object`   | 표준 중립 문구                                | `title`, `description`, `accept_all_label`, `reject_all_label`, `preferences_label`, `save_label` 커스텀 레이블.                                                                                                             |
+| `default_locale`          | `string`   | `"en"`                                  | 자동 감지로 페이지나 브라우저 언어를 찾지 못했을 때 사용하는 기본 BCP-47 로케일 태그.                                                                                                                                                                   |
+| `translations`            | `object`   | —                                       | BCP-47 로케일 태그를 키로 `banner`, `tags`, 법적 링크, `embedded_privacy_policy`, `ui`를 재정의하는 선택적 맵.                                                                                                                               |
 
 ## 개인정보 프리셋 \{#privacy-presets}
 
@@ -108,6 +108,8 @@ gitignore 대상 `config.json` 파일에서 전역 Worker 설정과 배너별 �
 | `balanced`   | `"opt-out"`    | `false`              | `"as-required"` | `true`      | `"opt-in"`            | `true`        |
 | `permissive` | `"opt-out"`    | `true`               | `"as-required"` | `true`      | `"opt-in"`            | `true`        |
 | `custom`     | `"opt-in"`     | `false`              | `"always"`      | `true`      | `"opt-in"`            | `true`        |
+
+이 표에서 `"always"`는 `{ "first_screen": "always", "preferences": "always" }`를, `"as-required"`는 `{ "first_screen": "as-required", "preferences": "always" }`를 뜻합니다.
 
 :::warning
 `permissive` 프리셋은 엄격한 지역 외부에서 선택 전에 추적을 시작하므로 미국 CIPA, 세션 리플레이, opt-out 대칭성 리스크가 따릅니다. 사이트에서 Microsoft Clarity나 광고 픽셀을 사용한다면 `strict`를 사용하세요.

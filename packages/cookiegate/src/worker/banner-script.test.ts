@@ -56,8 +56,9 @@ describe('CookieGate banner script', () => {
             appendChild(n) { this.childNodes.push(n); },
             removeChild(n) { this.childNodes.splice(this.childNodes.indexOf(n),1); },
             setAttribute(k,v) { this[k]=v; },
+            getAttribute(k) { return this[k] ?? null; },
             addEventListener(k,v) { this[k]=v; },
-            focus() { this.focused=true; },
+            focus() { this.focused=true; shadow.activeElement=this; },
             attachShadow() { return shadow; },
             showModal() { this.modal=true; },
             close() {},
@@ -238,6 +239,7 @@ describe('CookieGate banner script', () => {
           const cardNode = nodes(shadow).find(n=>n.class==='cg-card');
           expect(cardNode.role).toBe(forced ? undefined : 'dialog');
           expect(cardNode['aria-modal']).toBe(forced ? undefined : 'false');
+          action('preferences').focus();
           action('preferences').click();
           expect(action('preferences').focused).toBe(true);
           action('accept-all').click();
@@ -1436,6 +1438,7 @@ describe('CookieGate banner script', () => {
         banner: {
           title: 'Your privacy choices',
           description: 'Review which optional cookies and similar technologies are active. You can reject all or change individual settings.',
+          description_without_reject_all: 'Review which optional cookies and similar technologies are active. You can turn each one on or off in Preferences.',
           accept_all_label: 'Accept all',
           reject_all_label: 'Reject all',
           preferences_label: 'Preferences',
@@ -1469,6 +1472,7 @@ describe('CookieGate banner script', () => {
         banner: {
           title: 'Suas escolhas de privacidade (BR)',
           description: 'Descrição BR padrão.',
+          description_without_reject_all: 'Descrição BR sem rejeitar tudo.',
           accept_all_label: 'Aceitar tudo BR',
           reject_all_label: 'Rejeitar tudo BR',
           preferences_label: 'Preferências BR',
@@ -1502,6 +1506,7 @@ describe('CookieGate banner script', () => {
         banner: {
           title: 'As suas escolhas de privacidade (PT)',
           description: 'Descrição PT padrão.',
+          description_without_reject_all: 'Descrição PT sem rejeitar tudo.',
           accept_all_label: 'Aceitar tudo PT',
           reject_all_label: 'Rejeitar tudo PT',
           preferences_label: 'Preferências PT',
@@ -1621,6 +1626,713 @@ describe('CookieGate banner script', () => {
         expect(byPart('button-accept').textContent).toBe('Config Accept BR');
         expect(byPart('button-reject').textContent).toBe('Host Reject BR');
         expect(nodes(shadow).some((n) => n.textContent === 'Mede visualizações no Brasil.')).toBe(true);
+      })()
+    `, {
+      URL,
+      setTimeout,
+      expect,
+    });
+
+    return;
+  });
+
+  it.each([
+    'first-paint',
+    'non-blocking',
+    'preferences',
+    'preferences-click',
+    'locale',
+    'fallback',
+  ])('manages keyboard focus across banner rebuilds for %s', async (scenario) => {
+    const script: Worker_BannerScriptTest_Script = renderBannerScript('https://consent.example.com');
+
+    await runInNewContext(String.raw`
+      (async function () {
+        const makeNode = () => ({
+          childNodes: [],
+          attributes: {},
+          get firstChild() { return this.childNodes[0]; },
+          appendChild(n) { this.childNodes.push(n); },
+          removeChild(n) { this.childNodes.splice(this.childNodes.indexOf(n), 1); },
+          setAttribute(k, v) { this[k] = v; this.attributes[k] = v; },
+          getAttribute(k) { return this.attributes[k] ?? null; },
+          addEventListener(k, v) { this[k] = v; },
+          focus() { shadow.activeElement = this; },
+          attachShadow() { return shadow; },
+          showModal() {
+            this.modal = true;
+            // Browsers focus the first autofocus element in the dialog, else its first focusable control.
+            const inside = nodes(this);
+            const target = inside.find((n) => n.attributes.autofocus !== undefined) ?? inside.find((n) => n.tag === 'a' || n.tag === 'button');
+            if (target) target.focus();
+          },
+          close() {},
+        });
+        const shadow = makeNode();
+        const nodes = (node) => [node, ...node.childNodes.flatMap(nodes)];
+        const window = {
+          location: new URL('https://site.test/'),
+          addEventListener() {},
+          CookieGateOptions: {},
+        };
+        const document = {
+          currentScript: { getAttribute: (k) => (k === 'data-banner-id' ? 'test' : null) },
+          createElement: (tag) => Object.assign(makeNode(), { tag }),
+          createTextNode: (textContent) => Object.assign(makeNode(), { textContent }),
+          body: makeNode(),
+          addEventListener() {},
+          removeEventListener() {},
+          querySelectorAll() { return []; },
+        };
+        const localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+        const fetch = async () => ({
+          ok: true,
+          json: async () => ({
+            id: 'test', policy_version: '1', default_locale: 'en',
+            privacy_policy_url: 'https://site.test/privacy',
+            banner: { title: 'Your privacy choices', description: 'Desc' },
+            tags: [{ key: 'google_analytics', label: 'Google Analytics', description: 'Stats' }],
+            honor_gpc: false, requires_opt_in: false, country: 'US', region: 'NY', show_location: false,
+            reject_all: 'as-required', dismissible: scenario === 'non-blocking',
+          }),
+        });
+        const navigator = {};
+        ${script}
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        const byPart = (part) => nodes(shadow).find((n) => (n.part || '').split(/\s+/).includes(part));
+        const action = (key) => nodes(shadow).find((n) => n['data-cg-action'] === key);
+
+        if (scenario === 'non-blocking') {
+          // A non-blocking banner must not steal focus from the host page.
+          expect(shadow.activeElement).toBeUndefined();
+          expect(byPart('title').getAttribute('autofocus')).toBeNull();
+          window.CookieGate.openPreferences();
+          window.CookieGate.setLocale('fr');
+          expect(shadow.activeElement).toBeUndefined();
+          return;
+        }
+
+        const title = byPart('title');
+        expect(title.getAttribute('id')).toBe('cg-title');
+        expect(title.getAttribute('tabindex')).toBe('-1');
+
+        if (scenario === 'first-paint') {
+          expect(shadow.activeElement).toBe(title);
+          expect(shadow.activeElement.tag).not.toBe('a');
+          const css = nodes(shadow).find((n) => n.tag === 'style').textContent;
+          expect(css).toContain('.cg-title:focus { outline: none; }');
+          return;
+        }
+
+        if (scenario === 'preferences') {
+          action('preferences').focus();
+          action('preferences').click();
+          expect(shadow.activeElement).toBe(action('preferences'));
+          expect(shadow.activeElement['aria-expanded']).toBe('true');
+          const toggle = nodes(shadow).find((n) => n.tag === 'input');
+          toggle.focus();
+          window.CookieGate.setLocale('fr');
+          const rebuilt = nodes(shadow).find((n) => n.tag === 'input');
+          expect(rebuilt).not.toBe(toggle);
+          expect(shadow.activeElement).toBe(rebuilt);
+          return;
+        }
+
+        if (scenario === 'preferences-click') {
+          // Safari does not focus a button on click, so the clicked Preferences button is refocused anyway.
+          expect(shadow.activeElement).toBe(title);
+          action('preferences').click();
+          expect(shadow.activeElement).toBe(action('preferences'));
+          window.CookieGate.setLocale('fr');
+          expect(shadow.activeElement).toBe(action('preferences'));
+          return;
+        }
+
+        if (scenario === 'locale') {
+          const accept = action('accept-all');
+          accept.focus();
+          window.CookieGate.setLocale('fr');
+          expect(action('accept-all')).not.toBe(accept);
+          expect(shadow.activeElement).toBe(action('accept-all'));
+          return;
+        }
+
+        // The focused control has no counterpart after the rebuild, so focus returns to the title.
+        nodes(shadow).find((n) => n.tag === 'a').focus();
+        window.CookieGate.setLocale('fr');
+        expect(shadow.activeElement).toBe(byPart('title'));
+      })()
+    `, {
+      scenario,
+      URL,
+      setTimeout,
+      expect,
+    });
+
+    return;
+  });
+
+  it.each([
+    [
+      'hides Reject all in Preferences when preferences is "never"',
+      '{ reject_all: { first_screen: \'as-required\', preferences: \'never\' } }',
+      false,
+      false,
+    ],
+    [
+      'still shows first-screen Reject all where required when preferences is "never"',
+      '{ reject_all: { first_screen: \'as-required\', preferences: \'never\' }, requires_opt_in: true, requires_reject_all: true }',
+      true,
+      true,
+    ],
+    [
+      'shows Reject all in Preferences only where required when preferences is "as-required"',
+      '{ reject_all: { first_screen: \'never\', preferences: \'as-required\' }, requires_opt_in: true, requires_reject_all: true }',
+      false,
+      true,
+    ],
+    [
+      'keeps Reject all out of Preferences outside required regions when preferences is "as-required"',
+      '{ reject_all: { first_screen: \'never\', preferences: \'as-required\' } }',
+      false,
+      false,
+    ],
+    [
+      'shows Reject all on every first screen when first_screen is "always"',
+      '{ reject_all: { first_screen: \'always\', preferences: \'never\' } }',
+      true,
+      true,
+    ],
+    [
+      'never shows Reject all when both placements are "never"',
+      '{ reject_all: { first_screen: \'never\', preferences: \'never\' }, requires_opt_in: true, requires_reject_all: true }',
+      false,
+      false,
+    ],
+    [
+      'keeps the legacy "as-required" string showing Reject all in Preferences',
+      '{ reject_all: \'as-required\' }',
+      false,
+      true,
+    ],
+    [
+      'keeps the legacy "preferences-only" string off the first screen',
+      '{ reject_all: \'preferences-only\', requires_opt_in: true, requires_reject_all: true }',
+      false,
+      true,
+    ],
+    [
+      'keeps the legacy "always" string showing Reject all everywhere',
+      '{ reject_all: \'always\' }',
+      true,
+      true,
+    ],
+    [
+      'keeps the legacy "as-required" string on the first screen where required',
+      '{ reject_all: \'as-required\', requires_opt_in: true, requires_reject_all: true }',
+      true,
+      true,
+    ],
+    [
+      'falls back to showing Reject all for an unknown placement value',
+      '{ reject_all: { first_screen: \'sometimes\', preferences: \'never\' } }',
+      true,
+      true,
+    ],
+    [
+      'treats a missing placement key as "always"',
+      '{ reject_all: { preferences: \'never\' } }',
+      true,
+      true,
+    ],
+    [
+      'shows Reject all everywhere when reject_all is missing',
+      '{ reject_all: undefined }',
+      true,
+      true,
+    ],
+  ])('%s', async (_name, overridesSource, onFirstScreen, inPreferences) => {
+    const script: Worker_BannerScriptTest_Script = renderBannerScript('https://consent.example.com');
+
+    await runInNewContext(String.raw`
+      (async function () {
+        const makeNode = () => ({
+          childNodes: [],
+          get firstChild() { return this.childNodes[0]; },
+          appendChild(n) { this.childNodes.push(n); },
+          removeChild(n) { this.childNodes.splice(this.childNodes.indexOf(n), 1); },
+          setAttribute(k, v) { this[k] = v; },
+          addEventListener(k, v) { this[k] = v; },
+          focus() {},
+          attachShadow() { return shadow; },
+          showModal() {},
+          close() {},
+        });
+        const shadow = makeNode();
+        const nodes = (node) => [node, ...node.childNodes.flatMap(nodes)];
+        const window = { location: new URL('https://site.test/'), addEventListener() {}, CookieGateOptions: {} };
+        const document = {
+          currentScript: { getAttribute: (k) => (k === 'data-banner-id' ? 'test' : null) },
+          createElement: (tag) => Object.assign(makeNode(), { tag }),
+          createTextNode: (textContent) => Object.assign(makeNode(), { textContent }),
+          body: makeNode(),
+          addEventListener() {},
+          removeEventListener() {},
+          querySelectorAll() { return []; },
+        };
+        const localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+        const fetch = async (url) => ({
+          ok: url.endsWith('/v1/banners/test/config?v=2'),
+          json: async () => Object.assign({
+            id: 'test', policy_version: '1', banner: {}, tags: [{ key: 'google_analytics' }],
+            honor_gpc: false, requires_opt_in: false, requires_reject_all: false, country: 'US', region: 'NY',
+            dismissible: false,
+          }, ${overridesSource}),
+        });
+        const navigator = {};
+        ${script}
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        const rejectShown = () => nodes(shadow).some((n) => n['data-cg-action'] === 'reject-all');
+        expect(rejectShown()).toBe(onFirstScreen);
+        window.CookieGate.openPreferences();
+        expect(nodes(shadow).some((n) => n.part === 'preferences')).toBe(true);
+        expect(rejectShown()).toBe(inPreferences);
+      })()
+    `, {
+      onFirstScreen,
+      inPreferences,
+      URL,
+      setTimeout,
+      expect,
+    });
+
+    return;
+  });
+
+  it.each([
+    'collapse-preferences',
+    'toggle',
+    'dismissible',
+  ])('keeps a banner reopened from the footer link open after a saved choice (%s)', async (scenario) => {
+    const script: Worker_BannerScriptTest_Script = renderBannerScript('https://consent.example.com');
+
+    await runInNewContext(String.raw`
+      (async function () {
+        const makeNode = () => ({
+          childNodes: [],
+          get firstChild() { return this.childNodes[0]; },
+          appendChild(n) { this.childNodes.push(n); },
+          removeChild(n) { this.childNodes.splice(this.childNodes.indexOf(n), 1); },
+          setAttribute(k, v) { this[k] = v; },
+          addEventListener(k, v) { this[k] = v; },
+          focus() {},
+          attachShadow() { return shadow; },
+          showModal() { this.modal = true; },
+          close() {},
+        });
+        const shadow = makeNode();
+        const nodes = (node) => [node, ...node.childNodes.flatMap(nodes)];
+        const action = (key) => nodes(shadow).find((n) => n['data-cg-action'] === key);
+        const card = () => nodes(shadow).find((n) => n.part === 'card');
+        const window = { location: new URL('https://site.test/'), addEventListener() {}, CookieGateOptions: {} };
+        const document = {
+          currentScript: { getAttribute: (k) => (k === 'data-banner-id' ? 'test' : null) },
+          createElement: (tag) => Object.assign(makeNode(), { tag }),
+          createTextNode: (textContent) => Object.assign(makeNode(), { textContent }),
+          body: makeNode(),
+          addEventListener() {},
+          removeEventListener() {},
+          querySelectorAll() { return []; },
+        };
+        let saved = JSON.stringify({
+          consent_id: 'abc', policy_version: '1', decided: true, decided_at: new Date().toISOString(),
+          choices: { google_analytics: true },
+        });
+        const localStorage = { getItem: () => saved, setItem: (k, v) => { saved = v; }, removeItem: () => { saved = null; } };
+        const fetch = async () => ({
+          ok: true,
+          json: async () => ({
+            id: 'test', policy_version: '1', banner: {}, tags: [{ key: 'google_analytics' }],
+            honor_gpc: false, requires_opt_in: false, requires_reject_all: false, country: 'US', region: 'NY',
+            reject_all: { first_screen: 'as-required', preferences: 'never' }, dismissible: scenario === 'dismissible',
+          }),
+        });
+        const navigator = {};
+        ${script}
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        // A saved choice hides the banner until the footer link reopens it.
+        expect(card()).toBeUndefined();
+        window.CookieGate.openPreferences();
+        expect(card()).toBeDefined();
+        expect(nodes(shadow).some((n) => n.part === 'preferences')).toBe(true);
+
+        if (scenario === 'toggle') {
+          const toggle = nodes(shadow).find((n) => n.tag === 'input');
+          toggle.checked = false;
+          toggle.change.call(toggle);
+          expect(card()).toBeDefined();
+          expect(nodes(shadow).some((n) => n.part === 'preferences')).toBe(true);
+          action('save').click();
+          expect(card()).toBeUndefined();
+          expect(JSON.parse(saved).choices.google_analytics).toBe(false);
+          return;
+        }
+
+        // Pressing Preferences only collapses the panel; the banner stays until a choice or Dismiss.
+        action('preferences').click();
+        expect(card()).toBeDefined();
+        expect(nodes(shadow).some((n) => n.part === 'preferences')).toBe(false);
+        expect(action('preferences')['aria-expanded']).toBe('false');
+        action('preferences').click();
+        expect(nodes(shadow).some((n) => n.part === 'preferences')).toBe(true);
+
+        if (scenario === 'dismissible') {
+          action('dismiss').click();
+          expect(card()).toBeUndefined();
+          return;
+        }
+
+        action('accept-all').click();
+        expect(card()).toBeUndefined();
+        window.CookieGate.refresh();
+        expect(card()).toBeUndefined();
+      })()
+    `, {
+      scenario,
+      URL,
+      setTimeout,
+      expect,
+    });
+
+    return;
+  });
+
+  it.each([
+    'browser-close',
+    'untrusted-click',
+  ])('keeps a blocking banner choice-only and never records a choice without the visitor (%s)', async (scenario) => {
+    const script: Worker_BannerScriptTest_Script = renderBannerScript('https://consent.example.com');
+
+    await runInNewContext(String.raw`
+      (async function () {
+        const makeNode = () => ({
+          childNodes: [],
+          handlers: {},
+          get firstChild() { return this.childNodes[0]; },
+          appendChild(n) { this.childNodes.push(n); },
+          removeChild(n) { this.childNodes.splice(this.childNodes.indexOf(n), 1); },
+          setAttribute(k, v) { this[k] = v; },
+          addEventListener(k, v) { this.handlers[k] = v; },
+          focus() {},
+          attachShadow() { return shadow; },
+          showModal() { this.open = true; this.shown = (this.shown || 0) + 1; },
+          close() { this.open = false; },
+        });
+        const shadow = makeNode();
+        const nodes = (node) => [node, ...node.childNodes.flatMap(nodes)];
+        const action = (key) => nodes(shadow).find((n) => n['data-cg-action'] === key);
+        const window = { location: new URL('https://site.test/'), addEventListener() {}, CookieGateOptions: {} };
+        const document = {
+          currentScript: { getAttribute: (k) => (k === 'data-banner-id' ? 'test' : null) },
+          createElement: (tag) => Object.assign(makeNode(), { tag }),
+          createTextNode: (textContent) => Object.assign(makeNode(), { textContent }),
+          body: makeNode(),
+          addEventListener() {},
+          removeEventListener() {},
+          querySelectorAll() { return []; },
+        };
+        let saved = null;
+        const posts = [];
+        const localStorage = { getItem: () => saved, setItem: (k, v) => { saved = v; }, removeItem: () => { saved = null; } };
+        const fetch = async (url, opts) => {
+          if (opts && opts.method === 'POST') posts.push(JSON.parse(opts.body).method);
+          return {
+            ok: true,
+            json: async () => ({
+              id: 'test', policy_version: '1', banner: {}, tags: [{ key: 'google_analytics' }],
+              honor_gpc: false, requires_opt_in: true, requires_reject_all: true, country: 'DE', region: '',
+              reject_all: { first_screen: 'always', preferences: 'always' }, dismissible: false,
+            }),
+          };
+        };
+        const navigator = {};
+        ${script}
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        const mask = nodes(shadow).find((n) => n.tag === 'dialog');
+        expect(mask.open).toBe(true);
+        // An opt-in region logs its off-by-default start once; nothing the visitor chose.
+        expect(posts).toEqual(['default']);
+        const storedDefault = saved;
+
+        if (scenario === 'browser-close') {
+          // Escape: the cancel event is blocked and records nothing.
+          let prevented = false;
+          mask.handlers.cancel({ preventDefault() { prevented = true; } });
+          expect(prevented).toBe(true);
+          // Chrome closes a modal anyway after repeated Escape presses with no tap in between.
+          mask.close();
+          mask.handlers.close({});
+          expect(mask.open).toBe(true);
+          expect(mask.shown).toBe(2);
+          expect(saved).toBe(storedDefault);
+          expect(posts).toEqual(['default']);
+          expect(window.CookieGate.getState().decided).toBe(false);
+          return;
+        }
+
+        // A script or automation tool calling .click() must not record a choice.
+        action('reject-all').handlers.click({ isTrusted: false });
+        action('accept-all').handlers.click({ isTrusted: false });
+        expect(saved).toBe(storedDefault);
+        expect(posts).toEqual(['default']);
+        expect(mask.open).toBe(true);
+        action('reject-all').handlers.click({ isTrusted: true });
+        expect(posts).toEqual([
+          'default',
+          'reject-all',
+        ]);
+        expect(JSON.parse(saved).choices.google_analytics).toBe(false);
+      })()
+    `, {
+      scenario,
+      URL,
+      setTimeout,
+      expect,
+    });
+
+    return;
+  });
+
+  it.each([
+    [
+      'US-NY with preferences "never"',
+      '{ reject_all: { first_screen: \'as-required\', preferences: \'never\' } }',
+      false,
+      false,
+    ],
+    [
+      'an EU region with preferences "never"',
+      '{ reject_all: { first_screen: \'as-required\', preferences: \'never\' }, requires_opt_in: true, requires_reject_all: true }',
+      true,
+      true,
+    ],
+    [
+      'US-NY with preferences "always"',
+      '{ reject_all: { first_screen: \'as-required\', preferences: \'always\' } }',
+      true,
+      false,
+    ],
+  ])('applies reject_all to a banner reopened from the footer link in %s', async (_name, overridesSource, inOpenPanel, onCollapsedReopen) => {
+    const script: Worker_BannerScriptTest_Script = renderBannerScript('https://consent.example.com');
+
+    await runInNewContext(String.raw`
+      (async function () {
+        const makeNode = () => ({
+          childNodes: [],
+          get firstChild() { return this.childNodes[0]; },
+          appendChild(n) { this.childNodes.push(n); },
+          removeChild(n) { this.childNodes.splice(this.childNodes.indexOf(n), 1); },
+          setAttribute(k, v) { this[k] = v; },
+          addEventListener(k, v) { this[k] = v; },
+          focus() {},
+          attachShadow() { return shadow; },
+          showModal() {},
+        });
+        const shadow = makeNode();
+        const nodes = (node) => [node, ...node.childNodes.flatMap(nodes)];
+        const action = (key) => nodes(shadow).find((n) => n['data-cg-action'] === key);
+        const window = { location: new URL('https://site.test/'), addEventListener() {}, CookieGateOptions: {} };
+        const document = {
+          currentScript: { getAttribute: (k) => (k === 'data-banner-id' ? 'test' : null) },
+          createElement: (tag) => Object.assign(makeNode(), { tag }),
+          createTextNode: (textContent) => Object.assign(makeNode(), { textContent }),
+          body: makeNode(),
+          addEventListener() {},
+          removeEventListener() {},
+          querySelectorAll() { return []; },
+        };
+        let saved = JSON.stringify({
+          consent_id: 'abc', policy_version: '1', decided: true, decided_at: new Date().toISOString(),
+          choices: { google_analytics: true },
+        });
+        const localStorage = { getItem: () => saved, setItem: (k, v) => { saved = v; }, removeItem: () => { saved = null; } };
+        const fetch = async () => ({
+          ok: true,
+          json: async () => Object.assign({
+            id: 'test', policy_version: '1', banner: {}, tags: [{ key: 'google_analytics' }],
+            honor_gpc: false, requires_opt_in: false, requires_reject_all: false, country: 'US', region: 'NY',
+            dismissible: false,
+          }, ${overridesSource}),
+        });
+        const navigator = {};
+        ${script}
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        // Reopening from the footer opens Preferences, so the panel rule applies on top of the first-screen rule.
+        window.CookieGate.openPreferences();
+        expect(nodes(shadow).some((n) => n.part === 'preferences')).toBe(true);
+        expect(!!action('reject-all')).toBe(inOpenPanel);
+
+        // Collapsing Preferences leaves the first screen, which follows first_screen only.
+        action('preferences').click();
+        expect(nodes(shadow).some((n) => n.part === 'card')).toBe(true);
+        expect(nodes(shadow).some((n) => n.part === 'preferences')).toBe(false);
+        expect(!!action('reject-all')).toBe(onCollapsedReopen);
+      })()
+    `, {
+      inOpenPanel,
+      onCollapsedReopen,
+      URL,
+      setTimeout,
+      expect,
+    });
+
+    return;
+  });
+
+  it('switches the default banner description when Reject all is unavailable on both layers while preserving custom descriptions', async () => {
+    const script: Worker_BannerScriptTest_Script = renderBannerScript('https://consent.example.com');
+
+    await runInNewContext(String.raw`
+      (async function () {
+        const runCase = async (overrides, locale = 'en') => {
+          const makeNode = () => ({
+            childNodes: [],
+            get firstChild() { return this.childNodes[0]; },
+            appendChild(n) { this.childNodes.push(n); },
+            removeChild(n) { this.childNodes.splice(this.childNodes.indexOf(n), 1); },
+            setAttribute(k, v) { this[k] = v; },
+            getAttribute(k) { return this[k] ?? null; },
+            addEventListener(k, v) { this[k] = v; },
+            focus() {},
+            attachShadow() { return shadow; },
+            showModal() {},
+            close() {},
+          });
+          const shadow = makeNode();
+          const nodes = (node) => [node, ...node.childNodes.flatMap(nodes)];
+          const docEl = makeNode();
+          docEl.setAttribute('lang', locale);
+          const window = {
+            location: new URL('https://site.test/'),
+            addEventListener() {},
+            CookieGateOptions: {},
+          };
+          const document = {
+            documentElement: docEl,
+            currentScript: { getAttribute: (k) => (k === 'data-banner-id' ? 'test' : null) },
+            createElement: (tag) => Object.assign(makeNode(), { tag }),
+            createTextNode: (textContent) => Object.assign(makeNode(), { textContent }),
+            body: makeNode(),
+            addEventListener() {},
+            removeEventListener() {},
+            querySelectorAll() { return []; },
+          };
+          const localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+          const fetch = async () => ({
+            ok: true,
+            json: async () => Object.assign({
+              id: 'test',
+              entity_name: 'Example Co',
+              policy_version: '1',
+              default_locale: 'en',
+              banner: {
+                title: 'Your privacy choices',
+                description: 'Review which optional cookies and similar technologies are active. You can reject all or change individual settings.',
+                accept_all_label: 'Accept all',
+                reject_all_label: 'Reject all',
+                preferences_label: 'Preferences',
+                save_label: 'Save preferences',
+              },
+              tags: [{ key: 'google_analytics', label: 'Google Analytics', description: 'Analytics.' }],
+              honor_gpc: false,
+              requires_opt_in: false,
+              requires_reject_all: false,
+              country: 'US',
+              region: 'NY',
+              dismissible: true,
+            }, overrides),
+          });
+          const navigator = {};
+          ${script}
+          await new Promise((resolve) => setTimeout(resolve, 0));
+
+          const desc = nodes(shadow).find((n) => n.part === 'description');
+          return desc ? desc.textContent : '';
+        };
+
+        // 1. Reject all hidden on both first screen and Preferences (US visitor, as-required + never).
+        const usHiddenEn = await runCase({
+          reject_all: { first_screen: 'as-required', preferences: 'never' },
+          requires_opt_in: false,
+          requires_reject_all: false,
+        }, 'en');
+        expect(usHiddenEn).toBe('Example Co: Review which optional cookies and similar technologies are active. You can turn each one on or off in Preferences.');
+        expect(usHiddenEn.toLowerCase()).not.toContain('reject all');
+
+        // 2. Localized Arabic when Reject all is hidden on both layers.
+        const usHiddenAr = await runCase({
+          reject_all: { first_screen: 'as-required', preferences: 'never' },
+          requires_opt_in: false,
+          requires_reject_all: false,
+        }, 'ar');
+        expect(usHiddenAr).toBe('Example Co: راجع ملفات تعريف الارتباط الاختيارية والتقنيات المماثلة المفعّلة حالياً. يمكنك تفعيل كلٍّ منها أو إيقافه من التفضيلات.');
+
+        // 3. Reject all shown on first screen (EU visitor, as-required + never).
+        const euShownEn = await runCase({
+          reject_all: { first_screen: 'as-required', preferences: 'never' },
+          requires_opt_in: true,
+          requires_reject_all: true,
+          country: 'DE',
+          region: '',
+        }, 'en');
+        expect(euShownEn).toBe('Example Co: Review which optional cookies and similar technologies are active. You can reject all or change individual settings.');
+
+        // 4. Localized Arabic when Reject all IS shown.
+        const euShownAr = await runCase({
+          reject_all: { first_screen: 'as-required', preferences: 'never' },
+          requires_opt_in: true,
+          requires_reject_all: true,
+          country: 'DE',
+          region: '',
+        }, 'ar');
+        expect(euShownAr).toBe('Example Co: راجع ملفات تعريف الارتباط الاختيارية والتقنيات المماثلة المفعّلة حالياً. يمكنك رفض الكل أو تعديل كل خيار على حدة.');
+
+        // 5. Reject all hidden everywhere (never + never) even in an opt-in region.
+        const neverEn = await runCase({
+          reject_all: { first_screen: 'never', preferences: 'never' },
+          requires_opt_in: true,
+          requires_reject_all: true,
+          country: 'DE',
+          region: '',
+        }, 'en');
+        expect(neverEn).toBe('Example Co: Review which optional cookies and similar technologies are active. You can turn each one on or off in Preferences.');
+
+        // 6. Reject all available inside Preferences (as-required + always outside opt-in region).
+        const prefsAvailableEn = await runCase({
+          reject_all: { first_screen: 'as-required', preferences: 'always' },
+          requires_opt_in: false,
+          requires_reject_all: false,
+        }, 'en');
+        expect(prefsAvailableEn).toBe('Example Co: Review which optional cookies and similar technologies are active. You can reject all or change individual settings.');
+
+        // 7. Custom user description is preserved unchanged even when Reject all is hidden.
+        const customEn = await runCase({
+          reject_all: { first_screen: 'never', preferences: 'never' },
+          banner: {
+            title: 'Your privacy choices',
+            description: 'Custom privacy summary.',
+            accept_all_label: 'Accept all',
+            reject_all_label: 'Reject all',
+            preferences_label: 'Preferences',
+            save_label: 'Save preferences',
+          },
+        }, 'en');
+        expect(customEn).toBe('Example Co: Custom privacy summary.');
       })()
     `, {
       URL,

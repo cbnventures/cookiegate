@@ -20,6 +20,36 @@ export type Shared_BannerPreset = 'balanced' | 'custom' | 'permissive' | 'strict
 export type Shared_RejectAllMode = 'always' | 'as-required' | 'preferences-only';
 
 /**
+ * Shared - Reject All Placement.
+ *
+ * @since 1.2.0
+ */
+export type Shared_RejectAllPlacement = 'always' | 'as-required' | 'never';
+
+/**
+ * Shared - Reject All Config.
+ *
+ * @since 1.2.0
+ */
+export type Shared_RejectAllConfig_FirstScreen = Shared_RejectAllPlacement;
+export type Shared_RejectAllConfig_Preferences = Shared_RejectAllPlacement;
+export type Shared_RejectAllConfig = {
+  'first_screen': Shared_RejectAllConfig_FirstScreen;
+  'preferences': Shared_RejectAllConfig_Preferences;
+};
+
+/**
+ * Shared - Reject All Input.
+ *
+ * @since 1.2.0
+ */
+export type Shared_RejectAllInput_Partial = {
+  'first_screen'?: Shared_RejectAllConfig_FirstScreen | undefined;
+  'preferences'?: Shared_RejectAllConfig_Preferences | undefined;
+};
+export type Shared_RejectAllInput = Shared_RejectAllMode | Shared_RejectAllInput_Partial;
+
+/**
  * Shared - Banner Theme.
  *
  * @since 1.1.0
@@ -180,9 +210,12 @@ export type Shared_BuiltinLocaleTags = {
   'google_analytics': Shared_BuiltinLocaleTag;
   'microsoft_clarity': Shared_BuiltinLocaleTag;
 };
+export type Shared_BuiltinLocaleBanner = Shared_BannerCopyConfig & {
+  'description_without_reject_all': Shared_BannerCopyConfig_Description;
+};
 export type Shared_BuiltinLocaleBundle = {
   'ui': Shared_BuiltinLocaleUi;
-  'banner': Shared_BannerCopyConfig;
+  'banner': Shared_BuiltinLocaleBanner;
   'tags': Shared_BuiltinLocaleTags;
 };
 export type Shared_BuiltinLocaleMap = Record<string, Shared_BuiltinLocaleBundle>;
@@ -243,7 +276,7 @@ export type Shared_BannerDefinition_DefaultMode = Shared_DefaultMode;
 export type Shared_BannerDefinition_OptInRegion = string;
 export type Shared_BannerDefinition_OptInRegions = Shared_BannerDefinition_OptInRegion[];
 export type Shared_BannerDefinition_UnknownRegionMode = Shared_UnknownRegionMode;
-export type Shared_BannerDefinition_RejectAll = Shared_RejectAllMode;
+export type Shared_BannerDefinition_RejectAll = Shared_RejectAllInput;
 export type Shared_BannerDefinition_RejectAllRegion = string;
 export type Shared_BannerDefinition_RejectAllRegions = Shared_BannerDefinition_RejectAllRegion[];
 export type Shared_BannerDefinition_OptOutDefaultOn = boolean;

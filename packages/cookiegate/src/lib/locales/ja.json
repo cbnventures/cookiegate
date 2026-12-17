@@ -15,6 +15,7 @@
   "banner": {
     "title": "プライバシー設定",
     "description": "有効になっている任意のCookieや類似技術をご確認いただけます。すべて拒否するか、個別に設定を変更できます。",
+    "description_without_reject_all": "有効になっている任意のCookieや類似技術をご確認いただけます。詳細設定で、それぞれを個別にオン・オフできます。",
     "accept_all_label": "すべて同意",
     "reject_all_label": "すべて拒否",
     "preferences_label": "詳細設定",

@@ -76,34 +76,36 @@ Chaque commande directe accepte `-c, --config <path>` ou `-w, --worker <name>` (
 
 ## Options des bannières (`banner add` et `banner edit`) \{#banner-flags-banner-add-and-banner-edit}
 
-| Option                                             | Description                                                                                                                                                           |
-|----------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `--id <id>`                                        | Identifiant unique de la bannière en minuscules (requis).                                                                                                             |
-| `--name <name>`                                    | Nom d'affichage interne utilisé dans la CLI et le menu interactif.                                                                                                    |
-| `--entity-name <name>`                             | Nom de l'organisation affiché dans la bannière et la page de politique de confidentialité hébergée.                                                                   |
-| `--privacy-url <url>`                              | URL `https://` externe de la politique de confidentialité.                                                                                                            |
-| `--embedded-policy-title <title>`                  | Titre d'une politique de confidentialité Markdown intégrée.                                                                                                           |
-| `--embedded-policy-updated <date>`                 | Date calendaire (`YYYY-MM-DD`) d'une politique de confidentialité Markdown intégrée.                                                                                  |
-| `--embedded-policy-body <body>`                    | Contenu Markdown d'une politique de confidentialité intégrée.                                                                                                         |
-| `--terms-url <url>`                                | Lien `https://` facultatif vers les conditions d'utilisation.                                                                                                         |
-| `--policy-version <version>`                       | Chaîne de version enregistrée avec les décisions ; modifiez-la pour solliciter à nouveau les visiteurs.                                                               |
-| `--consent-max-age-days <days>`                    | Nombre de jours pendant lesquels un choix enregistré reste valide avant que la bannière ne le redemande (par défaut `365`).                                           |
-| `--origin <origin>`                                | Origine autorisée pour `banner add` (répétable).                                                                                                                      |
-| `--add-origin <origin>`                            | Ajoute une origine autorisée dans `banner edit` (répétable).                                                                                                          |
-| `--remove-origin <origin>`                         | Retire une origine autorisée dans `banner edit` (répétable).                                                                                                          |
-| `--preset <preset>`                                | Préréglage de confidentialité de départ : `strict`, `balanced`, `permissive` ou `custom`.                                                                             |
-| `--opt-out-default-on` / `--no-opt-out-default-on` | Active ou désactive le démarrage automatique sur les visites `opt-out` éligibles. Désactivé par défaut.                                                               |
-| `--default-mode <mode>`                            | Mode de consentement : `opt-in` ou `opt-out`.                                                                                                                         |
-| `--unknown-region-mode <mode>`                     | Comportement de repli si la localisation est inconnue : `opt-in` (*fail-closed*) ou `opt-out`.                                                                        |
-| `--theme <theme>`                                  | Thème de couleur par défaut : `auto`, `light` ou `dark`.                                                                                                              |
-| `--design <design>`                                | Style visuel : `minimal-bar`, `floating-card`, `frosted-glass` ou `docs-native`.                                                                                      |
-| `--position <position>`                            | Emplacement : `bottom-bar`, `bottom-left` ou `bottom-right`.                                                                                                          |
-| `--dismissible` / `--no-dismissible`               | Autorise la fermeture sans choix, ou impose un choix dans un `<dialog>` modal avec fond bloquant.                                                                     |
-| `--show-location` / `--no-show-location`           | Affiche ou masque les codes pays et région Cloudflare approximatifs dans la bannière.                                                                                 |
-| `--reject-all <mode>`                              | Affiche Tout refuser selon `always`, `as-required` ou `preferences-only`.                                                                                             |
-| `--reject-all-regions <codes>`                     | Régions opt-in séparées par des virgules où Tout refuser s'affiche sur le premier écran avec `as-required`. Dans `banner edit`, passez `""` pour supprimer la limite. |
-| `--honor-gpc` / `--no-honor-gpc`                   | Respecte ou ignore les signaux Global Privacy Control (`Sec-GPC: 1`).                                                                                                 |
-| `--tags <keys>`                                    | Clés des balises de suivi facultatives séparées par des virgules (`banner add` et `banner edit`).                                                                     |
+| Option                                             | Description                                                                                                                               |
+|----------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------|
+| `--id <id>`                                        | Identifiant unique de la bannière en minuscules (requis).                                                                                 |
+| `--name <name>`                                    | Nom d'affichage interne utilisé dans la CLI et le menu interactif.                                                                        |
+| `--entity-name <name>`                             | Nom de l'organisation affiché dans la bannière et la page de politique de confidentialité hébergée.                                       |
+| `--privacy-url <url>`                              | URL `https://` externe de la politique de confidentialité.                                                                                |
+| `--embedded-policy-title <title>`                  | Titre d'une politique de confidentialité Markdown intégrée.                                                                               |
+| `--embedded-policy-updated <date>`                 | Date calendaire (`YYYY-MM-DD`) d'une politique de confidentialité Markdown intégrée.                                                      |
+| `--embedded-policy-body <body>`                    | Contenu Markdown d'une politique de confidentialité intégrée.                                                                             |
+| `--terms-url <url>`                                | Lien `https://` facultatif vers les conditions d'utilisation.                                                                             |
+| `--policy-version <version>`                       | Chaîne de version enregistrée avec les décisions ; modifiez-la pour solliciter à nouveau les visiteurs.                                   |
+| `--consent-max-age-days <days>`                    | Nombre de jours pendant lesquels un choix enregistré reste valide avant que la bannière ne le redemande (par défaut `365`).               |
+| `--origin <origin>`                                | Origine autorisée pour `banner add` (répétable).                                                                                          |
+| `--add-origin <origin>`                            | Ajoute une origine autorisée dans `banner edit` (répétable).                                                                              |
+| `--remove-origin <origin>`                         | Retire une origine autorisée dans `banner edit` (répétable).                                                                              |
+| `--preset <preset>`                                | Préréglage de confidentialité de départ : `strict`, `balanced`, `permissive` ou `custom`.                                                 |
+| `--opt-out-default-on` / `--no-opt-out-default-on` | Active ou désactive le démarrage automatique sur les visites `opt-out` éligibles. Désactivé par défaut.                                   |
+| `--default-mode <mode>`                            | Mode de consentement : `opt-in` ou `opt-out`.                                                                                             |
+| `--unknown-region-mode <mode>`                     | Comportement de repli si la localisation est inconnue : `opt-in` (*fail-closed*) ou `opt-out`.                                            |
+| `--theme <theme>`                                  | Thème de couleur par défaut : `auto`, `light` ou `dark`.                                                                                  |
+| `--design <design>`                                | Style visuel : `minimal-bar`, `floating-card`, `frosted-glass` ou `docs-native`.                                                          |
+| `--position <position>`                            | Emplacement : `bottom-bar`, `bottom-left` ou `bottom-right`.                                                                              |
+| `--dismissible` / `--no-dismissible`               | Autorise la fermeture sans choix, ou impose un choix dans un `<dialog>` modal avec fond bloquant.                                         |
+| `--show-location` / `--no-show-location`           | Affiche ou masque les codes pays et région Cloudflare approximatifs dans la bannière.                                                     |
+| `--reject-all <mode>`                              | Raccourci pour les deux emplacements de Tout refuser : `always`, `as-required` ou `preferences-only`.                                     |
+| `--reject-all-first-screen <placement>`            | Tout refuser sur le premier écran : `always`, `as-required` ou `never`. Remplace `--reject-all`.                                          |
+| `--reject-all-preferences <placement>`             | Tout refuser dans Préférences : `always`, `as-required` ou `never`. Remplace `--reject-all`.                                              |
+| `--reject-all-regions <codes>`                     | Régions opt-in séparées par des virgules où `as-required` affiche Tout refuser. Dans `banner edit`, passez `""` pour supprimer la limite. |
+| `--honor-gpc` / `--no-honor-gpc`                   | Respecte ou ignore les signaux Global Privacy Control (`Sec-GPC: 1`).                                                                     |
+| `--tags <keys>`                                    | Clés des balises de suivi facultatives séparées par des virgules (`banner add` et `banner edit`).                                         |
 
 ## Options des paramètres (`settings edit`) \{#settings-flags-settings-edit}
 

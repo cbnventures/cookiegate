@@ -61,7 +61,7 @@ Ang default na compact card na idinisenyo para bumagay nang malinis sa tabi ng t
 
 ### Panel ng mga Kagustuhan \{#preferences-panel}
 
-Ang pag-click sa **Mga kagustuhan** ay nagbubukas ng mga per-tag toggle para sa bawat naka-configure na tracking tag at palaging may kasamang kontrol sa pagtanggi anuman ang setting ng `reject_all`.
+Ang pag-click sa **Mga kagustuhan** ay nagbubukas ng mga per-tag toggle para sa bawat naka-configure na tracking tag, kaya palaging mapapatay ng mga bisita ang mga tag. Ang `reject_all.preferences` ang nagpapasya kung lilitaw din doon ang **Tanggihan lahat**.
 
 <img src={preferencesPreview} alt="Preview ng CookieGate Preferences drawer" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
 
@@ -152,7 +152,7 @@ npx cookiegate banner edit --id main-site \
 
 - **Puwesto (`position`)** — Ilagay ang prompt sa `bottom-bar`, `bottom-left`, o `bottom-right` (default ang `bottom-right`).
 - **Pag-dismiss at backdrop (`dismissible`)** — Naka-default sa `true` (walang backdrop mask). Itakda sa `false` (`--no-dismissible`) para buksan ang banner sa isang native `<dialog>` modal na may madilim na blocking backdrop para kailangang pumili ng bisita bago gamitin ang pahina; nananatiling naki-click ang link ng Patakaran sa Privacy bago magbigay ng pahintulot.
-- **Button ng pagtanggi (`reject_all`)** — Ipinapakita ng `"always"` (default, mula sa `strict` preset) ang **Tanggihan lahat** sa unang screen kahit saan, habang ipinapakita naman ng `"as-required"` (ginagamit ng `balanced`) ito sa unang screen kapag `true` lang ang `requires_opt_in` at sa loob ng **Mga kagustuhan**. Itakda ang `"preferences-only"` para itago ito sa unang screen habang pinananatili ito sa loob ng **Mga kagustuhan**. Idagdag ang `reject_all_regions` para limitahan ang button sa unang screen sa ilalim ng `"as-required"` sa ilan lang sa iyong mga opt-in na rehiyon.
+- **Button ng pagtanggi (`reject_all`)** — Itinatakda ng `first_screen` ang unang screen at ng `preferences` ang panel ng **Mga kagustuhan**. Tumatanggap ang bawat isa ng `"always"`, `"as-required"` (sa mga rehiyong nangangailangan lang nito), o `"never"`. Ginagamit ng `strict` preset (default) ang `"always"` para sa pareho, habang ginagamit ng `balanced` at `permissive` ang `"as-required"` sa unang screen at `"always"` sa **Mga kagustuhan**. Idagdag ang `reject_all_regions` para limitahan ang `"as-required"` sa ilan lang sa iyong mga opt-in na rehiyon. Gumagana pa rin ang mga lumang string na `"always"`, `"as-required"`, at `"preferences-only"`.
 - **Pagpapakita ng lokasyon (`show_location`)** — Naka-default sa `false`. Kapag `true`, ipinapakita ang pangkalahatang code ng bansa at rehiyon mula sa Cloudflare na natukoy para sa request (para sa pagpapakita lamang).
 - **Mga override sa host site** — Maaaring i-override ng mga pahina ang `theme`, `design`, `position`, `dismissible`, at `showLocation` sa `window.CookieGateOptions` nang hindi naaapektuhan ang mga setting ng pagsunod sa `config.json`.
 
