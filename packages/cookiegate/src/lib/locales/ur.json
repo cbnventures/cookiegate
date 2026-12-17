@@ -1,14 +1,12 @@
 {
   "ui": {
     "privacy_policy_link": "رازداری کی پالیسی",
-    "terms_link": "شرائط",
     "dismiss_label": "ہٹائیں",
     "close_label": "بند کریں",
     "location_prefix": "مقام",
     "policy_version_prefix": "پالیسی ورژن",
     "gpc_notice": "ٹریکنگ بند ہے (Global Privacy Control)",
     "blocked_notice": "اس صفحے پر ٹریکنگ بند ہے",
-    "required_label": "ضروری",
     "last_updated_prefix": "آخری اپڈیٹ",
     "privacy_modal_aria_label": "رازداری کے اختیارات"
   },

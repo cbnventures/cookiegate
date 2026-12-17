@@ -108,11 +108,31 @@ window.CookieGate.onConsent('google_analytics', () => {
 
 ## אספקת מדיניות Markdown מהאתר המארח \{#supplying-policy-markdown-from-the-host-site}
 
-הגדירו את `window.CookieGateOptions.policy` לפני טעינת `/v1/banner.js` כדי להציג Markdown ישירות מתוך חבילת האתר שלכם:
+העבירו Markdown של מדיניות הפרטיות מחבילת האתר שלכם אל המודאל של CookieGate באחת משתי דרכים מוגנות מפני XSS (תוך החלפת כל קישור חיצוני `privacy_policy_url` בעמוד זה):
 
-- התחביר הנתמך כולל כותרות, פסקאות, רשימות תבליטים, טקסט מודגש וקישורי `https://` מוחלטים.
+1. **סקריפט JSON הצהרתי (`data-policy-element`, מומלץ ל-Docusaurus, Astro ו-HTML סטטי)** — הוסיפו `<script id="cookiegate-policy" type="application/json">{"title":"...","markdown":"...","lastUpdated":"YYYY-MM-DD"}</script>` (כאשר `<` מוחלף ב-`\u003c` בתוך טקסט ה-JSON) והוסיפו `data-policy-element="cookiegate-policy"` לצד `data-banner-id` על תג ה-`<script>` של CookieGate. שני השדות `title` ו-`lastUpdated` הם אופציונליים. שיטה זו עובדת תחת CSP מחמיר ללא JavaScript מוטבע (inline). אם האלמנט שאליו מפנים חסר, אינו `<script type="application/json">`, מכיל JSON לא תקין או נכשל באימות המדיניות, CookieGate חוזר בצורה חלקה ל-`embedded_privacy_policy` או ל-`privacy_policy_url` מהגדרות ה-Worker במקום לחסום את הבאנר.
+2. **אפשרות JavaScript (`window.CookieGateOptions.policy`)** — הגדירו `{ title?, markdown, lastUpdated? }` לפני טעינת `/v1/banner.js`. אם גם `window.CookieGateOptions.policy` וגם `data-policy-element` מוגדרים, `window.CookieGateOptions.policy` מקבל עדיפות. ערכים לא תקינים ב-`window.CookieGateOptions.policy` נכשלים במצב fail-closed ומשאירים את המעקב האופציונלי כבוי.
+
+```html
+<script id="cookiegate-policy" type="application/json">
+  {
+    "title": "Privacy Policy",
+    "lastUpdated": "2026-12-15",
+    "markdown": "# Privacy Policy\n\nWe collect only what you submit."
+  }
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  data-policy-element="cookiegate-policy"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+```
+
+- התחביר הנתמך כולל כותרות ATX (`#`) ו-Setext (`===` / `---`), פסקאות, רשימות תבליטים, טקסט מודגש (`**bold**`) ונטוי (`_italic_`), וקישורי `https://` מוחלטים.
 - front matter של YAML בראש הקובץ מוסר אוטומטית, ותגי HTML או MDX גולמיים מוצגים כטקסט רגיל (escaped).
-- העבירו במפורש תאריך `lastUpdated` תקין בפורמט `YYYY-MM-DD`. תאריכים לא תקינים, תוכן ריק או front matter לא סגור משאירים את המעקב האופציונלי כבוי.
+- אם `lastUpdated` מסופק, עליו להיות תאריך לוח שנה תקין בפורמט `YYYY-MM-DD`.
 
 ## דוגמה לשילוב ב-Docusaurus \{#docusaurus-integration-example}
 

@@ -1,14 +1,12 @@
 {
   "ui": {
     "privacy_policy_link": "Personvernerklæring",
-    "terms_link": "Vilkår",
     "dismiss_label": "Skjul",
     "close_label": "Lukk",
     "location_prefix": "Sted",
     "policy_version_prefix": "Retningslinjeversjon",
     "gpc_notice": "Sporing av (Global Privacy Control)",
     "blocked_notice": "Sporing av på denne siden",
-    "required_label": "Nødvendig",
     "last_updated_prefix": "Sist oppdatert",
     "privacy_modal_aria_label": "Personvernvalg"
   },

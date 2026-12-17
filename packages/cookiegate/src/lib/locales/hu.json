@@ -1,14 +1,12 @@
 {
   "ui": {
     "privacy_policy_link": "Adatvédelmi tájékoztató",
-    "terms_link": "Felhasználási feltételek",
     "dismiss_label": "Elrejtés",
     "close_label": "Bezárás",
     "location_prefix": "Tartózkodási hely",
     "policy_version_prefix": "Szabályzat verziója",
     "gpc_notice": "Követés kikapcsolva (Global Privacy Control)",
     "blocked_notice": "Követés kikapcsolva ezen az oldalon",
-    "required_label": "Szükséges",
     "last_updated_prefix": "Utoljára frissítve",
     "privacy_modal_aria_label": "Adatvédelmi beállítások"
   },

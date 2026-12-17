@@ -1,14 +1,12 @@
 {
   "ui": {
     "privacy_policy_link": "Privatlivspolitik",
-    "terms_link": "Vilkår",
     "dismiss_label": "Skjul",
     "close_label": "Luk",
     "location_prefix": "Placering",
     "policy_version_prefix": "Politikversion",
     "gpc_notice": "Sporing slået fra (Global Privacy Control)",
     "blocked_notice": "Sporing slået fra på denne side",
-    "required_label": "Nødvendig",
     "last_updated_prefix": "Senest opdateret",
     "privacy_modal_aria_label": "Privatlivsindstillinger"
   },

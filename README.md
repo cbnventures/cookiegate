@@ -46,7 +46,7 @@
 <!-- nova-region: introduction -->
 ## Introduction
 
-Serve a lightweight, self-hosted cookie and consent banner from Cloudflare Workers with user-configurable hostnames, entity details, legal links, and regional consent rules. Optional tags start off. Set opt_out_default_on to true per banner only in opt-out mode to enable them on fresh visits in known locations outside opt_in_regions. Saved choices, page exclusions and honored Global Privacy Control take precedence. Keep honor_gpc enabled by default. Supply a host handler that stops active trackers immediately when permission ends. Automatic activation does not record acceptance.
+Serve a lightweight, self-hosted cookie and consent banner from Cloudflare Workers with user-configurable hostnames, entity details, privacy policies, and regional consent rules. Optional tags start off. Set opt_out_default_on to true per banner only in opt-out mode to enable them on fresh visits in known locations outside opt_in_regions. Saved choices, page exclusions and honored Global Privacy Control take precedence. Keep honor_gpc enabled by default. Supply a host handler that stops active trackers immediately when permission ends. Automatic activation does not record acceptance.
 <!-- nova-region-end: introduction -->
 
 <!-- nova-region: documentation -->

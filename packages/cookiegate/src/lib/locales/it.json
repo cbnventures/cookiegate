@@ -1,14 +1,12 @@
 {
   "ui": {
     "privacy_policy_link": "Informativa sulla privacy",
-    "terms_link": "Termini",
     "dismiss_label": "Nascondi",
     "close_label": "Chiudi",
     "location_prefix": "Posizione",
     "policy_version_prefix": "Versione informativa",
     "gpc_notice": "Tracciamento disattivato (Global Privacy Control)",
     "blocked_notice": "Tracciamento disattivato su questa pagina",
-    "required_label": "Obbligatorio",
     "last_updated_prefix": "Ultimo aggiornamento",
     "privacy_modal_aria_label": "Preferenze sulla privacy"
   },

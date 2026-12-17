@@ -1,14 +1,12 @@
 {
   "ui": {
     "privacy_policy_link": "Privaatsuspoliitika",
-    "terms_link": "Tingimused",
     "dismiss_label": "Peida",
     "close_label": "Sulge",
     "location_prefix": "Asukoht",
     "policy_version_prefix": "Poliitika versioon",
     "gpc_notice": "Jälgimine on välja lülitatud (Global Privacy Control)",
     "blocked_notice": "Jälgimine on sellel lehel välja lülitatud",
-    "required_label": "Vajalik",
     "last_updated_prefix": "Viimati uuendatud",
     "privacy_modal_aria_label": "Privaatsusvalikud"
   },

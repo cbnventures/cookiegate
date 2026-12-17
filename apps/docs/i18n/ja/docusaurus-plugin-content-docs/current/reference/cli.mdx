@@ -80,12 +80,11 @@ import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
 |----------------------------------------------------|-------------------------------------------------------------------------------|
 | `--id <id>`                                        | 一意の小文字バナースラッグ（必須）。                                                            |
 | `--name <name>`                                    | CLIや対話メニューに表示される内部管理名。                                                        |
-| `--entity-name <name>`                             | バナーおよびホストされたプライバシーポリシーページに表示される組織名。                                           |
+| `--entity-name <name>`                             | ホストされたプライバシーポリシーページに表示される組織名。                                                 |
 | `--privacy-url <url>`                              | 外部の `https://` プライバシーポリシーURL。                                                 |
 | `--embedded-policy-title <title>`                  | 埋め込みMarkdownプライバシーポリシーのタイトル。                                                  |
 | `--embedded-policy-updated <date>`                 | 埋め込みMarkdownプライバシーポリシーの更新日（`YYYY-MM-DD`）。                                     |
 | `--embedded-policy-body <body>`                    | 埋め込みMarkdownプライバシーポリシーの本文。                                                    |
-| `--terms-url <url>`                                | 任意の `https://` 利用規約リンク。                                                       |
 | `--policy-version <version>`                       | 同意決定と一緒に保存されるバージョン文字列。変更すると再訪問者に再確認します。                                       |
 | `--consent-max-age-days <days>`                    | 保存された選択が有効な日数。この期間を過ぎるとバナーが再度確認します（デフォルト `365`）。                              |
 | `--origin <origin>`                                | `banner add` 用の許可オリジン（複数回指定可）。                                                |

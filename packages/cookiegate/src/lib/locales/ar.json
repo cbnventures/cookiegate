@@ -1,14 +1,12 @@
 {
   "ui": {
     "privacy_policy_link": "سياسة الخصوصية",
-    "terms_link": "الشروط والأحكام",
     "dismiss_label": "إخفاء",
     "close_label": "إغلاق",
     "location_prefix": "الموقع الجغرافي",
     "policy_version_prefix": "إصدار السياسة",
     "gpc_notice": "التتبع متوقف (Global Privacy Control)",
     "blocked_notice": "التتبع متوقف في هذه الصفحة",
-    "required_label": "مطلوب",
     "last_updated_prefix": "آخر تحديث",
     "privacy_modal_aria_label": "خيارات الخصوصية"
   },

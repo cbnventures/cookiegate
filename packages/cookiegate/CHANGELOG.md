@@ -1,5 +1,16 @@
 # cookiegate
 
+## 2.0.0 - 2026-12-17
+
+### UPDATED
+- Banner description and blocking metadata to omit the entity_name prefix and Required suffix
+
+### ADDED
+- Same-domain blocking banner warning in validate and deploy, plus declarative data-policy-element JSON script pass-through with optional lastUpdated
+
+### REMOVED
+- Banner terms_url, the --terms-url CLI flag, terms_link, and required_label from the schema, Worker, CLI, built-in locales, and docs
+
 ## 1.2.0 - 2026-12-17
 
 ### FIXED

@@ -108,11 +108,31 @@ Tartsd kikapcsolva a tagkezelőket, a követési scripteket, az automatikus olda
 
 ## Szabályzat Markdown megadása a webhelyről \{#supplying-policy-markdown-from-the-host-site}
 
-Állítsd be a `window.CookieGateOptions.policy` opciót a `/v1/banner.js` betöltése előtt, ha közvetlenül a webhelyed csomagjából szeretnél Markdown szöveget megjeleníteni:
+Add át az adatvédelmi tájékoztató Markdown-szövegét a webhelyed csomagjából a CookieGate modális ablakának a két XSS-biztos módszer egyikével (lecserélve bármely külső `privacy_policy_url` linket az adott oldalon):
 
-- A támogatott szintaxis tartalmazza a címsorokat, bekezdéseket, felsorolásokat, félkövér szöveget és abszolút `https://` linkeket.
+1. **Deklaratív JSON-script (`data-policy-element`, ajánlott Docusaurus, Astro és statikus HTML esetén)** – Adj hozzá egy `<script id="cookiegate-policy" type="application/json">{"title":"...","markdown":"...","lastUpdated":"YYYY-MM-DD"}</script>` elemet (a JSON-szövegen belül a `<` karaktert `\u003c` alakban escape-elve), és add meg a `data-policy-element="cookiegate-policy"` attribútumot a `data-banner-id` mellett a CookieGate `<script>` tagen. A `title` és a `lastUpdated` egyaránt opcionális. Ez szigorú CSP mellett, inline JavaScript nélkül is működik. Ha a hivatkozott elem hiányzik, nem `<script type="application/json">`, érvénytelen JSON-t tartalmaz, vagy elbukik a szabályzat-ellenőrzésen, a CookieGate a banner blokkolása helyett zökkenőmentesen visszalép a Worker konfigurációjában megadott `embedded_privacy_policy` vagy `privacy_policy_url` értékre.
+2. **JavaScript-opció (`window.CookieGateOptions.policy`)** – Állítsd be a `{ title?, markdown, lastUpdated? }` objektumot a `/v1/banner.js` betöltése előtt. Ha mind a `window.CookieGateOptions.policy`, mind a `data-policy-element` meg van adva, a `window.CookieGateOptions.policy` élvez elsőbbséget. Az érvénytelen `window.CookieGateOptions.policy` értékek fail-closed módon elbuknak, és kikapcsolva tartják az opcionális követést.
+
+```html
+<script id="cookiegate-policy" type="application/json">
+  {
+    "title": "Privacy Policy",
+    "lastUpdated": "2026-12-15",
+    "markdown": "# Privacy Policy\n\nWe collect only what you submit."
+  }
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  data-policy-element="cookiegate-policy"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+```
+
+- A támogatott szintaxis tartalmazza az ATX (`#`) és Setext (`===` / `---`) címsorokat, bekezdéseket, felsorolásokat, félkövér (`**bold**`) és dőlt (`_italic_`) szöveget, valamint abszolút `https://` linkeket.
 - A kezdő YAML front mattert a rendszer automatikusan eltávolítja, a nyers HTML- vagy MDX-tagek pedig escape-elt egyszerű szövegként jelennek meg.
-- Adj meg kifejezetten egy érvényes `YYYY-MM-DD` formátumú `lastUpdated` dátumot. Érvénytelen dátum, üres tartalom vagy lezáratlan front matter esetén az opcionális követés kikapcsolva marad.
+- Ha a `lastUpdated` meg van adva, érvényes `YYYY-MM-DD` formátumú naptári dátumnak kell lennie.
 
 ## Docusaurus-integrációs példa \{#docusaurus-integration-example}
 

@@ -1,14 +1,12 @@
 {
   "ui": {
     "privacy_policy_link": "Gizlilik Politikası",
-    "terms_link": "Koşullar",
     "dismiss_label": "Gizle",
     "close_label": "Kapat",
     "location_prefix": "Konum",
     "policy_version_prefix": "Politika sürümü",
     "gpc_notice": "İzleme kapalı (Global Privacy Control)",
     "blocked_notice": "Bu sayfada izleme kapalı",
-    "required_label": "Zorunlu",
     "last_updated_prefix": "Son güncelleme",
     "privacy_modal_aria_label": "Gizlilik tercihleri"
   },

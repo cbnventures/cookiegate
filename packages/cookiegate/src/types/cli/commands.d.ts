@@ -127,7 +127,6 @@ export type Cli_Commands_BannerAddOptions = {
   unknownRegionMode?: Shared_UnknownRegionMode | undefined;
   embeddedPolicyUpdated?: string | undefined;
   embeddedPolicyBody?: string | undefined;
-  termsUrl?: string | undefined;
   policyVersion?: string | undefined;
   origin?: string[] | undefined;
   defaultMode?: Shared_DefaultMode | undefined;
@@ -157,7 +156,6 @@ export type Cli_Commands_BannerEditOptions = {
   unknownRegionMode?: Shared_UnknownRegionMode | undefined;
   embeddedPolicyUpdated?: string | undefined;
   embeddedPolicyBody?: string | undefined;
-  termsUrl?: string | undefined;
   policyVersion?: string | undefined;
   defaultMode?: Shared_DefaultMode | undefined;
   optOutDefaultOn?: boolean | undefined;

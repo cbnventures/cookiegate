@@ -108,11 +108,31 @@ Halte Tag-Manager, Tracking-Skripte, automatische Seitenaufrufe und Session-Repl
 
 ## Richtlinien-Markdown von der Host-Seite bereitstellen \{#supplying-policy-markdown-from-the-host-site}
 
-Setze `window.CookieGateOptions.policy` vor dem Laden von `/v1/banner.js`, um Markdown direkt aus dem Bundle deiner Website zu rendern:
+Übergib das Markdown deiner Datenschutzerklärung aus dem Bundle deiner Website auf einem von zwei XSS-sicheren Wegen an das CookieGate-Modal (und ersetze damit jeden externen `privacy_policy_url`-Link auf dieser Seite):
 
-- Unterstützte Syntax umfasst Überschriften, Absätze, Aufzählungslisten, fetten Text und absolute `https://`-Links.
+1. **Deklaratives JSON-Skript (`data-policy-element`, empfohlen für Docusaurus, Astro und statisches HTML)** — Füge `<script id="cookiegate-policy" type="application/json">{"title":"...","markdown":"...","lastUpdated":"YYYY-MM-DD"}</script>` ein (mit `<` als `\u003c` im JSON-Text maskiert) und ergänze `data-policy-element="cookiegate-policy"` neben `data-banner-id` am `<script>`-Tag von CookieGate. Sowohl `title` als auch `lastUpdated` sind optional. Das funktioniert auch unter strikter CSP ohne Inline-JavaScript. Fehlt das referenzierte Element, ist es kein `<script type="application/json">`, enthält es ungültiges JSON oder schlägt die Richtlinienvalidierung fehl, fällt CookieGate sauber auf `embedded_privacy_policy` oder `privacy_policy_url` aus der Worker-Konfiguration zurück, statt das Banner zu blockieren.
+2. **JavaScript-Option (`window.CookieGateOptions.policy`)** — Setze `{ title?, markdown, lastUpdated? }` vor dem Laden von `/v1/banner.js`. Sind sowohl `window.CookieGateOptions.policy` als auch `data-policy-element` gesetzt, hat `window.CookieGateOptions.policy` Vorrang. Ungültige Werte in `window.CookieGateOptions.policy` schlagen Fail-Closed fehl und halten optionales Tracking deaktiviert.
+
+```html
+<script id="cookiegate-policy" type="application/json">
+  {
+    "title": "Privacy Policy",
+    "lastUpdated": "2026-12-15",
+    "markdown": "# Privacy Policy\n\nWe collect only what you submit."
+  }
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  data-policy-element="cookiegate-policy"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+```
+
+- Unterstützte Syntax umfasst ATX- (`#`) und Setext-Überschriften (`===` / `---`), Absätze, Aufzählungslisten, fetten (`**bold**`) und kursiven (`_italic_`) Text sowie absolute `https://`-Links.
 - Führendes YAML-Frontmatter wird automatisch entfernt, und rohes HTML oder MDX-Tags werden als maskierter Klartext gerendert.
-- Übergib explizit ein gültiges `lastUpdated`-Datum im Format `YYYY-MM-DD`. Ungültige Daten, leerer Inhalt oder nicht geschlossenes Frontmatter halten optionales Tracking deaktiviert.
+- Wenn `lastUpdated` angegeben wird, muss es ein gültiges Kalenderdatum im Format `YYYY-MM-DD` sein.
 
 ## Integrationsbeispiel für Docusaurus \{#docusaurus-integration-example}
 

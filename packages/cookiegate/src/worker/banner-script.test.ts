@@ -831,7 +831,6 @@ describe('CookieGate banner script', () => {
               tags: [{ key: 'google_analytics', label: 'Google Analytics', description: 'Measures page views.' }],
               honor_gpc: false, requires_opt_in: true, country: 'US', region: 'CA', show_location: true,
               reject_all: 'always', dismissible: false, design: 'docs-native', position: 'bottom-right',
-              terms_url: 'https://example.com/terms',
             }),
           });
           const navigator = {};
@@ -875,12 +874,12 @@ describe('CookieGate banner script', () => {
           'links', 'actions', 'button', 'button-accept', 'button-reject',
           'button-preferences', 'button-save', 'preferences', 'tag',
           'toggle', 'modal', 'modal-header', 'modal-body', 'modal-close',
-          'modal-title', 'policy-version', 'link', 'link-policy', 'link-terms',
+          'modal-title', 'policy-version', 'link', 'link-policy',
         ]) {
           expect(extended.parts.has(requiredPart)).toBe(true);
         }
 
-        expect(extended.linkParts).toEqual(['link link-policy', 'link link-terms']);
+        expect(extended.linkParts).toEqual(['link link-policy']);
         expect(extended.versionPart).toBe('policy-version');
         expect(extended.modalTitlePart).toBeDefined();
 
@@ -1159,7 +1158,7 @@ describe('CookieGate banner script', () => {
         expect(policyLink).toBeDefined();
         // Compliance settings stayed admin-only:
         expect(fromHost.nodes.some((n) => n['data-cg-action'] === 'reject-all')).toBe(true);
-        expect(fromHost.nodes.find((n) => n.part === 'description').textContent).toContain('Admin Org');
+        expect(fromHost.nodes.find((n) => n.part === 'description').textContent).not.toContain('Spoofed Org');
         expect(fromHost.api.hasConsent('google_analytics')).toBe(false);
 
         // 3. Invalid host presentation values (including prototype keys) fall back safely to server config.
@@ -1424,14 +1423,12 @@ describe('CookieGate banner script', () => {
       'en': {
         ui: {
           privacy_policy_link: 'Privacy Policy',
-          terms_link: 'Terms',
           dismiss_label: 'Dismiss',
           close_label: 'Close',
           location_prefix: 'Location',
           policy_version_prefix: 'Policy version',
           gpc_notice: 'Tracking off (Global Privacy Control)',
           blocked_notice: 'Tracking off on this page',
-          required_label: 'Required',
           last_updated_prefix: 'Last updated',
           privacy_modal_aria_label: 'Privacy choices',
         },
@@ -1458,14 +1455,12 @@ describe('CookieGate banner script', () => {
       'pt-br': {
         ui: {
           privacy_policy_link: 'Política de Privacidade',
-          terms_link: 'Termos',
           dismiss_label: 'Dispensar',
           close_label: 'Fechar',
           location_prefix: 'Localização',
           policy_version_prefix: 'Versão da política',
           gpc_notice: 'Rastreamento desativado (Global Privacy Control)',
           blocked_notice: 'Rastreamento desativado nesta página',
-          required_label: 'Obrigatório',
           last_updated_prefix: 'Última atualização',
           privacy_modal_aria_label: 'Escolhas de privacidade BR',
         },
@@ -1492,14 +1487,12 @@ describe('CookieGate banner script', () => {
       'pt-pt': {
         ui: {
           privacy_policy_link: 'Política de Privacidade PT',
-          terms_link: 'Termos PT',
           dismiss_label: 'Dispensar PT',
           close_label: 'Fechar PT',
           location_prefix: 'Localização PT',
           policy_version_prefix: 'Versão da política PT',
           gpc_notice: 'Rastreamento desativado PT',
           blocked_notice: 'Rastreamento desativado PT página',
-          required_label: 'Obrigatório PT',
           last_updated_prefix: 'Última atualização PT',
           privacy_modal_aria_label: 'Escolhas de privacidade PT',
         },
@@ -2271,7 +2264,7 @@ describe('CookieGate banner script', () => {
           requires_opt_in: false,
           requires_reject_all: false,
         }, 'en');
-        expect(usHiddenEn).toBe('Example Co: Review which optional cookies and similar technologies are active. You can turn each one on or off in Preferences.');
+        expect(usHiddenEn).toBe('Review which optional cookies and similar technologies are active. You can turn each one on or off in Preferences.');
         expect(usHiddenEn.toLowerCase()).not.toContain('reject all');
 
         // 2. Localized Arabic when Reject all is hidden on both layers.
@@ -2280,7 +2273,7 @@ describe('CookieGate banner script', () => {
           requires_opt_in: false,
           requires_reject_all: false,
         }, 'ar');
-        expect(usHiddenAr).toBe('Example Co: راجع ملفات تعريف الارتباط الاختيارية والتقنيات المماثلة المفعّلة حالياً. يمكنك تفعيل كلٍّ منها أو إيقافه من التفضيلات.');
+        expect(usHiddenAr).toBe('راجع ملفات تعريف الارتباط الاختيارية والتقنيات المماثلة المفعّلة حالياً. يمكنك تفعيل كلٍّ منها أو إيقافه من التفضيلات.');
 
         // 3. Reject all shown on first screen (EU visitor, as-required + never).
         const euShownEn = await runCase({
@@ -2290,7 +2283,7 @@ describe('CookieGate banner script', () => {
           country: 'DE',
           region: '',
         }, 'en');
-        expect(euShownEn).toBe('Example Co: Review which optional cookies and similar technologies are active. You can reject all or change individual settings.');
+        expect(euShownEn).toBe('Review which optional cookies and similar technologies are active. You can reject all or change individual settings.');
 
         // 4. Localized Arabic when Reject all IS shown.
         const euShownAr = await runCase({
@@ -2300,7 +2293,7 @@ describe('CookieGate banner script', () => {
           country: 'DE',
           region: '',
         }, 'ar');
-        expect(euShownAr).toBe('Example Co: راجع ملفات تعريف الارتباط الاختيارية والتقنيات المماثلة المفعّلة حالياً. يمكنك رفض الكل أو تعديل كل خيار على حدة.');
+        expect(euShownAr).toBe('راجع ملفات تعريف الارتباط الاختيارية والتقنيات المماثلة المفعّلة حالياً. يمكنك رفض الكل أو تعديل كل خيار على حدة.');
 
         // 5. Reject all hidden everywhere (never + never) even in an opt-in region.
         const neverEn = await runCase({
@@ -2310,7 +2303,7 @@ describe('CookieGate banner script', () => {
           country: 'DE',
           region: '',
         }, 'en');
-        expect(neverEn).toBe('Example Co: Review which optional cookies and similar technologies are active. You can turn each one on or off in Preferences.');
+        expect(neverEn).toBe('Review which optional cookies and similar technologies are active. You can turn each one on or off in Preferences.');
 
         // 6. Reject all available inside Preferences (as-required + always outside opt-in region).
         const prefsAvailableEn = await runCase({
@@ -2318,7 +2311,7 @@ describe('CookieGate banner script', () => {
           requires_opt_in: false,
           requires_reject_all: false,
         }, 'en');
-        expect(prefsAvailableEn).toBe('Example Co: Review which optional cookies and similar technologies are active. You can reject all or change individual settings.');
+        expect(prefsAvailableEn).toBe('Review which optional cookies and similar technologies are active. You can reject all or change individual settings.');
 
         // 7. Custom user description is preserved unchanged even when Reject all is hidden.
         const customEn = await runCase({
@@ -2332,7 +2325,242 @@ describe('CookieGate banner script', () => {
             save_label: 'Save preferences',
           },
         }, 'en');
-        expect(customEn).toBe('Example Co: Custom privacy summary.');
+        expect(customEn).toBe('Custom privacy summary.');
+      })()
+    `, {
+      URL,
+      setTimeout,
+      expect,
+    });
+
+    return;
+  });
+
+  it('omits entity_name prefix, Required label, and terms link, and supports host-page policy pass-through via options.policy and data-policy-element', async () => {
+    const script: Worker_BannerScriptTest_Script = renderBannerScript('https://consent.example.com');
+
+    await runInNewContext(String.raw`
+      (async function () {
+        const makeNode = () => ({
+          childNodes: [],
+          get firstChild() { return this.childNodes[0]; },
+          appendChild(n) { this.childNodes.push(n); },
+          removeChild(n) { this.childNodes.splice(this.childNodes.indexOf(n), 1); },
+          setAttribute(k, v) { this[k] = v; },
+          getAttribute(k) { return this[k] ?? null; },
+          addEventListener(k, v) { this[k] = v; },
+          focus() { this.focused = true; },
+          showModal() { this.modal = true; },
+          close() {},
+        });
+        const nodes = (node) => [node, ...node.childNodes.flatMap(nodes)];
+
+        const runCase = async ({ hostOptions = {}, scriptAttrs = {}, elementsById = {}, serverOverrides = {} }) => {
+          const shadow = makeNode();
+          const host = makeNode();
+          host.attachShadow = () => shadow;
+          const window = {
+            location: new URL('https://site.test/'),
+            addEventListener() {},
+            CookieGateOptions: hostOptions,
+          };
+          const document = {
+            documentElement: makeNode(),
+            currentScript: {
+              getAttribute: (k) => {
+                if (k === 'data-banner-id') return 'test';
+                return Object.prototype.hasOwnProperty.call(scriptAttrs, k) ? scriptAttrs[k] : null;
+              },
+            },
+            getElementById: (id) => (Object.prototype.hasOwnProperty.call(elementsById, id) ? elementsById[id] : null),
+            createElement: (tag) => (tag === 'div' && !host.used ? (host.used = true, host) : Object.assign(makeNode(), { tag })),
+            createTextNode: (textContent) => Object.assign(makeNode(), { textContent }),
+            body: makeNode(),
+            addEventListener() {},
+            removeEventListener() {},
+            querySelectorAll() { return []; },
+          };
+          const localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+          const fetch = async () => ({
+            ok: true,
+            json: async () => Object.assign({
+              id: 'test',
+              entity_name: 'CBN Ventures LLC',
+              policy_version: '2026-12-17',
+              privacy_policy_url: 'https://site.test/privacy',
+              terms_url: 'https://site.test/terms',
+              dismissible: false,
+              banner: {
+                title: 'Your privacy choices',
+                description: 'Review which optional cookies and similar technologies are active.',
+              },
+              tags: [{ key: 'google_analytics', label: 'Google Analytics', description: 'Analytics.' }],
+              honor_gpc: true,
+              requires_opt_in: true,
+              country: 'US',
+              region: 'NY',
+            }, serverOverrides),
+          });
+          const navigator = {};
+          ${script}
+          await new Promise((resolve) => setTimeout(resolve, 0));
+          return { shadow, all: nodes(shadow), api: window.CookieGate };
+        };
+
+        // 1. No entity_name prefix, no "Required" text on blocking banner, no terms link.
+        const base = await runCase({});
+        const desc = base.all.find((n) => n.part === 'description');
+        const meta = base.all.find((n) => n.part === 'policy-version');
+        expect(desc.textContent).toBe('Review which optional cookies and similar technologies are active.');
+        expect(desc.textContent).not.toContain('CBN Ventures LLC');
+        expect(meta.textContent).toBe('Policy version 2026-12-17');
+        expect(meta.textContent).not.toContain('Required');
+        expect(base.all.some((n) => n.part === 'link link-terms')).toBe(false);
+
+        // 2. Host options.policy without lastUpdated renders Markdown cleanly without a Last updated line.
+        const undated = await runCase({
+          hostOptions: {
+            policy: {
+              title: 'Site Privacy',
+              markdown: '# Heading\n\nHello **world** <img src=x onerror=alert(1)> [ok](https://example.com) [bad](javascript:alert(1))',
+            },
+          },
+        });
+        expect(undated.api.getState().status).toBe('ready');
+        const undatedBtn = undated.all.find((n) => n['data-cg-action'] === 'open-policy');
+        expect(undatedBtn).toBeDefined();
+        expect(undatedBtn.textContent).toBe('Site Privacy');
+        expect(undated.all.some((n) => n.part === 'link link-privacy')).toBe(false);
+        undatedBtn.click();
+        const undatedNodes = nodes(undated.shadow);
+        expect(undatedNodes.some((n) => n.tag === 'h3')).toBe(true);
+        expect(undatedNodes.some((n) => n.tag === 'strong' && n.textContent === 'world')).toBe(true);
+        expect(undatedNodes.some((n) => n.tag === 'img')).toBe(false);
+        expect(undatedNodes.filter((n) => n.tag === 'a').map((n) => n.href)).toEqual(['https://example.com']);
+        expect(undatedNodes.some((n) => n.textContent && n.textContent.includes('Last updated'))).toBe(false);
+
+        // 3. Declarative <script type="application/json"> via data-policy-element passes policy into modal (including \u003c escaping).
+        const declarative = await runCase({
+          scriptAttrs: { 'data-policy-element': 'cg-policy-json' },
+          elementsById: {
+            'cg-policy-json': {
+              tagName: 'SCRIPT',
+              getAttribute: (k) => (k === 'type' ? 'application/json' : null),
+              textContent: JSON.stringify({
+                title: 'Declarative Policy',
+                lastUpdated: '2026-12-15',
+                markdown: '## Section 1\n\nBody text <script>x()</script>.',
+              }).replace(/</g, '\\u003c'),
+            },
+          },
+        });
+        expect(declarative.api.getState().status).toBe('ready');
+        const decBtn = declarative.all.find((n) => n['data-cg-action'] === 'open-policy');
+        expect(decBtn.textContent).toBe('Declarative Policy');
+        expect(declarative.all.some((n) => n.part === 'link link-privacy')).toBe(false);
+        decBtn.click();
+        const decNodes = nodes(declarative.shadow);
+        expect(decNodes.some((n) => n.textContent && n.textContent.includes('2026-12-15'))).toBe(true);
+        expect(decNodes.some((n) => n.tag === 'h4')).toBe(true);
+        expect(decNodes.some((n) => n.tag === 'script')).toBe(false);
+
+        // 4. window.CookieGateOptions.policy takes precedence over data-policy-element when both are set.
+        const precedence = await runCase({
+          hostOptions: {
+            policy: {
+              title: 'JS Policy Wins',
+              markdown: '# From JS',
+            },
+          },
+          scriptAttrs: { 'data-policy-element': 'cg-policy-json' },
+          elementsById: {
+            'cg-policy-json': {
+              tagName: 'SCRIPT',
+              getAttribute: (k) => (k === 'type' ? 'application/json' : null),
+              textContent: JSON.stringify({ title: 'JSON Policy', markdown: '# From JSON' }),
+            },
+          },
+        });
+        expect(precedence.api.getState().status).toBe('ready');
+        expect(precedence.all.find((n) => n['data-cg-action'] === 'open-policy').textContent).toBe('JS Policy Wins');
+
+        // 5. Missing, non-JSON, invalid JSON, or invalid-policy data-policy-element falls back gracefully to Worker config.
+        const missingElement = await runCase({
+          scriptAttrs: { 'data-policy-element': 'missing-policy' },
+        });
+        expect(missingElement.api.getState().status).toBe('ready');
+        expect(missingElement.all.some((n) => n.part === 'link link-privacy' && n.href === 'https://site.test/privacy')).toBe(true);
+
+        const wrongTypeElement = await runCase({
+          scriptAttrs: { 'data-policy-element': 'cg-policy-js' },
+          elementsById: {
+            'cg-policy-js': {
+              tagName: 'SCRIPT',
+              getAttribute: (k) => (k === 'type' ? 'text/javascript' : null),
+              textContent: JSON.stringify({ markdown: '# Policy' }),
+            },
+          },
+        });
+        expect(wrongTypeElement.api.getState().status).toBe('ready');
+        expect(wrongTypeElement.all.some((n) => n.part === 'link link-privacy' && n.href === 'https://site.test/privacy')).toBe(true);
+
+        const malformedJsonFallback = await runCase({
+          scriptAttrs: { 'data-policy-element': 'cg-policy-bad' },
+          elementsById: {
+            'cg-policy-bad': {
+              tagName: 'SCRIPT',
+              getAttribute: (k) => (k === 'type' ? 'application/json' : null),
+              textContent: '{bad json',
+            },
+          },
+          serverOverrides: {
+            privacy_policy_url: undefined,
+            embedded_privacy_policy: {
+              title: 'Worker Fallback Policy',
+              last_updated: '2026-12-10',
+              body: '# Fallback Heading\n\nFallback body.',
+            },
+          },
+        });
+        expect(malformedJsonFallback.api.getState().status).toBe('ready');
+        const fallbackBtn = malformedJsonFallback.all.find((n) => n['data-cg-action'] === 'open-policy');
+        expect(fallbackBtn.textContent).toBe('Worker Fallback Policy');
+        fallbackBtn.click();
+        expect(nodes(malformedJsonFallback.shadow).some((n) => n.tag === 'h3')).toBe(true);
+
+        const invalidPolicyFallback = await runCase({
+          scriptAttrs: { 'data-policy-element': 'cg-policy-invalid-date' },
+          elementsById: {
+            'cg-policy-invalid-date': {
+              tagName: 'SCRIPT',
+              getAttribute: (k) => (k === 'type' ? 'application/json' : null),
+              textContent: JSON.stringify({ markdown: '# Policy', lastUpdated: '2025-02-29' }),
+            },
+          },
+        });
+        expect(invalidPolicyFallback.api.getState().status).toBe('ready');
+        expect(invalidPolicyFallback.all.some((n) => n.part === 'link link-privacy' && n.href === 'https://site.test/privacy')).toBe(true);
+
+        // 6. Setext headings (=== / ---) and _italic_ render cleanly without mangling snake_case identifiers.
+        const setext = await runCase({
+          hostOptions: {
+            policy: {
+              title: 'Privacy Policy',
+              markdown: 'Privacy Policy\n==============\n\n_Effective December 16, 2026_\n\nSubheading\n----------\n\nUses visit_id and google_analytics with _emphasis_ here.',
+            },
+          },
+        });
+        expect(setext.api.getState().status).toBe('ready');
+        setext.all.find((n) => n['data-cg-action'] === 'open-policy').click();
+        const setextNodes = nodes(setext.shadow);
+        expect(setextNodes.some((n) => n.tag === 'h3' && n.childNodes.some((c) => c.textContent === 'Privacy Policy'))).toBe(true);
+        expect(setextNodes.some((n) => n.tag === 'h4' && n.childNodes.some((c) => c.textContent === 'Subheading'))).toBe(true);
+        expect(setextNodes.some((n) => n.textContent && n.textContent.includes('==='))).toBe(false);
+        expect(setextNodes.some((n) => n.textContent && n.textContent.includes('---'))).toBe(false);
+        expect(setextNodes.some((n) => n.tag === 'em' && n.textContent === 'Effective December 16, 2026')).toBe(true);
+        expect(setextNodes.some((n) => n.tag === 'em' && n.textContent === 'emphasis')).toBe(true);
+        expect(setextNodes.some((n) => n.tag === 'em' && n.textContent && n.textContent.includes('id'))).toBe(false);
+        expect(setextNodes.some((n) => n.textContent && n.textContent.includes('visit_id and google_analytics'))).toBe(true);
       })()
     `, {
       URL,

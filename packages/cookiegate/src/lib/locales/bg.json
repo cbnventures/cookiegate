@@ -1,14 +1,12 @@
 {
   "ui": {
     "privacy_policy_link": "Политика за поверителност",
-    "terms_link": "Условия",
     "dismiss_label": "Скрий",
     "close_label": "Затвори",
     "location_prefix": "Местоположение",
     "policy_version_prefix": "Версия на политиката",
     "gpc_notice": "Проследяването е изключено (Global Privacy Control)",
     "blocked_notice": "Проследяването е изключено на тази страница",
-    "required_label": "Задължителни",
     "last_updated_prefix": "Последна актуализация",
     "privacy_modal_aria_label": "Настройки за поверителност"
   },

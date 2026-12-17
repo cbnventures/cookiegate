@@ -1,14 +1,12 @@
 {
   "ui": {
     "privacy_policy_link": "Политика конфиденциальности",
-    "terms_link": "Условия использования",
     "dismiss_label": "Скрыть",
     "close_label": "Закрыть",
     "location_prefix": "Местоположение",
     "policy_version_prefix": "Версия политики",
     "gpc_notice": "Отслеживание отключено (Global Privacy Control)",
     "blocked_notice": "Отслеживание отключено на этой странице",
-    "required_label": "Обязательно",
     "last_updated_prefix": "Последнее обновление",
     "privacy_modal_aria_label": "Настройки конфиденциальности"
   },

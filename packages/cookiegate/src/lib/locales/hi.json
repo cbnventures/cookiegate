@@ -1,14 +1,12 @@
 {
   "ui": {
     "privacy_policy_link": "गोपनीयता नीति",
-    "terms_link": "शर्तें",
     "dismiss_label": "हटाएँ",
     "close_label": "बंद करें",
     "location_prefix": "स्थान",
     "policy_version_prefix": "नीति संस्करण",
     "gpc_notice": "ट्रैकिंग बंद है (Global Privacy Control)",
     "blocked_notice": "इस पेज पर ट्रैकिंग बंद है",
-    "required_label": "आवश्यक",
     "last_updated_prefix": "अंतिम अपडेट",
     "privacy_modal_aria_label": "गोपनीयता विकल्प"
   },

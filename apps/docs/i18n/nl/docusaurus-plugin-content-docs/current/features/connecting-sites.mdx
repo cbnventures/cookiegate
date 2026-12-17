@@ -108,11 +108,31 @@ Houd tagmanagers, trackingscripts, automatische paginaweergaven en session repla
 
 ## Beleids-Markdown aanleveren vanuit de hostsite \{#supplying-policy-markdown-from-the-host-site}
 
-Stel `window.CookieGateOptions.policy` in voordat `/v1/banner.js` laadt om Markdown rechtstreeks uit je eigen sitebundel te renderen:
+Geef Markdown voor je privacybeleid vanuit je sitebundel door aan het modale venster van CookieGate op een van twee XSS-veilige manieren (dit vervangt een eventuele externe `privacy_policy_url`-link op die pagina):
 
-- Ondersteunde syntaxis omvat koppen, alinea's, opsommingslijsten, vetgedrukte tekst en absolute `https://`-links.
+1. **Declaratief JSON-script (`data-policy-element`, aanbevolen voor Docusaurus, Astro en statische HTML)** — Voeg `<script id="cookiegate-policy" type="application/json">{"title":"...","markdown":"...","lastUpdated":"YYYY-MM-DD"}</script>` toe (met `<` ge-escapet als `\u003c` in de JSON-tekst) en zet `data-policy-element="cookiegate-policy"` naast `data-banner-id` op de `<script>`-tag van CookieGate. Zowel `title` als `lastUpdated` zijn optioneel. Dit werkt onder een strikte CSP zonder inline JavaScript. Als het aangewezen element ontbreekt, geen `<script type="application/json">` is, ongeldige JSON bevat of niet door de beleidsvalidatie komt, valt CookieGate netjes terug op `embedded_privacy_policy` of `privacy_policy_url` uit de Worker-configuratie in plaats van de banner te blokkeren.
+2. **JavaScript-optie (`window.CookieGateOptions.policy`)** — Stel `{ title?, markdown, lastUpdated? }` in voordat `/v1/banner.js` laadt. Als zowel `window.CookieGateOptions.policy` als `data-policy-element` is ingesteld, heeft `window.CookieGateOptions.policy` voorrang. Ongeldige waarden voor `window.CookieGateOptions.policy` falen gesloten (fail closed) en houden optionele tracking uitgeschakeld.
+
+```html
+<script id="cookiegate-policy" type="application/json">
+  {
+    "title": "Privacy Policy",
+    "lastUpdated": "2026-12-15",
+    "markdown": "# Privacy Policy\n\nWe collect only what you submit."
+  }
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  data-policy-element="cookiegate-policy"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+```
+
+- Ondersteunde syntaxis omvat ATX- (`#`) en Setext-koppen (`===` / `---`), alinea's, opsommingslijsten, vetgedrukte (`**bold**`) en cursieve (`_italic_`) tekst en absolute `https://`-links.
 - Voorafgaande YAML-frontmatter wordt automatisch gestript, en ruwe HTML- of MDX-tags worden als ge-escapete platte tekst weergegeven.
-- Geef expliciet een geldige `lastUpdated`-datum in `YYYY-MM-DD`-formaat mee. Bij ongeldige datums, lege inhoud of niet-afgesloten frontmatter blijft optionele tracking uitgeschakeld.
+- Als `lastUpdated` wordt opgegeven, moet het een geldige kalenderdatum in `YYYY-MM-DD`-formaat zijn.
 
 ## Voorbeeld voor Docusaurus-integratie \{#docusaurus-integration-example}
 

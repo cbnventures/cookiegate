@@ -1,14 +1,12 @@
 {
   "ui": {
     "privacy_policy_link": "Kebijakan Privasi",
-    "terms_link": "Ketentuan",
     "dismiss_label": "Tutup sementara",
     "close_label": "Tutup",
     "location_prefix": "Lokasi",
     "policy_version_prefix": "Versi kebijakan",
     "gpc_notice": "Pelacakan nonaktif (Global Privacy Control)",
     "blocked_notice": "Pelacakan nonaktif di halaman ini",
-    "required_label": "Wajib",
     "last_updated_prefix": "Terakhir diperbarui",
     "privacy_modal_aria_label": "Pilihan privasi"
   },

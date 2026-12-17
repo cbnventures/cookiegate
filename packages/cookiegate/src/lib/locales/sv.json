@@ -1,14 +1,12 @@
 {
   "ui": {
     "privacy_policy_link": "Integritetspolicy",
-    "terms_link": "Villkor",
     "dismiss_label": "Dölj",
     "close_label": "Stäng",
     "location_prefix": "Plats",
     "policy_version_prefix": "Policyversion",
     "gpc_notice": "Spårning avstängd (Global Privacy Control)",
     "blocked_notice": "Spårning avstängd på den här sidan",
-    "required_label": "Nödvändig",
     "last_updated_prefix": "Senast uppdaterad",
     "privacy_modal_aria_label": "Integritetsval"
   },

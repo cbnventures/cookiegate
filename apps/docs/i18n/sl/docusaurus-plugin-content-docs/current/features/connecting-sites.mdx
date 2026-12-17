@@ -108,11 +108,31 @@ Upravitelje oznak, skripte za sledenje, samodejne oglede strani in snemanje sej 
 
 ## Posredovanje politike Markdown z gostiteljskega mesta \{#supplying-policy-markdown-from-the-host-site}
 
-Pred nalaganjem `/v1/banner.js` nastavite `window.CookieGateOptions.policy`, da Markdown izrišete neposredno iz paketa svojega spletnega mesta:
+Politiko zasebnosti v Markdownu iz paketa svojega spletnega mesta posredujte v modalno okno CookieGate na enega od dveh načinov, varnih pred XSS (pri čemer na tej strani nadomesti morebitno zunanjo povezavo `privacy_policy_url`):
 
-- Podprta sintaksa vključuje naslove, odstavke, sezname s pikami, krepko besedilo in absolutne povezave `https://`.
+1. **Deklarativni skript JSON (`data-policy-element`, priporočeno za Docusaurus, Astro in statični HTML)** — Dodajte `<script id="cookiegate-policy" type="application/json">{"title":"...","markdown":"...","lastUpdated":"YYYY-MM-DD"}</script>` (pri čemer je `<` znotraj besedila JSON zapisan kot `\u003c`) in na oznako `<script>` za CookieGate poleg `data-banner-id` dodajte `data-policy-element="cookiegate-policy"`. Tako `title` kot `lastUpdated` sta izbirna. To deluje pri strogem CSP brez znotrajvrstičnega JavaScripta. Če navedeni element manjka, ni `<script type="application/json">`, vsebuje neveljaven JSON ali ne prestane preverjanja politike, CookieGate nemoteno preklopi na `embedded_privacy_policy` ali `privacy_policy_url` iz konfiguracije Workerja, namesto da bi blokiral pasico.
+2. **Možnost JavaScript (`window.CookieGateOptions.policy`)** — Pred nalaganjem `/v1/banner.js` nastavite `{ title?, markdown, lastUpdated? }`. Če sta nastavljena tako `window.CookieGateOptions.policy` kot `data-policy-element`, ima prednost `window.CookieGateOptions.policy`. Neveljavne vrednosti `window.CookieGateOptions.policy` delujejo varno zaprto (fail closed) in ohranijo izbirno sledenje izklopljeno.
+
+```html
+<script id="cookiegate-policy" type="application/json">
+  {
+    "title": "Privacy Policy",
+    "lastUpdated": "2026-12-15",
+    "markdown": "# Privacy Policy\n\nWe collect only what you submit."
+  }
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  data-policy-element="cookiegate-policy"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+```
+
+- Podprta sintaksa vključuje naslove ATX (`#`) in Setext (`===` / `---`), odstavke, sezname s pikami, krepko (`**bold**`) in ležeče (`_italic_`) besedilo ter absolutne povezave `https://`.
 - Začetna glava YAML (front matter) se samodejno odstrani, neobdelane oznake HTML ali MDX pa se izrišejo kot varno navadno besedilo.
-- Izrecno podajte veljaven datum `lastUpdated` v obliki `YYYY-MM-DD`. Neveljavni datumi, prazna vsebina ali nezaprta glava front matter ohranijo izbirno sledenje izklopljeno.
+- Če je podan `lastUpdated`, mora biti veljaven koledarski datum v obliki `YYYY-MM-DD`.
 
 ## Primer integracije z Docusaurusom \{#docusaurus-integration-example}
 

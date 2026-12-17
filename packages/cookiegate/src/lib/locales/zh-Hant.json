@@ -1,14 +1,12 @@
 {
   "ui": {
     "privacy_policy_link": "隱私權政策",
-    "terms_link": "使用條款",
     "dismiss_label": "關閉",
     "close_label": "關閉",
     "location_prefix": "所在地區",
     "policy_version_prefix": "政策版本",
     "gpc_notice": "已關閉追蹤（Global Privacy Control）",
     "blocked_notice": "此頁面已關閉追蹤",
-    "required_label": "必要",
     "last_updated_prefix": "最後更新",
     "privacy_modal_aria_label": "隱私權選擇"
   },

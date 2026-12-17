@@ -1,14 +1,12 @@
 {
   "ui": {
     "privacy_policy_link": "プライバシーポリシー",
-    "terms_link": "利用規約",
     "dismiss_label": "閉じる",
     "close_label": "閉じる",
     "location_prefix": "地域",
     "policy_version_prefix": "ポリシーバージョン",
     "gpc_notice": "トラッキング無効（Global Privacy Control）",
     "blocked_notice": "このページではトラッキングが無効です",
-    "required_label": "必須",
     "last_updated_prefix": "最終更新日",
     "privacy_modal_aria_label": "プライバシー設定"
   },

@@ -465,12 +465,6 @@ async function runManageBannersMenu(configPath: Cli_Menu_Interactive_String): Cl
         },
         {
           type: 'text',
-          name: 'terms_url',
-          message: 'Terms URL (optional):',
-          initial: '',
-        },
-        {
-          type: 'text',
           name: 'policy_version',
           message: 'Policy version:',
           initial: new Date().toISOString().slice(0, 10),
@@ -623,7 +617,6 @@ async function runManageBannersMenu(configPath: Cli_Menu_Interactive_String): Cl
       }
 
       const privacyUrl: Cli_Menu_Interactive_String = (typeof created['privacy_policy_url'] === 'string') ? created['privacy_policy_url'].trim() : '';
-      const termsUrl: Cli_Menu_Interactive_String = (typeof created['terms_url'] === 'string') ? created['terms_url'].trim() : '';
       const defaultPolicyVersion: Cli_Menu_Interactive_String = new Date().toISOString().slice(0, 10);
       const policyVersion: Cli_Menu_Interactive_String = (typeof created['policy_version'] === 'string' && created['policy_version'].trim() !== '') ? created['policy_version'].trim() : defaultPolicyVersion;
       const embeddedTitle: Cli_Menu_Interactive_String = (typeof created['embedded_title'] === 'string') ? created['embedded_title'].trim() : '';
@@ -676,7 +669,6 @@ async function runManageBannersMenu(configPath: Cli_Menu_Interactive_String): Cl
           body: embeddedBody,
           last_updated: (lastUpdated === '') ? undefined : lastUpdated,
         } : undefined,
-        terms_url: (termsUrl !== '') ? termsUrl : undefined,
         policy_version: policyVersion,
         default_mode: (created['default_mode'] as Cli_Menu_Interactive_Mode) ?? 'opt-out',
         unknown_region_mode: (created['unknown_region_mode'] as Cli_Menu_Interactive_UnknownRegionMode) ?? 'opt-in',
@@ -868,12 +860,6 @@ async function runManageBannersMenu(configPath: Cli_Menu_Interactive_String): Cl
         },
         {
           type: 'text',
-          name: 'terms_url',
-          message: 'Terms URL (blank to clear):',
-          initial: current['terms_url'] ?? '',
-        },
-        {
-          type: 'text',
           name: 'policy_version',
           message: 'Policy version:',
           initial: current['policy_version'],
@@ -1013,7 +999,6 @@ async function runManageBannersMenu(configPath: Cli_Menu_Interactive_String): Cl
       }
 
       const privacyUrl: Cli_Menu_Interactive_String = (typeof edited['privacy_policy_url'] === 'string') ? edited['privacy_policy_url'].trim() : '';
-      const termsUrl: Cli_Menu_Interactive_String = (typeof edited['terms_url'] === 'string') ? edited['terms_url'].trim() : '';
       const embeddedTitle: Cli_Menu_Interactive_String = (typeof edited['embedded_title'] === 'string') ? edited['embedded_title'].trim() : '';
       const embeddedBody: Cli_Menu_Interactive_String = (typeof edited['embedded_body'] === 'string') ? edited['embedded_body'].trim() : '';
 
@@ -1068,7 +1053,6 @@ async function runManageBannersMenu(configPath: Cli_Menu_Interactive_String): Cl
           body: embeddedBody,
           last_updated: (lastUpdated === '') ? undefined : lastUpdated,
         } : undefined,
-        terms_url: (termsUrl !== '') ? termsUrl : undefined,
         policy_version: (typeof edited['policy_version'] === 'string') ? edited['policy_version'].trim() : current['policy_version'],
         allowed_origins: parseCommaList((typeof edited['allowed_origins'] === 'string') ? edited['allowed_origins'] : current['allowed_origins'].join(', ')),
         default_mode: (edited['default_mode'] as Cli_Menu_Interactive_Mode) ?? current['default_mode'],

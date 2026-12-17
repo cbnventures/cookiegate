@@ -40,7 +40,6 @@ gitignore対象の `config.json` ファイルで、Worker全体のグローバ�
       "name": "Main Website",
       "entity_name": "Example Organization",
       "privacy_policy_url": "https://example.com/privacy",
-      "terms_url": "https://example.com/terms",
       "policy_version": "2026-12-12",
       "consent_max_age_days": 365,
       "allowed_origins": ["https://example.com"],
@@ -73,7 +72,7 @@ gitignore対象の `config.json` ファイルで、Worker全体のグローバ�
 |---------------------------|------------|-----------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `id`                      | `string`   | `"main-site"`                           | `data-banner-id` に渡す小文字スラッグ（`a-z`、`0-9`、`_`、`-`、最大64文字）。                                                                                                                                                       |
 | `name`                    | `string`   | `"Main Website"`                        | CLIおよび対話メニューに表示される内部管理名。                                                                                                                                                                                       |
-| `entity_name`             | `string`   | `"Example Organization"`                | バナーおよびホストされたプライバシーポリシーページに表示される組織名。                                                                                                                                                                            |
+| `entity_name`             | `string`   | `"Example Organization"`                | ホストされたプライバシーポリシーページに表示される組織名。                                                                                                                                                                                  |
 | `allowed_origins`         | `string[]` | `["https://example.com"]`               | CORSおよび `POST /v1/consent` で許可される正確な `https://` または `http://localhost` オリジン。                                                                                                                                   |
 | `policy_version`          | `string`   | `"2026-12-12"`                          | 同意決定と一緒に保存されるバージョン文字列。変更すると再訪問者に再度確認を求めます。                                                                                                                                                                     |
 | `consent_max_age_days`    | `number`   | `365`                                   | 保存された選択が有効な日数。この期間を過ぎると、バナーが訪問者に再度確認します。日付なしで保存された選択は、一度だけ再確認されます。                                                                                                                                             |
@@ -90,13 +89,12 @@ gitignore対象の `config.json` ファイルで、Worker全体のグローバ�
 | `reject_all`              | `object`   | 両方 `"always"`（`strict` 経由）              | 「すべて拒否」を表示する場所。`first_screen`（最初の画面）と `preferences`（詳細設定パネル）はそれぞれ `"always"`、`"as-required"`（必要な地域のみ）、`"never"` を取ります。指定のないキーはプリセットから引き継がれます。従来の文字列 `"always"`、`"as-required"`、`"preferences-only"` も引き続き使えます。 |
 | `reject_all_regions`      | `string[]` | —                                       | 任意。`"as-required"` の「すべて拒否」の表示をこれらのコードに限定します（各コードは `opt_in_regions` にも必要）。位置情報が不明な訪問者には引き続き表示されます。その他の訪問者は詳細設定内ですべてのタグをオフにできます。                                                                                |
 | `show_location`           | `boolean`  | `false`                                 | バナー内にCloudflareの大まかな国・地域コードを表示します（表示専用）。                                                                                                                                                                       |
-| `privacy_policy_url`      | `string`   | `"https://example.com/privacy"`         | 外部の `https://` プライバシーポリシーURL。`embedded_privacy_policy` 未設定時は必須。                                                                                                                                                |
+| `privacy_policy_url`      | `string`   | `"https://example.com/privacy"`         | 外部の `https://` プライバシーポリシーURL。`embedded_privacy_policy` 未設定時は必須。`dismissible: false` の状態で許可オリジンと同じドメインを指している場合、ブロッキングバナーによって訪問者がポリシーを読めなくなるため、`validate` および `deploy` が警告を表示します。                                |
 | `embedded_privacy_policy` | `object`   | —                                       | モーダルおよびWorkerルートで表示する埋め込み `{ title, body, last_updated }`（`YYYY-MM-DD`）。                                                                                                                                       |
-| `terms_url`               | `string`   | `"https://example.com/terms"`           | 任意の `https://` 利用規約リンク。                                                                                                                                                                                        |
 | `tags`                    | `array`    | `google_analytics`, `microsoft_clarity` | 詳細設定に表示する任意トラッキングタグのフラットなリスト（`{ key, label, description }`、キー一意）。                                                                                                                                              |
 | `banner`                  | `object`   | 標準の中立的な文言                               | `title`、`description`、`accept_all_label`、`reject_all_label`、`preferences_label`、`save_label` のカスタム文言。                                                                                                          |
 | `default_locale`          | `string`   | `"en"`                                  | 自動検出でページやブラウザの言語が見つからない場合に使用するデフォルトBCP-47ロケールタグ。                                                                                                                                                               |
-| `translations`            | `object`   | —                                       | BCP-47ロケールタグをキーとして `banner`、`tags`、法務リンク、`embedded_privacy_policy`、`ui` を上書きする任意マップ。                                                                                                                           |
+| `translations`            | `object`   | —                                       | BCP-47ロケールタグをキーとして `banner`、`tags`、`privacy_policy_url`、`embedded_privacy_policy`、`ui` を上書きする任意マップ。                                                                                                            |
 
 ## プライバシープリセット \{#privacy-presets}
 

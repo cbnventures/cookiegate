@@ -108,11 +108,31 @@ window.CookieGate.onConsent('google_analytics', () => {
 
 ## Передача Markdown-политики со стороны сайта \{#supplying-policy-markdown-from-the-host-site}
 
-Задайте `window.CookieGateOptions.policy` до загрузки `/v1/banner.js`, чтобы отрендерить Markdown прямо из бандла вашего сайта:
+Передайте Markdown политики конфиденциальности из бандла вашего сайта в модальное окно CookieGate одним из двух XSS-безопасных способов (заменяя любую внешнюю ссылку `privacy_policy_url` на этой странице):
 
-- Поддерживаются заголовки, абзацы, маркированные списки, жирный текст и абсолютные ссылки `https://`.
+1. **Декларативный JSON-скрипт (`data-policy-element`, рекомендуется для Docusaurus, Astro и статического HTML)** — Добавьте `<script id="cookiegate-policy" type="application/json">{"title":"...","markdown":"...","lastUpdated":"YYYY-MM-DD"}</script>` (с экранированием `<` как `\u003c` внутри текста JSON) и укажите `data-policy-element="cookiegate-policy"` рядом с `data-banner-id` в теге `<script>` CookieGate. Поля `title` и `lastUpdated` необязательны. Такой способ работает со строгой политикой CSP без встроенного JavaScript. Если указанный элемент отсутствует, не является `<script type="application/json">`, содержит некорректный JSON или не проходит проверку политики, CookieGate мягко откатывается к `embedded_privacy_policy` или `privacy_policy_url` из конфигурации Worker вместо блокировки баннера.
+2. **Опция JavaScript (`window.CookieGateOptions.policy`)** — Задайте `{ title?, markdown, lastUpdated? }` до загрузки `/v1/banner.js`. Если заданы оба варианта — `window.CookieGateOptions.policy` и `data-policy-element`, приоритет имеет `window.CookieGateOptions.policy`. Некорректные значения `window.CookieGateOptions.policy` работают по принципу fail-closed и оставляют необязательное отслеживание выключенным.
+
+```html
+<script id="cookiegate-policy" type="application/json">
+  {
+    "title": "Privacy Policy",
+    "lastUpdated": "2026-12-15",
+    "markdown": "# Privacy Policy\n\nWe collect only what you submit."
+  }
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  data-policy-element="cookiegate-policy"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+```
+
+- Поддерживаются заголовки ATX (`#`) и Setext (`===` / `---`), абзацы, маркированные списки, жирный (`**bold**`) и курсивный (`_italic_`) текст, а также абсолютные ссылки `https://`.
 - Начальный YAML front matter автоматически удаляется, а сырой HTML и теги MDX выводятся как экранированный обычный текст.
-- Явно передавайте корректную дату `lastUpdated` в формате `YYYY-MM-DD`. Неверные даты, пустое содержимое или незакрытый front matter оставляют необязательное отслеживание выключенным.
+- Если указано поле `lastUpdated`, оно должно содержать корректную календарную дату в формате `YYYY-MM-DD`.
 
 ## Пример интеграции с Docusaurus \{#docusaurus-integration-example}
 

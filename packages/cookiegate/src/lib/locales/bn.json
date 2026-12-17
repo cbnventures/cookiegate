@@ -1,14 +1,12 @@
 {
   "ui": {
     "privacy_policy_link": "গোপনীয়তা নীতি",
-    "terms_link": "শর্তাবলি",
     "dismiss_label": "বাদ দিন",
     "close_label": "বন্ধ করুন",
     "location_prefix": "অবস্থান",
     "policy_version_prefix": "নীতির সংস্করণ",
     "gpc_notice": "ট্র্যাকিং বন্ধ আছে (Global Privacy Control)",
     "blocked_notice": "এই পেজে ট্র্যাকিং বন্ধ আছে",
-    "required_label": "প্রয়োজনীয়",
     "last_updated_prefix": "সর্বশেষ আপডেট",
     "privacy_modal_aria_label": "গোপনীয়তার পছন্দ"
   },

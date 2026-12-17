@@ -108,11 +108,31 @@ Nechte správce tagů, sledovací skripty, automatická zobrazení stránek i z�
 
 ## Dodání zásad v Markdownu z hostitelského webu \{#supplying-policy-markdown-from-the-host-site}
 
-Nastavte `window.CookieGateOptions.policy` ještě před načtením `/v1/banner.js`, pokud chcete vykreslovat Markdown přímo z balíčku vašeho webu:
+Předejte Markdown zásad ochrany osobních údajů z balíčku vašeho webu do modálního okna CookieGate jedním ze dvou způsobů bezpečných proti XSS (nahradí jakýkoli externí odkaz `privacy_policy_url` na dané stránce):
 
-- Podporovaná syntaxe zahrnuje nadpisy, odstavce, odrážkové seznamy, tučný text a absolutní odkazy `https://`.
+1. **Deklarativní JSON skript (`data-policy-element`, doporučeno pro Docusaurus, Astro a statické HTML)** — Přidejte `<script id="cookiegate-policy" type="application/json">{"title":"...","markdown":"...","lastUpdated":"YYYY-MM-DD"}</script>` (kde znak `<` v textu JSON je escapován jako `\u003c`) a přidejte `data-policy-element="cookiegate-policy"` vedle `data-banner-id` do tagu `<script>` služby CookieGate. Pole `title` i `lastUpdated` jsou volitelná. Tento postup funguje i při přísném CSP bez inline JavaScriptu. Pokud odkazovaný prvek chybí, nejde o `<script type="application/json">`, obsahuje neplatný JSON nebo neprojde validací zásad, CookieGate bez blokování banneru plynule přejde na `embedded_privacy_policy` nebo `privacy_policy_url` z konfigurace Workeru.
+2. **Možnost v JavaScriptu (`window.CookieGateOptions.policy`)** — Nastavte `{ title?, markdown, lastUpdated? }` před načtením `/v1/banner.js`. Pokud jsou nastaveny oba způsoby (`window.CookieGateOptions.policy` i `data-policy-element`), má přednost `window.CookieGateOptions.policy`. Neplatné hodnoty v `window.CookieGateOptions.policy` selžou v režimu fail-closed a ponechají volitelné sledování vypnuté.
+
+```html
+<script id="cookiegate-policy" type="application/json">
+  {
+    "title": "Privacy Policy",
+    "lastUpdated": "2026-12-15",
+    "markdown": "# Privacy Policy\n\nWe collect only what you submit."
+  }
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  data-policy-element="cookiegate-policy"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+```
+
+- Podporovaná syntaxe zahrnuje nadpisy ATX (`#`) a Setext (`===` / `---`), odstavce, odrážkové seznamy, tučný (`**bold**`) a kurzívní (`_italic_`) text a absolutní odkazy `https://`.
 - Úvodní YAML front matter se automaticky odstraní a nezpracované tagy HTML nebo MDX se vykreslí jako escapovaný prostý text.
-- Předejte platné datum `lastUpdated` ve formátu `YYYY-MM-DD`. Neplatná data, prázdný obsah nebo neuzavřený front matter ponechají volitelné sledování vypnuté.
+- Pokud je uvedeno `lastUpdated`, musí jít o platné kalendářní datum ve formátu `YYYY-MM-DD`.
 
 ## Příklad integrace s Docusaurus \{#docusaurus-integration-example}
 

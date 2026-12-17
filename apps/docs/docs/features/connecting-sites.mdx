@@ -108,11 +108,31 @@ Keep tag managers, tracking scripts, automatic page views, and session replay of
 
 ## Supplying Policy Markdown from the Host Site
 
-Set `window.CookieGateOptions.policy` before loading `/v1/banner.js` to render Markdown directly from your site bundle:
+Pass privacy policy Markdown from your site bundle into CookieGate's modal in either of two XSS-safe ways (replacing any external `privacy_policy_url` link on that page):
 
-- Supported syntax includes headings, paragraphs, bullet lists, bold text, and absolute `https://` links.
+1. **Declarative JSON script (`data-policy-element`, recommended for Docusaurus, Astro, and static HTML)** — Add `<script id="cookiegate-policy" type="application/json">{"title":"...","markdown":"...","lastUpdated":"YYYY-MM-DD"}</script>` (with `<` escaped as `\u003c` inside the JSON text) and add `data-policy-element="cookiegate-policy"` alongside `data-banner-id` on the CookieGate `<script>` tag. Both `title` and `lastUpdated` are optional. This works under strict CSP without inline JavaScript. If the referenced element is missing, not `<script type="application/json">`, invalid JSON, or fails policy validation, CookieGate falls back gracefully to the Worker config's `embedded_privacy_policy` or `privacy_policy_url` instead of blocking the banner.
+2. **JavaScript option (`window.CookieGateOptions.policy`)** — Set `{ title?, markdown, lastUpdated? }` before loading `/v1/banner.js`. If both `window.CookieGateOptions.policy` and `data-policy-element` are set, `window.CookieGateOptions.policy` takes precedence. Invalid `window.CookieGateOptions.policy` values fail closed and keep optional tracking off.
+
+```html
+<script id="cookiegate-policy" type="application/json">
+  {
+    "title": "Privacy Policy",
+    "lastUpdated": "2026-12-15",
+    "markdown": "# Privacy Policy\n\nWe collect only what you submit."
+  }
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  data-policy-element="cookiegate-policy"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+```
+
+- Supported syntax includes ATX (`#`) and Setext (`===` / `---`) headings, paragraphs, bullet lists, `**bold**` and `_italic_` text, and absolute `https://` links.
 - Leading YAML front matter is stripped automatically, and raw HTML or MDX tags render as escaped plain text.
-- Pass a valid `YYYY-MM-DD` `lastUpdated` date explicitly. Invalid dates, empty content, or unclosed front matter keep optional tracking off.
+- If `lastUpdated` is provided, it must be a valid `YYYY-MM-DD` calendar date.
 
 ## Docusaurus Integration Example
 

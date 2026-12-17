@@ -1,14 +1,12 @@
 {
   "ui": {
     "privacy_policy_link": "Zásady ochrany osobních údajů",
-    "terms_link": "Podmínky",
     "dismiss_label": "Skrýt",
     "close_label": "Zavřít",
     "location_prefix": "Lokalita",
     "policy_version_prefix": "Verze zásad",
     "gpc_notice": "Sledování vypnuto (Global Privacy Control)",
     "blocked_notice": "Sledování je na této stránce vypnuto",
-    "required_label": "Nezbytné",
     "last_updated_prefix": "Poslední aktualizace",
     "privacy_modal_aria_label": "Nastavení soukromí"
   },

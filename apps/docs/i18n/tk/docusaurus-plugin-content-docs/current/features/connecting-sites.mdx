@@ -108,11 +108,31 @@ Skript ýüklenmese-de, ilkinji gaýtargy çagyryşyndan öň teg dolandyryjylar
 
 ## Host saýtyndan syýasat Markdown-yny bermek \{#supplying-policy-markdown-from-the-host-site}
 
-Saýt toplamaňyzdan göni Markdown şekillendirmek üçin `/v1/banner.js` ýüklemezden öň `window.CookieGateOptions.policy` belläň:
+Saýt toplamaňyzdan gizlinlik syýasatynyň Markdown tekstini XSS taýdan howpsuz iki usulyň biri bilen CookieGate penjiresine geçiriň (bu şol sahypadaky islendik daşarky `privacy_policy_url` baglanyşygynyň ornuny tutýar):
 
-- Goldanylýan sintaksis sözbaşylary, abzaslary, bellikli sanawlary, goýy teksti we mutlak `https://` baglanyşyklaryny öz içine alýar.
+1. **Deklaratiw JSON skripti (`data-policy-element`, Docusaurus, Astro we statik HTML üçin maslahat berilýär)** — `<script id="cookiegate-policy" type="application/json">{"title":"...","markdown":"...","lastUpdated":"YYYY-MM-DD"}</script>` goşuň (JSON tekstiniň içinde `<` nyşany `\u003c` görnüşinde gaçyrylan bolmaly) we CookieGate `<script>` teginde `data-banner-id` ýanyna `data-policy-element="cookiegate-policy"` goşuň. `title` we `lastUpdated` ikisi hem hökmany däl. Bu berk CSP astynda içerki JavaScript bolmazdan işleýär. Salgylanylýan element ýok bolsa, `<script type="application/json">` däl bolsa, nädogry JSON bolsa ýa-da syýasat barlagyndan geçmese, CookieGate banneri petiklemegiň ýerine Worker sazlamasyndaky `embedded_privacy_policy` ýa-da `privacy_policy_url` bahasyna ýumşaklyk bilen geçýär.
+2. **JavaScript opsiýasy (`window.CookieGateOptions.policy`)** — `/v1/banner.js` ýüklemezden öň `{ title?, markdown, lastUpdated? }` belläň. Eger `window.CookieGateOptions.policy` we `data-policy-element` ikisi hem bellenen bolsa, `window.CookieGateOptions.policy` ileri tutulýar. Nädogry `window.CookieGateOptions.policy` bahalary ýapyk şowsuzlyk bilen işleýär we hökmany däl yzarlamany öçürilen saklaýar.
+
+```html
+<script id="cookiegate-policy" type="application/json">
+  {
+    "title": "Privacy Policy",
+    "lastUpdated": "2026-12-15",
+    "markdown": "# Privacy Policy\n\nWe collect only what you submit."
+  }
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  data-policy-element="cookiegate-policy"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+```
+
+- Goldanylýan sintaksis ATX (`#`) we Setext (`===` / `---`) sözbaşylaryny, abzaslary, bellikli sanawlary, goýy (`**bold**`) we kursiw (`_italic_`) teksti hem-de mutlak `https://` baglanyşyklaryny öz içine alýar.
 - Başlangyç YAML front matter awtomatik aýrylýar, çig HTML ýa-da MDX tegleri bolsa howpsuzlandyrylan ýönekeý tekst hökmünde görkezilýär.
-- Dogry `YYYY-MM-DD` `lastUpdated` senesini açyk geçiriň. Nädogry seneler, boş mazmun ýa-da ýapylmadyk front matter hökmany däl yzarlamany öçürilen saklaýar.
+- Eger `lastUpdated` berlen bolsa, ol dogry `YYYY-MM-DD` senenama senesi bolmalydyr.
 
 ## Docusaurus integrasiýa mysaly \{#docusaurus-integration-example}
 

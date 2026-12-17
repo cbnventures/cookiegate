@@ -108,11 +108,31 @@ Håll tagghanterare, spårningsskript, automatiska sidvisningar och sessionsinsp
 
 ## Leverera policy-Markdown från värdsidan \{#supplying-policy-markdown-from-the-host-site}
 
-Ange `window.CookieGateOptions.policy` innan `/v1/banner.js` laddas för att rendera Markdown direkt från din webbplats kodpaket:
+Skicka integritetspolicy i Markdown från din webbplats kodpaket till CookieGates modal på ett av två XSS-säkra sätt (vilket ersätter eventuella externa `privacy_policy_url`-länkar på den sidan):
 
-- Stödd syntax inkluderar rubriker, stycken, punktlistor, fetstil och absoluta `https://`-länkar.
+1. **Deklarativt JSON-skript (`data-policy-element`, rekommenderas för Docusaurus, Astro och statisk HTML)** – Lägg till `<script id="cookiegate-policy" type="application/json">{"title":"...","markdown":"...","lastUpdated":"YYYY-MM-DD"}</script>` (med `<` escapat som `\u003c` i JSON-texten) och lägg till `data-policy-element="cookiegate-policy"` bredvid `data-banner-id` på CookieGates `<script>`-tagg. Både `title` och `lastUpdated` är valfria. Det här fungerar med strikt CSP utan inline-JavaScript. Om det refererade elementet saknas, inte är `<script type="application/json">`, innehåller ogiltig JSON eller inte klarar policyvalideringen, faller CookieGate smidigt tillbaka på Worker-konfigurationens `embedded_privacy_policy` eller `privacy_policy_url` i stället för att blockera bannern.
+2. **JavaScript-alternativ (`window.CookieGateOptions.policy`)** – Ange `{ title?, markdown, lastUpdated? }` innan `/v1/banner.js` laddas. Om både `window.CookieGateOptions.policy` och `data-policy-element` är angivna har `window.CookieGateOptions.policy` företräde. Ogiltiga värden i `window.CookieGateOptions.policy` tillämpar fail closed och håller valfri spårning avstängd.
+
+```html
+<script id="cookiegate-policy" type="application/json">
+  {
+    "title": "Privacy Policy",
+    "lastUpdated": "2026-12-15",
+    "markdown": "# Privacy Policy\n\nWe collect only what you submit."
+  }
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  data-policy-element="cookiegate-policy"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+```
+
+- Stödd syntax inkluderar ATX- (`#`) och Setext-rubriker (`===` / `---`), stycken, punktlistor, fetstil (`**bold**`) och kursiv stil (`_italic_`) samt absoluta `https://`-länkar.
 - Inledande YAML-frontmatter tas bort automatiskt, och rå HTML eller MDX-taggar renderas som vanlig text (HTML-escapad).
-- Skicka ett giltigt `lastUpdated`-datum i formatet `YYYY-MM-DD` uttryckligen. Ogiltiga datum, tomt innehåll eller oavslutad frontmatter håller valfri spårning avstängd.
+- Om `lastUpdated` anges måste det vara ett giltigt kalenderdatum i formatet `YYYY-MM-DD`.
 
 ## Exempel på Docusaurus-integration \{#docusaurus-integration-example}
 

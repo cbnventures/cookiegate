@@ -170,14 +170,12 @@ export type Shared_BannerCopyConfig = {
 export type Shared_BannerUiTranslation_String = string;
 export type Shared_BannerUiTranslation = {
   'privacy_policy_link'?: Shared_BannerUiTranslation_String | undefined;
-  'terms_link'?: Shared_BannerUiTranslation_String | undefined;
   'dismiss_label'?: Shared_BannerUiTranslation_String | undefined;
   'close_label'?: Shared_BannerUiTranslation_String | undefined;
   'location_prefix'?: Shared_BannerUiTranslation_String | undefined;
   'policy_version_prefix'?: Shared_BannerUiTranslation_String | undefined;
   'gpc_notice'?: Shared_BannerUiTranslation_String | undefined;
   'blocked_notice'?: Shared_BannerUiTranslation_String | undefined;
-  'required_label'?: Shared_BannerUiTranslation_String | undefined;
   'last_updated_prefix'?: Shared_BannerUiTranslation_String | undefined;
   'privacy_modal_aria_label'?: Shared_BannerUiTranslation_String | undefined;
 };
@@ -190,14 +188,12 @@ export type Shared_BannerUiTranslation = {
 export type Shared_BuiltinLocaleUi_String = string;
 export type Shared_BuiltinLocaleUi = {
   'privacy_policy_link': Shared_BuiltinLocaleUi_String;
-  'terms_link': Shared_BuiltinLocaleUi_String;
   'dismiss_label': Shared_BuiltinLocaleUi_String;
   'close_label': Shared_BuiltinLocaleUi_String;
   'location_prefix': Shared_BuiltinLocaleUi_String;
   'policy_version_prefix': Shared_BuiltinLocaleUi_String;
   'gpc_notice': Shared_BuiltinLocaleUi_String;
   'blocked_notice': Shared_BuiltinLocaleUi_String;
-  'required_label': Shared_BuiltinLocaleUi_String;
   'last_updated_prefix': Shared_BuiltinLocaleUi_String;
   'privacy_modal_aria_label': Shared_BuiltinLocaleUi_String;
 };
@@ -249,7 +245,6 @@ export type Shared_BannerTranslation = {
   'banner'?: Shared_BannerTranslation_Banner | undefined;
   'tags'?: Shared_BannerTranslation_Tags | undefined;
   'privacy_policy_url'?: Shared_BannerDefinition_PrivacyPolicyUrl | undefined;
-  'terms_url'?: Shared_BannerDefinition_TermsUrl | undefined;
   'embedded_privacy_policy'?: Shared_EmbeddedPrivacyPolicy | undefined;
   'ui'?: Shared_BannerUiTranslation | undefined;
 };
@@ -266,7 +261,6 @@ export type Shared_BannerDefinition_Name = string;
 export type Shared_BannerDefinition_EntityName = string;
 export type Shared_BannerDefinition_PrivacyPolicyUrl = string;
 export type Shared_BannerDefinition_EmbeddedPrivacyPolicy = Shared_EmbeddedPrivacyPolicy;
-export type Shared_BannerDefinition_TermsUrl = string;
 export type Shared_BannerDefinition_PolicyVersion = string;
 export type Shared_BannerDefinition_ConsentMaxAgeDays = number;
 export type Shared_BannerDefinition_AllowedOrigin = string;
@@ -292,7 +286,6 @@ export type Shared_BannerDefinition = {
   'entity_name': Shared_BannerDefinition_EntityName;
   'privacy_policy_url'?: Shared_BannerDefinition_PrivacyPolicyUrl | undefined;
   'embedded_privacy_policy'?: Shared_BannerDefinition_EmbeddedPrivacyPolicy | undefined;
-  'terms_url'?: Shared_BannerDefinition_TermsUrl | undefined;
   'policy_version': Shared_BannerDefinition_PolicyVersion;
   'allowed_origins': Shared_BannerDefinition_AllowedOrigins;
   'preset': Shared_BannerDefinition_Preset;

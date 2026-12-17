@@ -1,14 +1,12 @@
 {
   "ui": {
     "privacy_policy_link": "隐私政策",
-    "terms_link": "使用条款",
     "dismiss_label": "忽略",
     "close_label": "关闭",
     "location_prefix": "所在地区",
     "policy_version_prefix": "政策版本",
     "gpc_notice": "已关闭追踪（全球隐私控制 GPC）",
     "blocked_notice": "本页已关闭追踪",
-    "required_label": "必要",
     "last_updated_prefix": "最后更新",
     "privacy_modal_aria_label": "隐私偏好设置"
   },

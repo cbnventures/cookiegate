@@ -108,11 +108,31 @@ Giữ trình quản lý thẻ, script theo dõi, lượt xem trang tự động 
 
 ## Cung cấp chính sách Markdown từ trang web \{#supplying-policy-markdown-from-the-host-site}
 
-Đặt `window.CookieGateOptions.policy` trước khi tải `/v1/banner.js` để kết xuất Markdown trực tiếp từ gói mã nguồn trang web của bạn:
+Truyền chính sách quyền riêng tư dạng Markdown từ gói mã nguồn trang web của bạn vào hộp thoại CookieGate theo một trong hai cách an toàn trước XSS (thay thế mọi liên kết `privacy_policy_url` bên ngoài trên trang đó):
 
-- Cú pháp hỗ trợ gồm tiêu đề, đoạn văn, danh sách gạch đầu dòng, chữ in đậm và liên kết `https://` tuyệt đối.
+1. **Thẻ JSON khai báo (`data-policy-element`, khuyên dùng cho Docusaurus, Astro và HTML tĩnh)** — Thêm `<script id="cookiegate-policy" type="application/json">{"title":"...","markdown":"...","lastUpdated":"YYYY-MM-DD"}</script>` (với ký tự `<` được escape thành `\u003c` bên trong văn bản JSON) và thêm `data-policy-element="cookiegate-policy"` cùng với `data-banner-id` trên thẻ `<script>` của CookieGate. Cả `title` và `lastUpdated` đều là tùy chọn. Cách này hoạt động dưới CSP nghiêm ngặt mà không cần JavaScript nội tuyến. Nếu phần tử được tham chiếu không tồn tại, không phải `<script type="application/json">`, chứa JSON không hợp lệ hoặc không vượt qua bước kiểm tra chính sách, CookieGate sẽ tự động dự phòng sang `embedded_privacy_policy` hoặc `privacy_policy_url` trong cấu hình Worker thay vì chặn banner.
+2. **Tùy chọn JavaScript (`window.CookieGateOptions.policy`)** — Đặt `{ title?, markdown, lastUpdated? }` trước khi tải `/v1/banner.js`. Nếu cả `window.CookieGateOptions.policy` và `data-policy-element` cùng được đặt, `window.CookieGateOptions.policy` sẽ được ưu tiên. Giá trị `window.CookieGateOptions.policy` không hợp lệ sẽ đóng mặc định (fail-closed) và giữ các thẻ theo dõi tùy chọn ở trạng thái tắt.
+
+```html
+<script id="cookiegate-policy" type="application/json">
+  {
+    "title": "Privacy Policy",
+    "lastUpdated": "2026-12-15",
+    "markdown": "# Privacy Policy\n\nWe collect only what you submit."
+  }
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  data-policy-element="cookiegate-policy"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+```
+
+- Cú pháp hỗ trợ gồm tiêu đề ATX (`#`) và Setext (`===` / `---`), đoạn văn, danh sách gạch đầu dòng, chữ in đậm (`**bold**`) và in nghiêng (`_italic_`), cùng liên kết `https://` tuyệt đối.
 - Phần YAML front matter ở đầu tệp được tự động lược bỏ, còn thẻ HTML thô hoặc MDX sẽ hiển thị dạng văn bản thuần đã escape.
-- Truyền rõ ngày `lastUpdated` hợp lệ theo định dạng `YYYY-MM-DD`. Ngày không hợp lệ, nội dung rỗng hoặc front matter chưa đóng sẽ giữ các thẻ theo dõi tùy chọn ở trạng thái tắt.
+- Nếu cung cấp `lastUpdated`, giá trị đó phải là một ngày lịch `YYYY-MM-DD` hợp lệ.
 
 ## Ví dụ tích hợp với Docusaurus \{#docusaurus-integration-example}
 

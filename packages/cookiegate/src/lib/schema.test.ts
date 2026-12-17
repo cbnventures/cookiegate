@@ -981,7 +981,6 @@ describe('CookieGate multi-banner schema', () => {
               },
             },
             privacy_policy_url: 'https://example.com/fr/confidentialite',
-            terms_url: 'https://example.com/fr/conditions',
             ui: {
               close_label: 'Fermer',
               last_updated_prefix: 'Mis à jour le',
@@ -1145,6 +1144,112 @@ describe('CookieGate multi-banner schema', () => {
       config: 'not-an-object',
       removedMask: false,
     });
+
+    return;
+  });
+
+  it('rejects removed terms_url, terms_link, and required_label keys', () => {
+    const base: Lib_SchemaTest_Config = createDefaultConfig();
+    const first: Lib_SchemaTest_OptionalBanner = base['banners'][0];
+
+    expect(first).toBeDefined();
+
+    if (first === undefined) {
+      return;
+    }
+
+    expect(() => parseConfig({
+      ...base,
+      banners: [{
+        ...first,
+        terms_url: 'https://example.com/terms',
+      }],
+    })).toThrow();
+
+    expect(() => parseConfig({
+      ...base,
+      banners: [{
+        ...first,
+        translations: {
+          fr: {
+            terms_url: 'https://example.com/fr/conditions',
+          },
+        },
+      }],
+    })).toThrow();
+
+    expect(() => parseConfig({
+      ...base,
+      banners: [{
+        ...first,
+        translations: {
+          fr: {
+            ui: {
+              terms_link: 'Conditions',
+            },
+          },
+        },
+      }],
+    })).toThrow();
+
+    expect(() => parseConfig({
+      ...base,
+      banners: [{
+        ...first,
+        translations: {
+          fr: {
+            ui: {
+              required_label: 'Nécessaire',
+            },
+          },
+        },
+      }],
+    })).toThrow();
+
+    return;
+  });
+
+  it('warns when a blocking banner sets privacy_policy_url on the same origin as an allowed origin', () => {
+    const sameOriginBlocking: Lib_SchemaTest_Warnings = collectBannerWarnings(createDefaultBanner({
+      dismissible: false,
+      allowed_origins: ['https://example.com'],
+      privacy_policy_url: 'https://example.com/privacy',
+    }));
+
+    expect(sameOriginBlocking.some((warning) => warning.includes('privacy_policy_url') && warning.includes('embedded_privacy_policy'))).toBe(true);
+
+    const differentOriginBlocking: Lib_SchemaTest_Warnings = collectBannerWarnings(createDefaultBanner({
+      dismissible: false,
+      allowed_origins: ['https://docs.example.com'],
+      privacy_policy_url: 'https://www.example.com/privacy',
+    }));
+
+    expect(differentOriginBlocking.some((warning) => warning.includes('privacy_policy_url'))).toBe(false);
+
+    const dismissibleSameOrigin: Lib_SchemaTest_Warnings = collectBannerWarnings(createDefaultBanner({
+      dismissible: true,
+      allowed_origins: ['https://example.com'],
+      privacy_policy_url: 'https://example.com/privacy',
+    }));
+
+    expect(dismissibleSameOrigin.some((warning) => warning.includes('privacy_policy_url'))).toBe(false);
+
+    const embeddedOnlyBlocking: Lib_SchemaTest_Warnings = collectBannerWarnings(createDefaultBanner({
+      dismissible: false,
+      allowed_origins: ['https://example.com'],
+      privacy_policy_url: undefined,
+      embedded_privacy_policy: {
+        title: 'Privacy Policy',
+        last_updated: '2026-12-17',
+        body: [
+          '# Privacy Policy',
+          '',
+          'Details.',
+        ].join('\n'),
+      },
+    }));
+
+    expect(embeddedOnlyBlocking.some((warning) => warning.includes('privacy_policy_url'))).toBe(false);
 
     return;
   });

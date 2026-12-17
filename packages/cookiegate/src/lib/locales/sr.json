@@ -1,14 +1,12 @@
 {
   "ui": {
     "privacy_policy_link": "Политика приватности",
-    "terms_link": "Услови коришћења",
     "dismiss_label": "Одбаци",
     "close_label": "Затвори",
     "location_prefix": "Локација",
     "policy_version_prefix": "Верзија политике",
     "gpc_notice": "Праћење је искључено (Global Privacy Control)",
     "blocked_notice": "Праћење је искључено на овој страници",
-    "required_label": "Обавезно",
     "last_updated_prefix": "Последње ажурирање",
     "privacy_modal_aria_label": "Подешавања приватности"
   },

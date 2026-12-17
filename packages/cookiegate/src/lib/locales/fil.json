@@ -1,14 +1,12 @@
 {
   "ui": {
     "privacy_policy_link": "Patakaran sa Privacy",
-    "terms_link": "Mga Tuntunin",
     "dismiss_label": "I-dismiss",
     "close_label": "Isara",
     "location_prefix": "Lokasyon",
     "policy_version_prefix": "Bersyon ng patakaran",
     "gpc_notice": "Naka-off ang pagsubaybay (Global Privacy Control)",
     "blocked_notice": "Naka-off ang pagsubaybay sa pahinang ito",
-    "required_label": "Kinakailangan",
     "last_updated_prefix": "Huling na-update",
     "privacy_modal_aria_label": "Mga opsyon sa privacy"
   },

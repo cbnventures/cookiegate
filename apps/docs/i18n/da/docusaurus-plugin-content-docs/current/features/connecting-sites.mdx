@@ -108,11 +108,31 @@ Hold tag-managere, sporingsscripts, automatiske sidevisninger og sessionsoptagel
 
 ## Levering af politik-Markdown fra værtswebsitet \{#supplying-policy-markdown-from-the-host-site}
 
-Sæt `window.CookieGateOptions.policy` før indlæsning af `/v1/banner.js` for at gengive Markdown direkte fra dit websites bundle:
+Send Markdown til din privatlivspolitik fra dit websites bundle ind i CookieGates modal på en af to XSS-sikre måder (som erstatter ethvert eksternt `privacy_policy_url`-link på den pågældende side):
 
-- Understøttet syntaks omfatter overskrifter, afsnit, punktopstillinger, fed tekst og absolutte `https://`-links.
+1. **Deklarativt JSON-script (`data-policy-element`, anbefalet til Docusaurus, Astro og statisk HTML)** — Tilføj `<script id="cookiegate-policy" type="application/json">{"title":"...","markdown":"...","lastUpdated":"YYYY-MM-DD"}</script>` (hvor `<` i JSON-teksten er escaped som `\u003c`), og tilføj `data-policy-element="cookiegate-policy"` ved siden af `data-banner-id` på CookieGates `<script>`-tag. Både `title` og `lastUpdated` er valgfrie. Dette fungerer under streng CSP uden inline JavaScript. Hvis det angivne element mangler, ikke er `<script type="application/json">`, indeholder ugyldig JSON eller ikke består politikvalideringen, falder CookieGate problemfrit tilbage på Worker-konfigurationens `embedded_privacy_policy` eller `privacy_policy_url` i stedet for at blokere banneret.
+2. **JavaScript-indstilling (`window.CookieGateOptions.policy`)** — Sæt `{ title?, markdown, lastUpdated? }` før indlæsning af `/v1/banner.js`. Hvis både `window.CookieGateOptions.policy` og `data-policy-element` er angivet, har `window.CookieGateOptions.policy` forrang. Ugyldige værdier i `window.CookieGateOptions.policy` fejler fail-closed og holder valgfri sporing slået fra.
+
+```html
+<script id="cookiegate-policy" type="application/json">
+  {
+    "title": "Privacy Policy",
+    "lastUpdated": "2026-12-15",
+    "markdown": "# Privacy Policy\n\nWe collect only what you submit."
+  }
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  data-policy-element="cookiegate-policy"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+```
+
+- Understøttet syntaks omfatter ATX- (`#`) og Setext-overskrifter (`===` / `---`), afsnit, punktopstillinger, `**fed**` og `_kursiv_` tekst samt absolutte `https://`-links.
 - Indledende YAML front matter fjernes automatisk, og rå HTML- eller MDX-tags gengives som escaped ren tekst.
-- Angiv en gyldig `YYYY-MM-DD` `lastUpdated`-dato eksplicit. Ugyldige datoer, tomt indhold eller uafsluttet front matter holder valgfri sporing slået fra.
+- Hvis `lastUpdated` angives, skal den være en gyldig kalenderdato i formatet `YYYY-MM-DD`.
 
 ## Eksempel på Docusaurus-integration \{#docusaurus-integration-example}
 

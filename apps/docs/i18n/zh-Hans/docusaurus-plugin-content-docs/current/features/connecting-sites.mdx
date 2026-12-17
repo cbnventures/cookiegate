@@ -108,11 +108,31 @@ window.CookieGate.onConsent('google_analytics', () => {
 
 ## 从宿主站点提供隐私政策 Markdown \{#supplying-policy-markdown-from-the-host-site}
 
-在加载 `/v1/banner.js` 之前设置 `window.CookieGateOptions.policy`，即可直接渲染站点打包产物中的 Markdown 隐私政策：
+您可以通过以下两种防 XSS 的方式之一，将站点打包产物中的隐私政策 Markdown 传入 CookieGate 弹窗（这将替换该页面上的任何外部 `privacy_policy_url` 链接）：
 
-- 支持的语法包括标题、段落、无序列表、加粗文本以及绝对 `https://` 链接。
+1. **声明式 JSON 脚本（`data-policy-element`，推荐用于 Docusaurus、Astro 和静态 HTML）** — 添加 `<script id="cookiegate-policy" type="application/json">{"title":"...","markdown":"...","lastUpdated":"YYYY-MM-DD"}</script>`（在 JSON 文本内需将 `<` 转义为 `\u003c`），并在 CookieGate 的 `<script>` 标签上与 `data-banner-id` 一并添加 `data-policy-element="cookiegate-policy"`。`title` 和 `lastUpdated` 均为可选。此方式无需内联 JavaScript，可兼容严格 CSP。如果引用的元素不存在、不是 `<script type="application/json">`、包含无效 JSON 或未通过政策校验，CookieGate 会平滑回退到 Worker 配置中的 `embedded_privacy_policy` 或 `privacy_policy_url`，而不会阻塞横幅展示。
+2. **JavaScript 选项（`window.CookieGateOptions.policy`）** — 在加载 `/v1/banner.js` 之前设置 `{ title?, markdown, lastUpdated? }`。如果同时设置了 `window.CookieGateOptions.policy` 和 `data-policy-element`，则以 `window.CookieGateOptions.policy` 为准。无效的 `window.CookieGateOptions.policy` 值会按故障关闭（fail-closed）处理，并保持可选追踪关闭。
+
+```html
+<script id="cookiegate-policy" type="application/json">
+  {
+    "title": "Privacy Policy",
+    "lastUpdated": "2026-12-15",
+    "markdown": "# Privacy Policy\n\nWe collect only what you submit."
+  }
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  data-policy-element="cookiegate-policy"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+```
+
+- 支持的语法包括 ATX（`#`）与 Setext（`===` / `---`）标题、段落、无序列表、加粗（`**bold**`）与斜体（`_italic_`）文本以及绝对 `https://` 链接。
 - 开头的 YAML front matter 会自动剥离，原始 HTML 或 MDX 标签会被转义为纯文本渲染。
-- 请显式传入合法的 `YYYY-MM-DD` 格式 `lastUpdated` 日期。若日期无效、内容为空或 front matter 未闭合，可选追踪将保持关闭。
+- 如果提供了 `lastUpdated`，它必须是有效的 `YYYY-MM-DD` 日历日期。
 
 ## Docusaurus 集成示例 \{#docusaurus-integration-example}
 

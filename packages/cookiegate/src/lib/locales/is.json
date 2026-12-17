@@ -1,14 +1,12 @@
 {
   "ui": {
     "privacy_policy_link": "Persónuverndarstefna",
-    "terms_link": "Skilmálar",
     "dismiss_label": "Loka",
     "close_label": "Loka",
     "location_prefix": "Staðsetning",
     "policy_version_prefix": "Útgáfa stefnu",
     "gpc_notice": "Slökkt á rakningu (Global Privacy Control)",
     "blocked_notice": "Slökkt á rakningu á þessari síðu",
-    "required_label": "Nauðsynlegt",
     "last_updated_prefix": "Síðast uppfært",
     "privacy_modal_aria_label": "Persónuverndarstillingar"
   },

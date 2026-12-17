@@ -108,11 +108,31 @@ window.CookieGate.onConsent('google_analytics', () => {
 
 ## Подаване на Markdown политика от самия сайт \{#supplying-policy-markdown-from-the-host-site}
 
-Задайте `window.CookieGateOptions.policy` преди зареждането на `/v1/banner.js`, за да визуализирате Markdown директно от пакета на вашия сайт:
+Подайте Markdown текста на политиката за поверителност от пакета на вашия сайт в модалния прозорец на CookieGate по един от двата XSS-безопасни начина (заменяйки евентуалната външна връзка `privacy_policy_url` на тази страница):
 
-- Поддържаният синтаксис включва заглавия, параграфи, списъци с точки, удебелен текст и абсолютни `https://` връзки.
+1. **Декларативен JSON скрипт (`data-policy-element`, препоръчителен за Docusaurus, Astro и статичен HTML)** — Добавете `<script id="cookiegate-policy" type="application/json">{"title":"...","markdown":"...","lastUpdated":"YYYY-MM-DD"}</script>` (като екранирате `<` като `\u003c` в JSON текста) и добавете `data-policy-element="cookiegate-policy"` до `data-banner-id` в `<script>` тага на CookieGate. И `title`, и `lastUpdated` са незадължителни. Този подход работи при строг CSP без вграден JavaScript. Ако посоченият елемент липсва, не е `<script type="application/json">`, съдържа невалиден JSON или не премине валидацията на политиката, CookieGate плавно преминава към `embedded_privacy_policy` или `privacy_policy_url` от конфигурацията на Worker-а, вместо да блокира банера.
+2. **JavaScript опция (`window.CookieGateOptions.policy`)** — Задайте `{ title?, markdown, lastUpdated? }` преди зареждането на `/v1/banner.js`. Ако са зададени и `window.CookieGateOptions.policy`, и `data-policy-element`, предимство има `window.CookieGateOptions.policy`. Невалидните стойности на `window.CookieGateOptions.policy` се обработват по принципа fail-closed и държат незадължителното проследяване изключено.
+
+```html
+<script id="cookiegate-policy" type="application/json">
+  {
+    "title": "Privacy Policy",
+    "lastUpdated": "2026-12-15",
+    "markdown": "# Privacy Policy\n\nWe collect only what you submit."
+  }
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  data-policy-element="cookiegate-policy"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+```
+
+- Поддържаният синтаксис включва ATX (`#`) и Setext (`===` / `---`) заглавия, параграфи, списъци с точки, удебелен (`**bold**`) и курсивен (`_italic_`) текст и абсолютни `https://` връзки.
 - Началният YAML front matter се премахва автоматично, а суровите HTML или MDX тагове се визуализират като екраниран обикновен текст.
-- Подайте изрично валидна дата `lastUpdated` във формат `YYYY-MM-DD`. Невалидни дати, празно съдържание или незатворен front matter държат незадължителното проследяване изключено.
+- Ако е подадена стойност за `lastUpdated`, тя трябва да бъде валидна календарна дата във формат `YYYY-MM-DD`.
 
 ## Пример за интеграция с Docusaurus \{#docusaurus-integration-example}
 

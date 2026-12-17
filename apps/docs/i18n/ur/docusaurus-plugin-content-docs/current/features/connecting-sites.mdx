@@ -108,11 +108,31 @@ window.CookieGate.onConsent('google_analytics', () => {
 
 ## ہوسٹ سائٹ سے پالیسی Markdown فراہم کرنا \{#supplying-policy-markdown-from-the-host-site}
 
-اپنی سائٹ کے بنڈل سے براہِ راست Markdown رینڈر کرنے کے لیے `/v1/banner.js` لوڈ ہونے سے پہلے `window.CookieGateOptions.policy` سیٹ کریں:
+اپنی سائٹ کے بنڈل سے رازداری کی پالیسی کا Markdown دو XSS-محفوظ طریقوں میں سے کسی ایک کے ذریعے CookieGate کے موڈل میں پاس کریں (جو اس صفحے پر کسی بھی بیرونی `privacy_policy_url` لنک کی جگہ لے لیتا ہے):
 
-- سپورٹ کردہ نحو (syntax) میں سرخیاں، پیراگراف، بلٹ فہرستیں، بولڈ متن، اور مکمل `https://` لنکس شامل ہیں۔
+1. **اعلانیہ JSON اسکرپٹ (`data-policy-element`، Docusaurus، Astro، اور اسٹیٹک HTML کے لیے تجویز کردہ)** — `<script id="cookiegate-policy" type="application/json">{"title":"...","markdown":"...","lastUpdated":"YYYY-MM-DD"}</script>` شامل کریں (JSON متن کے اندر `<` کو `\u003c` کے طور پر escape کیا گیا ہو) اور CookieGate کے `<script>` ٹیگ پر `data-banner-id` کے ساتھ `data-policy-element="cookiegate-policy"` شامل کریں۔ `title` اور `lastUpdated` دونوں اختیاری ہیں۔ یہ ان لائن JavaScript کے بغیر سخت CSP کے تحت کام کرتا ہے۔ اگر حوالہ دیا گیا عنصر غائب ہو، `<script type="application/json">` نہ ہو، غلط JSON ہو، یا پالیسی کی تصدیق میں ناکام ہو جائے، تو CookieGate بینر کو بلاک کرنے کے بجائے خوش اسلوبی سے Worker کنفیگ کے `embedded_privacy_policy` یا `privacy_policy_url` پر فال بیک کر جاتا ہے۔
+2. **JavaScript آپشن (`window.CookieGateOptions.policy`)** — `/v1/banner.js` لوڈ ہونے سے پہلے `{ title?, markdown, lastUpdated? }` سیٹ کریں۔ اگر `window.CookieGateOptions.policy` اور `data-policy-element` دونوں سیٹ ہوں، تو `window.CookieGateOptions.policy` کو ترجیح حاصل ہوتی ہے۔ غلط `window.CookieGateOptions.policy` اقدار fail-closed انداز میں کام کرتی ہیں اور اختیاری ٹریکنگ کو بند رکھتی ہیں۔
+
+```html
+<script id="cookiegate-policy" type="application/json">
+  {
+    "title": "Privacy Policy",
+    "lastUpdated": "2026-12-15",
+    "markdown": "# Privacy Policy\n\nWe collect only what you submit."
+  }
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  data-policy-element="cookiegate-policy"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+```
+
+- سپورٹ کردہ نحو (syntax) میں ATX (`#`) اور Setext (`===` / `---`) سرخیاں، پیراگراف، بلٹ فہرستیں، بولڈ (`**bold**`) اور ترچھا (`_italic_`) متن، اور مکمل `https://` لنکس شامل ہیں۔
 - ابتدائی YAML front matter خودکار طور پر ہٹا دیا جاتا ہے، اور خام HTML یا MDX ٹیگز محفوظ (escaped) سادہ متن کے طور پر رینڈر ہوتے ہیں۔
-- واضح طور پر ایک درست `YYYY-MM-DD` `lastUpdated` تاریخ پاس کریں۔ غلط تاریخیں، خالی مواد، یا نامکمل front matter اختیاری ٹریکنگ کو بند رکھتے ہیں۔
+- اگر `lastUpdated` فراہم کیا جائے، تو وہ ایک درست `YYYY-MM-DD` کیلنڈر تاریخ ہونی چاہیے۔
 
 ## Docusaurus انٹیگریشن کی مثال \{#docusaurus-integration-example}
 

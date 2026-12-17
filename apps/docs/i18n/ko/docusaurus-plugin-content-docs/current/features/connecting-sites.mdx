@@ -108,11 +108,31 @@ window.CookieGate.onConsent('google_analytics', () => {
 
 ## 호스트 사이트에서 정책 Markdown 제공하기 \{#supplying-policy-markdown-from-the-host-site}
 
-`/v1/banner.js`를 불러오기 전에 `window.CookieGateOptions.policy`를 설정하면 사이트 번들에서 Markdown을 직접 렌더링할 수 있습니다.
+사이트 번들의 개인정보 처리방침 Markdown을 CookieGate 모달로 전달하는 데에는 XSS에 안전한 두 가지 방법을 사용할 수 있습니다(해당 페이지의 외부 `privacy_policy_url` 링크를 대체합니다).
 
-- 제목, 단락, 글머리 기호 목록, 굵은 텍스트, 절대 `https://` 링크 문법을 지원합니다.
+1. **선언적 JSON 스크립트 (`data-policy-element`, Docusaurus, Astro 및 정적 HTML에 권장)** — `<script id="cookiegate-policy" type="application/json">{"title":"...","markdown":"...","lastUpdated":"YYYY-MM-DD"}</script>`(JSON 텍스트 내부의 `<`는 `\u003c`로 이스케이프)를 추가하고, CookieGate `<script>` 태그에 `data-banner-id`와 함께 `data-policy-element="cookiegate-policy"`를 추가합니다. `title`과 `lastUpdated`는 모두 선택 사항입니다. 인라인 JavaScript 없이 엄격한 CSP 환경에서도 동작합니다. 참조된 요소가 없거나 `<script type="application/json">`이 아니거나, JSON이 유효하지 않거나, 정책 검증에 실패하면 CookieGate는 배너를 차단하지 않고 Worker 설정의 `embedded_privacy_policy` 또는 `privacy_policy_url`로 안전하게 폴백합니다.
+2. **JavaScript 옵션 (`window.CookieGateOptions.policy`)** — `/v1/banner.js`를 불러오기 전에 `{ title?, markdown, lastUpdated? }`를 설정합니다. `window.CookieGateOptions.policy`와 `data-policy-element`가 모두 설정된 경우 `window.CookieGateOptions.policy`가 우선합니다. 잘못된 `window.CookieGateOptions.policy` 값은 fail-closed로 동작하며 선택적 추적을 꺼진 상태로 유지합니다.
+
+```html
+<script id="cookiegate-policy" type="application/json">
+  {
+    "title": "Privacy Policy",
+    "lastUpdated": "2026-12-15",
+    "markdown": "# Privacy Policy\n\nWe collect only what you submit."
+  }
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  data-policy-element="cookiegate-policy"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+```
+
+- ATX(`#`) 및 Setext(`===` / `---`) 제목, 단락, 글머리 기호 목록, 굵게(`**bold**`)와 기울임꼴(`_italic_`) 텍스트, 절대 `https://` 링크 문법을 지원합니다.
 - 상단의 YAML front matter는 자동으로 제거되며, 원시 HTML이나 MDX 태그는 이스케이프된 일반 텍스트로 렌더링됩니다.
-- 유효한 `YYYY-MM-DD` 형식의 `lastUpdated` 날짜를 명시적으로 전달하세요. 잘못된 날짜, 빈 콘텐츠, 닫히지 않은 front matter가 있으면 선택적 추적이 꺼진 상태로 유지됩니다.
+- `lastUpdated`를 제공하는 경우 유효한 `YYYY-MM-DD` 형식의 달력 날짜여야 합니다.
 
 ## Docusaurus 연동 예시 \{#docusaurus-integration-example}
 

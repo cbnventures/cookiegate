@@ -108,11 +108,31 @@ Hold taggadministratorer, sporingsskript, automatiske sidevisninger og øktoppta
 
 ## Levere personvernerklæring i Markdown fra vertsnettstedet \{#supplying-policy-markdown-from-the-host-site}
 
-Sett `window.CookieGateOptions.policy` før du laster `/v1/banner.js` for å rendre Markdown direkte fra nettstedets egen pakke:
+Send personvernerklæring i Markdown fra nettstedets pakke inn i CookieGates modal på én av to XSS-sikre måter (erstatter eventuelle eksterne `privacy_policy_url`-lenker på den siden):
 
-- Støttet syntaks inkluderer overskrifter, avsnitt, punktlister, fet tekst og absolutte `https://`-lenker.
+1. **Deklarativt JSON-skript (`data-policy-element`, anbefalt for Docusaurus, Astro og statisk HTML)** — Legg til `<script id="cookiegate-policy" type="application/json">{"title":"...","markdown":"...","lastUpdated":"YYYY-MM-DD"}</script>` (med `<` escapet som `\u003c` inne i JSON-teksten) og legg til `data-policy-element="cookiegate-policy"` sammen med `data-banner-id` på CookieGate-`<script>`-taggen. Både `title` og `lastUpdated` er valgfrie. Dette fungerer under streng CSP uten inline JavaScript. Hvis det refererte elementet mangler, ikke er `<script type="application/json">`, inneholder ugyldig JSON eller ikke består validering, faller CookieGate skånsomt tilbake til `embedded_privacy_policy` eller `privacy_policy_url` i Worker-konfigurasjonen i stedet for å blokkere banneret.
+2. **JavaScript-alternativ (`window.CookieGateOptions.policy`)** — Sett `{ title?, markdown, lastUpdated? }` før du laster `/v1/banner.js`. Hvis både `window.CookieGateOptions.policy` og `data-policy-element` er satt, har `window.CookieGateOptions.policy` forrang. Ugyldige verdier for `window.CookieGateOptions.policy` feiler lukket (fail-closed) og holder valgfri sporing avslått.
+
+```html
+<script id="cookiegate-policy" type="application/json">
+  {
+    "title": "Privacy Policy",
+    "lastUpdated": "2026-12-15",
+    "markdown": "# Privacy Policy\n\nWe collect only what you submit."
+  }
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  data-policy-element="cookiegate-policy"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+```
+
+- Støttet syntaks inkluderer ATX- (`#`) og Setext-overskrifter (`===` / `---`), avsnitt, punktlister, fet (`**bold**`) og kursiv (`_italic_`) tekst, samt absolutte `https://`-lenker.
 - Innledende YAML frontmatter fjernes automatisk, og rå HTML- eller MDX-tagger rendres som ren, escapet tekst.
-- Oppgi en gyldig `YYYY-MM-DD`-dato for `lastUpdated` eksplisitt. Ugyldige datoer, tomt innhold eller ufullstendig frontmatter holder valgfri sporing avslått.
+- Hvis `lastUpdated` oppgis, må det være en gyldig kalenderdato i formatet `YYYY-MM-DD`.
 
 ## Eksempel på Docusaurus-integrasjon \{#docusaurus-integration-example}
 

@@ -1,14 +1,12 @@
 {
   "ui": {
     "privacy_policy_link": "Chính sách quyền riêng tư",
-    "terms_link": "Điều khoản",
     "dismiss_label": "Bỏ qua",
     "close_label": "Đóng",
     "location_prefix": "Vị trí",
     "policy_version_prefix": "Phiên bản chính sách",
     "gpc_notice": "Đã tắt theo dõi (Global Privacy Control)",
     "blocked_notice": "Đã tắt theo dõi trên trang này",
-    "required_label": "Bắt buộc",
     "last_updated_prefix": "Cập nhật lần cuối",
     "privacy_modal_aria_label": "Tùy chọn quyền riêng tư"
   },

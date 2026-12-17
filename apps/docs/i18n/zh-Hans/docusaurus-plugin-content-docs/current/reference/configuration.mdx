@@ -40,7 +40,6 @@ import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
       "name": "Main Website",
       "entity_name": "Example Organization",
       "privacy_policy_url": "https://example.com/privacy",
-      "terms_url": "https://example.com/terms",
       "policy_version": "2026-12-12",
       "consent_max_age_days": 365,
       "allowed_origins": ["https://example.com"],
@@ -73,7 +72,7 @@ import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
 |---------------------------|------------|----------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `id`                      | `string`   | `"main-site"`                          | 传递给 `data-banner-id` 的小写标识（`a-z`、`0-9`、`_`、`-`，最多 64 字符）。                                                                                                                      |
 | `name`                    | `string`   | `"Main Website"`                       | 在 CLI 和交互式菜单中展示的内部名称。                                                                                                                                                          |
-| `entity_name`             | `string`   | `"Example Organization"`               | 在横幅与托管隐私政策页面中展示的组织名称。                                                                                                                                                          |
+| `entity_name`             | `string`   | `"Example Organization"`               | 在托管隐私政策页面中展示的组织名称。                                                                                                                                                             |
 | `allowed_origins`         | `string[]` | `["https://example.com"]`              | 允许进行 CORS 请求和调用 `POST /v1/consent` 的精确 `https://` 或 `http://localhost` 来源列表。                                                                                                   |
 | `policy_version`          | `string`   | `"2026-12-12"`                         | 随访客决策保存的版本字符串；修改该值会促使回访访客重新做出选择。                                                                                                                                               |
 | `consent_max_age_days`    | `number`   | `365`                                  | 已保存的选择的有效天数。到期后，横幅会再次询问访客。未记录日期的已保存选择会被再询问一次。                                                                                                                                  |
@@ -90,13 +89,12 @@ import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
 | `reject_all`              | `object`   | 两者均为 `"always"`（通过 `strict`）           | “全部拒绝”的显示位置。`first_screen`（首屏）和 `preferences`（偏好设置面板）各自可取 `"always"`、`"as-required"`（仅限需要的地区）或 `"never"`。缺少的键取自预设。旧的字符串仍然有效：`"always"`、`"as-required"` 和 `"preferences-only"`。 |
 | `reject_all_regions`      | `string[]` | —                                      | 可选。将 `"as-required"` 的“全部拒绝”位置限制在这些代码内（每个代码也必须在 `opt_in_regions` 中）。位置未知时仍会显示。其他访客可在偏好设置中关闭每个标签。                                                                               |
 | `show_location`           | `boolean`  | `false`                                | 在提示中显示粗粒度 Cloudflare 国家与地区代码（仅作展示用途）。                                                                                                                                          |
-| `privacy_policy_url`      | `string`   | `"https://example.com/privacy"`        | 外部 `https://` 隐私政策 URL。若未配置 `embedded_privacy_policy` 则必填。                                                                                                                     |
+| `privacy_policy_url`      | `string`   | `"https://example.com/privacy"`        | 外部 `https://` 隐私政策 URL。若未配置 `embedded_privacy_policy` 则必填。当 `dismissible: false` 且链接指向某个允许来源所在的同一域名时，`validate` 和 `deploy` 会发出警告，因为阻断式横幅会使访客无法阅读该页面。                           |
 | `embedded_privacy_policy` | `object`   | —                                      | 内嵌对象 `{ title, body, last_updated }`（`YYYY-MM-DD`），同时在弹窗与 Worker 路由中渲染。                                                                                                        |
-| `terms_url`               | `string`   | `"https://example.com/terms"`          | 可选的 `https://` 使用条款链接。                                                                                                                                                         |
 | `tags`                    | `array`    | `google_analytics`、`microsoft_clarity` | 在偏好设置中展示的扁平化可选追踪标签列表（`{ key, label, description }`，键名须唯一）。                                                                                                                     |
 | `banner`                  | `object`   | 标准中性文案                                 | 自定义 `title`、`description`、`accept_all_label`、`reject_all_label`、`preferences_label` 和 `save_label` 文案。                                                                         |
 | `default_locale`          | `string`   | `"en"`                                 | 当自动检测未匹配到页面或浏览器语言时使用的默认 BCP-47 语言标签。                                                                                                                                           |
-| `translations`            | `object`   | —                                      | 可选的按 BCP-47 语言标签索引的映射表，用于覆盖 `banner`、`tags`、法律链接、`embedded_privacy_policy` 或 `ui` 文案。                                                                                          |
+| `translations`            | `object`   | —                                      | 可选的按 BCP-47 语言标签索引的映射表，用于覆盖 `banner`、`tags`、`privacy_policy_url`、`embedded_privacy_policy` 或 `ui` 文案。                                                                          |
 
 ## 隐私预设 \{#privacy-presets}
 

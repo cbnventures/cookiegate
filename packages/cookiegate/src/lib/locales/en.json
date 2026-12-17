@@ -1,14 +1,12 @@
 {
   "ui": {
     "privacy_policy_link": "Privacy Policy",
-    "terms_link": "Terms",
     "dismiss_label": "Dismiss",
     "close_label": "Close",
     "location_prefix": "Location",
     "policy_version_prefix": "Policy version",
     "gpc_notice": "Tracking off (Global Privacy Control)",
     "blocked_notice": "Tracking off on this page",
-    "required_label": "Required",
     "last_updated_prefix": "Last updated",
     "privacy_modal_aria_label": "Privacy choices"
   },

@@ -108,11 +108,31 @@ window.CookieGate.onConsent('google_analytics', () => {
 
 ## تزويد سياسة الخصوصية بصيغة Markdown من الموقع المضيف \{#supplying-policy-markdown-from-the-host-site}
 
-اضبط `window.CookieGateOptions.policy` قبل تحميل `/v1/banner.js` لتصيير Markdown مباشرة من حزمة موقعك:
+مرّر نص Markdown لسياسة الخصوصية من حزمة موقعك إلى نافذة CookieGate بإحدى طريقتين آمنتين ضد XSS (تحلّان محل أي رابط خارجي في `privacy_policy_url` على تلك الصفحة):
 
-- تشمل الصياغة المدعومة العناوين والفقرات والقوائم النقطية والنص العريض وروابط `https://` المطلقة.
+1. **سكربت JSON تصريحي (`data-policy-element`، موصى به لـ Docusaurus وAstro وصفحات HTML الثابتة)** — أضف `<script id="cookiegate-policy" type="application/json">{"title":"...","markdown":"...","lastUpdated":"YYYY-MM-DD"}</script>` (مع ترميز `<` كـ `\u003c` داخل نص JSON)، وأضف `data-policy-element="cookiegate-policy"` بجانب `data-banner-id` على وسم `<script>` الخاص بـ CookieGate. كلا الحقلين `title` و`lastUpdated` اختياري. يعمل هذا الأسلوب مع سياسات CSP الصارمة دون الحاجة إلى JavaScript مضمّن. إذا كان العنصر المشار إليه مفقوداً، أو لم يكن `<script type="application/json">`، أو كان JSON غير صالح، أو فشل في التحقق من السياسة، يعود CookieGate بسلاسة إلى `embedded_privacy_policy` أو `privacy_policy_url` في إعدادات Worker بدلاً من حجب الشريط.
+2. **خيار JavaScript (`window.CookieGateOptions.policy`)** — اضبط `{ title?, markdown, lastUpdated? }` قبل تحميل `/v1/banner.js`. إذا ضُبط كل من `window.CookieGateOptions.policy` و`data-policy-element`، تكون الأولوية لـ `window.CookieGateOptions.policy`. تفشل قيم `window.CookieGateOptions.policy` غير الصالحة بأسلوب الإغلاق الآمن (fail-closed) وتُبقي التتبع الاختياري متوقفاً.
+
+```html
+<script id="cookiegate-policy" type="application/json">
+  {
+    "title": "Privacy Policy",
+    "lastUpdated": "2026-12-15",
+    "markdown": "# Privacy Policy\n\nWe collect only what you submit."
+  }
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  data-policy-element="cookiegate-policy"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+```
+
+- تشمل الصياغة المدعومة عناوين ATX (`#`) وعناوين Setext (`===` / `---`) والفقرات والقوائم النقطية والنص العريض (`**bold**`) والمائل (`_italic_`) وروابط `https://` المطلقة.
 - تُزال ترويسة YAML الأمامية (front matter) تلقائياً، وتُعرض وسوم HTML الخام أو MDX كنص عادي مُرمّز بأمان.
-- مرّر تاريخ `lastUpdated` صالحاً بصيغة `YYYY-MM-DD` بشكل صريح. التواريخ غير الصالحة أو المحتوى الفارغ أو الترويسة الأمامية غير المغلقة تُبقي التتبع الاختياري متوقفاً.
+- إذا جرى توفير `lastUpdated`، فيجب أن يكون تاريخاً تقويمياً صالحاً بصيغة `YYYY-MM-DD`.
 
 ## مثال التكامل مع Docusaurus \{#docusaurus-integration-example}
 

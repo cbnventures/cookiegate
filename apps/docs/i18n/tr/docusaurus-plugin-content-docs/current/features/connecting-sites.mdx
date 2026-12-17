@@ -108,11 +108,31 @@ Betik yüklenemese bile ilk geri çağrıdan (callback) önce etiket yöneticile
 
 ## Ana Siteden Politika Markdown'ı Sağlama \{#supplying-policy-markdown-from-the-host-site}
 
-Markdown içeriğini doğrudan site paketinizden işlemek için `/v1/banner.js` yüklenmeden önce `window.CookieGateOptions.policy` ayarını yapın:
+Site paketinizdeki gizlilik politikası Markdown içeriğini iki XSS-güvenli yoldan biriyle CookieGate penceresine aktarın (o sayfadaki harici `privacy_policy_url` bağlantısının yerini alır):
 
-- Desteklenen sözdizimi başlıkları, paragrafları, madde listelerini, kalın metni ve mutlak `https://` bağlantılarını içerir.
+1. **Bildirimsel JSON betiği (`data-policy-element`, Docusaurus, Astro ve statik HTML için önerilir)** — `<script id="cookiegate-policy" type="application/json">{"title":"...","markdown":"...","lastUpdated":"YYYY-MM-DD"}</script>` öğesini ekleyin (JSON metni içinde `<` karakteri `\u003c` olarak kaçışlanmalıdır) ve CookieGate `<script>` etiketinde `data-banner-id` yanına `data-policy-element="cookiegate-policy"` özniteliğini ekleyin. Hem `title` hem `lastUpdated` isteğe bağlıdır. Bu yöntem, satır içi JavaScript olmadan katı CSP altında çalışır. Başvurulan öğe eksikse, `<script type="application/json">` değilse, geçersiz JSON içeriyorsa veya politika doğrulamasından geçemiyorsa CookieGate banner'ı engellemek yerine Worker yapılandırmasındaki `embedded_privacy_policy` veya `privacy_policy_url` ayarına sorunsuzca geri döner.
+2. **JavaScript seçeneği (`window.CookieGateOptions.policy`)** — `/v1/banner.js` yüklenmeden önce `{ title?, markdown, lastUpdated? }` değerini ayarlayın. Hem `window.CookieGateOptions.policy` hem `data-policy-element` ayarlıysa `window.CookieGateOptions.policy` önceliklidir. Geçersiz `window.CookieGateOptions.policy` değerleri güvenli-kapalı (fail-closed) çalışır ve isteğe bağlı izlemeyi kapalı tutar.
+
+```html
+<script id="cookiegate-policy" type="application/json">
+  {
+    "title": "Privacy Policy",
+    "lastUpdated": "2026-12-15",
+    "markdown": "# Privacy Policy\n\nWe collect only what you submit."
+  }
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  data-policy-element="cookiegate-policy"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+```
+
+- Desteklenen sözdizimi ATX (`#`) ve Setext (`===` / `---`) başlıklarını, paragrafları, madde listelerini, kalın (`**bold**`) ve italik (`_italic_`) metni ve mutlak `https://` bağlantılarını içerir.
 - Baştaki YAML front matter otomatik olarak temizlenir; ham HTML veya MDX etiketleri kaçışlanmış düz metin olarak işlenir.
-- Geçerli bir `YYYY-MM-DD` `lastUpdated` tarihini açıkça geçirin. Geçersiz tarihler, boş içerik veya kapatılmamış front matter isteğe bağlı izlemeyi kapalı tutar.
+- `lastUpdated` sağlanmışsa geçerli bir `YYYY-MM-DD` takvim tarihi olmalıdır.
 
 ## Docusaurus Entegrasyon Örneği \{#docusaurus-integration-example}
 

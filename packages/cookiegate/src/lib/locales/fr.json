@@ -1,14 +1,12 @@
 {
   "ui": {
     "privacy_policy_link": "Politique de confidentialité",
-    "terms_link": "Conditions",
     "dismiss_label": "Masquer",
     "close_label": "Fermer",
     "location_prefix": "Localisation",
     "policy_version_prefix": "Version de la politique",
     "gpc_notice": "Suivi désactivé (Global Privacy Control)",
     "blocked_notice": "Suivi désactivé sur cette page",
-    "required_label": "Nécessaire",
     "last_updated_prefix": "Dernière mise à jour",
     "privacy_modal_aria_label": "Préférences de confidentialité"
   },

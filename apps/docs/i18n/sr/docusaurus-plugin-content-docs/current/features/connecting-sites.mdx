@@ -108,11 +108,31 @@ window.CookieGate.onConsent('google_analytics', () => {
 
 ## Слање Markdown политике са сајта \{#supplying-policy-markdown-from-the-host-site}
 
-Подесите `window.CookieGateOptions.policy` пре учитавања `/v1/banner.js` да бисте приказали Markdown директно из пакета вашег сајта:
+Проследите Markdown политике приватности из пакета вашег сајта у модални прозор CookieGate-а на један од два начина безбедна од XSS-а (замењујући сваку спољну везу `privacy_policy_url` на тој страници):
 
-- Подржана синтакса укључује наслове, пасусе, листе са набрајањем, подебљан текст и апсолутне `https://` везе.
+1. **Декларативна JSON скрипта (`data-policy-element`, препоручено за Docusaurus, Astro и статички HTML)** — Додајте `<script id="cookiegate-policy" type="application/json">{"title":"...","markdown":"...","lastUpdated":"YYYY-MM-DD"}</script>` (са знаком `<` ескејпованим као `\u003c` унутар JSON текста) и додајте `data-policy-element="cookiegate-policy"` поред `data-banner-id` на CookieGate `<script>` ознаци. И `title` и `lastUpdated` су опциони. Ово ради под строгим CSP правилима без уграђеног JavaScript-а. Ако наведени елемент недостаје, није `<script type="application/json">`, садржи неисправан JSON или не прође проверу политике, CookieGate се неометано враћа на `embedded_privacy_policy` или `privacy_policy_url` из конфигурације Worker-а уместо да блокира банер.
+2. **JavaScript опција (`window.CookieGateOptions.policy`)** — Подесите `{ title?, markdown, lastUpdated? }` пре учитавања `/v1/banner.js`. Ако су подешени и `window.CookieGateOptions.policy` и `data-policy-element`, предност има `window.CookieGateOptions.policy`. Неисправне вредности у `window.CookieGateOptions.policy` раде по принципу безбедног одбијања (fail closed) и држе опционо праћење искљученим.
+
+```html
+<script id="cookiegate-policy" type="application/json">
+  {
+    "title": "Privacy Policy",
+    "lastUpdated": "2026-12-15",
+    "markdown": "# Privacy Policy\n\nWe collect only what you submit."
+  }
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  data-policy-element="cookiegate-policy"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+```
+
+- Подржана синтакса укључује ATX (`#`) и Setext (`===` / `---`) наслове, пасусе, листе са набрајањем, подебљан (`**bold**`) и курзивни (`_italic_`) текст, и апсолутне `https://` везе.
 - Уводни YAML front matter се аутоматски уклања, а сирове HTML или MDX ознаке приказују се као безбедно ескејпован обичан текст.
-- Експлицитно проследите исправан `YYYY-MM-DD` датум за `lastUpdated`. Неисправни датуми, празан садржај или незатворен front matter држе опционо праћење искљученим.
+- Ако је прослеђен `lastUpdated`, мора бити исправан календарски датум у формату `YYYY-MM-DD`.
 
 ## Пример интеграције са Docusaurus-ом \{#docusaurus-integration-example}
 

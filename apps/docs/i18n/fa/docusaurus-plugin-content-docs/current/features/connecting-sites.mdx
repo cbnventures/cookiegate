@@ -108,11 +108,31 @@ window.CookieGate.onConsent('google_analytics', () => {
 
 ## تأمین متن Markdown سیاست حریم خصوصی از سایت میزبان \{#supplying-policy-markdown-from-the-host-site}
 
-پیش از بارگذاری `/v1/banner.js`، مقدار `window.CookieGateOptions.policy` را تنظیم کنید تا Markdown مستقیماً از بسته سایت شما رندر شود:
+متن Markdown سیاست حریم خصوصی را از بسته سایت خود به یکی از دو روش ایمن در برابر XSS به مودال CookieGate بدهید (که در آن صفحه جایگزین هر لینک خارجی `privacy_policy_url` می‌شود):
 
-- نحو پشتیبانی‌شده شامل تیترها، پاراگراف‌ها، فهرست‌های نقطه‌ای، متن پررنگ و لینک‌های مطلق `https://` است.
+1. **اسکریپت JSON اعلانی (`data-policy-element`، پیشنهادی برای Docusaurus، Astro و HTML ایستا)** — تگ `<script id="cookiegate-policy" type="application/json">{"title":"...","markdown":"...","lastUpdated":"YYYY-MM-DD"}</script>` را اضافه کنید (به‌طوری که `<` در متن JSON به‌صورت `\u003c` ایمن شده باشد) و صفت `data-policy-element="cookiegate-policy"` را در کنار `data-banner-id` روی تگ `<script>` مربوط به CookieGate قرار دهید. هر دو فیلد `title` و `lastUpdated` اختیاری هستند. این روش زیر CSP سخت‌گیرانه و بدون JavaScript درون‌خطی کار می‌کند. اگر عنصر ارجاع‌شده وجود نداشته باشد، از نوع `<script type="application/json">` نباشد، JSON نامعتبر باشد یا اعتبارسنجی سیاست را نگذراند، CookieGate به‌جای مسدود کردن بنر، به‌آرامی به `embedded_privacy_policy` یا `privacy_policy_url` در پیکربندی Worker برمی‌گردد.
+2. **گزینه JavaScript (`window.CookieGateOptions.policy`)** — پیش از بارگذاری `/v1/banner.js`، مقدار `{ title?, markdown, lastUpdated? }` را تنظیم کنید. اگر هم `window.CookieGateOptions.policy` و هم `data-policy-element` تنظیم شده باشند، `window.CookieGateOptions.policy` اولویت دارد. مقادیر نامعتبر در `window.CookieGateOptions.policy` به‌صورت fail-closed عمل کرده و ردیابی اختیاری را خاموش نگه می‌دارند.
+
+```html
+<script id="cookiegate-policy" type="application/json">
+  {
+    "title": "Privacy Policy",
+    "lastUpdated": "2026-12-15",
+    "markdown": "# Privacy Policy\n\nWe collect only what you submit."
+  }
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  data-policy-element="cookiegate-policy"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+```
+
+- نحو پشتیبانی‌شده شامل تیترهای ATX (`#`) و Setext (`===` / `---`)، پاراگراف‌ها، فهرست‌های نقطه‌ای، متن پررنگ (`**bold**`) و ایتالیک (`_italic_`) و لینک‌های مطلق `https://` است.
 - بخش YAML front matter ابتدای فایل به‌طور خودکار حذف می‌شود و تگ‌های خام HTML یا MDX به‌صورت متن ساده ایمن‌سازی‌شده نمایش داده می‌شوند.
-- تاریخ معتبر `YYYY-MM-DD` را به‌صراحت در `lastUpdated` ارسال کنید. تاریخ نامعتبر، محتوای خالی یا front matter بسته‌نشده باعث خاموش ماندن ردیابی اختیاری می‌شود.
+- اگر `lastUpdated` ارائه شود، باید یک تاریخ تقویمی معتبر با قالب `YYYY-MM-DD` باشد.
 
 ## مثال یکپارچه‌سازی با Docusaurus \{#docusaurus-integration-example}
 

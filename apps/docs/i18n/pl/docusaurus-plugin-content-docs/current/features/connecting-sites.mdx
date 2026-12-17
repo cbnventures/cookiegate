@@ -108,11 +108,31 @@ Utrzymuj menedżery tagów, skrypty śledzące, automatyczne odsłony stron i na
 
 ## Dostarczanie polityki Markdown ze strony docelowej \{#supplying-policy-markdown-from-the-host-site}
 
-Ustaw `window.CookieGateOptions.policy` przed załadowaniem `/v1/banner.js`, aby renderować Markdown bezpośrednio z paczki swojej witryny:
+Przekaż politykę prywatności w Markdown z paczki swojej witryny do okna modalnego CookieGate na jeden z dwóch sposobów bezpiecznych pod kątem XSS (zastępując dowolny zewnętrzny link `privacy_policy_url` na tej stronie):
 
-- Obsługiwana składnia obejmuje nagłówki, akapity, listy punktowane, pogrubiony tekst i bezwzględne linki `https://`.
+1. **Deklaratywny skrypt JSON (`data-policy-element`, zalecany dla Docusaurus, Astro i statycznego HTML)** — Dodaj `<script id="cookiegate-policy" type="application/json">{"title":"...","markdown":"...","lastUpdated":"YYYY-MM-DD"}</script>` (ze znakiem `<` zakodowanym jako `\u003c` wewnątrz tekstu JSON) oraz dodaj `data-policy-element="cookiegate-policy"` obok `data-banner-id` w tagu `<script>` CookieGate. Zarówno `title`, jak i `lastUpdated` są opcjonalne. To rozwiązanie działa przy restrykcyjnym CSP bez skryptów inline JavaScript. Jeśli wskazywany element nie istnieje, nie jest `<script type="application/json">`, zawiera nieprawidłowy JSON lub nie przejdzie walidacji polityki, CookieGate płynnie przełącza się na `embedded_privacy_policy` lub `privacy_policy_url` z konfiguracji Workera, zamiast blokować baner.
+2. **Opcja JavaScript (`window.CookieGateOptions.policy`)** — Ustaw `{ title?, markdown, lastUpdated? }` przed załadowaniem `/v1/banner.js`. Jeśli ustawiono zarówno `window.CookieGateOptions.policy`, jak i `data-policy-element`, pierwszeństwo ma `window.CookieGateOptions.policy`. Nieprawidłowe wartości `window.CookieGateOptions.policy` działają w trybie fail-closed i utrzymują opcjonalne śledzenie wyłączone.
+
+```html
+<script id="cookiegate-policy" type="application/json">
+  {
+    "title": "Privacy Policy",
+    "lastUpdated": "2026-12-15",
+    "markdown": "# Privacy Policy\n\nWe collect only what you submit."
+  }
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  data-policy-element="cookiegate-policy"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+```
+
+- Obsługiwana składnia obejmuje nagłówki ATX (`#`) i Setext (`===` / `---`), akapity, listy punktowane, tekst pogrubiony (`**bold**`) i kursywę (`_italic_`) oraz bezwzględne linki `https://`.
 - Początkowy front matter YAML jest usuwany automatycznie, a surowy HTML i tagi MDX są renderowane jako bezpiecznie zakodowany (escaped) zwykły tekst.
-- Przekaż jawnie prawidłową datę `lastUpdated` w formacie `YYYY-MM-DD`. Nieprawidłowe daty, pusta treść lub niezamknięty front matter utrzymują opcjonalne śledzenie wyłączone.
+- Jeśli podano `lastUpdated`, musi to być prawidłowa data kalendarzowa w formacie `YYYY-MM-DD`.
 
 ## Przykład integracji z Docusaurus \{#docusaurus-integration-example}
 

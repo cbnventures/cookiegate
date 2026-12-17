@@ -1,14 +1,12 @@
 {
   "ui": {
     "privacy_policy_link": "מדיניות פרטיות",
-    "terms_link": "תנאים",
     "dismiss_label": "הסתרה",
     "close_label": "סגירה",
     "location_prefix": "מיקום",
     "policy_version_prefix": "גרסת המדיניות",
     "gpc_notice": "המעקב כבוי (Global Privacy Control)",
     "blocked_notice": "המעקב כבוי בעמוד זה",
-    "required_label": "נדרש",
     "last_updated_prefix": "עודכן לאחרונה",
     "privacy_modal_aria_label": "העדפות פרטיות"
   },

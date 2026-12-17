@@ -108,11 +108,31 @@ Panatilihing naka-off ang mga tag manager, tracking script, awtomatikong page vi
 
 ## Pagbibigay ng Policy Markdown mula sa Host Site \{#supplying-policy-markdown-from-the-host-site}
 
-Itakda ang `window.CookieGateOptions.policy` bago i-load ang `/v1/banner.js` para direktang i-render ang Markdown mula sa bundle ng iyong site:
+Ipasa ang Markdown ng patakaran sa privacy mula sa bundle ng iyong site papunta sa modal ng CookieGate sa alinman sa dalawang XSS-safe na paraan (pinapalitan ang anumang external na `privacy_policy_url` link sa pahinang iyon):
 
-- Kasama sa mga sinusuportahang syntax ang mga heading, talata, bullet list, naka-bold na teksto, at mga absolute na `https://` link.
+1. **Declarative na JSON script (`data-policy-element`, inirerekomenda para sa Docusaurus, Astro, at static HTML)** — Magdagdag ng `<script id="cookiegate-policy" type="application/json">{"title":"...","markdown":"...","lastUpdated":"YYYY-MM-DD"}</script>` (kung saan naka-escape ang `<` bilang `\u003c` sa loob ng tekstong JSON) at idagdag ang `data-policy-element="cookiegate-policy"` katabi ng `data-banner-id` sa `<script>` tag ng CookieGate. Parehong opsyonal ang `title` at `lastUpdated`. Gumagana ito sa ilalim ng mahigpit na CSP nang walang inline na JavaScript. Kung nawawala ang tinutukoy na elemento, hindi ito `<script type="application/json">`, di-wasto ang JSON, o nabigo ang pag-validate ng patakaran, maayos na babalik ang CookieGate sa `embedded_privacy_policy` o `privacy_policy_url` ng Worker config sa halip na harangan ang banner.
+2. **Opsyon sa JavaScript (`window.CookieGateOptions.policy`)** — Itakda ang `{ title?, markdown, lastUpdated? }` bago i-load ang `/v1/banner.js`. Kung parehong nakatakda ang `window.CookieGateOptions.policy` at `data-policy-element`, mas mananaig ang `window.CookieGateOptions.policy`. Fail-closed ang mga di-wastong value sa `window.CookieGateOptions.policy` at pinananatiling naka-off ang opsyonal na pagsubaybay.
+
+```html
+<script id="cookiegate-policy" type="application/json">
+  {
+    "title": "Privacy Policy",
+    "lastUpdated": "2026-12-15",
+    "markdown": "# Privacy Policy\n\nWe collect only what you submit."
+  }
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  data-policy-element="cookiegate-policy"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+```
+
+- Kasama sa mga sinusuportahang syntax ang mga ATX (`#`) at Setext (`===` / `---`) heading, talata, bullet list, `**bold**` at `_italic_` na teksto, at mga absolute na `https://` link.
 - Awtomatikong inaalis ang panimulang YAML front matter, at nire-render ang raw HTML o MDX tag bilang naka-escape na plain text.
-- Tahasang magpasa ng wastong petsang `YYYY-MM-DD` sa `lastUpdated`. Ang mga di-wastong petsa, walang lamang nilalaman, o hindi naisarang front matter ay nagpapanatiling naka-off sa opsyonal na pagsubaybay.
+- Kung ibinigay ang `lastUpdated`, dapat itong maging wastong petsa sa kalendaryo na nasa format na `YYYY-MM-DD`.
 
 ## Halimbawa ng Integration sa Docusaurus \{#docusaurus-integration-example}
 

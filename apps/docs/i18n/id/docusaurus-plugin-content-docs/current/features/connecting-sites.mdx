@@ -108,11 +108,31 @@ Pastikan tag manager, skrip pelacakan, page view otomatis, dan session replay te
 
 ## Menyediakan Markdown Kebijakan dari Situs Host \{#supplying-policy-markdown-from-the-host-site}
 
-Atur `window.CookieGateOptions.policy` sebelum memuat `/v1/banner.js` untuk merender Markdown langsung dari bundel situs Anda:
+Teruskan Markdown kebijakan privasi dari bundel situs Anda ke dalam modal CookieGate dengan salah satu dari dua cara yang aman dari XSS (menggantikan tautan eksternal `privacy_policy_url` pada halaman tersebut):
 
-- Sintaks yang didukung meliputi heading, paragraf, daftar berpoin, teks tebal, dan tautan `https://` absolut.
+1. **Skrip JSON deklaratif (`data-policy-element`, direkomendasikan untuk Docusaurus, Astro, dan HTML statis)** — Tambahkan `<script id="cookiegate-policy" type="application/json">{"title":"...","markdown":"...","lastUpdated":"YYYY-MM-DD"}</script>` (dengan `<` di-escape sebagai `\u003c` di dalam teks JSON) dan tambahkan `data-policy-element="cookiegate-policy"` bersama `data-banner-id` pada tag `<script>` CookieGate. Baik `title` maupun `lastUpdated` bersifat opsional. Cara ini bekerja di bawah CSP ketat tanpa JavaScript inline. Jika elemen yang dirujuk tidak ada, bukan `<script type="application/json">`, JSON tidak valid, atau gagal validasi kebijakan, CookieGate akan beralih dengan aman ke `embedded_privacy_policy` atau `privacy_policy_url` dari konfigurasi Worker alih-alih memblokir banner.
+2. **Opsi JavaScript (`window.CookieGateOptions.policy`)** — Atur `{ title?, markdown, lastUpdated? }` sebelum memuat `/v1/banner.js`. Jika `window.CookieGateOptions.policy` dan `data-policy-element` sama-sama diatur, `window.CookieGateOptions.policy` diprioritaskan. Nilai `window.CookieGateOptions.policy` yang tidak valid akan gagal secara tertutup (fail closed) dan menjaga pelacakan opsional tetap nonaktif.
+
+```html
+<script id="cookiegate-policy" type="application/json">
+  {
+    "title": "Privacy Policy",
+    "lastUpdated": "2026-12-15",
+    "markdown": "# Privacy Policy\n\nWe collect only what you submit."
+  }
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  data-policy-element="cookiegate-policy"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+```
+
+- Sintaks yang didukung meliputi heading ATX (`#`) dan Setext (`===` / `---`), paragraf, daftar berpoin, teks tebal (`**bold**`) dan miring (`_italic_`), serta tautan `https://` absolut.
 - Front matter YAML di awal dihapus secara otomatis, sedangkan tag HTML mentah atau MDX dirender sebagai teks biasa yang di-escape.
-- Berikan tanggal `lastUpdated` berformat `YYYY-MM-DD` yang valid secara eksplisit. Tanggal tidak valid, konten kosong, atau front matter yang tidak ditutup akan menjaga pelacakan opsional tetap nonaktif.
+- Jika `lastUpdated` disediakan, nilainya harus berupa tanggal kalender `YYYY-MM-DD` yang valid.
 
 ## Contoh Integrasi Docusaurus \{#docusaurus-integration-example}
 

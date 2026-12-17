@@ -426,7 +426,6 @@ function handleBannerConfigGet(
     entity_name: banner['entity_name'],
     ...((banner['privacy_policy_url'] !== undefined) ? { privacy_policy_url: banner['privacy_policy_url'] } : {}),
     ...((banner['embedded_privacy_policy'] !== undefined) ? { embedded_privacy_policy: banner['embedded_privacy_policy'] } : {}),
-    ...((banner['terms_url'] !== undefined) ? { terms_url: banner['terms_url'] } : {}),
     policy_version: banner['policy_version'],
     dismissible: banner['dismissible'],
     show_location: banner['show_location'],

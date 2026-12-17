@@ -1,6 +1,6 @@
 {
   "name": "cookiegate",
-  "version": "1.2.0",
+  "version": "2.0.0",
   "description": "Self-hosted Cloudflare Workers cookie and consent banner for any website",
   "keywords": [
     "cookie-banner",
@@ -78,7 +78,7 @@
     "node": "^22 || ^24 || ^26"
   },
   "dependencies": {
-    "@cbnventures/nova": "0.65.0",
+    "@cbnventures/nova": "0.66.0",
     "chalk": "6.0.0",
     "commander": "15.0.0",
     "prompts": "2.4.2",

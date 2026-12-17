@@ -72,8 +72,6 @@ describe('CookieGate built-in locales', () => {
         'policy_version_prefix',
         'privacy_modal_aria_label',
         'privacy_policy_link',
-        'required_label',
-        'terms_link',
       ]);
 
       expect(Object.keys(bundle['banner']).sort()).toEqual([

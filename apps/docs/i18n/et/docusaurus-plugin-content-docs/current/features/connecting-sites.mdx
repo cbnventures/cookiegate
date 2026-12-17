@@ -108,11 +108,31 @@ Hoia märgendihaldurid, jälgimisskriptid, automaatsed lehevaatamised ja seansis
 
 ## Poliitika Markdowni edastamine host-saidilt \{#supplying-policy-markdown-from-the-host-site}
 
-Määra `window.CookieGateOptions.policy` enne `/v1/banner.js` laadimist, et kuvada Markdown otse oma saidi pakist:
+Edasta privaatsuspoliitika Markdown oma saidi pakist CookieGate'i modaalaknasse ühel kahest XSS-turvalisest viisist (asendades sellel lehel mis tahes välise `privacy_policy_url` lingi):
 
-- Toetatud süntaks hõlmab pealkirju, lõike, täpploendeid, rasvast teksti ja absoluutseid `https://` linke.
+1. **Deklaratiivne JSON-skript (`data-policy-element`, soovitatav Docusauruse, Astro ja staatilise HTML-i jaoks)** — Lisa `<script id="cookiegate-policy" type="application/json">{"title":"...","markdown":"...","lastUpdated":"YYYY-MM-DD"}</script>` (kus `<` on JSON-tekstis kodeeritud kujul `\u003c`) ning lisa CookieGate'i `<script>`-märgendile atribuudi `data-banner-id` kõrvale `data-policy-element="cookiegate-policy"`. Nii `title` kui ka `lastUpdated` on valikulised. See töötab range CSP all ilma tekstisisese JavaScriptita. Kui viidatud element puudub, ei ole `<script type="application/json">`, sisaldab vigast JSON-i või ei läbi poliitika valideerimist, langeb CookieGate sujuvalt tagasi Workeri seadistuse väljale `embedded_privacy_policy` või `privacy_policy_url`, selle asemel et bännerit blokeerida.
+2. **JavaScripti valik (`window.CookieGateOptions.policy`)** — Määra `{ title?, markdown, lastUpdated? }` enne `/v1/banner.js` laadimist. Kui määratud on nii `window.CookieGateOptions.policy` kui ka `data-policy-element`, on ülimuslik `window.CookieGateOptions.policy`. Vigased `window.CookieGateOptions.policy` väärtused ebaõnnestuvad turvaliselt (fail-closed) ja hoiavad valikulise jälgimise välja lülitatuna.
+
+```html
+<script id="cookiegate-policy" type="application/json">
+  {
+    "title": "Privacy Policy",
+    "lastUpdated": "2026-12-15",
+    "markdown": "# Privacy Policy\n\nWe collect only what you submit."
+  }
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  data-policy-element="cookiegate-policy"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+```
+
+- Toetatud süntaks hõlmab ATX (`#`) ja Setext (`===` / `---`) pealkirju, lõike, täpploendeid, rasvast (`**bold**`) ja kaldkirjas (`_italic_`) teksti ning absoluutseid `https://` linke.
 - Alguses olev YAML-päis (front matter) eemaldatakse automaatselt ning toores HTML või MDX-märgendid kuvatakse kodeeritud lihttekstina.
-- Edasta kehtiv `YYYY-MM-DD` kujul `lastUpdated` kuupäev selgesõnaliselt. Vigased kuupäevad, tühi sisu või sulgemata päis hoiavad valikulise jälgimise välja lülitatuna.
+- Kui `lastUpdated` on määratud, peab see olema kehtiv `YYYY-MM-DD` kalendrikuupäev.
 
 ## Docusauruse integratsiooni näide \{#docusaurus-integration-example}
 

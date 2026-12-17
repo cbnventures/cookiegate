@@ -5,6 +5,8 @@ import { PATTERN_CLOUDFLARE_ACCOUNT_ID, PATTERN_DNS_LABEL } from './regex.js';
 import type {
   Lib_Schema_BannerPresets,
   Lib_Schema_CollectBannerWarnings_Banner,
+  Lib_Schema_CollectBannerWarnings_MatchingOrigin,
+  Lib_Schema_CollectBannerWarnings_PolicyUrl,
   Lib_Schema_CollectBannerWarnings_RejectAll,
   Lib_Schema_CollectBannerWarnings_Returns,
   Lib_Schema_CollectBannerWarnings_Warnings,
@@ -684,18 +686,15 @@ const bannerTranslationSchema = z.object({
     description: z.string().min(1).optional(),
   }).strict()).optional(),
   privacy_policy_url: httpsUrlSchema.optional(),
-  terms_url: httpsUrlSchema.optional(),
   embedded_privacy_policy: embeddedPrivacyPolicySchema.optional(),
   ui: z.object({
     privacy_policy_link: z.string().min(1).optional(),
-    terms_link: z.string().min(1).optional(),
     dismiss_label: z.string().min(1).optional(),
     close_label: z.string().min(1).optional(),
     location_prefix: z.string().min(1).optional(),
     policy_version_prefix: z.string().min(1).optional(),
     gpc_notice: z.string().min(1).optional(),
     blocked_notice: z.string().min(1).optional(),
-    required_label: z.string().min(1).optional(),
     last_updated_prefix: z.string().min(1).optional(),
     privacy_modal_aria_label: z.string().min(1).optional(),
   }).strict().optional(),
@@ -860,7 +859,6 @@ export const bannerDefinitionSchema = z.object({
   entity_name: z.string().min(1),
   privacy_policy_url: httpsUrlSchema.optional(),
   embedded_privacy_policy: embeddedPrivacyPolicySchema.optional(),
-  terms_url: httpsUrlSchema.optional(),
   policy_version: z.string().min(1),
   allowed_origins: z.array(originSchema).min(1),
   preset: z.enum([
@@ -1274,7 +1272,6 @@ export function createDefaultBanner(overrides: Lib_Schema_CreateDefaultBanner_Ov
     name: 'Main Website',
     entity_name: 'Example Organization',
     privacy_policy_url: 'https://example.com/privacy',
-    terms_url: 'https://example.com/terms',
     policy_version: '2026-12-12',
     allowed_origins: ['https://example.com'],
     preset,
@@ -1360,6 +1357,30 @@ export function collectBannerWarnings(banner: Lib_Schema_CollectBannerWarnings_B
       warnings.push(
         `Banner "${banner['id']}": reject_all.first_screen is "never", so reject_all_regions only limits Reject all inside Preferences.`,
       );
+    }
+  }
+
+  if (banner['dismissible'] === false && banner['privacy_policy_url'] !== undefined) {
+    try {
+      const policyUrl: Lib_Schema_CollectBannerWarnings_PolicyUrl = new URL(banner['privacy_policy_url']);
+      const matchingOrigin: Lib_Schema_CollectBannerWarnings_MatchingOrigin = banner['allowed_origins'].find((origin) => {
+        try {
+          const allowedUrl: Lib_Schema_CollectBannerWarnings_PolicyUrl = new URL(origin);
+
+          return allowedUrl.origin === policyUrl.origin
+            || allowedUrl.hostname.toLowerCase() === policyUrl.hostname.toLowerCase();
+        } catch {
+          return false;
+        }
+      });
+
+      if (matchingOrigin !== undefined) {
+        warnings.push(
+          `Banner "${banner['id']}": dismissible is false and privacy_policy_url (${banner['privacy_policy_url']}) is on the same domain as allowed origin ${matchingOrigin}. Visitors cannot read a privacy policy page guarded by a blocking banner on the same domain. Use embedded_privacy_policy or host the policy on a separate domain.`,
+        );
+      }
+    } catch {
+      // Invalid URLs are rejected by schema validation.
     }
   }
 

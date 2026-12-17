@@ -108,11 +108,31 @@ Mantenha gestores de etiquetas, scripts de rastreio, visualizações de página 
 
 ## Fornecer Markdown da política a partir do site anfitrião \{#supplying-policy-markdown-from-the-host-site}
 
-Defina `window.CookieGateOptions.policy` antes de carregar `/v1/banner.js` para renderizar Markdown diretamente a partir do pacote do seu site:
+Passe o Markdown da política de privacidade a partir do pacote do seu site para a janela modal do CookieGate de uma de duas formas seguras contra XSS (substituindo qualquer ligação externa `privacy_policy_url` nessa página):
 
-- A sintaxe suportada inclui títulos, parágrafos, listas com marcadores, texto a negrito e ligações absolutas `https://`.
+1. **Script JSON declarativo (`data-policy-element`, recomendado para Docusaurus, Astro e HTML estático)** — Adicione `<script id="cookiegate-policy" type="application/json">{"title":"...","markdown":"...","lastUpdated":"YYYY-MM-DD"}</script>` (com `<` escapado como `\u003c` dentro do texto JSON) e adicione `data-policy-element="cookiegate-policy"` junto a `data-banner-id` na etiqueta `<script>` do CookieGate. Tanto `title` como `lastUpdated` são opcionais. Esta abordagem funciona sob CSP estrita sem JavaScript inline. Se o elemento referenciado estiver em falta, não for `<script type="application/json">`, contiver JSON inválido ou falhar a validação da política, o CookieGate recorre automaticamente a `embedded_privacy_policy` ou `privacy_policy_url` da configuração do Worker em vez de bloquear o banner.
+2. **Opção JavaScript (`window.CookieGateOptions.policy`)** — Defina `{ title?, markdown, lastUpdated? }` antes de carregar `/v1/banner.js`. Se tanto `window.CookieGateOptions.policy` como `data-policy-element` estiverem definidos, `window.CookieGateOptions.policy` tem precedência. Valores inválidos em `window.CookieGateOptions.policy` falham de forma segura (fail closed) e mantêm o rastreio opcional desativado.
+
+```html
+<script id="cookiegate-policy" type="application/json">
+  {
+    "title": "Privacy Policy",
+    "lastUpdated": "2026-12-15",
+    "markdown": "# Privacy Policy\n\nWe collect only what you submit."
+  }
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  data-policy-element="cookiegate-policy"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+```
+
+- A sintaxe suportada inclui títulos ATX (`#`) e Setext (`===` / `---`), parágrafos, listas com marcadores, texto a negrito (`**bold**`) e itálico (`_italic_`), e ligações absolutas `https://`.
 - O front matter YAML inicial é removido automaticamente, e etiquetas HTML ou MDX em bruto são apresentadas como texto simples escapado.
-- Passe explicitamente uma data `lastUpdated` válida no formato `YYYY-MM-DD`. Datas inválidas, conteúdo vazio ou front matter por fechar mantêm o rastreio opcional desativado.
+- Se `lastUpdated` for fornecido, tem de ser uma data de calendário válida no formato `YYYY-MM-DD`.
 
 ## Exemplo de integração com Docusaurus \{#docusaurus-integration-example}
 

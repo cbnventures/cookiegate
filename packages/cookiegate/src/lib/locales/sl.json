@@ -1,14 +1,12 @@
 {
   "ui": {
     "privacy_policy_link": "Politika zasebnosti",
-    "terms_link": "Pogoji",
     "dismiss_label": "Opusti",
     "close_label": "Zapri",
     "location_prefix": "Lokacija",
     "policy_version_prefix": "Različica politike",
     "gpc_notice": "Sledenje izklopljeno (Global Privacy Control)",
     "blocked_notice": "Sledenje je na tej strani izklopljeno",
-    "required_label": "Nujno",
     "last_updated_prefix": "Nazadnje posodobljeno",
     "privacy_modal_aria_label": "Nastavitve zasebnosti"
   },

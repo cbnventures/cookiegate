@@ -84,7 +84,7 @@ CookieGate 預設會與您網站目前的配色模式同步（`config.json` 中�
 四款內建版型在淺色與深色模式下皆開箱即用，您也可以從主網站疊加或完全取代樣式：
 
 - **CSS 自訂屬性** — 在 `:root` 或 `#cookiegate-root` 上設定變數即可穿透 Shadow DOM 邊界繼承：`--cg-bg`、`--cg-surface`、`--cg-fg`、`--cg-muted`、`--cg-accent`、`--cg-accent-fg`、`--cg-border`、`--cg-radius`、`--cg-shadow`、`--cg-font`、`--cg-mask-bg`、`--cg-glass-bg`、`--cg-btn-bg`、`--cg-btn-hover`、`--cg-btn-hover-border`、`--cg-btn-border`、`--cg-toggle-off-bg`、`--cg-toggle-knob`、`--cg-toggle-border`、`--cg-focus`、`--cg-focus-width` 與 `--cg-focus-offset`。未設定的變數會維持內建外觀。請為 `--cg-focus-width` 與 `--cg-focus-offset` 使用 `2px` 這類長度值；無效的值會讓焦點外框消失。
-- **Shadow Parts（`::part`）** — 直接從主網站 CSS 使用 `#cookiegate-root::part(...)` 指定元素：`root`、`mask`、`card`、`header`、`title`、`description`、`location`、`links`、`actions`、`button`、`button-accept`、`button-reject`、`button-preferences`、`button-save`、`preferences`、`tag`、`toggle`、`policy-version`、`link`（所有連結，另有 `link-policy`、`link-privacy`、`link-terms` 與 `link-dismiss`）、`modal`、`modal-header`、`modal-title`、`modal-body` 與 `modal-close`。
+- **Shadow Parts（`::part`）** — 直接從主網站 CSS 使用 `#cookiegate-root::part(...)` 指定元素：`root`、`mask`、`card`、`header`、`title`、`description`、`location`、`links`、`actions`、`button`、`button-accept`、`button-reject`、`button-preferences`、`button-save`、`preferences`、`tag`、`toggle`、`policy-version`、`link`（所有連結，另有 `link-policy`、`link-privacy` 與 `link-dismiss`）、`modal`、`modal-header`、`modal-title`、`modal-body` 與 `modal-close`。
 - **版型與位置屬性** — 宿主元素（`#cookiegate-root`）帶有 `data-cg-design`（`docs-native`、`minimal-bar`、`floating-card` 或 `frosted-glass`）與 `data-cg-position`（`bottom-right`、`bottom-left` 或 `bottom-bar`）屬性，值依序取自主網站選項、管理員設定，皆未設定時則為 `docs-native` 與 `bottom-right`，並會在橫幅重新繪製或開啟**偏好設定**時隨時更新。可用 `[id="cookiegate-root"][data-cg-design="frosted-glass"]::part(card)` 這類選擇器針對單一版型或位置設定樣式；其權重低於 `#cookiegate-root` 規則，因此一般規則也請寫成 `[id="cookiegate-root"]::part(…)`。
 - **注入 CSS 與樣式表** — 在 `window.CookieGateOptions` 中傳入 `customCss`（透過 `textContent` 插入）、`stylesheets`（樣式表網址陣列）與 `styleMode`：
   - `'extend'`（預設）會先載入 CookieGate 內建佈景主題，再將 `stylesheets` 與 `customCss` 疊加在上方。
@@ -107,12 +107,12 @@ window.CookieGateOptions = {
 
 ## 多語系（i18n）與 RTL \{#multi-language-i18n-and-rtl}
 
-CookieGate 支援在地化的橫幅文案、標籤說明、法律連結與內建介面文字，並自動提供由右至左（RTL）版面鏡像：
+CookieGate 支援在地化的橫幅文案、標籤說明、隱私權政策與內建介面文字，並自動提供由右至左（RTL）版面鏡像：
 
 - **自動語系偵測（`locale: 'auto'`）** — 依優先順序解析：明確指定的 `CookieGateOptions.locale` / `window.CookieGate.setLocale(tag)` -> 主網站的 `<html lang="...">`（透過 `MutationObserver` 即時監聽）-> `navigator.languages` / `navigator.language` -> 橫幅的 `default_locale`（`"en"`）。
 - **完整比對至主語系退回** — 優先比對標準化的完整 BCP-47 標籤（例如 `fr-ca`），接著比對主要語言子標籤（`fr`），最後退回至基礎橫幅文案。
-- **內建介面文字** — 內建 34 種語言、共 36 個語系檔（葡萄牙語與中文各有兩個：`pt-BR`/`pt-PT` 與 `zh-Hans`/`zh-Hant`）的預設標籤（隱私權政策、使用條款、關閉、所在地區、政策版本、必要、GPC／已封鎖提示、最後更新）：`ar`、`bg`、`bn`、`cs`、`da`、`de`、`en`、`es`、`et`、`fa`、`fil`、`fr`、`he`、`hi`、`hu`、`id`、`is`、`it`、`ja`、`ko`、`nb`、`nl`、`pl`、`pt-BR`、`pt-PT`、`ru`、`sl`、`sr`、`sv`、`tk`、`tr`、`uk`、`ur`、`vi`、`zh-Hans`、`zh-Hant`。其餘語系退回英文。
-- **設定檔與主網站覆寫** — 可在 `config.json` 中為每個橫幅定義 `default_locale` 與 `translations`，或從網站傳入 `CookieGateOptions.translations`（例如搭配 Docusaurus i18n）依語系覆寫 `banner`、`tags`、`privacy_policy_url`、`terms_url`、`embedded_privacy_policy` 或 `ui` 標籤。
+- **內建介面文字** — 內建 34 種語言、共 36 個語系檔（葡萄牙語與中文各有兩個：`pt-BR`/`pt-PT` 與 `zh-Hans`/`zh-Hant`）的預設標籤（隱私權政策、關閉、所在地區、政策版本、GPC／已封鎖提示、最後更新）：`ar`、`bg`、`bn`、`cs`、`da`、`de`、`en`、`es`、`et`、`fa`、`fil`、`fr`、`he`、`hi`、`hu`、`id`、`is`、`it`、`ja`、`ko`、`nb`、`nl`、`pl`、`pt-BR`、`pt-PT`、`ru`、`sl`、`sr`、`sv`、`tk`、`tr`、`uk`、`ur`、`vi`、`zh-Hans`、`zh-Hant`。其餘語系退回英文。
+- **設定檔與主網站覆寫** — 可在 `config.json` 中為每個橫幅定義 `default_locale` 與 `translations`，或從網站傳入 `CookieGateOptions.translations`（例如搭配 Docusaurus i18n）依語系覆寫 `banner`、`tags`、`privacy_policy_url`、`embedded_privacy_policy` 或 `ui` 標籤。
 - **RTL 版面鏡像** — 針對 `ar`、`he`、`fa` 與 `ur` 自動在 Shadow DOM 外層設定 `lang` 與 `dir="rtl"`，讓文字方向、清單與切換開關自然鏡像。
 - **重視隱私的記錄** — `/v1/consent` 的資料格式維持不變，絕不將瀏覽器語系或語言標頭傳送至 Cloudflare KV。
 

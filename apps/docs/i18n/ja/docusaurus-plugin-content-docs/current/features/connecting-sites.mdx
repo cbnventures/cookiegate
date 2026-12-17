@@ -108,11 +108,31 @@ window.CookieGate.onConsent('google_analytics', () => {
 
 ## ホストサイトからポリシーMarkdownを渡す \{#supplying-policy-markdown-from-the-host-site}
 
-`/v1/banner.js` を読み込む前に `window.CookieGateOptions.policy` を設定すると、サイトのバンドルからMarkdownを直接レンダリングできます。
+サイトのバンドルからCookieGateのモーダルへプライバシーポリシーのMarkdownを渡すには、XSSに対して安全な次の2つの方法のいずれかを使用できます（そのページ上の外部 `privacy_policy_url` リンクを置き換えます）。
 
-- 見出し、段落、箇条書きリスト、太字、絶対パスの `https://` リンクに対応しています。
+1. **宣言的JSONスクリプト（`data-policy-element`、Docusaurus・Astro・静的HTMLに推奨）** — `<script id="cookiegate-policy" type="application/json">{"title":"...","markdown":"...","lastUpdated":"YYYY-MM-DD"}</script>`（JSONテキスト内の `<` は `\u003c` としてエスケープ）を配置し、CookieGateの `<script>` タグに `data-banner-id` と並べて `data-policy-element="cookiegate-policy"` を追加します。`title` と `lastUpdated` はどちらも任意です。インラインJavaScriptを使わないため、厳格なCSP下でも動作します。参照先の要素が存在しない、`<script type="application/json">` ではない、JSONが不正、またはポリシー検証に失敗した場合でも、CookieGateはバナーをブロックせず、Worker設定の `embedded_privacy_policy` または `privacy_policy_url` へ安全にフォールバックします。
+2. **JavaScriptオプション（`window.CookieGateOptions.policy`）** — `/v1/banner.js` を読み込む前に `{ title?, markdown, lastUpdated? }` を設定します。`window.CookieGateOptions.policy` と `data-policy-element` の両方が設定されている場合は、`window.CookieGateOptions.policy` が優先されます。`window.CookieGateOptions.policy` に無効な値が渡された場合はフェイルクローズとなり、任意トラッキングはオフのままになります。
+
+```html
+<script id="cookiegate-policy" type="application/json">
+  {
+    "title": "Privacy Policy",
+    "lastUpdated": "2026-12-15",
+    "markdown": "# Privacy Policy\n\nWe collect only what you submit."
+  }
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  data-policy-element="cookiegate-policy"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+```
+
+- ATX（`#`）および Setext（`===` / `---`）見出し、段落、箇条書きリスト、太字（`**bold**`）と斜体（`_italic_`）、絶対パスの `https://` リンクに対応しています。
 - 先頭のYAMLフロントマターは自動で除去され、生のHTMLやMDXタグはエスケープ済みのプレーンテキストとして表示されます。
-- 有効な `YYYY-MM-DD` 形式の `lastUpdated` 日付を明示的に渡してください。無効な日付、空の本文、閉じられていないフロントマターがある場合は任意トラッキングがオフのままになります。
+- `lastUpdated` を指定する場合は、有効な `YYYY-MM-DD` 形式のカレンダー日付である必要があります。
 
 ## Docusaurus連携の例 \{#docusaurus-integration-example}
 

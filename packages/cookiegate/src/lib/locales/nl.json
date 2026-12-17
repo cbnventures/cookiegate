@@ -1,14 +1,12 @@
 {
   "ui": {
     "privacy_policy_link": "Privacybeleid",
-    "terms_link": "Voorwaarden",
     "dismiss_label": "Verbergen",
     "close_label": "Sluiten",
     "location_prefix": "Locatie",
     "policy_version_prefix": "Beleidsversie",
     "gpc_notice": "Tracking uit (Global Privacy Control)",
     "blocked_notice": "Tracking uit op deze pagina",
-    "required_label": "Noodzakelijk",
     "last_updated_prefix": "Laatst bijgewerkt",
     "privacy_modal_aria_label": "Privacyvoorkeuren"
   },

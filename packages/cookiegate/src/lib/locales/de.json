@@ -1,14 +1,12 @@
 {
   "ui": {
     "privacy_policy_link": "Datenschutzerklärung",
-    "terms_link": "Nutzungsbedingungen",
     "dismiss_label": "Ausblenden",
     "close_label": "Schließen",
     "location_prefix": "Standort",
     "policy_version_prefix": "Richtlinienversion",
     "gpc_notice": "Tracking deaktiviert (Global Privacy Control)",
     "blocked_notice": "Tracking auf dieser Seite deaktiviert",
-    "required_label": "Erforderlich",
     "last_updated_prefix": "Zuletzt aktualisiert",
     "privacy_modal_aria_label": "Datenschutzeinstellungen"
   },

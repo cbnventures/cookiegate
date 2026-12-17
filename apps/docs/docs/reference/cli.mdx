@@ -80,12 +80,11 @@ Every direct command accepts `-c, --config <path>` or `-w, --worker <name>` (exc
 |----------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------|
 | `--id <id>`                                        | Unique lowercase banner slug (required).                                                                              |
 | `--name <name>`                                    | Internal display name shown in the CLI and interactive menu.                                                          |
-| `--entity-name <name>`                             | Organization name displayed in the banner and hosted privacy policy page.                                             |
+| `--entity-name <name>`                             | Organization name shown on the hosted privacy policy page.                                                            |
 | `--privacy-url <url>`                              | External `https://` privacy policy URL.                                                                               |
 | `--embedded-policy-title <title>`                  | Title for an inline Markdown privacy policy.                                                                          |
 | `--embedded-policy-updated <date>`                 | Calendar date (`YYYY-MM-DD`) for an inline Markdown privacy policy.                                                   |
 | `--embedded-policy-body <body>`                    | Markdown body for an inline privacy policy.                                                                           |
-| `--terms-url <url>`                                | Optional `https://` Terms of Use link.                                                                                |
 | `--policy-version <version>`                       | Version string saved with decisions; bump to re-prompt returning visitors.                                            |
 | `--consent-max-age-days <days>`                    | Days a saved choice stays valid before the banner asks again (default `365`).                                         |
 | `--origin <origin>`                                | Allowed origin for `banner add` (repeatable).                                                                         |

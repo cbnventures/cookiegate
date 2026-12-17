@@ -108,11 +108,31 @@ Haltu merkjasöfnum (tag managers), rakningarskriftum, sjálfvirkum síðufletti
 
 ## Útvega Markdown-stefnu frá hýsilvef \{#supplying-policy-markdown-from-the-host-site}
 
-Stilltu `window.CookieGateOptions.policy` áður en `/v1/banner.js` hleðst inn til að birta Markdown beint úr pakka vefsins þíns:
+Sendu Markdown-persónuverndarstefnu úr pakka vefsins þíns inn í glugga CookieGate á annan af tveimur XSS-öruggum vegum (kemur í stað ytri `privacy_policy_url`-tengils á þeirri síðu):
 
-- Studd málskipan felur í sér fyrirsagnir, málsgreinar, punktalista, feitletrun og fullar `https://` slóðir.
+1. **Yfirlýsingar-JSON-skrifta (`data-policy-element`, mælt með fyrir Docusaurus, Astro og kyrrstætt HTML)** — Bættu við `<script id="cookiegate-policy" type="application/json">{"title":"...","markdown":"...","lastUpdated":"YYYY-MM-DD"}</script>` (með `<` umritað sem `\u003c` inni í JSON-textanum) og bættu við `data-policy-element="cookiegate-policy"` við hlið `data-banner-id` á CookieGate `<script>`-merkinu. Bæði `title` og `lastUpdated` eru valfrjáls. Þetta virkar undir strangri CSP-stefnu án innfellds JavaScript. Ef vísaða einingin vantar, er ekki `<script type="application/json">`, er ógilt JSON eða stenst ekki sannprófun stefnu, fellur CookieGate mjúklega aftur á `embedded_privacy_policy` eða `privacy_policy_url` í Worker-stillingunum í stað þess að loka á borðann.
+2. **JavaScript-valkostur (`window.CookieGateOptions.policy`)** — Stilltu `{ title?, markdown, lastUpdated? }` áður en `/v1/banner.js` hleðst inn. Ef bæði `window.CookieGateOptions.policy` og `data-policy-element` eru stillt hefur `window.CookieGateOptions.policy` forgang. Ógild `window.CookieGateOptions.policy`-gildi falla í lokað öryggisástand (fail closed) og halda valfrjálsri rakningu slökktri.
+
+```html
+<script id="cookiegate-policy" type="application/json">
+  {
+    "title": "Privacy Policy",
+    "lastUpdated": "2026-12-15",
+    "markdown": "# Privacy Policy\n\nWe collect only what you submit."
+  }
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  data-policy-element="cookiegate-policy"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+```
+
+- Studd málskipan felur í sér ATX- (`#`) og Setext-fyrirsagnir (`===` / `---`), málsgreinar, punktalista, feitletrun (`**bold**`) og skáletrun (`_italic_`), og fullar `https://` slóðir.
 - YAML-haus (front matter) í upphafi er fjarlægður sjálfkrafa og hrátt HTML eða MDX-merki birtast sem varinn venjulegur texti.
-- Sendu gilda `YYYY-MM-DD` `lastUpdated`-dagsetningu beint. Ógildar dagsetningar, tómt efni eða ólokaður YAML-haus halda valfrjálsri rakningu slökktri.
+- Ef `lastUpdated` er gefið upp verður það að vera gild `YYYY-MM-DD`-dagsetning.
 
 ## Dæmi um Docusaurus-samþættingu \{#docusaurus-integration-example}
 

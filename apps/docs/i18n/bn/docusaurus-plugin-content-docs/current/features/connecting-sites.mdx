@@ -108,11 +108,31 @@ window.CookieGate.onConsent('google_analytics', () => {
 
 ## হোস্ট সাইট থেকে নীতি Markdown সরবরাহ করা \{#supplying-policy-markdown-from-the-host-site}
 
-আপনার সাইট বান্ডেল থেকেই সরাসরি Markdown রেন্ডার করতে `/v1/banner.js` লোড করার আগে `window.CookieGateOptions.policy` সেট করুন:
+দুটি XSS-নিরাপদ উপায়ের যেকোনো একটিতে আপনার সাইট বান্ডেল থেকে গোপনীয়তা নীতির Markdown CookieGate-এর মোডালে পাস করুন (যা সেই পেজের যেকোনো বাইরের `privacy_policy_url` লিঙ্ক প্রতিস্থাপন করে):
 
-- সমর্থিত সিনট্যাক্সের মধ্যে রয়েছে হেডিং, প্যারাগ্রাফ, বুলেট লিস্ট, বোল্ড লেখা এবং অ্যাবসোলিউট `https://` লিঙ্ক।
+1. **ডিক্লারেটিভ JSON স্ক্রিপ্ট (`data-policy-element`, Docusaurus, Astro এবং স্ট্যাটিক HTML-এর জন্য সুপারিশকৃত)** — `<script id="cookiegate-policy" type="application/json">{"title":"...","markdown":"...","lastUpdated":"YYYY-MM-DD"}</script>` যোগ করুন (JSON টেক্সটের ভেতরে `<` অক্ষরটি `\u003c` হিসেবে এস্কেপ করে) এবং CookieGate `<script>` ট্যাগে `data-banner-id`-এর পাশে `data-policy-element="cookiegate-policy"` যোগ করুন। `title` এবং `lastUpdated` উভয়ই ঐচ্ছিক। এটি ইনলাইন JavaScript ছাড়াই কঠোর CSP-এর অধীনে কাজ করে। উল্লেখিত এলিমেন্টটি না থাকলে, `<script type="application/json">` না হলে, অবৈধ JSON হলে, অথবা নীতি যাচাইয়ে ব্যর্থ হলে, CookieGate ব্যানার ব্লক না করে স্বয়ংক্রিয়ভাবে Worker কনফিগের `embedded_privacy_policy` বা `privacy_policy_url`-এ ফলব্যাক করে।
+2. **JavaScript অপশন (`window.CookieGateOptions.policy`)** — `/v1/banner.js` লোড করার আগে `{ title?, markdown, lastUpdated? }` সেট করুন। `window.CookieGateOptions.policy` এবং `data-policy-element` উভয়ই সেট করা থাকলে `window.CookieGateOptions.policy` অগ্রাধিকার পায়। অবৈধ `window.CookieGateOptions.policy` মান fail-closed হিসেবে ব্যর্থ হয় এবং ঐচ্ছিক ট্র্যাকিং বন্ধ রাখে।
+
+```html
+<script id="cookiegate-policy" type="application/json">
+  {
+    "title": "Privacy Policy",
+    "lastUpdated": "2026-12-15",
+    "markdown": "# Privacy Policy\n\nWe collect only what you submit."
+  }
+</script>
+<script
+  src="https://consent.example.com/v1/banner.js"
+  data-banner-id="main-site"
+  data-policy-element="cookiegate-policy"
+  referrerpolicy="no-referrer"
+  defer
+></script>
+```
+
+- সমর্থিত সিনট্যাক্সের মধ্যে রয়েছে ATX (`#`) এবং Setext (`===` / `---`) হেডিং, প্যারাগ্রাফ, বুলেট লিস্ট, `**bold**` ও `_italic_` লেখা এবং অ্যাবসোলিউট `https://` লিঙ্ক।
 - শুরুর YAML ফ্রন্ট ম্যাটার স্বয়ংক্রিয়ভাবে বাদ দেওয়া হয় এবং র HTML বা MDX ট্যাগ এস্কেপড প্লেইন টেক্সট হিসেবে রেন্ডার হয়।
-- একটি বৈধ `YYYY-MM-DD` `lastUpdated` তারিখ স্পষ্টভাবে দিন। অবৈধ তারিখ, খালি কন্টেন্ট বা অসম্পূর্ণ ফ্রন্ট ম্যাটার থাকলে ঐচ্ছিক ট্র্যাকিং বন্ধ থাকে।
+- যদি `lastUpdated` দেওয়া হয়, তবে সেটি অবশ্যই একটি বৈধ `YYYY-MM-DD` ক্যালেন্ডার তারিখ হতে হবে।
 
 ## Docusaurus ইন্টিগ্রেশন উদাহরণ \{#docusaurus-integration-example}
 

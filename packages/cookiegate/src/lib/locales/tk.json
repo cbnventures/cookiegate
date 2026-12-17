@@ -1,14 +1,12 @@
 {
   "ui": {
     "privacy_policy_link": "Gizlinlik syýasaty",
-    "terms_link": "Şertler",
     "dismiss_label": "Ýap",
     "close_label": "Ýap",
     "location_prefix": "Ýerleşýän ýeri",
     "policy_version_prefix": "Syýasat wersiýasy",
     "gpc_notice": "Yzarlama öçürilen (Global Privacy Control)",
     "blocked_notice": "Bu sahypada yzarlama öçürilen",
-    "required_label": "Hökmany",
     "last_updated_prefix": "Soňky täzelenme",
     "privacy_modal_aria_label": "Gizlinlik sazlamalary"
   },

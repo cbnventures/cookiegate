@@ -1,14 +1,12 @@
 {
   "ui": {
     "privacy_policy_link": "Політика конфіденційності",
-    "terms_link": "Умови",
     "dismiss_label": "Приховати",
     "close_label": "Закрити",
     "location_prefix": "Розташування",
     "policy_version_prefix": "Версія політики",
     "gpc_notice": "Відстеження вимкнено (Global Privacy Control)",
     "blocked_notice": "Відстеження на цій сторінці вимкнено",
-    "required_label": "Обов'язково",
     "last_updated_prefix": "Останнє оновлення",
     "privacy_modal_aria_label": "Налаштування конфіденційності"
   },
