@@ -125,6 +125,7 @@ describe('CookieGate CLI commands', () => {
       config: configPath,
       id: 'docs-site',
       design: 'minimal-bar',
+      position: 'center',
       theme: 'light',
       rejectAll: 'preferences-only',
       unknownRegionMode: 'opt-in',
@@ -144,6 +145,8 @@ describe('CookieGate CLI commands', () => {
 
       if (updatedDocs !== undefined) {
         expect(updatedDocs['design']).toBe('minimal-bar');
+
+        expect(updatedDocs['position']).toBe('center');
 
         expect(updatedDocs['theme']).toBe('light');
 

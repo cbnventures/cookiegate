@@ -69,6 +69,8 @@ Clicking **Preferences** expands flat per-tag toggles for each configured tracki
 
 Clicking **Privacy Policy** opens the rendered Markdown policy inside a scrollable modal with its `last_updated` date and a fixed header **Close** button.
 
+The modal renders headings, bullet lists, `**bold**`, `_italic_`, HTTPS links, email links (`mailto:` with a plain address; these open the visitor's email app instead of a new tab), `` `inline code` ``, and pipe tables (a header row, then a `| --- |` row; colons such as `:---:` align a column). Wide tables scroll sideways on narrow screens. A table can have up to 32 columns and 300 rows; past that, the extra lines show as plain text. HTML tags, anything inside inline code, and links with any other scheme or with extras such as `?subject=` show as plain text.
+
 <img src={policyModalPreview} alt="CookieGate embedded Markdown privacy policy modal preview" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
 
 ## Light and Dark Mode
@@ -83,9 +85,9 @@ CookieGate syncs with your site's active color mode by default (`theme: "auto"` 
 
 All four built-in designs work out of the box in light and dark modes, and you can layer or replace styles from your host site:
 
-- **CSS Custom Properties** — Set variables on `:root` or `#cookiegate-root` to inherit across the Shadow DOM boundary: `--cg-bg`, `--cg-surface`, `--cg-fg`, `--cg-muted`, `--cg-accent`, `--cg-accent-fg`, `--cg-border`, `--cg-radius`, `--cg-shadow`, `--cg-font`, `--cg-mask-bg`, `--cg-glass-bg`, `--cg-btn-bg`, `--cg-btn-hover`, `--cg-btn-hover-border`, `--cg-btn-border`, `--cg-toggle-off-bg`, `--cg-toggle-knob`, `--cg-toggle-border`, `--cg-focus`, `--cg-focus-width`, and `--cg-focus-offset`. Unset variables keep the built-in look. Use lengths such as `2px` for `--cg-focus-width` and `--cg-focus-offset`; an invalid value removes the focus ring.
+- **CSS Custom Properties** — Set variables on `:root` or `#cookiegate-root` to inherit across the Shadow DOM boundary: `--cg-bg`, `--cg-surface`, `--cg-fg`, `--cg-muted`, `--cg-accent`, `--cg-accent-fg`, `--cg-border`, `--cg-radius`, `--cg-shadow`, `--cg-font`, `--cg-mask-bg`, `--cg-glass-bg`, `--cg-center-max-width`, `--cg-btn-bg`, `--cg-btn-hover`, `--cg-btn-hover-border`, `--cg-btn-border`, `--cg-toggle-off-bg`, `--cg-toggle-knob`, `--cg-toggle-border`, `--cg-focus`, `--cg-focus-width`, and `--cg-focus-offset`. Unset variables keep the built-in look. Use lengths such as `2px` for `--cg-focus-width` and `--cg-focus-offset`; an invalid value removes the focus ring.
 - **Shadow Parts (`::part`)** — Target elements directly from host CSS using `#cookiegate-root::part(...)`: `root`, `mask`, `card`, `header`, `title`, `description`, `location`, `links`, `actions`, `button`, `button-accept`, `button-reject`, `button-preferences`, `button-save`, `preferences`, `tag`, `toggle`, `policy-version`, `link` (every link, plus `link-policy`, `link-privacy`, and `link-dismiss`), `modal`, `modal-header`, `modal-title`, `modal-body`, and `modal-close`.
-- **Design and position attributes** — The host element (`#cookiegate-root`) carries `data-cg-design` (`docs-native`, `minimal-bar`, `floating-card`, or `frosted-glass`) and `data-cg-position` (`bottom-right`, `bottom-left`, or `bottom-bar`), set to the host option, else the admin setting, else `docs-native` and `bottom-right`, and kept current whenever the banner redraws or **Preferences** opens. Target one design or position with a selector such as `[id="cookiegate-root"][data-cg-design="frosted-glass"]::part(card)`; it ranks below `#cookiegate-root` rules, so write your general rules as `[id="cookiegate-root"]::part(…)` too.
+- **Design and position attributes** — The host element (`#cookiegate-root`) carries `data-cg-design` (`docs-native`, `minimal-bar`, `floating-card`, or `frosted-glass`) and `data-cg-position` (`bottom-right`, `bottom-left`, `bottom-bar`, or `center`), set to the host option, else the admin setting, else `docs-native` and `bottom-right`, and kept current whenever the banner redraws or **Preferences** opens. Target one design or position with a selector such as `[id="cookiegate-root"][data-cg-design="frosted-glass"]::part(card)`; it ranks below `#cookiegate-root` rules, so write your general rules as `[id="cookiegate-root"]::part(…)` too.
 - **Injected CSS and Stylesheets** — Pass `customCss` (inserted via `textContent`), `stylesheets` (array of stylesheet URLs), and `styleMode` in `window.CookieGateOptions`:
   - `'extend'` (default) loads CookieGate's built-in theme first, then layers `stylesheets` and `customCss` on top.
   - `'replace'` omits the built-in visual skin (keeping only `[hidden]` and `box-sizing: border-box`) so your site can supply a complete design from scratch.
@@ -150,8 +152,8 @@ npx cookiegate banner edit --id main-site \
   --reject-all as-required
 ```
 
-- **Position (`position`)** — Place the prompt at `bottom-bar`, `bottom-left`, or `bottom-right` (default `bottom-right`).
-- **Dismissal and backdrop (`dismissible`)** — Defaults to `true` (no backdrop mask). Set `false` (`--no-dismissible`) to open the banner in a native `<dialog>` modal with a dimmed blocking backdrop so visitors must choose before using the page; the Privacy Policy link remains clickable before consenting.
+- **Position (`position`)** — Place the prompt at `bottom-bar`, `bottom-left`, `bottom-right` (default), or `center` (centered dialog with a dimmed backdrop; clicking the backdrop or pressing Escape dismisses it when `dismissible` is `true`).
+- **Dismissal and backdrop (`dismissible`)** — Defaults to `true` (no backdrop mask on bottom positions). Set `false` (`--no-dismissible`) to open the banner in a native `<dialog>` modal with a dimmed blocking backdrop so visitors must choose before using the page; the Privacy Policy link remains clickable before consenting.
 - **Refusal button (`reject_all`)** — `first_screen` sets the first screen and `preferences` sets the **Preferences** panel. Each takes `"always"`, `"as-required"` (only in regions that need it), or `"never"`. The `strict` preset (default) uses `"always"` for both, while `balanced` and `permissive` use `"as-required"` on the first screen and `"always"` in **Preferences**. Add `reject_all_regions` to limit `"as-required"` to some of your opt-in regions. The older strings `"always"`, `"as-required"`, and `"preferences-only"` still work.
 - **Location display (`show_location`)** — Defaults to `false`. When `true`, displays the coarse Cloudflare country and region code detected for the request (display only).
 - **Host-site overrides** — Pages can override `theme`, `design`, `position`, `dismissible`, and `showLocation` in `window.CookieGateOptions` without affecting compliance settings in `config.json`.
@@ -161,7 +163,7 @@ npx cookiegate banner edit --id main-site \
 Every banner requires at least one of `privacy_policy_url` or `embedded_privacy_policy`.
 
 - **External URL (`privacy_policy_url`)** — Must be an `https://` URL. Visiting `/v1/banners/:id/privacy-policy` returns a `302` redirect to that URL when no embedded policy is set.
-- **Embedded Markdown (`embedded_privacy_policy`)** — Provide `{ title, body, last_updated }` with a `YYYY-MM-DD` calendar date. CookieGate renders the policy inside the banner modal and serves an escaped, light/dark-aware HTML page at `/v1/banners/:id/privacy-policy`.
+- **Embedded Markdown (`embedded_privacy_policy`)** — Provide `{ title, body, last_updated }` with a `YYYY-MM-DD` calendar date. CookieGate renders the policy inside the banner modal and serves a light/dark-aware HTML page at `/v1/banners/:id/privacy-policy` that renders the same Markdown. Without `last_updated`, both show the policy as plain text.
 
 :::tip
 Updating `last_updated` refreshes the date shown in the modal without resetting saved choices. Change `policy_version` when returning visitors need to decide again.

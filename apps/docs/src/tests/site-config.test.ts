@@ -20,6 +20,11 @@ describe('CookieGate docs configuration', () => {
     expect(config['presets']).toHaveProperty('0.1.cookieGate', {
       endpoint: 'https://crumbs.cbnventures.io',
       bannerId: 'cookiegate',
+      privacyPolicy: {
+        path: 'src/pages/website-privacy.mdx',
+        title: 'Website Privacy Addendum',
+        lastUpdated: '2026-12-22',
+      },
     });
 
     return;

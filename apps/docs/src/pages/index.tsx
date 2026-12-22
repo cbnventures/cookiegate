@@ -403,7 +403,7 @@ function Home(): Pages_Index_Home_Returns {
               }),
               description: translate({
                 id: 'homepage.features.embeddedPolicies.description',
-                message: 'Link an external HTTPS policy or embed Markdown with a last_updated date, rendered inside the Preferences modal and at /v1/banners/:id/privacy-policy.',
+                message: 'Link an external HTTPS policy or embed Markdown with a last_updated date, rendered in the policy popup and at /v1/banners/:id/privacy-policy.',
                 description: 'Feature description for embedded Markdown privacy policies.',
               }),
             },

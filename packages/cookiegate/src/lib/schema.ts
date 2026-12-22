@@ -910,6 +910,7 @@ export const bannerDefinitionSchema = z.object({
     'bottom-bar',
     'bottom-left',
     'bottom-right',
+    'center',
   ]).default('bottom-right'),
   tags: z.array(tagSchema).default(() => defaultTags.map((tag) => ({ ...tag }))),
   banner: bannerCopySchema.default(() => ({

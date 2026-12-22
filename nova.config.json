@@ -317,7 +317,8 @@
   },
   "agents": [
     "claude-code",
-    "codex"
+    "codex",
+    "gemini"
   ],
   "recipes": {
     "docker": {

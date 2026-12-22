@@ -176,11 +176,20 @@ describe('CookieGate multi-banner schema', () => {
         createDefaultBanner({
           id: 'handbook',
           design: 'docs-native',
+          position: 'center',
         }),
       ],
     });
 
     expect(config['banners']).toHaveLength(4);
+
+    const foundHandbook: Lib_SchemaTest_OptionalBanner = findBannerById(config, 'handbook');
+
+    expect(foundHandbook).toBeDefined();
+
+    if (foundHandbook !== undefined) {
+      expect(foundHandbook['position']).toBe('center');
+    }
 
     const foundDocs: Lib_SchemaTest_OptionalBanner = findBannerById(config, 'docs-site');
 

@@ -23,6 +23,7 @@ import {
 } from '../lib/schema.js';
 import { renderBannerScript } from './banner-script.js';
 import { landingPage } from './landing/page.js';
+import { policyMarkdownRendererSource } from './policy-markdown.js';
 
 import type {
   Worker_Index_Banner,
@@ -236,6 +237,73 @@ function escapeHtml(value: Worker_Index_String): Worker_Index_String {
 }
 
 /**
+ * Index - Strip Front Matter.
+ *
+ * Normalizes line endings and drops a leading YAML front matter block, matching
+ * the shared renderer, so the no-JavaScript fallback never shows policy metadata.
+ *
+ * @param {Worker_Index_String} body - Body.
+ *
+ * @returns {Worker_Index_String}
+ *
+ * @since 2.1.0
+ */
+function stripFrontMatter(body: Worker_Index_String): Worker_Index_String {
+  const lines: Worker_Index_StringList = body.replaceAll('\r\n', '\n').replaceAll('\r', '\n').split('\n');
+
+  if (lines[0] === undefined || lines[0].replace('\uFEFF', '').trimEnd() !== '---') {
+    return lines.join('\n');
+  }
+
+  const end: Worker_Index_Number = lines.findIndex((line, index) => {
+    if (index === 0) {
+      return false;
+    }
+
+    return line.trimEnd() === '---' || line.trimEnd() === '...';
+  });
+
+  return (end < 0) ? lines.join('\n') : lines.slice(end + 1).join('\n');
+}
+
+/**
+ * Index - Create Script Nonce.
+ *
+ * Generates a fresh base64 Content-Security-Policy nonce from 16 random bytes so
+ * only the policy page's own inline script can run.
+ *
+ * @returns {Worker_Index_String}
+ *
+ * @since 2.1.0
+ */
+function createScriptNonce(): Worker_Index_String {
+  const bytes: Worker_Index_Uint8Array = crypto.getRandomValues(new Uint8Array(16));
+
+  return btoa(String.fromCharCode(...bytes));
+}
+
+/**
+ * Index - Serialize Script JSON.
+ *
+ * Serializes a value as JSON that is safe inside an HTML script element by
+ * escaping characters that could close the element or start a comment.
+ *
+ * @param {Worker_Index_String} value - Value.
+ *
+ * @returns {Worker_Index_String}
+ *
+ * @since 2.1.0
+ */
+function serializeScriptJson(value: Worker_Index_String): Worker_Index_String {
+  return JSON.stringify(value)
+    .replaceAll('<', '\\u003c')
+    .replaceAll('>', '\\u003e')
+    .replaceAll('&', '\\u0026')
+    .replaceAll('\u2028', '\\u2028')
+    .replaceAll('\u2029', '\\u2029');
+}
+
+/**
  * Index - Resolve Policy Translation.
  *
  * Looks up a banner's per-locale translation entry by normalized exact tag
@@ -322,10 +390,38 @@ function renderEmbeddedPolicyPage(banner: Worker_Index_Banner, requestedLocale?:
   const safeEntity: Worker_Index_String = escapeHtml(banner['entity_name']);
   const safeVersionPrefix: Worker_Index_String = escapeHtml(policyVersionPrefix);
   const safeVersion: Worker_Index_String = escapeHtml(banner['policy_version']);
-  const safeBody: Worker_Index_String = escapeHtml(embedded['body'])
+  const renderMarkdown: Worker_Index_Boolean = embedded['last_updated'] !== undefined;
+  const pageBody: Worker_Index_String = (renderMarkdown === true) ? stripFrontMatter(embedded['body']) : embedded['body'];
+  const safeBody: Worker_Index_String = escapeHtml(pageBody)
     .split('\n\n')
     .map((paragraph) => `<p>${paragraph.replaceAll('\n', '<br />')}</p>`)
     .join('\n');
+
+  const nonce: Worker_Index_String = (renderMarkdown === true) ? createScriptNonce() : '';
+  const markdownScripts: Worker_Index_StringList = (renderMarkdown === true) ? [
+    `  <script type="application/json" id="cg-policy-source">${serializeScriptJson(embedded['body'])}</script>`,
+    `  <script nonce="${nonce}">${[
+      '(function () {',
+      '  \'use strict\';',
+      policyMarkdownRendererSource,
+      '  var source = document.getElementById(\'cg-policy-source\');',
+      '  var article = document.getElementById(\'cg-policy\');',
+      '  if (!source || !article) return;',
+      '  var body;',
+      '  try {',
+      '    body = JSON.parse(source.textContent);',
+      '  } catch (_err) {',
+      '    return;',
+      '  }',
+      '  if (typeof body !== \'string\') return;',
+      '  body = normalizePolicyMarkdown(body);',
+      '  if (body === null) return;',
+      '  while (article.firstChild) article.removeChild(article.firstChild);',
+      '  appendMarkdown(article, body, 1);',
+      '})();',
+    ].join('\n')}</script>`,
+  ] : [];
+  const scriptPolicy: Worker_Index_String = (renderMarkdown === true) ? `; script-src 'nonce-${nonce}'` : '';
 
   const safeLang: Worker_Index_String = escapeHtml(effectiveLocale);
   const dir: Worker_Index_String = (isRtlLocale(effectiveLocale) === true) ? 'rtl' : 'ltr';
@@ -337,14 +433,31 @@ function renderEmbeddedPolicyPage(banner: Worker_Index_Banner, requestedLocale?:
     '  <meta name="viewport" content="width=device-width, initial-scale=1" />',
     `  <title>${safeTitle}</title>`,
     '  <style>',
-    '    :root { color-scheme: light dark; --bg: #ffffff; --fg: #0f172a; --muted: #475569; --border: #e2e8f0; }',
-    '    @media (prefers-color-scheme: dark) { :root { --bg: #0f172a; --fg: #f8fafc; --muted: #94a3b8; --border: #334155; } }',
+    '    :root { color-scheme: light dark; --bg: #ffffff; --fg: #0f172a; --muted: #475569; --border: #e2e8f0; --surface: #f8fafc; --link: #1d4ed8; --focus: #2563eb; }',
+    '    @media (prefers-color-scheme: dark) { :root { --bg: #0f172a; --fg: #f8fafc; --muted: #94a3b8; --border: #334155; --surface: #1e293b; --link: #93c5fd; --focus: #60a5fa; } }',
     '    body { margin: 0; padding: 32px 20px; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, Segoe UI, sans-serif; line-height: 1.6; }',
     '    main { max-width: 720px; margin: 0 auto; }',
     '    header { padding-bottom: 16px; margin-bottom: 24px; border-bottom: 1px solid var(--border); }',
     '    h1 { margin: 0 0 8px; font-size: 28px; line-height: 1.25; }',
+    '    h1, .meta, article h2, article h3, article h4, article h5, article h6 { overflow-wrap: anywhere; }',
     '    .meta { margin: 0; font-size: 14px; color: var(--muted); }',
     '    p { margin: 0 0 16px; font-size: 16px; }',
+    '    article p, article li { overflow-wrap: anywhere; }',
+    '    article h2, article h3, article h4, article h5, article h6 { margin: 28px 0 10px; line-height: 1.3; }',
+    '    article h2 { font-size: 22px; } article h3 { font-size: 19px; } article h4 { font-size: 17px; } article h5, article h6 { font-size: 16px; }',
+    '    article ul { margin: 0 0 16px; padding-inline-start: 24px; }',
+    '    article li { margin: 0 0 6px; font-size: 16px; }',
+    '    article a { color: var(--link); text-underline-offset: 2px; }',
+    '    article a:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 2px; }',
+    '    article code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; font-size: 0.9em; padding: 0.1em 0.35em; border-radius: 4px; border: 1px solid var(--border); background: var(--surface); overflow-wrap: anywhere; }',
+    '    .cg-table-wrap { overflow-x: auto; overscroll-behavior-x: contain; margin: 0 0 16px; border: 1px solid var(--border); border-radius: 8px; }',
+    '    .cg-table-wrap:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }',
+    '    table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.5; }',
+    '    th, td { min-width: 7em; padding: 8px 12px; text-align: start; vertical-align: top; overflow-wrap: break-word; border-bottom: 1px solid var(--border); border-inline-end: 1px solid var(--border); }',
+    '    th:last-child, td:last-child { border-inline-end: 0; } tbody tr:last-child td { border-bottom: 0; }',
+    '    th { font-weight: 600; background: var(--surface); }',
+    '    th code { background: var(--bg); }',
+    '    .cg-align-left { text-align: start; } .cg-align-center { text-align: center; } .cg-align-right { text-align: end; }',
     '  </style>',
     '</head>',
     '<body>',
@@ -353,8 +466,9 @@ function renderEmbeddedPolicyPage(banner: Worker_Index_Banner, requestedLocale?:
     `      <h1>${safeTitle}</h1>`,
     `      <p class="meta">${safeEntity} · ${safeVersionPrefix} ${safeVersion}${updatedLabel}</p>`,
     '    </header>',
-    `    <article>${safeBody}</article>`,
+    `    <article id="cg-policy">${safeBody}</article>`,
     '  </main>',
+    ...markdownScripts,
     '</body>',
     '</html>',
   ].join('\n');
@@ -363,7 +477,8 @@ function renderEmbeddedPolicyPage(banner: Worker_Index_Banner, requestedLocale?:
     status: 200,
     headers: {
       'Content-Type': 'text/html; charset=utf-8',
-      'Content-Security-Policy': 'default-src \'none\'; base-uri \'none\'; form-action \'none\'; frame-ancestors \'none\'; style-src \'unsafe-inline\'',
+      'Content-Security-Policy': `default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; style-src 'unsafe-inline'${scriptPolicy}`,
+      'Cache-Control': 'no-store',
       'Referrer-Policy': 'no-referrer',
       'X-Content-Type-Options': 'nosniff',
       'X-Frame-Options': 'DENY',

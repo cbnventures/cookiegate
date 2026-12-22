@@ -631,6 +631,200 @@ describe('CookieGate banner script', () => {
     return;
   });
 
+  it('supports opt-in centered-screen modal position for dismissible and blocking banners without changing defaults', async () => {
+    const script: Worker_BannerScriptTest_Script = renderBannerScript('https://consent.example.com');
+
+    expect(script).toContain('.cg-wrap.cg-pos-center { top: 0; right: 0; bottom: 0; left: 0; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; place-items: safe center; padding: 16px; max-width: 100%; overflow-y: auto; overscroll-behavior: contain; background: var(--cg-mask-bg, var(--_cg-mask-bg)); }');
+
+    expect(script).toContain('.cg-mask .cg-wrap.cg-pos-center { background: transparent; }');
+
+    expect(script).toContain('.cg-wrap.cg-pos-center .cg-card { min-width: 0; width: min(100%, var(--cg-center-max-width, 576px)); max-width: var(--cg-center-max-width, 576px); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); }');
+
+    expect(script).toContain('.cg-wrap.cg-pos-center.cg-design-minimal-bar .cg-main { display: block; }');
+
+    expect(script).toContain('.cg-wrap.cg-pos-center.cg-design-minimal-bar .cg-header { justify-content: space-between; }');
+
+    expect(script).toContain('.cg-wrap.cg-pos-center.cg-design-minimal-bar .cg-desc, .cg-wrap.cg-pos-center.cg-design-minimal-bar .cg-meta { margin-bottom: 10px; }');
+
+    expect(script).toContain('.cg-wrap.cg-pos-center.cg-design-minimal-bar .cg-links { margin-bottom: 14px; }');
+
+    expect(script).toContain('.cg-wrap.cg-pos-center { padding: 12px; }');
+
+    expect(script).toContain('.cg-wrap.cg-pos-center.cg-design-minimal-bar .cg-card { padding: 12px; }');
+
+    expect(script).toContain('.cg-wrap.cg-pos-center.cg-design-minimal-bar .cg-btn.cg-btn-equal, .cg-wrap.cg-pos-center.cg-design-minimal-bar .cg-btn-prefs { flex: none; min-width: 0; }');
+
+    expect(script.indexOf('.cg-wrap.cg-pos-center.cg-design-minimal-bar .cg-card { padding: 12px; }')).toBeGreaterThan(script.indexOf('@media (max-width: 640px)'));
+
+    expect(script.indexOf('.cg-wrap.cg-pos-center.cg-design-minimal-bar .cg-btn.cg-btn-equal, .cg-wrap.cg-pos-center.cg-design-minimal-bar .cg-btn-prefs { flex: none; min-width: 0; }')).toBeGreaterThan(script.indexOf('@media (max-width: 640px)'));
+
+    await runInNewContext(String.raw`
+      (async function () {
+        const runScenario = async (serverOverrides = {}, hostOptions = {}) => {
+          const makeNode = () => ({
+            childNodes: [],
+            attrs: {},
+            listeners: {},
+            get firstChild() { return this.childNodes[0]; },
+            appendChild(n) { this.childNodes.push(n); },
+            removeChild(n) { this.childNodes.splice(this.childNodes.indexOf(n), 1); },
+            setAttribute(k, v) { this.attrs[k] = v; this[k] = v; },
+            getAttribute(k) { return this.attrs[k] ?? null; },
+            addEventListener(k, v) { this[k] = v; this.listeners[k] = v; },
+            focus() { this.focused = true; },
+            attachShadow() { return shadow; },
+            showModal() { this.modal = true; },
+            close() { this.modal = false; },
+          });
+          const shadow = makeNode();
+          const nodes = (node) => [node, ...node.childNodes.flatMap(nodes)];
+          const docListeners = { keydown: new Set() };
+          const window = {
+            location: new URL('https://site.test/'),
+            addEventListener() {},
+            matchMedia: () => ({ matches: false, addEventListener() {} }),
+            CookieGateOptions: hostOptions,
+          };
+          const document = {
+            documentElement: { getAttribute() { return null; } },
+            currentScript: { getAttribute: (k) => (k === 'data-banner-id' ? 'test' : null) },
+            createElement: (tag) => Object.assign(makeNode(), { tag }),
+            createTextNode: (textContent) => Object.assign(makeNode(), { textContent }),
+            body: makeNode(),
+            addEventListener(type, fn) {
+              if (!docListeners[type]) docListeners[type] = new Set();
+              docListeners[type].add(fn);
+            },
+            removeEventListener(type, fn) {
+              if (docListeners[type]) docListeners[type].delete(fn);
+            },
+            querySelectorAll() { return []; },
+          };
+          const dispatchDocKeydown = (key) => {
+            for (const fn of [...docListeners.keydown]) {
+              fn({ key, preventDefault() {} });
+            }
+          };
+          const localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+          const fetch = async () => ({
+            ok: true,
+            json: async () => ({
+              id: 'test',
+              policy_version: '1',
+              banner: {},
+              tags: [{ key: 'google_analytics', label: 'Google Analytics', description: 'Analytics.' }],
+              honor_gpc: false,
+              requires_opt_in: true,
+              country: 'US',
+              region: 'CA',
+              show_location: false,
+              reject_all: 'always',
+              dismissible: true,
+              design: 'docs-native',
+              ...serverOverrides,
+            }),
+          });
+          const navigator = {};
+          ${script}
+          await new Promise((resolve) => setTimeout(resolve, 0));
+          return {
+            host: document.body.childNodes[0],
+            shadow,
+            nodes: () => nodes(shadow),
+            docKeydownCount: () => docListeners.keydown.size,
+            dispatchDocKeydown,
+            api: window.CookieGate,
+          };
+        };
+
+        // 1. Omitting position preserves the neutral bottom-right default.
+        const defaultRun = await runScenario();
+        expect(defaultRun.host.getAttribute('data-cg-position')).toBe('bottom-right');
+        expect(defaultRun.nodes().find((n) => n.part === 'root').class).toContain('cg-pos-bottom-right');
+        expect(defaultRun.docKeydownCount()).toBe(0);
+
+        // 2. Dismissible centered modal: document-level Escape on initial load dismisses and cleans up listener.
+        const initialEsc = await runScenario({ position: 'center', dismissible: true });
+        expect(initialEsc.host.getAttribute('data-cg-position')).toBe('center');
+        expect(initialEsc.nodes().some((n) => n.modal)).toBe(false);
+        expect(initialEsc.docKeydownCount()).toBe(1);
+        initialEsc.dispatchDocKeydown('Escape');
+        expect(initialEsc.nodes().find((n) => n.part === 'root')).toBeUndefined();
+        expect(initialEsc.docKeydownCount()).toBe(0);
+
+        // Re-rendering (openPreferences multiple times) does not leak duplicate document listeners.
+        initialEsc.api.openPreferences();
+        expect(initialEsc.docKeydownCount()).toBe(1);
+        initialEsc.api.openPreferences();
+        expect(initialEsc.docKeydownCount()).toBe(1);
+        initialEsc.dispatchDocKeydown('Escape');
+        expect(initialEsc.nodes().find((n) => n.part === 'root')).toBeUndefined();
+        expect(initialEsc.docKeydownCount()).toBe(0);
+
+        // 3. Dismissible centered modal: backdrop click dismisses, card click does not, and Escape with policy modal open closes only policy modal.
+        const dismissibleCenter = await runScenario({
+          position: 'center',
+          dismissible: true,
+          embedded_privacy_policy: {
+            title: 'Privacy Policy',
+            body: 'Policy text.',
+            last_updated: '2026-12-12',
+          },
+        });
+        const wrapEl = dismissibleCenter.nodes().find((n) => n.part === 'root');
+        const cardEl = dismissibleCenter.nodes().find((n) => n.part === 'card');
+        expect(wrapEl.class).toContain('cg-pos-center');
+
+        // Click inside the card should NOT dismiss.
+        if (typeof wrapEl.listeners.click === 'function') {
+          wrapEl.listeners.click({ target: cardEl });
+        }
+        expect(dismissibleCenter.nodes().find((n) => n.part === 'root')).toBeDefined();
+
+        // Open inline privacy policy modal; document-level Escape must NOT dismiss the underlying banner, while policy dialog cancel closes only the policy modal.
+        const policyBtn = dismissibleCenter.nodes().find((n) => n['data-cg-action'] === 'open-policy');
+        expect(policyBtn).toBeDefined();
+        policyBtn.click();
+        const policyDialog = dismissibleCenter.nodes().find((n) => n.class === 'cg-modal-backdrop');
+        expect(policyDialog).toBeDefined();
+        expect(policyDialog.modal).toBe(true);
+        dismissibleCenter.dispatchDocKeydown('Escape');
+        expect(dismissibleCenter.nodes().find((n) => n.part === 'root')).toBeDefined();
+        expect(dismissibleCenter.nodes().find((n) => n.class === 'cg-modal-backdrop')).toBeDefined();
+        policyDialog.listeners.cancel({ preventDefault() {} });
+        expect(dismissibleCenter.nodes().find((n) => n.class === 'cg-modal-backdrop')).toBeUndefined();
+        expect(dismissibleCenter.nodes().find((n) => n.part === 'root')).toBeDefined();
+
+        // Click directly on the dimmed wrap backdrop SHOULD dismiss and remove the document listener.
+        expect(typeof wrapEl.listeners.click).toBe('function');
+        wrapEl.listeners.click({ target: wrapEl });
+        expect(dismissibleCenter.nodes().find((n) => n.part === 'root')).toBeUndefined();
+        expect(dismissibleCenter.docKeydownCount()).toBe(0);
+
+        // 4. Blocking (dismissible: false) centered modal uses <dialog class="cg-mask">, attaches no document keydown listener, and ignores backdrop click & Escape.
+        const blockingCenter = await runScenario({ position: 'center', dismissible: false });
+        expect(blockingCenter.host.getAttribute('data-cg-position')).toBe('center');
+        expect(blockingCenter.docKeydownCount()).toBe(0);
+        const maskDialog = blockingCenter.nodes().find((n) => n.part === 'mask');
+        expect(maskDialog).toBeDefined();
+        expect(maskDialog.modal).toBe(true);
+        const blockingWrap = blockingCenter.nodes().find((n) => n.part === 'root');
+        expect(blockingWrap.class).toContain('cg-pos-center');
+        if (typeof blockingWrap.listeners.click === 'function') {
+          blockingWrap.listeners.click({ target: blockingWrap });
+        }
+        blockingCenter.dispatchDocKeydown('Escape');
+        expect(blockingCenter.nodes().find((n) => n.part === 'root')).toBeDefined();
+      })()
+    `, {
+      URL,
+      setTimeout,
+      expect,
+    });
+
+    return;
+  });
+
   it('supports host-synced light/dark mode, MutationObserver, matchMedia changes, and setTheme()', async () => {
     const script: Worker_BannerScriptTest_Script = renderBannerScript('https://consent.example.com');
 
@@ -1193,6 +1387,7 @@ describe('CookieGate banner script', () => {
     'position:bottom-right',
     'position:bottom-left',
     'position:bottom-bar',
+    'position:center',
     'defaults',
     'rerender',
   ])('exposes the resolved design and position on the host element for %s', async (scenario) => {
@@ -2567,6 +2762,390 @@ describe('CookieGate banner script', () => {
       setTimeout,
       expect,
     });
+
+    return;
+  });
+
+  it('renders Markdown pipe tables and inline code in the policy modal without parsing or injecting their content', async () => {
+    const script: Worker_BannerScriptTest_Script = renderBannerScript('https://consent.example.com');
+
+    await runInNewContext(String.raw`
+      (async function () {
+        const makeNode = () => ({
+          childNodes: [],
+          get firstChild() { return this.childNodes[0]; },
+          appendChild(n) { this.childNodes.push(n); },
+          removeChild(n) { this.childNodes.splice(this.childNodes.indexOf(n), 1); },
+          setAttribute(k, v) { this[k] = v; },
+          getAttribute(k) { return this[k] ?? null; },
+          addEventListener(k, v) { this[k] = v; },
+          focus() { this.focused = true; },
+          showModal() { this.modal = true; },
+          close() {},
+        });
+        const nodes = (node) => [node, ...node.childNodes.flatMap(nodes)];
+        const text = (node) => (typeof node.textContent === 'string' ? node.textContent : '') + node.childNodes.map(text).join('');
+        const kids = (node, tag) => node.childNodes.filter((n) => n.tag === tag);
+
+        const openPolicy = async (markdown) => {
+          const shadow = makeNode();
+          const host = makeNode();
+          host.attachShadow = () => shadow;
+          const window = {
+            location: new URL('https://site.test/'),
+            addEventListener() {},
+            CookieGateOptions: { policy: { title: 'Site Privacy', markdown } },
+          };
+          const document = {
+            documentElement: makeNode(),
+            currentScript: { getAttribute: (k) => (k === 'data-banner-id' ? 'test' : null) },
+            getElementById: () => null,
+            createElement: (tag) => (tag === 'div' && !host.used ? (host.used = true, host) : Object.assign(makeNode(), { tag })),
+            createTextNode: (textContent) => Object.assign(makeNode(), { textContent }),
+            body: makeNode(),
+            addEventListener() {},
+            removeEventListener() {},
+            querySelectorAll() { return []; },
+          };
+          const localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+          const fetch = async () => ({
+            ok: true,
+            json: async () => ({
+              id: 'test',
+              entity_name: 'CBN Ventures LLC',
+              policy_version: '2026-12-21',
+              dismissible: true,
+              banner: { title: 'Your privacy choices', description: 'Review optional cookies.' },
+              tags: [{ key: 'google_analytics', label: 'Google Analytics', description: 'Analytics.' }],
+              honor_gpc: true,
+              requires_opt_in: true,
+              country: 'US',
+              region: 'NY',
+            }),
+          });
+          const navigator = {};
+          ${script}
+          await new Promise((resolve) => setTimeout(resolve, 0));
+          const button = nodes(shadow).find((n) => n['data-cg-action'] === 'open-policy');
+          button.click();
+          const body = nodes(shadow).find((n) => typeof n.class === 'string' && n.class.split(' ').includes('cg-modal-body'));
+          return { all: nodes(shadow), body };
+        };
+
+        // 1. Inline code renders as <code> with raw text, never parsed for links, bold, or HTML.
+        const inline = await openPolicy([
+          'Served from ' + '\x60https://crumbs.test/\x60' + ' and ' + '\x60<img src=x onerror=alert(1)>\x60' + '.',
+          '',
+          'Also ' + '\x60[x](javascript:alert(1))\x60' + ', ' + '\x60[ok](https://ok.test/)\x60' + ', ' + '\x60**not bold**\x60' + ' and ' + '\x60<script>bad()</script>\x60' + ' with a [real](https://real.test/) link.',
+          '',
+          'Unclosed \x60tick stays literal.',
+        ].join('\n'));
+        const inlineCode = inline.all.filter((n) => n.tag === 'code');
+        expect(inlineCode.map((n) => n.textContent)).toEqual([
+          'https://crumbs.test/',
+          '<img src=x onerror=alert(1)>',
+          '[x](javascript:alert(1))',
+          '[ok](https://ok.test/)',
+          '**not bold**',
+          '<script>bad()</script>',
+        ]);
+        expect(inlineCode.every((n) => n.childNodes.length === 0)).toBe(true);
+        expect(inline.all.some((n) => n.tag === 'img' || n.tag === 'script')).toBe(false);
+        expect(inline.all.some((n) => n.tag === 'strong' && n.textContent === 'not bold')).toBe(false);
+        expect(inline.all.filter((n) => n.tag === 'a').map((n) => n.href)).toEqual(['https://real.test/']);
+        expect(inline.all.some((n) => n.tag === 'p' && text(n) === 'Unclosed \x60tick stays literal.')).toBe(true);
+
+        // 2. Pipe tables: header, alignment, escaped pipes, inline formatting in cells, padded and trimmed rows.
+        const table = await openPolicy([
+          'Intro paragraph.',
+          '',
+          '| Tag | Provider | Storage |',
+          '|:----|:-------:|------:|',
+          '| GA4 | **Google LLC** | \x60_ga\x60, \x60_ga_*\x60 cookies |',
+          '| a \\| b | [Docs](https://docs.test/) | <script>bad()</script> |',
+          '| short |',
+          '| x | y | z | extra |',
+          '| \x60a\\|b\x60 | [js](javascript:alert(1)) | <img src=x onerror=alert(1)> |',
+          '',
+          'A | B',
+          '--- | ---',
+          '1 | 2',
+          '',
+          'Just a | pipe without a delimiter row.',
+          '',
+          '| one | two |',
+          '|---|',
+          '| mismatched | delimiter |',
+          '',
+          '| bad | marks |',
+          '| --- | -x- |',
+          '',
+          'Setext stays a heading',
+          '---',
+          'Paragraph right before a table.',
+          '| Empty | Cells |',
+          '| --- | --- |',
+          '|  | filled |',
+          '## Heading | with pipe ends the table',
+          '- bullet | with pipe',
+          '',
+          'After the tables.',
+          '',
+          '| End | Of | File |',
+          '| - | - | - |',
+          '| 1 | 2 | 3 |',
+        ].join('\n'));
+        expect(table.all.some((n) => n.tag === 'img' || n.tag === 'script')).toBe(false);
+        expect(table.all.filter((n) => n.tag === 'a').map((n) => n.href)).toEqual(['https://docs.test/']);
+
+        const wraps = kids(table.body, 'div').filter((n) => n.class === 'cg-table-wrap');
+        expect(wraps.length).toBe(4);
+        expect(wraps.every((n) => n.tabindex === '0' && n.role === 'group')).toBe(true);
+        expect(wraps.map((n) => n['aria-label'])).toEqual(['Tag, Provider, Storage', 'A, B', 'Empty, Cells', 'End, Of, File']);
+        const tables = wraps.map((w) => kids(w, 'table')[0]);
+        expect(tables.every(Boolean)).toBe(true);
+
+        const first = tables[0];
+        const headRow = kids(kids(first, 'thead')[0], 'tr')[0];
+        const headCells = kids(headRow, 'th');
+        expect(headCells.map(text)).toEqual(['Tag', 'Provider', 'Storage']);
+        expect(headCells.map((n) => n.class)).toEqual(['cg-align-left', 'cg-align-center', 'cg-align-right']);
+        expect(headCells.every((n) => n.scope === 'col')).toBe(true);
+        const rows = kids(kids(first, 'tbody')[0], 'tr');
+        expect(rows.length).toBe(5);
+        expect(rows.every((r) => kids(r, 'td').length === 3)).toBe(true);
+        expect(rows.map((r) => kids(r, 'td').map((n) => n.class))).toEqual(rows.map(() => ['cg-align-left', 'cg-align-center', 'cg-align-right']));
+        const cells = rows.map((r) => kids(r, 'td'));
+        expect(cells[0][1].childNodes.some((n) => n.tag === 'strong' && n.textContent === 'Google LLC')).toBe(true);
+        expect(cells[0][2].childNodes.filter((n) => n.tag === 'code').map((n) => n.textContent)).toEqual(['_ga', '_ga_*']);
+        expect(text(cells[0][2])).toBe('_ga, _ga_* cookies');
+        expect(text(cells[1][0])).toBe('a | b');
+        expect(cells[1][1].childNodes.some((n) => n.tag === 'a' && n.href === 'https://docs.test/' && n.textContent === 'Docs' && n.rel === 'noopener noreferrer')).toBe(true);
+        expect(text(cells[1][2])).toBe('<script>bad()</script>');
+        expect(cells[2].map(text)).toEqual(['short', '', '']);
+        expect(cells[3].map(text)).toEqual(['x', 'y', 'z']);
+        expect(cells[4][0].childNodes.filter((n) => n.tag === 'code').map((n) => n.textContent)).toEqual(['a|b']);
+        expect(text(cells[4][1])).toBe('[js](javascript:alert(1))');
+        expect(text(cells[4][2])).toBe('<img src=x onerror=alert(1)>');
+
+        const second = tables[1];
+        expect(kids(kids(kids(second, 'thead')[0], 'tr')[0], 'th').map(text)).toEqual(['A', 'B']);
+        expect(kids(kids(kids(second, 'thead')[0], 'tr')[0], 'th').every((n) => n.class === undefined)).toBe(true);
+        expect(kids(kids(second, 'tbody')[0], 'tr').map((r) => kids(r, 'td').map(text))).toEqual([['1', '2']]);
+
+        const third = tables[2];
+        expect(kids(kids(third, 'tbody')[0], 'tr').map((r) => kids(r, 'td').map(text))).toEqual([['', 'filled']]);
+
+        const fourth = tables[3];
+        expect(kids(kids(kids(fourth, 'thead')[0], 'tr')[0], 'th').map(text)).toEqual(['End', 'Of', 'File']);
+        expect(kids(kids(fourth, 'tbody')[0], 'tr').map((r) => kids(r, 'td').map(text))).toEqual([['1', '2', '3']]);
+
+        expect(kids(table.body, 'h4').map(text)).toEqual(['Setext stays a heading', 'Heading | with pipe ends the table']);
+        expect(kids(kids(table.body, 'ul')[0], 'li').map(text)).toEqual(['bullet | with pipe']);
+
+        // 3. Size caps: over 32 columns is not a table, body rows stop at 300, and adversarial delimiter lines stay fast.
+        const wide = Array.from({ length: 33 }, (_, n) => 'c' + n);
+        const startedAt = Date.now();
+        const capped = await openPolicy([
+          '| ' + wide.join(' | ') + ' |',
+          '|' + wide.map(() => '---').join('|') + '|',
+          '',
+          '| a | b |',
+          '|---|---|',
+          ...Array.from({ length: 305 }, (_, n) => '| r' + n + ' | x |'),
+          '',
+          '| slow |',
+          '|' + ' '.repeat(200000) + 'x|',
+        ].join('\n'));
+        expect(Date.now() - startedAt < 2000).toBe(true);
+        const cappedWraps = kids(capped.body, 'div').filter((n) => n.class === 'cg-table-wrap');
+        expect(cappedWraps.length).toBe(1);
+        expect(kids(kids(kids(cappedWraps[0], 'table')[0], 'tbody')[0], 'tr').length).toBe(300);
+        expect(kids(capped.body, 'p').map(text).slice(2, 7)).toEqual(['| r300 | x |', '| r301 | x |', '| r302 | x |', '| r303 | x |', '| r304 | x |']);
+
+        const paragraphs = kids(table.body, 'p').map(text);
+        expect(paragraphs).toEqual([
+          'Intro paragraph.',
+          'Just a | pipe without a delimiter row.',
+          '| one | two |',
+          '|---|',
+          '| mismatched | delimiter |',
+          '| bad | marks |',
+          '| --- | -x- |',
+          'Paragraph right before a table.',
+          'After the tables.',
+        ]);
+      })()
+    `, {
+      URL,
+      setTimeout,
+      expect,
+    });
+
+    return;
+  });
+
+  it('renders plain mailto links in the policy modal without a new tab and rejects unsafe schemes and mailto header injection', async () => {
+    const script: Worker_BannerScriptTest_Script = renderBannerScript('https://consent.example.com');
+
+    await runInNewContext(String.raw`
+      (async function () {
+        const makeNode = () => ({
+          childNodes: [],
+          get firstChild() { return this.childNodes[0]; },
+          appendChild(n) { this.childNodes.push(n); },
+          removeChild(n) { this.childNodes.splice(this.childNodes.indexOf(n), 1); },
+          setAttribute(k, v) { this[k] = v; },
+          getAttribute(k) { return this[k] ?? null; },
+          addEventListener(k, v) { this[k] = v; },
+          focus() { this.focused = true; },
+          showModal() { this.modal = true; },
+          close() {},
+        });
+        const nodes = (node) => [node, ...node.childNodes.flatMap(nodes)];
+        const text = (node) => (typeof node.textContent === 'string' ? node.textContent : '') + node.childNodes.map(text).join('');
+        const kids = (node, tag) => node.childNodes.filter((n) => n.tag === tag);
+
+        const openPolicy = async (markdown) => {
+          const shadow = makeNode();
+          const host = makeNode();
+          host.attachShadow = () => shadow;
+          const window = {
+            location: new URL('https://site.test/'),
+            addEventListener() {},
+            CookieGateOptions: { policy: { title: 'Site Privacy', markdown } },
+          };
+          const document = {
+            documentElement: makeNode(),
+            currentScript: { getAttribute: (k) => (k === 'data-banner-id' ? 'test' : null) },
+            getElementById: () => null,
+            createElement: (tag) => (tag === 'div' && !host.used ? (host.used = true, host) : Object.assign(makeNode(), { tag })),
+            createTextNode: (textContent) => Object.assign(makeNode(), { textContent }),
+            body: makeNode(),
+            addEventListener() {},
+            removeEventListener() {},
+            querySelectorAll() { return []; },
+          };
+          const localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+          const fetch = async () => ({
+            ok: true,
+            json: async () => ({
+              id: 'test',
+              entity_name: 'CBN Ventures LLC',
+              policy_version: '2026-12-21',
+              dismissible: true,
+              banner: { title: 'Your privacy choices', description: 'Review optional cookies.' },
+              tags: [{ key: 'google_analytics', label: 'Google Analytics', description: 'Analytics.' }],
+              honor_gpc: true,
+              requires_opt_in: true,
+              country: 'US',
+              region: 'NY',
+            }),
+          });
+          const navigator = {};
+          ${script}
+          await new Promise((resolve) => setTimeout(resolve, 0));
+          const button = nodes(shadow).find((n) => n['data-cg-action'] === 'open-policy');
+          button.click();
+          const body = nodes(shadow).find((n) => typeof n.class === 'string' && n.class.split(' ').includes('cg-modal-body'));
+          return { all: nodes(shadow), body };
+        };
+
+        // 1. Plain addresses render as mailto links in paragraphs, lists, and table cells, with no target.
+        const safe = await openPolicy([
+          'Email [privacy@cbnventures.io](mailto:privacy@cbnventures.io) or [Support](MAILTO:Help.Desk+cg@mail.example.co.uk).',
+          '',
+          '- [List <b>link</b>](mailto:list@example.com)',
+          '',
+          '| Contact | Address |',
+          '| --- | --- |',
+          '| Privacy | [privacy@cbnventures.io](mailto:privacy@cbnventures.io) |',
+        ].join('\n'));
+        const links = safe.all.filter((n) => n.tag === 'a');
+        expect(links.map((n) => n.href)).toEqual([
+          'mailto:privacy@cbnventures.io',
+          'mailto:Help.Desk+cg@mail.example.co.uk',
+          'mailto:list@example.com',
+          'mailto:privacy@cbnventures.io',
+        ]);
+        expect(links.map((n) => n.textContent)).toEqual(['privacy@cbnventures.io', 'Support', 'List <b>link</b>', 'privacy@cbnventures.io']);
+        expect(links.every((n) => n.childNodes.length === 0)).toBe(true);
+        expect(links.every((n) => n.target === undefined)).toBe(true);
+        expect(links.every((n) => n.rel === 'noopener noreferrer' && n.className === 'cg-link')).toBe(true);
+        expect(safe.all.some((n) => n.tag === 'b')).toBe(false);
+        const tableWrap = kids(safe.body, 'div').find((n) => n.class === 'cg-table-wrap');
+        const cell = kids(kids(kids(tableWrap, 'table')[0], 'tbody')[0], 'tr').map((r) => kids(r, 'td'))[0][1];
+        expect(cell.childNodes.some((n) => n.tag === 'a' && n.href === 'mailto:privacy@cbnventures.io' && n.target === undefined)).toBe(true);
+
+        // 2. https links still open in a new tab.
+        const https = await openPolicy('[Site](https://site.test/) and [Mail](mailto:a@b.co)');
+        expect(https.all.filter((n) => n.tag === 'a').map((n) => [n.href, n.target])).toEqual([['https://site.test/', '_blank'], ['mailto:a@b.co', undefined]]);
+
+        // 3. Unsafe schemes and mailto header injection stay as plain text.
+        const unsafe = [
+          '[js](javascript:alert(1))',
+          '[js2](JaVaScRiPt:alert)',
+          '[data](data:text/html,hi)',
+          '[vb](vbscript:msgbox)',
+          '[tel](tel:+15555550100)',
+          '[http](http://site.test/)',
+          '[bcc](mailto:a@b.co?bcc=evil@x.co)',
+          '[subject](mailto:a@b.co?subject=Hi)',
+          '[cc](mailto:a@b.co&cc=evil@x.co)',
+          '[lf](mailto:a@b.co%0Abcc:evil@x.co)',
+          '[cr](mailto:a@b.co%0D%0Abcc:evil@x.co)',
+          '[pct](mailto:a%40b.co)',
+          '[two](mailto:a@b.co,evil@x.co)',
+          '[semi](mailto:a@b.co;evil@x.co)',
+          '[noat](mailto:privacy)',
+          '[empty](mailto:)',
+          '[nodomain](mailto:a@)',
+          '[notld](mailto:a@localhost)',
+          '[slashes](mailto://a@b.co)',
+          '[quote](mailto:a"b@c.co)',
+          '[angle](mailto:<a@b.co>)',
+          '[hash](mailto:a@b.co#x)',
+          '[js-in-mailto](mailto:javascript:alert@x.co)',
+          '[long](mailto:' + 'a'.repeat(65) + '@b.co)',
+          '[toolong](mailto:' + 'a'.repeat(64) + '@' + ['b', 'c', 'd'].map((c) => c.repeat(63)).join('.') + '.co)',
+          '[label](mailto:a@' + 'b'.repeat(64) + '.co)',
+          '[dot](mailto:a@b.co.)',
+        ];
+        const rejected = await openPolicy(unsafe.join(' '));
+        expect(rejected.all.some((n) => n.tag === 'a')).toBe(false);
+        expect(kids(rejected.body, 'p').map(text)).toEqual([unsafe.join(' ')]);
+
+        // 4. A raw newline cannot sit inside a link target, so it never becomes a link.
+        const newline = await openPolicy('[nl](mailto:a@b.co\nbcc:evil@x.co)');
+        expect(newline.all.some((n) => n.tag === 'a')).toBe(false);
+      })()
+    `, {
+      URL,
+      setTimeout,
+      expect,
+    });
+
+    return;
+  });
+
+  it('styles policy tables and inline code from the existing theme tokens with a horizontal scroll wrapper', () => {
+    const script: Worker_BannerScriptTest_Script = renderBannerScript('https://consent.example.com');
+
+    expect(script).toContain('.cg-modal-body .cg-table-wrap { overflow-x: auto; overscroll-behavior-x: contain; margin: 0 0 12px; border: 1px solid var(--cg-border, var(--_cg-border));');
+
+    expect(script).toContain('.cg-modal-body th, .cg-modal-body td { min-width: 7em;');
+
+    expect(script).toContain('border-bottom: 1px solid var(--cg-border, var(--_cg-border)); border-inline-end: 1px solid var(--cg-border, var(--_cg-border)); }');
+
+    expect(script).toContain('.cg-modal-body th { color: var(--cg-fg, var(--_cg-fg)); font-weight: 600; background: var(--cg-surface, var(--_cg-surface)); }');
+
+    expect(script).toContain('.cg-modal-body code { font-family: ui-monospace,');
+
+    expect(script).toContain('.cg-modal-body .cg-align-left { text-align: start; } .cg-modal-body .cg-align-center { text-align: center; } .cg-modal-body .cg-align-right { text-align: end; }');
+
+    expect(script).toContain('overscroll-behavior-x: contain;');
+
+    expect(script).toContain('.cg-modal-body .cg-table-wrap:focus-visible { outline: var(--cg-focus-width, 3px) solid var(--cg-focus, var(--cg-accent, var(--_cg-focus))); outline-offset: calc(-1 * var(--cg-focus-width, 3px)); }');
 
     return;
   });

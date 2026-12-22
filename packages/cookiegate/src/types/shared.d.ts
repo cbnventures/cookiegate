@@ -79,7 +79,7 @@ export type Shared_BannerDesign =
  *
  * @since 1.0.0
  */
-export type Shared_BannerPosition = 'bottom-bar' | 'bottom-left' | 'bottom-right';
+export type Shared_BannerPosition = 'bottom-bar' | 'bottom-left' | 'bottom-right' | 'center';
 
 /**
  * Shared - Consent Method.

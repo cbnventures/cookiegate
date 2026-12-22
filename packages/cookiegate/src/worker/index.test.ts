@@ -1,3 +1,5 @@
+import { runInNewContext } from 'node:vm';
+
 import {
   describe,
   expect,
@@ -8,7 +10,9 @@ import {
   createDefaultBanner,
   createDefaultConfig,
 } from '../lib/schema.js';
+import { renderBannerScript } from './banner-script.js';
 import handler, { createWorker } from './index.js';
+import { policyMarkdownRendererSource } from './policy-markdown.js';
 
 import type {
   Worker_IndexTest_Config,
@@ -25,7 +29,9 @@ import type {
   Worker_IndexTest_Number,
   Worker_IndexTest_Request,
   Worker_IndexTest_Response,
+  Worker_IndexTest_ScriptBlocks,
   Worker_IndexTest_String,
+  Worker_IndexTest_StringList,
   Worker_IndexTest_VoidPromise,
   Worker_IndexTest_WorkerHandler,
 } from '../types/worker/index.test.d.ts';
@@ -472,6 +478,214 @@ describe('CookieGate multi-banner Worker handler', () => {
     expect(deHtml).toContain('Richtlinienversion');
 
     expect(deHtml).toContain('Zuletzt aktualisiert 2026-12-14');
+
+    return;
+  });
+
+  it('renders the embedded policy page Markdown with the shared popup renderer under a per-response script nonce', async () => {
+    const markdownBody: Worker_IndexTest_String = [
+      '---',
+      'secret: front matter',
+      '---',
+      '# Data We Collect',
+      '',
+      'Setext Section',
+      '==============',
+      '',
+      'Setext Subsection',
+      '-----------------',
+      '',
+      'Contact [privacy@cbnventures.io](mailto:privacy@cbnventures.io), [js](javascript:alert(1)), [bcc](mailto:a@b.co?bcc=evil@x.co) or [Site](https://site.test/).',
+      '',
+      '| Tag | Contact |',
+      '| :-- | :-: |',
+      '| `_ga` | [Email](mailto:privacy@cbnventures.io) |',
+      '',
+      '| [Vendor](https://v.test/) | _Note_ | **Code `x`** |',
+      '| --- | --- | --- |',
+      '| a | b | c |',
+      '',
+      '|  |  |',
+      '| --- | --- |',
+      '| unnamed | columns |',
+      '',
+      '</script><script>alert(1)</script> <!-- x --> & \u2028 \u2029 <img src=x onerror=alert(1)>',
+    ].join('\r\n');
+    const pageWorker: Worker_IndexTest_WorkerHandler = createWorker({
+      ...createDefaultConfig(),
+      banners: [
+        createDefaultBanner({
+          id: 'md-site',
+          privacy_policy_url: undefined,
+          embedded_privacy_policy: {
+            title: 'Policy',
+            last_updated: '2026-12-21',
+            body: markdownBody,
+          },
+        }),
+        createDefaultBanner({
+          id: 'plain-site',
+          privacy_policy_url: undefined,
+          embedded_privacy_policy: {
+            title: 'Plain',
+            body: [
+              '# Not rendered',
+              '',
+              '[x](mailto:a@b.co)',
+            ].join('\n'),
+          },
+        }),
+      ],
+    });
+    const firstRes: Worker_IndexTest_Response = await pageWorker.fetch(new Request('https://consent.example.com/v1/banners/md-site/privacy-policy'));
+    const secondRes: Worker_IndexTest_Response = await pageWorker.fetch(new Request('https://consent.example.com/v1/banners/md-site/privacy-policy'));
+    const html: Worker_IndexTest_String = await firstRes.text();
+    const csp: Worker_IndexTest_String = firstRes['headers'].get('Content-Security-Policy') ?? '';
+    const scriptDirectives: Worker_IndexTest_StringList = csp.split(';').map((directive) => directive.trim()).filter((directive) => directive.startsWith('script-src'));
+    const nonce: Worker_IndexTest_String = (scriptDirectives[0] ?? '').replace('script-src \'nonce-', '').replace('\'', '');
+    const base64Alphabet: Worker_IndexTest_String = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+
+    expect(firstRes['status']).toBe(200);
+
+    expect(nonce.length).toBe(24);
+
+    expect(nonce.endsWith('==')).toBe(true);
+
+    expect([...nonce.slice(0, 22)].every((character) => base64Alphabet.includes(character))).toBe(true);
+
+    // The only script-src source is the nonce: no unsafe-inline, hosts, or wildcards.
+    expect(scriptDirectives).toEqual([`script-src 'nonce-${nonce}'`]);
+
+    expect(csp).toContain('default-src \'none\'; base-uri \'none\'; form-action \'none\'; frame-ancestors \'none\'; style-src \'unsafe-inline\'');
+
+    expect(secondRes['headers'].get('Content-Security-Policy')).not.toContain(`'nonce-${nonce}'`);
+
+    const scripts: Worker_IndexTest_ScriptBlocks = html.split('<script').slice(1).map((part) => ({
+      attributes: part.slice(0, part.indexOf('>')),
+      content: part.slice(part.indexOf('>') + 1, part.indexOf('</script>')),
+    }));
+
+    expect(html.split('</script>').length - 1).toBe(2);
+
+    expect(scripts.map((script) => script['attributes'])).toEqual([
+      ' type="application/json" id="cg-policy-source"',
+      ` nonce="${nonce}"`,
+    ]);
+
+    const sourceJson: Worker_IndexTest_String = (scripts[0] !== undefined) ? scripts[0]['content'] : '';
+    const pageScript: Worker_IndexTest_String = (scripts[1] !== undefined) ? scripts[1]['content'] : '';
+
+    expect([
+      '<',
+      '>',
+      '&',
+      '\u2028',
+      '\u2029',
+    ].some((character) => sourceJson.includes(character))).toBe(false);
+
+    expect(JSON.parse(sourceJson)).toBe(markdownBody);
+
+    // The page and the popup embed the exact same renderer source.
+    expect(pageScript).toContain(policyMarkdownRendererSource);
+
+    expect(renderBannerScript('https://consent.example.com')).toContain(policyMarkdownRendererSource);
+
+    // Without JavaScript the escaped paragraphs stay as the fallback.
+    expect(html).toContain('<article id="cg-policy">');
+
+    expect(html).toContain('&lt;img src=x onerror=alert(1)&gt;');
+
+    expect(html).not.toContain('<img');
+
+    // The no-JS fallback drops front matter, and the nonce page is never cached.
+    expect(html.slice(html.indexOf('<article'), html.indexOf('</article>'))).not.toContain('secret: front matter');
+
+    expect(firstRes['headers'].get('Cache-Control')).toBe('no-store');
+
+    expect(html).toContain('h1, .meta, article h2, article h3, article h4, article h5, article h6 { overflow-wrap: anywhere; }');
+
+    expect(html).toContain('.cg-align-left { text-align: start; } .cg-align-center { text-align: center; } .cg-align-right { text-align: end; }');
+
+    expect(html).toContain('.cg-table-wrap { overflow-x: auto;');
+
+    expect(html).toContain('@media (prefers-color-scheme: dark) { :root { --bg: #0f172a; --fg: #f8fafc; --muted: #94a3b8; --border: #334155; --surface: #1e293b; --link: #93c5fd; --focus: #60a5fa; } }');
+
+    runInNewContext(String.raw`
+      (function () {
+        const makeNode = (tag) => ({
+          tag,
+          childNodes: [],
+          get firstChild() { return this.childNodes[0]; },
+          appendChild(n) { this.childNodes.push(n); return n; },
+          removeChild(n) { this.childNodes.splice(this.childNodes.indexOf(n), 1); return n; },
+          setAttribute(k, v) { this[k] = v; },
+          getAttribute(k) { return this[k] ?? null; },
+        });
+        const nodes = (node) => [node, ...node.childNodes.flatMap(nodes)];
+        const text = (node) => (typeof node.textContent === 'string' ? node.textContent : '') + node.childNodes.map(text).join('');
+        const kids = (node, tag) => node.childNodes.filter((n) => n.tag === tag);
+        const article = makeNode('article');
+        article.appendChild(Object.assign(makeNode('p'), { textContent: 'fallback' }));
+        const source = Object.assign(makeNode('script'), { textContent: sourceJson });
+        const document = {
+          getElementById: (id) => (id === 'cg-policy' ? article : id === 'cg-policy-source' ? source : null),
+          createElement: (tag) => makeNode(tag),
+          createTextNode: (textContent) => Object.assign(makeNode(undefined), { textContent }),
+        };
+        const run = new Function('document', pageScript);
+        run(document);
+
+        const all = nodes(article);
+        expect(all.some((n) => n.textContent === 'fallback')).toBe(false);
+        expect(all.some((n) => n.tag === 'script' || n.tag === 'img')).toBe(false);
+        expect(all.some((n) => typeof n.textContent === 'string' && n.textContent.includes('front matter'))).toBe(false);
+        expect(kids(article, 'h2').map(text)).toEqual(['Data We Collect', 'Setext Section']);
+        expect(kids(article, 'h3').map(text)).toEqual(['Setext Subsection']);
+        expect(all.filter((n) => n.tag === 'a').map((n) => [n.href, n.target, n.textContent])).toEqual([
+          ['mailto:privacy@cbnventures.io', undefined, 'privacy@cbnventures.io'],
+          ['https://site.test/', '_blank', 'Site'],
+          ['mailto:privacy@cbnventures.io', undefined, 'Email'],
+          ['https://v.test/', '_blank', 'Vendor'],
+        ]);
+        const paragraphs = kids(article, 'p').map(text);
+        expect(paragraphs[0]).toContain('[js](javascript:alert(1))');
+        expect(paragraphs[0]).toContain('[bcc](mailto:a@b.co?bcc=evil@x.co)');
+        expect(paragraphs[1]).toBe('</script><script>alert(1)</script> <!-- x --> & \u2028 \u2029 <img src=x onerror=alert(1)>');
+        const wrap = kids(article, 'div')[0];
+        expect(wrap.class).toBe('cg-table-wrap');
+        expect(wrap.tabindex).toBe('0');
+        expect([wrap.role, wrap['aria-label']]).toEqual(['group', 'Tag, Contact']);
+        const otherWraps = kids(article, 'div').slice(1);
+        expect(otherWraps.map((n) => [n.role, n['aria-label']])).toEqual([['group', 'Vendor, Note, Code \x60x\x60'], [undefined, undefined]]);
+        const table = kids(wrap, 'table')[0];
+        expect(kids(kids(kids(table, 'thead')[0], 'tr')[0], 'th').map((n) => [text(n), n.class])).toEqual([['Tag', 'cg-align-left'], ['Contact', 'cg-align-center']]);
+        const cells = kids(kids(kids(table, 'tbody')[0], 'tr')[0], 'td');
+        expect(kids(cells[0], 'code').map((n) => n.textContent)).toEqual(['_ga']);
+
+        // Invalid source JSON or a non-string leaves the fallback in place.
+        const kept = makeNode('article');
+        kept.appendChild(Object.assign(makeNode('p'), { textContent: 'fallback' }));
+        for (const bad of ['not json', '42', '"---\\nunterminated"']) {
+          run({ ...document, getElementById: (id) => (id === 'cg-policy' ? kept : id === 'cg-policy-source' ? { textContent: bad } : null) });
+        }
+        expect(kept.childNodes.map(text)).toEqual(['fallback']);
+      })()
+    `, {
+      URL,
+      sourceJson,
+      pageScript,
+      expect,
+    });
+
+    // A policy without last_updated stays plain text, matching the popup, with no script at all.
+    const plainRes: Worker_IndexTest_Response = await pageWorker.fetch(new Request('https://consent.example.com/v1/banners/plain-site/privacy-policy'));
+    const plainHtml: Worker_IndexTest_String = await plainRes.text();
+
+    expect(plainHtml).not.toContain('<script');
+
+    expect(plainHtml).toContain('<p># Not rendered</p>');
+
+    expect(plainRes['headers'].get('Content-Security-Policy')).not.toContain('script-src');
 
     return;
   });

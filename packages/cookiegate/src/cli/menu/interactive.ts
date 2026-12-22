@@ -430,6 +430,10 @@ async function runManageBannersMenu(configPath: Cli_Menu_Interactive_String): Cl
               title: 'Bottom bar',
               value: 'bottom-bar',
             },
+            {
+              title: 'Center',
+              value: 'center',
+            },
           ],
         },
         {
@@ -747,6 +751,7 @@ async function runManageBannersMenu(configPath: Cli_Menu_Interactive_String): Cl
         'bottom-right',
         'bottom-left',
         'bottom-bar',
+        'center',
       ];
       const modeValues: Cli_Menu_Interactive_StringList = [
         'opt-in',
@@ -830,6 +835,10 @@ async function runManageBannersMenu(configPath: Cli_Menu_Interactive_String): Cl
             {
               title: 'Bottom bar',
               value: 'bottom-bar',
+            },
+            {
+              title: 'Center',
+              value: 'center',
             },
           ],
         },

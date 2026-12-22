@@ -39,7 +39,7 @@ Optional tracking starts off by default, <Terminology title="Browser privacy hea
 - **Multi-banner hosting** — Define multiple <Terminology title="One site's consent prompt, origins, and policy settings" to="/docs/reference/terminology#banners-and-consent">banners</Terminology> in one `config.json`, each with its own `allowed_origins`, design, tracking tags, and `policy_version`.
 - **Zero-tracking start** — By default, optional tags start off in both modes. Set [`opt_out_default_on`](./features/consent-and-compliance.mdx) to `true` per opt-out banner for eligible fresh visits only. A default is never recorded as acceptance.
 - **Four isolated designs** — Pick `minimal-bar`, `floating-card`, `frosted-glass`, or `docs-native` inside a <Terminology title="Browser isolation boundary keeping site CSS off the banner" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology> container with zero runtime dependencies.
-- **Embedded Markdown policies** — Link an external HTTPS privacy policy or embed Markdown rendered inside the Preferences modal and at `/v1/banners/:id/privacy-policy`.
+- **Embedded Markdown policies** — Link an external HTTPS privacy policy or embed Markdown with a `last_updated` date, rendered in the policy popup and at `/v1/banners/:id/privacy-policy`.
 - **Multi-worker XDG folders** — Keep separate production, staging, or client Workers under `~/.config/cookiegate/<folder>/` with per-folder `.env` files.
 - **Privacy-safe logs and CLI** — Filter 30-day consent summaries and export formula-safe CSV files from the interactive menu or direct CLI commands.
 

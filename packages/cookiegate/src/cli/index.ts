@@ -470,7 +470,7 @@ export function createProgram(): Cli_Index_Program {
     .option('--no-honor-gpc', 'Do not honor Global Privacy Control (GPC)')
     .option('--theme <theme>', 'Default theme (auto, light, dark)')
     .option('--design <design>', 'Banner design (minimal-bar, floating-card, frosted-glass, docs-native)')
-    .option('--position <position>', 'Banner position (bottom-bar, bottom-left, bottom-right)')
+    .option('--position <position>', 'Banner position (bottom-bar, bottom-left, bottom-right, center)')
     .option('--tags <keys>', 'Comma-separated optional tracking tag keys')
     .action(async (options) => {
       const configPath: Cli_Index_String = resolveCommandConfig(options);
@@ -514,7 +514,7 @@ export function createProgram(): Cli_Index_Program {
     .option('--no-honor-gpc', 'Do not honor Global Privacy Control (GPC)')
     .option('--theme <theme>', 'Default theme (auto, light, dark)')
     .option('--design <design>', 'Banner design (minimal-bar, floating-card, frosted-glass, docs-native)')
-    .option('--position <position>', 'Banner position (bottom-bar, bottom-left, bottom-right)')
+    .option('--position <position>', 'Banner position (bottom-bar, bottom-left, bottom-right, center)')
     .option('--tags <keys>', 'Comma-separated optional tracking tag keys')
     .option('--add-origin <origin>', 'Add an allowed origin', collectValue, [] as Cli_Index_StringList)
     .option('--remove-origin <origin>', 'Remove an allowed origin', collectValue, [] as Cli_Index_StringList)

@@ -568,6 +568,10 @@ export async function runInit(options: Cli_Commands_InitOptions = {}): Cli_Comma
               title: 'Bottom bar',
               value: 'bottom-bar',
             },
+            {
+              title: 'Center',
+              value: 'center',
+            },
           ],
         },
       ]);

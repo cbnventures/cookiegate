@@ -1,5 +1,11 @@
 # cookiegate
 
+## 2.1.0 - 2026-12-22
+
+### ADDED
+- Show the banner in the middle of the page with `position: "center"`. It opens as a centered card over a dimmed backdrop. On a dismissible banner, clicking the backdrop or pressing Escape closes it without saving a choice, the same as Dismiss; with `dismissible: false` it stays open until the visitor makes a choice. Change the card width with the `--cg-center-max-width` CSS variable (default `576px`). `npx cookiegate init`, `banner add`, `banner edit` (`--position center`) and the interactive menu now offer Center, and `#cookiegate-root` carries `data-cg-position="center"`.
+- Embedded privacy policies now render Markdown tables and inline code in the policy popup instead of raw Markdown. Pipe tables with a header row and a `| --- |` row show as real tables (up to 32 columns and 300 rows), with `:---:`-style column alignment, `\|` for a pipe inside a cell, and bold, links and code working inside cells. Email links such as `[privacy@example.com](mailto:privacy@example.com)` now work too, in text and in tables, and open the visitor's email app; a link with `?subject=` or other extras shows as plain text. The policy page at `/v1/banners/:id/privacy-policy` now renders the same Markdown as the popup instead of plain paragraphs when the policy has a `last_updated` date. Wide tables scroll sideways on narrow screens. Text in backticks shows as code, exactly as written. HTML in tables and code still shows as plain text.
+
 ## 2.0.0 - 2026-12-17
 
 ### UPDATED

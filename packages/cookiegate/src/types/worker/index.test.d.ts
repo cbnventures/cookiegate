@@ -13,6 +13,12 @@ export type Worker_IndexTest_Response = Response;
 export type Worker_IndexTest_String = string;
 export type Worker_IndexTest_Number = number;
 export type Worker_IndexTest_NullableString = string | null;
+export type Worker_IndexTest_StringList = string[];
+export type Worker_IndexTest_ScriptBlock = {
+  'attributes': string;
+  'content': string;
+};
+export type Worker_IndexTest_ScriptBlocks = Worker_IndexTest_ScriptBlock[];
 export type Worker_IndexTest_NullableStringPromise = Promise<string | null>;
 export type Worker_IndexTest_VoidPromise = Promise<void>;
 export type Worker_IndexTest_JsonBody = Record<string, unknown>;
