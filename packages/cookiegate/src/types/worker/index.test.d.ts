@@ -1,4 +1,5 @@
 import type {
+  Shared_BannerDefinition,
   Shared_ConsentRecord,
   Shared_CookieGateConfig,
 } from '../shared.d.ts';
@@ -9,6 +10,7 @@ import type {
  * @since 1.0.0
  */
 export type Worker_IndexTest_Config = Shared_CookieGateConfig;
+export type Worker_IndexTest_Banner = Shared_BannerDefinition;
 export type Worker_IndexTest_Response = Response;
 export type Worker_IndexTest_String = string;
 export type Worker_IndexTest_Number = number;

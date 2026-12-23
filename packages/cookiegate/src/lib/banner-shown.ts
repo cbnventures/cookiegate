@@ -84,7 +84,7 @@ function isSafePagePath(value: Lib_BannerShown_String): Lib_BannerShown_Boolean 
 /**
  * Banner Shown - Banner Shown Submission Schema.
  *
- * Strictly validates anonymous banner_shown events sent by the embedded banner.
+ * Strictly validates pseudonymous banner_shown events sent by the embedded banner.
  * Extra keys (such as IP, email, or user-agent) are rejected unconditionally.
  *
  * @since UNRELEASED
@@ -101,7 +101,7 @@ export const bannerShownSubmissionSchema = z.object({
   policy_version: z.string().min(1).max(64),
   page_path: z.string().refine(isSafePagePath, {
     message: 'page_path must be a URL pathname without a query string or fragment.',
-  }),
+  }).optional(),
 }).strict();
 
 /**

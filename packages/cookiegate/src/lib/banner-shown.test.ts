@@ -92,7 +92,20 @@ describe('CookieGate banner-shown utilities', () => {
     };
   }
 
-  it('accepts a strict anonymous banner_shown payload', () => {
+  it('accepts a banner_shown payload with no page path, for banners that send none', () => {
+    const parsed: Lib_BannerShownTest_Submission = parseBannerShownSubmission({
+      event: 'banner_shown',
+      banner_id: 'main-site',
+      consent_id: uuid1,
+      policy_version: '2026-12-12',
+    });
+
+    expect(parsed['page_path']).toBeUndefined();
+
+    return;
+  });
+
+  it('accepts a strict pseudonymous banner_shown payload', () => {
     const parsed: Lib_BannerShownTest_Submission = parseBannerShownSubmission({
       event: 'banner_shown',
       banner_id: 'main-site',

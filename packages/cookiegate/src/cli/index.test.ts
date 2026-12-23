@@ -128,7 +128,12 @@ describe('CookieGate CLI entry point', () => {
       .filter((cmd) => {
         const longs: Cli_IndexTest_StringList = cmd.options.map((option) => option.long ?? '');
 
-        return longs.includes('--log-banner-shown') && longs.includes('--no-log-banner-shown');
+        return (
+          longs.includes('--log-banner-shown')
+          && longs.includes('--no-log-banner-shown')
+          && longs.includes('--log-banner-shown-path')
+          && longs.includes('--no-log-banner-shown-path')
+        );
       })
       .map((cmd) => cmd.name());
 
@@ -288,6 +293,8 @@ describe('CookieGate CLI entry point', () => {
       'privacy.example.com',
       '--log-retention-days',
       '365',
+      '--banner-shown-retention-days',
+      '120',
       '--max-records',
       '5000',
     ]);
@@ -306,6 +313,8 @@ describe('CookieGate CLI entry point', () => {
     ]);
 
     expect(JSON.parse(readFileSync(workerConfigPath, 'utf-8'))['banners'][0]['consent_max_age_days']).toBe(180);
+
+    expect(JSON.parse(readFileSync(workerConfigPath, 'utf-8'))['settings']['banner_shown_retention_days']).toBe(120);
 
     await main([
       'node',

@@ -295,6 +295,7 @@ export type Shared_BannerDefinition = {
   'dismissible': boolean;
   'show_location': boolean;
   'log_banner_shown': boolean;
+  'log_banner_shown_path': boolean;
   'consent_max_age_days': Shared_BannerDefinition_ConsentMaxAgeDays;
   'reject_all': Shared_BannerDefinition_RejectAll;
   'reject_all_regions'?: Shared_BannerDefinition_RejectAllRegions | undefined;
@@ -318,11 +319,13 @@ export type Shared_CookieGateSettings_WorkerName = string;
 export type Shared_CookieGateSettings_BaseDomain = string;
 export type Shared_CookieGateSettings_LogRetentionDays = number;
 export type Shared_CookieGateSettings_MaxRecords = number;
+export type Shared_CookieGateSettings_BannerShownRetentionDays = number;
 export type Shared_CookieGateSettings = {
   'worker_name': Shared_CookieGateSettings_WorkerName;
   'base_domain'?: Shared_CookieGateSettings_BaseDomain | undefined;
   'log_retention_days': Shared_CookieGateSettings_LogRetentionDays;
   'max_records': Shared_CookieGateSettings_MaxRecords;
+  'banner_shown_retention_days': Shared_CookieGateSettings_BannerShownRetentionDays;
 };
 
 /**
@@ -453,7 +456,7 @@ export type Shared_BannerShownSubmission = {
   'consent_id': Shared_BannerShownSubmission_ConsentId;
   'recorded_at'?: Shared_BannerShownSubmission_RecordedAt | undefined;
   'policy_version': Shared_BannerShownSubmission_PolicyVersion;
-  'page_path': Shared_BannerShownSubmission_PagePath;
+  'page_path'?: Shared_BannerShownSubmission_PagePath | undefined;
 };
 
 /**

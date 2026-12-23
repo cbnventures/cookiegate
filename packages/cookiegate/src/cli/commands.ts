@@ -773,6 +773,7 @@ export async function runBannerAdd(options: Cli_Commands_BannerAddOptions): Cli_
       ...((options['dismissible'] !== undefined) ? { dismissible: options['dismissible'] } : {}),
       ...((options['showLocation'] !== undefined) ? { show_location: options['showLocation'] } : {}),
       ...((options['logBannerShown'] !== undefined) ? { log_banner_shown: options['logBannerShown'] } : {}),
+      ...((options['logBannerShownPath'] !== undefined) ? { log_banner_shown_path: options['logBannerShownPath'] } : {}),
       ...((options['consentMaxAgeDays'] !== undefined) ? { consent_max_age_days: options['consentMaxAgeDays'] } : {}),
       reject_all: resolveRejectAllOptions(undefined, options['preset'] ?? 'strict', options),
       ...((rejectAllRegions.length > 0) ? { reject_all_regions: rejectAllRegions } : {}),
@@ -926,6 +927,7 @@ export async function runBannerEdit(options: Cli_Commands_BannerEditOptions): Cl
       ...((options['dismissible'] !== undefined) ? { dismissible: options['dismissible'] } : {}),
       ...((options['showLocation'] !== undefined) ? { show_location: options['showLocation'] } : {}),
       ...((options['logBannerShown'] !== undefined) ? { log_banner_shown: options['logBannerShown'] } : {}),
+      ...((options['logBannerShownPath'] !== undefined) ? { log_banner_shown_path: options['logBannerShownPath'] } : {}),
       ...((options['consentMaxAgeDays'] !== undefined) ? { consent_max_age_days: options['consentMaxAgeDays'] } : {}),
       reject_all: resolveRejectAllOptions((options['preset'] !== undefined && options['preset'] !== existing['preset']) ? undefined : existing['reject_all'], options['preset'] ?? existing['preset'], options),
       ...((options['rejectAllRegions'] !== undefined) ? { reject_all_regions: parseRegionList(options['rejectAllRegions']) } : {}),
@@ -1030,6 +1032,7 @@ export async function runSettingsShow(options: Cli_Commands_SettingsShowOptions 
       worker_name: config['settings']['worker_name'],
       ...((config['settings']['base_domain'] !== undefined) ? { base_domain: config['settings']['base_domain'] } : {}),
       log_retention_days: config['settings']['log_retention_days'],
+      banner_shown_retention_days: config['settings']['banner_shown_retention_days'],
       max_records: config['settings']['max_records'],
     }, null, 2)}\n`);
 
@@ -1045,8 +1048,8 @@ export async function runSettingsShow(options: Cli_Commands_SettingsShowOptions 
 /**
  * Commands - Run Settings Edit.
  *
- * Updates top-level worker_name, log_retention_days, and max_records from CLI
- * flags and validates the configuration before saving to disk.
+ * Updates worker_name, base_domain, both retention settings, and max_records
+ * from CLI flags and validates the configuration before saving to disk.
  *
  * @param {Cli_Commands_SettingsEditOptions} [options] - Options.
  *
@@ -1066,6 +1069,7 @@ export async function runSettingsEdit(options: Cli_Commands_SettingsEditOptions 
         ...((options['workerName'] !== undefined) ? { worker_name: options['workerName'] } : {}),
         ...((options['baseDomain'] !== undefined) ? { base_domain: (options['baseDomain'].trim() !== '') ? options['baseDomain'] : undefined } : {}),
         ...((options['logRetentionDays'] !== undefined) ? { log_retention_days: options['logRetentionDays'] } : {}),
+        ...((options['bannerShownRetentionDays'] !== undefined) ? { banner_shown_retention_days: options['bannerShownRetentionDays'] } : {}),
         ...((options['maxRecords'] !== undefined) ? { max_records: options['maxRecords'] } : {}),
       },
     });

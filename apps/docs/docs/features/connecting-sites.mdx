@@ -190,7 +190,7 @@ Pass root-relative paths (including any base path) or absolute same-origin URLs 
 
 - Matching ignores trailing slashes and compares decoded paths exactly, so list child routes explicitly.
 - A path rule covers every query and hash on that path; a rule with a query or hash matches that exact query or hash.
-- CookieGate hooks direct loads, `history.pushState`, `history.replaceState`, `popstate`, and `hashchange` locally in the browser without sending visited URLs to the Worker (except the page path when `log_banner_shown` is on).
+- CookieGate hooks direct loads, `history.pushState`, `history.replaceState`, `popstate`, and `hashchange` locally in the browser without sending visited URLs to the Worker (except the page path, and only when both `log_banner_shown` and `log_banner_shown_path` are on and the visitor isn't asked to opt in).
 - On an excluded route, optional tags stay off locally even if the visitor previously accepted. Returning to an allowed route restores their saved preference.
 
 :::info

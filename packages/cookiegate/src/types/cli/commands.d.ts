@@ -122,6 +122,7 @@ export type Cli_Commands_BannerAddOptions = {
   dismissible?: boolean | undefined;
   showLocation?: boolean | undefined;
   logBannerShown?: boolean | undefined;
+  logBannerShownPath?: boolean | undefined;
   consentMaxAgeDays?: number | undefined;
   rejectAll?: Shared_RejectAllMode | undefined;
   rejectAllRegions?: string | undefined;
@@ -152,6 +153,7 @@ export type Cli_Commands_BannerEditOptions = {
   dismissible?: boolean | undefined;
   showLocation?: boolean | undefined;
   logBannerShown?: boolean | undefined;
+  logBannerShownPath?: boolean | undefined;
   consentMaxAgeDays?: number | undefined;
   rejectAll?: Shared_RejectAllMode | undefined;
   rejectAllRegions?: string | undefined;
@@ -181,6 +183,7 @@ export type Cli_Commands_SettingsEditOptions = {
   workerName?: string | undefined;
   baseDomain?: string | undefined;
   logRetentionDays?: number | undefined;
+  bannerShownRetentionDays?: number | undefined;
   maxRecords?: number | undefined;
 };
 

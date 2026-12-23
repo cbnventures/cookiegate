@@ -460,8 +460,10 @@ export function createProgram(): Cli_Index_Program {
     .option('--no-dismissible', 'Require a choice with a blocking backdrop')
     .option('--show-location', 'Display coarse country and region codes')
     .option('--no-show-location', 'Hide location')
-    .option('--log-banner-shown', 'Count banner views so "logs shown" can compare them with choices')
+    .option('--log-banner-shown', 'Count banner views from visitors not asked to opt in, so "logs shown" can compare them with choices')
     .option('--no-log-banner-shown', 'Stop counting banner views')
+    .option('--log-banner-shown-path', 'Store the page path with each banner view')
+    .option('--no-log-banner-shown-path', 'Store banner views without a page path')
     .option('--consent-max-age-days <days>', 'Days a saved choice stays valid before the banner asks again', parseInteger)
     .option('--reject-all <mode>', 'Shorthand for both Reject all placements (always, as-required, preferences-only)', parseRejectAllMode)
     .option('--reject-all-first-screen <placement>', 'Reject all on the first screen (always, as-required, never)', parseRejectAllPlacement)
@@ -506,8 +508,10 @@ export function createProgram(): Cli_Index_Program {
     .option('--no-dismissible', 'Require a choice with a blocking backdrop')
     .option('--show-location', 'Display coarse country and region codes')
     .option('--no-show-location', 'Hide location')
-    .option('--log-banner-shown', 'Count banner views so "logs shown" can compare them with choices')
+    .option('--log-banner-shown', 'Count banner views from visitors not asked to opt in, so "logs shown" can compare them with choices')
     .option('--no-log-banner-shown', 'Stop counting banner views')
+    .option('--log-banner-shown-path', 'Store the page path with each banner view')
+    .option('--no-log-banner-shown-path', 'Store banner views without a page path')
     .option('--consent-max-age-days <days>', 'Days a saved choice stays valid before the banner asks again', parseInteger)
     .option('--reject-all <mode>', 'Shorthand for both Reject all placements (always, as-required, preferences-only)', parseRejectAllMode)
     .option('--reject-all-first-screen <placement>', 'Reject all on the first screen (always, as-required, never)', parseRejectAllPlacement)
@@ -557,7 +561,7 @@ export function createProgram(): Cli_Index_Program {
 
   settingsCommand
     .command('show')
-    .description('Print worker_name, base_domain, log_retention_days, and max_records')
+    .description('Print worker_name, base_domain, log_retention_days, banner_shown_retention_days, and max_records')
     .option('-c, --config <path>', 'Path to config.json')
     .option('-w, --worker <name>', 'Named XDG worker folder')
     .action(async (options) => {
@@ -576,6 +580,7 @@ export function createProgram(): Cli_Index_Program {
     .option('--worker-name <name>', 'Set settings.worker_name')
     .option('--base-domain <domain>', 'Set settings.base_domain (pass "" to clear it and deploy to workers.dev)')
     .option('--log-retention-days <days>', 'Set settings.log_retention_days', parseInteger)
+    .option('--banner-shown-retention-days <days>', 'Set settings.banner_shown_retention_days (max 395)', parseInteger)
     .option('--max-records <count>', 'Set settings.max_records', parseInteger)
     .action(async (options) => {
       const configPath: Cli_Index_String = resolveCommandConfig(options);

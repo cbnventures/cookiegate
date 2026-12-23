@@ -1,7 +1,7 @@
 ---
 id: consent-logs
 title: Consent Logs
-description: Record anonymous consent decisions in Cloudflare KV without PII, view 30-day summaries, filter records, and export formula-safe CSV files.
+description: Record pseudonymous consent decisions in Cloudflare KV without PII, view 30-day summaries, filter records, and export formula-safe CSV files.
 sidebar_position: 4
 keywords:
   - cookiegate
@@ -17,7 +17,7 @@ tags:
 
 import { Terminology } from '@cbnventures/docusaurus-preset-nova/blocks';
 
-Store anonymous <Terminology title="Anonymous JSON audit entry written to CONSENT_LOGS KV" to="/docs/reference/terminology#banners-and-consent">consent records</Terminology> in your own <Terminology title="Cloudflare key-value store holding anonymous consent logs" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> namespace, inspect 30-day summary percentages, and export formula-safe CSV reports from the CLI or interactive menu.
+Store pseudonymous <Terminology title="Pseudonymous JSON audit entry written to CONSENT_LOGS KV" to="/docs/reference/terminology#banners-and-consent">consent records</Terminology> in your own <Terminology title="Cloudflare key-value store holding pseudonymous consent logs" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> namespace, inspect 30-day summary percentages, and export formula-safe CSV reports from the CLI or interactive menu.
 
 ## Privacy-Safe KV Schema
 
@@ -29,7 +29,7 @@ When a bucket exceeds `settings.max_records` (default `20000`), pruning drops ex
 |------------------|------------------------------------------------------------------------------------------------|
 | `id`             | Server-generated UUID for the individual log entry.                                            |
 | `banner_id`      | Banner slug that received the decision.                                                        |
-| `consent_id`     | Anonymous browser-generated UUID v4 stored in `localStorage` under the banner key.             |
+| `consent_id`     | Pseudonymous browser-generated UUID v4 stored in `localStorage` under the banner key.          |
 | `recorded_at`    | ISO-8601 UTC timestamp (client timestamp within 24 hours of server time, else server UTC).     |
 | `method`         | One of `accept-all`, `reject-all`, `custom`, or `default`.                                     |
 | `reason`         | Empty string or one of `region`, `gpc`, `new-choice-added`, `asked-again`, `not-all-accepted`. |
@@ -39,7 +39,7 @@ When a bucket exceeds `settings.max_records` (default `20000`), pruning drops ex
 | `choices`        | Map of configured tag keys to `true`, `false`, or `null`.                                      |
 
 :::info
-`POST /v1/consent` rejects unrecognized payload keys. IP addresses, email addresses, and user-agent headers are never written to KV. Full page URLs are not stored either. If you turn on the banner view count below, it stores the page path only.
+`POST /v1/consent` rejects unrecognized payload keys. IP addresses, email addresses, and user-agent headers are never written to KV. Full page URLs are not stored either. The banner view count below can store the page path, but only if you turn that on.
 :::
 
 ## Authentication with `ADMIN_TOKEN`
@@ -104,20 +104,32 @@ npx cookiegate banner edit --worker main --id main-site --log-banner-shown
 npx cookiegate deploy --worker main
 ```
 
-When it is on, the banner sends a `banner_shown` event the first time its first screen appears to a visitor without a saved choice, at most once per full page load. It doesn't send one after a choice, when Global Privacy Control (GPC) already applied the default, on pages listed in `disabledUrls`, or when the browser reports automation (`navigator.webdriver`).
+When it is on, the banner sends a `banner_shown` event the first time its first screen appears to a visitor without a saved choice, at most once per full page load. It only does this where the banner runs in opt-out mode. It doesn't send one:
 
-| Field            | Description                                                                                                                                                                    |
-|------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `event`          | Always `banner_shown`.                                                                                                                                                         |
-| `banner_id`      | Banner slug that was shown.                                                                                                                                                    |
-| `consent_id`     | Random UUID v4. It is the one saved with the region default if there is one, otherwise it is made in memory when the banner appears. A choice on the same page view reuses it. |
-| `recorded_at`    | ISO-8601 UTC timestamp (client timestamp within 24 hours of server time, else server UTC).                                                                                     |
-| `policy_version` | Active `policy_version` string.                                                                                                                                                |
-| `page_path`      | Path of the page, such as `/pricing/`. Query strings and `#` fragments are never sent.                                                                                         |
-| `country`        | Coarse two-letter Cloudflare country code (empty when unavailable).                                                                                                            |
-| `region`         | Coarse Cloudflare region code (empty when unavailable).                                                                                                                        |
+- Where visitors must opt in (`default_mode: "opt-in"` or a code in `opt_in_regions`), or when the location is unknown and falls back to opt-in. The Worker checks the location again and drops any event from those visitors, so counts only cover opt-out regions. With the `strict` preset every visitor opts in, so nothing is counted, and `validate`, `banner add`, and `banner edit` warn you.
+- After a choice, or when Global Privacy Control (GPC) already applied the default. The Worker also drops events that arrive with `Sec-GPC: 1` when `honor_gpc` is on.
+- On pages listed in `disabledUrls`, or when the browser reports automation (`navigator.webdriver`).
 
-Each event is its own KV key (`banner_shown:<banner_id>:<consent_id>`) with the same expiration as consent records (`settings.log_retention_days`), so busy pages never overwrite each other. `settings.max_records` doesn't limit these events.
+| Field            | Description                                                                                                                                          |
+|------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `event`          | Always `banner_shown`.                                                                                                                               |
+| `banner_id`      | Banner slug that was shown.                                                                                                                          |
+| `consent_id`     | Random UUID v4 made in memory when the banner appears. A choice on the same page view reuses it.                                                     |
+| `recorded_at`    | ISO-8601 UTC timestamp (client timestamp within 24 hours of server time, else server UTC).                                                           |
+| `policy_version` | Active `policy_version` string.                                                                                                                      |
+| `page_path`      | Sent only when the banner sets `log_banner_shown_path: true`. Path of the page, such as `/pricing/`. Query strings and `#` fragments are never sent. |
+| `country`        | Coarse two-letter Cloudflare country code (empty when unavailable).                                                                                  |
+| `region`         | Coarse Cloudflare region code (empty when unavailable).                                                                                              |
+
+Each event is its own KV key (`banner_shown:<banner_id>:<consent_id>`), so busy pages never overwrite each other. Views have their own expiration, `settings.banner_shown_retention_days` (90 days by default, at most 395 days, about 13 months), separate from consent records. `settings.max_records` doesn't limit these events.
+
+The page path is off by default. To store it, turn on `log_banner_shown_path` as well:
+
+```bash
+npx cookiegate banner edit --worker main --id main-site --log-banner-shown-path
+```
+
+Changing the retention period or the path setting doesn't delete views already stored. Lowering `settings.banner_shown_retention_days` hides older views from the report right away, and KV deletes them when their original expiration runs out. Turning `log_banner_shown_path` off hides stored paths from `?include=events` right away.
 
 :::warning
 Every counted view is one KV write, and it shares your Cloudflare KV write quota with consent records. If the quota runs out, new consent records stop being saved too. On a busy site, check your plan's limits first. The Worker's built-in per-visitor limit (see [Rate Limiting](/docs/reference/architecture/#rate-limiting)) rejects requests from one address once they pass the limit, but a determined script, or requests spread across many addresses, can still use up your KV write quota or push older records out.
@@ -145,8 +157,10 @@ When a banner's consent records reach `settings.max_records`, the oldest are tri
 
 ### Privacy Considerations
 
-- **No new storage** — The event sets no cookie and adds nothing to `localStorage` or other browser storage. In opt-in regions, CookieGate already saves a random ID with the automatic region default before a choice, as it did before this setting existed; the event reuses that ID.
-- **Linked, not anonymous** — The event carries no IP address, user agent, or cookies. When the visitor then makes a choice, the view is linked to their consent record through the same ID, so treat the data as pseudonymous rather than anonymous.
-- **Page paths** — The path is stored as is. If your URLs can contain personal details, such as an email address, an order number, or a reset token in the path, add those pages to `disabledUrls` or leave this setting off.
-- **Sent before consent** — The event is sent before the visitor chooses. Whether that's allowed where you operate is your call. In the EU and UK, sending information from a visitor's device for statistics may fall under the ePrivacy cookie rules even without cookies, and counting banner views isn't strictly needed to run your site. Check with your privacy counsel before turning it on for visitors there.
-- **Tell visitors** — If you turn it on, describe it in your privacy policy: a count of banner views, the page path, coarse location, and how long you keep it (`settings.log_retention_days`).
+- **No new storage** — The event sets no cookie and adds nothing to `localStorage` or other browser storage. Its ID lives only in memory for that page view.
+- **Pseudonymous** — The event carries no IP address, user agent, or cookies, but a choice on the same page view links to it through the same ID.
+- **No IP addresses** — The rate limiter hashes the visitor's address only to count requests. CookieGate never writes the address or the hash to KV or logs.
+- **Page paths** — Off by default. Turn on `log_banner_shown_path` only if none of your URL paths can contain personal details, such as an email address, an order number, or a reset token. Otherwise leave it off, or add those pages to `disabledUrls`.
+- **Counts only** — Use banner views only to count views and choices. Don't join them with Google Analytics, Microsoft Clarity, Meta, or any other analytics or marketing data.
+- **Sent before consent** — The event is sent before the visitor chooses, but never to visitors who must opt in. Whether counting views in opt-out regions is allowed where you operate is your call. Check with your privacy counsel before turning it on.
+- **Tell visitors** — If you turn it on, describe it in your privacy policy: a count of banner views, coarse location, the page path if you store it, and how long you keep it (`settings.banner_shown_retention_days`).

@@ -4,6 +4,7 @@ import {
   describe,
   expect,
   it,
+  vi,
 } from 'vitest';
 
 import {
@@ -15,6 +16,7 @@ import handler, { createWorker } from './index.js';
 import { policyMarkdownRendererSource } from './policy-markdown.js';
 
 import type {
+  Worker_IndexTest_Banner,
   Worker_IndexTest_Boolean,
   Worker_IndexTest_Config,
   Worker_IndexTest_Env,
@@ -107,6 +109,29 @@ function createMockKv(): Worker_IndexTest_MockKv {
       };
     },
   };
+}
+
+/**
+ * Index - Us Visitor.
+ *
+ * Marks a request as coming from New York so banner_shown tests run outside the
+ * opt-in regions, where the Worker stores nothing before a choice.
+ *
+ * @param {Worker_IndexTest_Request} request - Request.
+ *
+ * @returns {Worker_IndexTest_Request}
+ *
+ * @since UNRELEASED
+ */
+function usVisitor(request: Worker_IndexTest_Request): Worker_IndexTest_Request {
+  Object.defineProperty(request, 'cf', {
+    value: {
+      country: 'US',
+      regionCode: 'NY',
+    },
+  });
+
+  return request;
 }
 
 describe('CookieGate multi-banner Worker handler', () => {
@@ -996,18 +1021,27 @@ describe('CookieGate multi-banner Worker handler', () => {
     return;
   });
 
-  it('records anonymous banner_shown events only for opted-in banners and allowed origins', async () => {
+  it('records pseudonymous banner_shown events only for opted-in banners, allowed origins, and regions outside opt-in', async () => {
     const shownWorker: Worker_IndexTest_WorkerHandler = createWorker({
       ...createDefaultConfig(),
       settings: {
         ...createDefaultConfig()['settings'],
-        log_retention_days: 30,
+        log_retention_days: 365,
+        banner_shown_retention_days: 30,
       },
       banners: [
         createDefaultBanner({
           id: 'main-site',
           allowed_origins: ['https://example.com'],
           log_banner_shown: true,
+          default_mode: 'opt-out',
+          log_banner_shown_path: true,
+        }),
+        createDefaultBanner({
+          id: 'pathless-site',
+          allowed_origins: ['https://pathless.example.com'],
+          log_banner_shown: true,
+          default_mode: 'opt-out',
         }),
         createDefaultBanner({
           id: 'quiet-site',
@@ -1054,8 +1088,8 @@ describe('CookieGate multi-banner Worker handler', () => {
 
       Object.defineProperty(req, 'cf', {
         value: {
-          country: 'de',
-          regionCode: 'be',
+          country: 'us',
+          regionCode: 'ny',
         },
       });
 
@@ -1127,11 +1161,11 @@ describe('CookieGate multi-banner Worker handler', () => {
       ...createMockKv(),
       put: async (): Worker_IndexTest_VoidPromise => Promise.reject(new Error('KV metadata too large')),
     };
-    const failedPut: Worker_IndexTest_Response = await shownWorker.fetch(new Request('https://consent.example.com/v1/banner-shown', {
+    const failedPut: Worker_IndexTest_Response = await shownWorker.fetch(usVisitor(new Request('https://consent.example.com/v1/banner-shown', {
       method: 'POST',
       headers: { Origin: 'https://example.com' },
       body: JSON.stringify(payload),
-    }), {
+    })), {
       ...env,
       CONSENT_LOGS: failingKv as Worker_IndexTest_KvNamespace,
     });
@@ -1175,8 +1209,8 @@ describe('CookieGate multi-banner Worker handler', () => {
       consent_id: consentId,
       policy_version: '2026-12-12',
       page_path: '/pricing/',
-      country: 'DE',
-      region: 'BE',
+      country: 'US',
+      region: 'NY',
     });
 
     expect(JSON.stringify(put['options']['metadata']).length).toBeLessThan(1024);
@@ -1200,6 +1234,66 @@ describe('CookieGate multi-banner Worker handler', () => {
 
     expect(mockKv['puts']).toHaveLength(1);
 
+    // Visitors in opt-in regions are never stored, even if a script sends the event anyway.
+    const euReq: Worker_IndexTest_Request = new Request('https://consent.example.com/v1/banner-shown', {
+      method: 'POST',
+      headers: { Origin: 'https://example.com' },
+      body: JSON.stringify({
+        ...payload,
+        consent_id: '22222222-2222-4222-8222-222222222222',
+      }),
+    });
+
+    Object.defineProperty(euReq, 'cf', {
+      value: {
+        country: 'DE',
+        regionCode: 'BE',
+      },
+    });
+
+    expect(await (await shownWorker.fetch(euReq, env)).json()).toEqual({
+      ok: true,
+      logged: false,
+    });
+
+    const unknownGeo: Worker_IndexTest_Response = await shownWorker.fetch(new Request('https://consent.example.com/v1/banner-shown', {
+      method: 'POST',
+      headers: { Origin: 'https://example.com' },
+      body: JSON.stringify({
+        ...payload,
+        consent_id: '33333333-3333-4333-8333-333333333333',
+      }),
+    }), env);
+
+    expect(await unknownGeo.json()).toEqual({
+      ok: true,
+      logged: false,
+    });
+
+    expect(mockKv['puts']).toHaveLength(1);
+
+    // A banner without log_banner_shown_path never stores a path, even if one is sent.
+    const pathless: Worker_IndexTest_Response = await shownWorker.fetch(usVisitor(new Request('https://consent.example.com/v1/banner-shown', {
+      method: 'POST',
+      headers: { Origin: 'https://pathless.example.com' },
+      body: JSON.stringify({
+        ...payload,
+        banner_id: 'pathless-site',
+      }),
+    })), env);
+
+    expect(pathless['status']).toBe(202);
+
+    expect(mockKv['puts']).toHaveLength(2);
+
+    const pathlessPut: Worker_IndexTest_OptionalKvPutCall = (mockKv['puts'] ?? [])[1];
+
+    if (pathlessPut === undefined || pathlessPut['options'] === undefined) {
+      throw new Error('Missing pathless banner view put.');
+    }
+
+    expect(pathlessPut['options']['metadata']).toEqual(expect.objectContaining({ page_path: '' }));
+
     const preflight: Worker_IndexTest_Response = await shownWorker.fetch(new Request('https://consent.example.com/v1/banner-shown', {
       method: 'OPTIONS',
       headers: { Origin: 'https://example.com' },
@@ -1216,6 +1310,8 @@ describe('CookieGate multi-banner Worker handler', () => {
 
     expect(configBody['log_banner_shown']).toBe(true);
 
+    expect(configBody['log_banner_shown_path']).toBe(true);
+
     expect(quietConfigBody['log_banner_shown']).toBe(false);
 
     return;
@@ -1228,6 +1324,7 @@ describe('CookieGate multi-banner Worker handler', () => {
         id: 'main-site',
         allowed_origins: ['https://example.com'],
         log_banner_shown: true,
+        default_mode: 'opt-out',
       })],
     });
     const mockKv: Worker_IndexTest_MockKv = createMockKv();
@@ -1244,7 +1341,7 @@ describe('CookieGate multi-banner Worker handler', () => {
       leftId,
       regionId,
     ]) {
-      const res: Worker_IndexTest_Response = await shownWorker.fetch(new Request('https://consent.example.com/v1/banner-shown', {
+      const res: Worker_IndexTest_Response = await shownWorker.fetch(usVisitor(new Request('https://consent.example.com/v1/banner-shown', {
         method: 'POST',
         headers: { Origin: 'https://example.com' },
         body: JSON.stringify({
@@ -1254,7 +1351,7 @@ describe('CookieGate multi-banner Worker handler', () => {
           policy_version: '2026-12-12',
           page_path: '/',
         }),
-      }), env);
+      })), env);
 
       expect(res['status']).toBe(202);
     }
@@ -1359,6 +1456,7 @@ describe('CookieGate multi-banner Worker handler', () => {
         id: 'main-site',
         allowed_origins: ['https://example.com'],
         log_banner_shown: true,
+        default_mode: 'opt-out',
       })],
     });
     const keys: Worker_IndexTest_StringList = [];
@@ -1410,7 +1508,7 @@ describe('CookieGate multi-banner Worker handler', () => {
      *
      * @since UNRELEASED
      */
-    const postFromIp: Worker_IndexTest_PostFromIp = async (path: Worker_IndexTest_String, body: Worker_IndexTest_String, ip: Worker_IndexTest_NullableString, limitedEnv: Worker_IndexTest_LimitedEnv): Worker_IndexTest_ResponsePromise => shownWorker.fetch(new Request(`https://consent.example.com${path}`, {
+    const postFromIp: Worker_IndexTest_PostFromIp = async (path: Worker_IndexTest_String, body: Worker_IndexTest_String, ip: Worker_IndexTest_NullableString, limitedEnv: Worker_IndexTest_LimitedEnv): Worker_IndexTest_ResponsePromise => shownWorker.fetch(usVisitor(new Request(`https://consent.example.com${path}`, {
       method: 'POST',
       headers: {
         'Origin': 'https://example.com',
@@ -1418,7 +1516,7 @@ describe('CookieGate multi-banner Worker handler', () => {
         ...((ip !== null) ? { 'CF-Connecting-IP': ip } : {}),
       },
       body,
-    }), limitedEnv);
+    })), limitedEnv);
 
     const limitedConsent: Worker_IndexTest_Response = await postFromIp('/v1/consent', consentBody, '203.0.113.7', env);
     const limitedShown: Worker_IndexTest_Response = await postFromIp('/v1/banner-shown', shownBody, '203.0.113.7', env);
@@ -1551,6 +1649,7 @@ describe('CookieGate multi-banner Worker handler', () => {
         id: 'main-site',
         allowed_origins: ['https://example.com'],
         log_banner_shown: true,
+        default_mode: 'opt-out',
       })],
     });
     const baseKv: Worker_IndexTest_MockKv = createMockKv();
@@ -1579,7 +1678,7 @@ describe('CookieGate multi-banner Worker handler', () => {
       '22222222-2222-4222-8222-222222222222',
       '33333333-3333-4333-8333-333333333333',
     ]) {
-      await shownWorker.fetch(new Request('https://consent.example.com/v1/banner-shown', {
+      await shownWorker.fetch(usVisitor(new Request('https://consent.example.com/v1/banner-shown', {
         method: 'POST',
         headers: { Origin: 'https://example.com' },
         body: JSON.stringify({
@@ -1589,7 +1688,7 @@ describe('CookieGate multi-banner Worker handler', () => {
           policy_version: '2026-12-12',
           page_path: '/',
         }),
-      }), env);
+      })), env);
     }
 
     const report: Worker_IndexTest_JsonBody = await (await shownWorker.fetch(new Request('https://consent.example.com/v1/admin/banner-shown', {
@@ -1597,6 +1696,165 @@ describe('CookieGate multi-banner Worker handler', () => {
     }), env)).json();
 
     expect(report['total']).toBe(3);
+
+    return;
+  });
+
+  it('stores no banner view under Sec-GPC: 1 or opt-in default_mode, stores unknown locations only when they fall back to opt-out, and hides paths once the switch is off', async () => {
+    const env: Worker_IndexTest_Env = {
+      CONSENT_LOGS: createMockKv() as Worker_IndexTest_KvNamespace,
+      ADMIN_TOKEN: 'secret-admin-token',
+    };
+    const banner: Worker_IndexTest_Banner = createDefaultBanner({
+      id: 'main-site',
+      allowed_origins: ['https://example.com'],
+      log_banner_shown: true,
+      log_banner_shown_path: true,
+      default_mode: 'opt-out',
+      unknown_region_mode: 'opt-out',
+      honor_gpc: true,
+    });
+    const pathWorker: Worker_IndexTest_WorkerHandler = createWorker({
+      ...createDefaultConfig(),
+      banners: [banner],
+    });
+    const optInWorker: Worker_IndexTest_WorkerHandler = createWorker({
+      ...createDefaultConfig(),
+      banners: [{
+        ...banner,
+        default_mode: 'opt-in',
+      }],
+    });
+    const pathOffWorker: Worker_IndexTest_WorkerHandler = createWorker({
+      ...createDefaultConfig(),
+      banners: [{
+        ...banner,
+        log_banner_shown_path: false,
+      }],
+    });
+    const body: Worker_IndexTest_JsonBody = {
+      event: 'banner_shown',
+      banner_id: 'main-site',
+      policy_version: banner['policy_version'],
+      page_path: '/pricing/',
+    };
+
+    const gpcRes: Worker_IndexTest_Response = await pathWorker.fetch(usVisitor(new Request('https://consent.example.com/v1/banner-shown', {
+      method: 'POST',
+      headers: {
+        'Origin': 'https://example.com',
+        'Sec-GPC': '1',
+      },
+      body: JSON.stringify({
+        ...body,
+        consent_id: '11111111-1111-4111-8111-111111111111',
+      }),
+    })), env);
+
+    expect(await gpcRes.json()).toEqual({
+      ok: true,
+      logged: false,
+    });
+
+    const optInRes: Worker_IndexTest_Response = await optInWorker.fetch(usVisitor(new Request('https://consent.example.com/v1/banner-shown', {
+      method: 'POST',
+      headers: { Origin: 'https://example.com' },
+      body: JSON.stringify({
+        ...body,
+        consent_id: '22222222-2222-4222-8222-222222222222',
+      }),
+    })), env);
+
+    expect(await optInRes.json()).toEqual({
+      ok: true,
+      logged: false,
+    });
+
+    const unknownRes: Worker_IndexTest_Response = await pathWorker.fetch(new Request('https://consent.example.com/v1/banner-shown', {
+      method: 'POST',
+      headers: { Origin: 'https://example.com' },
+      body: JSON.stringify({
+        ...body,
+        consent_id: '33333333-3333-4333-8333-333333333333',
+      }),
+    }), env);
+
+    expect(await unknownRes.json()).toEqual({
+      ok: true,
+      logged: true,
+    });
+
+    const withPath: Worker_IndexTest_JsonBody = await (await pathWorker.fetch(new Request('https://consent.example.com/v1/admin/banner-shown?include=events', {
+      headers: { Authorization: 'Bearer secret-admin-token' },
+    }), env)).json();
+
+    expect(withPath['events']).toEqual([expect.objectContaining({ page_path: '/pricing/' })]);
+
+    const withoutPath: Worker_IndexTest_JsonBody = await (await pathOffWorker.fetch(new Request('https://consent.example.com/v1/admin/banner-shown?include=events', {
+      headers: { Authorization: 'Bearer secret-admin-token' },
+    }), env)).json();
+
+    expect(withoutPath['events']).toEqual([expect.objectContaining({ page_path: '' })]);
+
+    return;
+  });
+
+  it('drops banner views older than banner_shown_retention_days from the report, separate from log_retention_days', async () => {
+    const defaults: Worker_IndexTest_Config = createDefaultConfig();
+    const shownWorker: Worker_IndexTest_WorkerHandler = createWorker({
+      ...defaults,
+      settings: {
+        ...defaults['settings'],
+        log_retention_days: 365,
+        banner_shown_retention_days: 30,
+      },
+      banners: [createDefaultBanner({
+        id: 'main-site',
+        allowed_origins: ['https://example.com'],
+        log_banner_shown: true,
+        default_mode: 'opt-out',
+      })],
+    });
+    const env: Worker_IndexTest_Env = {
+      CONSENT_LOGS: createMockKv() as Worker_IndexTest_KvNamespace,
+      ADMIN_TOKEN: 'secret-admin-token',
+    };
+
+    vi.useFakeTimers({ toFake: ['Date'] });
+
+    try {
+      for (const view of [
+        {
+          at: '2026-10-01T12:00:00.000Z',
+          consentId: '11111111-1111-4111-8111-111111111111',
+        },
+        {
+          at: '2026-12-20T12:00:00.000Z',
+          consentId: '22222222-2222-4222-8222-222222222222',
+        },
+      ]) {
+        vi.setSystemTime(new Date(view['at']));
+
+        await shownWorker.fetch(usVisitor(new Request('https://consent.example.com/v1/banner-shown', {
+          method: 'POST',
+          headers: { Origin: 'https://example.com' },
+          body: JSON.stringify({
+            event: 'banner_shown',
+            banner_id: 'main-site',
+            consent_id: view['consentId'],
+            policy_version: '2026-12-12',
+          }),
+        })), env);
+      }
+
+      const report: Worker_IndexTest_JsonBody = await (await shownWorker.fetch(new Request('https://consent.example.com/v1/admin/banner-shown', {
+        headers: { Authorization: 'Bearer secret-admin-token' },
+      }), env)).json();
+
+      expect(report['total']).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
 
     return;
   });

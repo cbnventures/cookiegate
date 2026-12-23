@@ -104,7 +104,7 @@ Run `npx cookiegate deploy` interactively (via the menu) or after setting `CLOUD
 npx cookiegate deploy --worker main
 ```
 
-`npx cookiegate deploy` verifies your Cloudflare token and zone (or account for workers.dev), creates or reuses the `<worker_name>-consent-logs` <Terminology title="Cloudflare key-value store holding anonymous consent logs" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> namespace, generates a gitignored `wrangler.toml` and bundled config beside `config.json`, deploys via packaged Wrangler, attaches `settings.base_domain` (or turns on workers.dev), syncs `ADMIN_TOKEN`, and prints the live URL.
+`npx cookiegate deploy` verifies your Cloudflare token and zone (or account for workers.dev), creates or reuses the `<worker_name>-consent-logs` <Terminology title="Cloudflare key-value store holding pseudonymous consent logs" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> namespace, generates a gitignored `wrangler.toml` and bundled config beside `config.json`, deploys via packaged Wrangler, attaches `settings.base_domain` (or turns on workers.dev), syncs `ADMIN_TOKEN`, and prints the live URL.
 
 See [Deployment](/docs/getting-started/deployment/) for the exact Cloudflare API token permissions.
 

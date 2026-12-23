@@ -384,6 +384,58 @@ describe('CookieGate multi-banner schema', () => {
     return;
   });
 
+  it('keeps banner views for 90 days by default, separate from consent records, and caps it at 13 months', () => {
+    const parsed: Lib_SchemaTest_Config = parseConfig({ banners: [createDefaultBanner()] });
+
+    expect(parsed['settings']['banner_shown_retention_days']).toBe(90);
+
+    expect(parsed['settings']['log_retention_days']).toBe(365);
+
+    expect(createDefaultConfig()['settings']['banner_shown_retention_days']).toBe(90);
+
+    expect(parseConfig({
+      settings: { banner_shown_retention_days: 395 },
+      banners: [createDefaultBanner()],
+    })['settings']['banner_shown_retention_days']).toBe(395);
+
+    for (const invalid of [
+      396,
+      0,
+      30.5,
+      '90',
+    ]) {
+      expect(() => parseConfig({
+        settings: { banner_shown_retention_days: invalid },
+        banners: [createDefaultBanner()],
+      })).toThrow();
+    }
+
+    return;
+  });
+
+  it('sends no page path with banner views unless a banner turns on log_banner_shown_path', () => {
+    const withoutFlag: Lib_SchemaTest_RawBanner = { ...createDefaultBanner() };
+
+    Reflect.deleteProperty(withoutFlag, 'log_banner_shown_path');
+
+    expect(parseConfig({ banners: [withoutFlag] })['banners'].map((banner) => banner['log_banner_shown_path'])).toEqual([false]);
+
+    expect(createDefaultBanner()['log_banner_shown_path']).toBe(false);
+
+    expect(parseConfig({
+      banners: [createDefaultBanner({ log_banner_shown_path: true })],
+    })['banners'].map((banner) => banner['log_banner_shown_path'])).toEqual([true]);
+
+    expect(() => parseConfig({
+      banners: [{
+        ...withoutFlag,
+        log_banner_shown_path: 'yes',
+      }],
+    })).toThrow();
+
+    return;
+  });
+
   it('ships config.sample.json with the strict preset and its opt-in values', () => {
     const sampleConfig: Lib_SchemaTest_Config = parseConfig(JSON.parse(readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..', 'config.sample.json'), 'utf-8')));
 
@@ -538,6 +590,28 @@ describe('CookieGate multi-banner schema', () => {
       honor_gpc: false,
       theme: 'dark',
     });
+
+    return;
+  });
+
+  it('warns when log_banner_shown is on but default_mode is opt-in, because no banner view is ever counted', () => {
+    const optInWarnings: Lib_SchemaTest_Warnings = collectBannerWarnings(createDefaultBanner({
+      preset: 'strict',
+      log_banner_shown: true,
+    }));
+
+    expect(optInWarnings.some((warning) => warning.includes('log_banner_shown'))).toBe(true);
+
+    const optOutWarnings: Lib_SchemaTest_Warnings = collectBannerWarnings(createDefaultBanner({
+      log_banner_shown: true,
+      default_mode: 'opt-out',
+    }));
+
+    expect(optOutWarnings.some((warning) => warning.includes('log_banner_shown'))).toBe(false);
+
+    const offWarnings: Lib_SchemaTest_Warnings = collectBannerWarnings(createDefaultBanner({ preset: 'strict' }));
+
+    expect(offWarnings.some((warning) => warning.includes('log_banner_shown'))).toBe(false);
 
     return;
   });

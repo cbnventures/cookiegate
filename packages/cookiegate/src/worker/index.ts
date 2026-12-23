@@ -568,6 +568,7 @@ function handleBannerConfigGet(
     dismissible: banner['dismissible'],
     show_location: banner['show_location'],
     log_banner_shown: banner['log_banner_shown'],
+    log_banner_shown_path: banner['log_banner_shown_path'],
     consent_max_age_days: banner['consent_max_age_days'],
     reject_all: rejectAll,
     default_mode: banner['default_mode'],
@@ -969,7 +970,7 @@ async function readBodyWithLimit(request: Worker_Index_Request, maxBytes: Worker
 /**
  * Index - Handle Banner Shown Post.
  *
- * Validates origin and a strict anonymous banner_shown payload, then stores it
+ * Validates origin and a strict pseudonymous banner_shown payload, then stores it
  * as KV key metadata when log_banner_shown is on. Takes text/plain bodies so a
  * keepalive request needs no CORS preflight.
  *
@@ -1096,26 +1097,35 @@ async function handleBannerShownPost(
 
   let logged: Worker_Index_Boolean = false;
 
+  const geo: Worker_Index_Geo = detectGeo(request);
+
+  // Opt-in regions (and unknown locations that fall back to opt-in) are never stored before a choice.
+  const inOptInRegion: Worker_Index_Boolean = requiresOptIn(geo['country'], geo['region'], banner);
+
+  // Global Privacy Control already applied the default, so the visitor is never counted, even from an old cached script.
+  const gpcApplies: Worker_Index_Boolean = banner['honor_gpc'] === true && request['headers'].get('Sec-GPC') === '1';
+
   if (
     banner['log_banner_shown'] === true
+    && inOptInRegion === false
+    && gpcApplies === false
     && env !== undefined
     && env['CONSENT_LOGS'] !== undefined
   ) {
-    const geo: Worker_Index_Geo = detectGeo(request);
     const record: Worker_Index_ShownRecord = {
       event: 'banner_shown',
       banner_id: payload['banner_id'],
       consent_id: payload['consent_id'],
       recorded_at: resolveRecordedAt(payload['recorded_at'], new Date()),
       policy_version: payload['policy_version'],
-      page_path: payload['page_path'],
+      page_path: (banner['log_banner_shown_path'] === true) ? (payload['page_path'] ?? '') : '',
       country: geo['country'],
       region: geo['region'],
     };
 
     try {
       await env['CONSENT_LOGS'].put(`${BANNER_SHOWN_KEY_PREFIX}${record['banner_id']}:${record['consent_id']}`, '', {
-        expirationTtl: config['settings']['log_retention_days'] * 86400,
+        expirationTtl: config['settings']['banner_shown_retention_days'] * 86400,
         metadata: record,
       });
       logged = true;
@@ -1254,7 +1264,7 @@ async function handleAdminBannerShownGet(
   }
 
   const now: Worker_Index_Date = new Date();
-  const cutoffMs: Worker_Index_Number = now.getTime() - (config['settings']['log_retention_days'] * 86400000);
+  const cutoffMs: Worker_Index_Number = now.getTime() - (config['settings']['banner_shown_retention_days'] * 86400000);
   const kv: Worker_Index_OptionalKvNamespace = (env !== undefined) ? env['CONSENT_LOGS'] : undefined;
   const filters: Worker_Index_ShownFilters = {
     bannerId: url.searchParams.get('banner_id') ?? undefined,
@@ -1265,7 +1275,16 @@ async function handleAdminBannerShownGet(
   const consentRecords: Worker_Index_Records = (kv !== undefined) ? await listConsentRecordsFromKv(kv) : [];
   const events: Worker_Index_ShownRecords = filterBannerShownRecords(shownRecords, filters)
     .filter((record) => Date.parse(record['recorded_at']) >= cutoffMs)
-    .sort((left, right) => Date.parse(right['recorded_at']) - Date.parse(left['recorded_at']));
+    .sort((left, right) => Date.parse(right['recorded_at']) - Date.parse(left['recorded_at']))
+    .map((record) => {
+      const recordBanner: Worker_Index_OptionalBanner = config['banners'].find((candidate) => candidate['id'] === record['banner_id']);
+
+      // Paths stored before log_banner_shown_path was turned off stay hidden until they expire.
+      return (recordBanner !== undefined && recordBanner['log_banner_shown_path'] === true) ? record : {
+        ...record,
+        page_path: '',
+      };
+    });
   const includeEvents: Worker_Index_Boolean = url.searchParams.get('include') === 'events';
 
   return Response.json({

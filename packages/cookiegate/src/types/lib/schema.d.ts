@@ -18,6 +18,7 @@ import type {
  */
 export type Lib_Schema_DefaultTags = Shared_ConsentTag[];
 export type Lib_Schema_DefaultConsentMaxAgeDays = number;
+export type Lib_Schema_MaxBannerShownRetentionDays = number;
 export type Lib_Schema_DefaultOptInRegion = string;
 export type Lib_Schema_DefaultOptInRegions = readonly Lib_Schema_DefaultOptInRegion[];
 export type Lib_Schema_StringSet = Set<string>;

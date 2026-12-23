@@ -180,15 +180,22 @@ describe('CookieGate CLI commands', () => {
       }
     }
 
+    const stdoutSpy: Cli_CommandsTest_WarnSpy = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
     const shownSettings: Cli_CommandsTest_OptionalConfig = await runSettingsShow({ config: configPath });
+    const shownOutput: Cli_CommandsTest_String = stdoutSpy.mock.calls.map((call) => String(call[0])).join('');
+
+    stdoutSpy.mockRestore();
 
     expect(shownSettings).toBeDefined();
+
+    expect(shownOutput).toContain('"banner_shown_retention_days": 90');
 
     const editedSettings: Cli_CommandsTest_OptionalConfig = await runSettingsEdit({
       config: configPath,
       workerName: 'cookiegate-edge',
       baseDomain: 'privacy.example.com',
       logRetentionDays: 730,
+      bannerShownRetentionDays: 120,
       maxRecords: 10000,
     });
 
@@ -200,6 +207,8 @@ describe('CookieGate CLI commands', () => {
       expect(editedSettings['settings']['base_domain']).toBe('privacy.example.com');
 
       expect(editedSettings['settings']['log_retention_days']).toBe(730);
+
+      expect(editedSettings['settings']['banner_shown_retention_days']).toBe(120);
 
       expect(editedSettings['settings']['max_records']).toBe(10000);
     }
@@ -686,6 +695,7 @@ describe('CookieGate CLI commands', () => {
       entityName: 'Example Organization',
       privacyUrl: 'https://example.com/privacy',
       logBannerShown: true,
+      logBannerShownPath: true,
     });
 
     if (added === undefined) {
@@ -695,13 +705,16 @@ describe('CookieGate CLI commands', () => {
     expect(added['banners'].map((banner) => [
       banner['id'],
       banner['log_banner_shown'],
+      banner['log_banner_shown_path'],
     ])).toEqual([
       [
         'main-site',
         false,
+        false,
       ],
       [
         'counted',
+        true,
         true,
       ],
     ]);
@@ -710,6 +723,7 @@ describe('CookieGate CLI commands', () => {
       config: configPath,
       id: 'counted',
       logBannerShown: false,
+      logBannerShownPath: false,
     });
 
     if (edited === undefined) {
@@ -717,6 +731,11 @@ describe('CookieGate CLI commands', () => {
     }
 
     expect(edited['banners'].map((banner) => banner['log_banner_shown'])).toEqual([
+      false,
+      false,
+    ]);
+
+    expect(edited['banners'].map((banner) => banner['log_banner_shown_path'])).toEqual([
       false,
       false,
     ]);

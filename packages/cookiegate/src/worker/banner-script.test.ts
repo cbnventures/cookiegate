@@ -3164,7 +3164,9 @@ describe('CookieGate banner script', () => {
     'blocked-route',
     'gpc-reset',
     'rate-limited',
-  ])('sends one anonymous banner_shown event per page view only when allowed (%s)', async (scenario) => {
+    'unknown-location',
+    'no-path',
+  ])('sends one pseudonymous banner_shown event per page view only when allowed (%s)', async (scenario) => {
     const script: Worker_BannerScriptTest_Script = renderBannerScript('https://consent.example.com');
 
     await runInNewContext(String.raw`
@@ -3189,8 +3191,10 @@ describe('CookieGate banner script', () => {
           id:'test', policy_version:'1', banner:{}, tags:[{key:'google_analytics'}],
           honor_gpc:true, requires_opt_in:scenario==='region', country:'US', region:'NY',
           reject_all:'always', dismissible:scenario!=='fresh-mandatory',
-          log_banner_shown:scenario!=='off'
+          log_banner_shown:scenario!=='off', log_banner_shown_path:scenario!=='no-path'
         };
+        // An older Worker or an unknown location may leave requires_opt_in out; treat that as opt-in.
+        if (scenario==='unknown-location') delete config.requires_opt_in;
         const requests = [];
         const location = new URL('https://site.test/pricing/plans?email=me%40example.com#top');
         const navigator = {globalPrivacyControl:scenario==='gpc' || scenario==='gpc-reset', webdriver:scenario==='webdriver'};
@@ -3252,6 +3256,15 @@ describe('CookieGate banner script', () => {
           expect(shownRequests()).toHaveLength(1);
           return;
         }
+        if (scenario==='region' || scenario==='unknown-location') {
+          // Opt-in regions (EU/EEA, UK, CH, QC, CA, PA, ...) never get a pre-choice view event.
+          expect(nodes(shadow).some(n => n['data-cg-action']==='accept-all')).toBe(true);
+          if (scenario==='region') expect(consentPosts()).toMatchObject([{method:'default', reason:'region'}]);
+          api.openPreferences();
+          api.refresh();
+          expect(shownRequests()).toHaveLength(0);
+          return;
+        }
         if (['off','stored','gpc','webdriver'].includes(scenario)) {
           api.openPreferences();
           api.refresh();
@@ -3266,16 +3279,17 @@ describe('CookieGate banner script', () => {
         expect(opts.referrerPolicy).toBe('no-referrer');
         expect(opts.headers['Content-Type']).toBe('text/plain;charset=UTF-8');
         const body = JSON.parse(opts.body);
-        expect(Object.keys(body).sort()).toEqual(['banner_id','consent_id','event','page_path','policy_version','recorded_at']);
-        expect(body).toMatchObject({event:'banner_shown', banner_id:'test', policy_version:'1', page_path:'/pricing/plans'});
-        expect(body.consent_id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
-        if (scenario==='region') {
-          expect(consentPosts()).toMatchObject([{method:'default', reason:'region', consent_id:body.consent_id}]);
+        if (scenario==='no-path') {
+          expect(Object.keys(body).sort()).toEqual(['banner_id','consent_id','event','policy_version','recorded_at']);
         } else {
-          // Nothing is stored before a choice; the ID lives in memory only.
-          expect(writes).toHaveLength(0);
-          expect(saved).toBeNull();
+          expect(Object.keys(body).sort()).toEqual(['banner_id','consent_id','event','page_path','policy_version','recorded_at']);
+          expect(body.page_path).toBe('/pricing/plans');
         }
+        expect(body).toMatchObject({event:'banner_shown', banner_id:'test', policy_version:'1'});
+        expect(body.consent_id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+        // Nothing is stored before a choice; the ID lives in memory only.
+        expect(writes).toHaveLength(0);
+        expect(saved).toBeNull();
         api.openPreferences();
         api.refresh();
         expect(shownRequests()).toHaveLength(1);

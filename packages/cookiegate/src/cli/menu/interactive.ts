@@ -1721,7 +1721,7 @@ async function runConsentLogViewer(options: Cli_Menu_Interactive_Options): Cli_M
 /**
  * Interactive - Run Settings Menu.
  *
- * Updates top-level worker_name, log_retention_days, and max_records.
+ * Updates worker_name, base_domain, both retention settings, and max_records.
  * Validates all global settings before persisting config.json.
  *
  * @param {Cli_Menu_Interactive_String} configPath - Config path.
@@ -1753,6 +1753,12 @@ async function runSettingsMenu(configPath: Cli_Menu_Interactive_String): Cli_Men
     },
     {
       type: 'number',
+      name: 'banner_shown_retention_days',
+      message: 'Banner view retention days (default 90, max 395):',
+      initial: config['settings']['banner_shown_retention_days'],
+    },
+    {
+      type: 'number',
       name: 'max_records',
       message: 'Max retained records (default 20000):',
       initial: config['settings']['max_records'],
@@ -1764,6 +1770,7 @@ async function runSettingsMenu(configPath: Cli_Menu_Interactive_String): Cli_Men
   }
 
   const retention: Cli_Menu_Interactive_Number = (typeof res['log_retention_days'] === 'number') ? res['log_retention_days'] : config['settings']['log_retention_days'];
+  const bannerShownRetention: Cli_Menu_Interactive_Number = (typeof res['banner_shown_retention_days'] === 'number') ? res['banner_shown_retention_days'] : config['settings']['banner_shown_retention_days'];
   const maxRecords: Cli_Menu_Interactive_Number = (typeof res['max_records'] === 'number') ? res['max_records'] : config['settings']['max_records'];
   const baseDomainRaw: Cli_Menu_Interactive_String = (typeof res['base_domain'] === 'string') ? res['base_domain'].trim() : (config['settings']['base_domain'] ?? '');
 
@@ -1774,6 +1781,7 @@ async function runSettingsMenu(configPath: Cli_Menu_Interactive_String): Cli_Men
         worker_name: (typeof res['worker_name'] === 'string') ? res['worker_name'].trim() : config['settings']['worker_name'],
         base_domain: (baseDomainRaw !== '') ? baseDomainRaw : undefined,
         log_retention_days: retention,
+        banner_shown_retention_days: bannerShownRetention,
         max_records: maxRecords,
       },
     });

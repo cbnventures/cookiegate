@@ -271,6 +271,7 @@ describe('CookieGate interactive TUI', () => {
       'cookiegate-custom',
       'privacy.example.com',
       730,
+      60,
       15000,
       'logs',
       'file',
@@ -305,6 +306,8 @@ describe('CookieGate interactive TUI', () => {
     expect(savedConfig).toContain('cookiegate-custom');
 
     expect(savedConfig).toContain('privacy.example.com');
+
+    expect(savedConfig).toContain('"banner_shown_retention_days": 60');
 
     expect(savedCsv).toContain('11111111-1111-4111-8111-111111111111');
 

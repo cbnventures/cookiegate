@@ -3,6 +3,7 @@
     "worker_name": "cookiegate",
     "base_domain": "consent.example.com",
     "log_retention_days": 365,
+    "banner_shown_retention_days": 90,
     "max_records": 20000
   },
   "banners": [
@@ -56,6 +57,7 @@
       "dismissible": true,
       "show_location": false,
       "log_banner_shown": false,
+      "log_banner_shown_path": false,
       "consent_max_age_days": 365,
       "reject_all": {
         "first_screen": "always",

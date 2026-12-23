@@ -24,7 +24,7 @@ Deploy CookieGate straight from the CLI with automatic Cloudflare KV provisionin
 
 1. Eliminates manual `wrangler.toml` files so every worker folder generates its own isolated deployment config on demand.
 2. Bundles `config.json` directly into the Worker via `createWorker(config)` so multi-banner configs never hit Cloudflare's 5 KB `[vars]` limit.
-3. Provisions and reuses the `CONSENT_LOGS` <Terminology title="Cloudflare key-value store holding anonymous consent logs" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> namespace automatically.
+3. Provisions and reuses the `CONSENT_LOGS` <Terminology title="Cloudflare key-value store holding pseudonymous consent logs" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> namespace automatically.
 4. Syncs `ADMIN_TOKEN` to the deployed Worker so `npx cookiegate logs` works immediately after deployment.
 5. Adds the `CONSENT_RATE_LIMITER` binding, which limits each visitor (one IPv4 address, or one IPv6 /64 network) to 300 consent and banner view requests per minute, combined (see [Rate Limiting](/docs/reference/architecture/#rate-limiting)).
 

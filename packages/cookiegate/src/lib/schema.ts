@@ -55,6 +55,7 @@ import type {
   Lib_Schema_IsValidTagKey_Value,
   Lib_Schema_IsValidWorkerName_Returns,
   Lib_Schema_IsValidWorkerName_Value,
+  Lib_Schema_MaxBannerShownRetentionDays,
   Lib_Schema_ParseConfig_Input,
   Lib_Schema_ParseConfig_Returns,
   Lib_Schema_PresetDefaults,
@@ -879,6 +880,7 @@ export const bannerDefinitionSchema = z.object({
   dismissible: z.boolean().optional(),
   show_location: z.boolean().default(false),
   log_banner_shown: z.boolean().default(false),
+  log_banner_shown_path: z.boolean().default(false),
   consent_max_age_days: z.number().int().positive().default(defaultConsentMaxAgeDays),
   reject_all: z.union([
     z.enum([
@@ -1062,6 +1064,16 @@ export function isValidWorkerName(value: Lib_Schema_IsValidWorkerName_Value): Li
 }
 
 /**
+ * Schema - Max Banner Shown Retention Days.
+ *
+ * Longest time banner views may be kept: 13 months. Weekly counts need only a
+ * few weeks of raw views, so a longer window is not proportionate.
+ *
+ * @since UNRELEASED
+ */
+export const MAX_BANNER_SHOWN_RETENTION_DAYS: Lib_Schema_MaxBannerShownRetentionDays = 395;
+
+/**
  * Schema - Settings Schema.
  *
  * Validates nested worker and retention settings shared across CLI commands,
@@ -1078,6 +1090,9 @@ export const settingsSchema = z.object({
   }).optional(),
   log_retention_days: z.number().int().positive().default(365),
   max_records: z.number().int().positive().default(20000),
+  banner_shown_retention_days: z.number().int().positive().max(MAX_BANNER_SHOWN_RETENTION_DAYS, {
+    message: `banner_shown_retention_days can be at most ${MAX_BANNER_SHOWN_RETENTION_DAYS} (13 months).`,
+  }).default(90),
 }).strict();
 
 /**
@@ -1094,6 +1109,7 @@ export const cookieGateConfigSchema = z.object({
     base_domain: 'consent.example.com',
     log_retention_days: 365,
     max_records: 20000,
+    banner_shown_retention_days: 90,
   })),
   banners: z.array(bannerDefinitionSchema).min(1),
 }).strict().refine(
@@ -1283,6 +1299,7 @@ export function createDefaultBanner(overrides: Lib_Schema_CreateDefaultBanner_Ov
     dismissible: presetValues['dismissible'],
     show_location: false,
     log_banner_shown: false,
+    log_banner_shown_path: false,
     consent_max_age_days: defaultConsentMaxAgeDays,
     reject_all: { ...presetValues['reject_all'] },
     opt_out_default_on: presetValues['opt_out_default_on'],
@@ -1322,6 +1339,12 @@ export function collectBannerWarnings(banner: Lib_Schema_CollectBannerWarnings_B
   if (banner['preset'] === 'permissive' || banner['opt_out_default_on'] === true) {
     warnings.push(
       `Banner "${banner['id']}": opt_out_default_on is enabled (permissive). Starting tracking before a choice carries US CIPA, session-replay, and opt-out symmetry risks. Use the "strict" preset if your site runs Microsoft Clarity or ad pixels.`,
+    );
+  }
+
+  if (banner['log_banner_shown'] === true && banner['default_mode'] !== 'opt-out') {
+    warnings.push(
+      `Banner "${banner['id']}": log_banner_shown is on, but default_mode is "${banner['default_mode']}", so no banner views will be counted. Views are only counted for visitors who aren't asked to opt in. Set default_mode to "opt-out" (for example with the "balanced" preset) to count them.`,
     );
   }
 
@@ -1435,6 +1458,7 @@ export function createDefaultConfig(): Lib_Schema_CreateDefaultConfig_Returns {
       base_domain: 'consent.example.com',
       log_retention_days: 365,
       max_records: 20000,
+      banner_shown_retention_days: 90,
     },
     banners: [createDefaultBanner()],
   };

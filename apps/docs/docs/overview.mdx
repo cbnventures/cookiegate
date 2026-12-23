@@ -24,14 +24,14 @@ Host lightweight cookie and consent banners for every site you run on your own C
 
 **CookieGate** runs as a self-hosted Cloudflare <Terminology title="Your CookieGate deployment running on Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> that serves one or more cookie consent banners from a single <Terminology title="The gitignored JSON file holding your settings and banners" to="/docs/reference/terminology#cloudflare-and-deploy">config</Terminology>.
 
-Optional tracking starts off by default, <Terminology title="Browser privacy header signaling no tracking or sale" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> works automatically, and anonymous consent records live in your own <Terminology title="Cloudflare key-value store holding anonymous consent logs" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> namespace. You manage banners, inspect 30-day summaries, and deploy with `npx cookiegate` without installing anything.
+Optional tracking starts off by default, <Terminology title="Browser privacy header signaling no tracking or sale" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> works automatically, and pseudonymous consent records live in your own <Terminology title="Cloudflare key-value store holding pseudonymous consent logs" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> namespace. You manage banners, inspect 30-day summaries, and deploy with `npx cookiegate` without installing anything.
 
 ## Why Use CookieGate?
 
 1. Hosts multiple site banners from one Worker deployment so you manage origins, copy, and policy versions in one place.
 2. Keeps optional tracking tags (such as Google Analytics and Microsoft Clarity) off by default and applies saved choices per tag.
 3. Honors <Terminology title="Browser privacy header signaling no tracking or sale" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> (`Sec-GPC: 1`) automatically without extra browser scripts.
-4. Stores anonymous consent records in your own <Terminology title="Cloudflare key-value store holding anonymous consent logs" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> namespace without storing IP addresses, emails, user agents, or page URLs (the optional banner view count stores the page path only).
+4. Stores pseudonymous consent records in your own <Terminology title="Cloudflare key-value store holding pseudonymous consent logs" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> namespace without storing IP addresses, emails, user agents, or page URLs (the optional banner view count can store the page path, but only if you turn that on).
 5. Deploys with a single `npx cookiegate deploy` command that provisions KV storage, attaches your custom domain (or a free workers.dev address), and syncs `ADMIN_TOKEN` with zero manual `wrangler.toml` editing.
 
 ## Key Capabilities
@@ -53,12 +53,12 @@ flowchart LR
     Visitor -->|Accepts, rejects, or customizes| Site
     Site -->|Starts or stops optional tags| Tags[Tracking Tags]
     Site -->|POST /v1/consent| Worker
-    Worker -->|Stores anonymous record| KV[(CONSENT_LOGS KV)]
+    Worker -->|Stores pseudonymous record| KV[(CONSENT_LOGS KV)]
 ```
 
 When a visitor loads your page, the deferred `/v1/banner.js` script fetches your banner's public settings and coarse Cloudflare region from your <Terminology title="Your CookieGate deployment running on Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology>.
 
-Optional tags stay off until CookieGate reports permission through `window.CookieGateOptions.onChange` or `window.CookieGate.subscribe()`. When the visitor saves a choice, the browser sends an anonymous decision to `POST /v1/consent`, which writes a privacy-safe record to <Terminology title="Cloudflare key-value store holding anonymous consent logs" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology>.
+Optional tags stay off until CookieGate reports permission through `window.CookieGateOptions.onChange` or `window.CookieGate.subscribe()`. When the visitor saves a choice, the browser sends a pseudonymous decision to `POST /v1/consent`, which writes a privacy-safe record to <Terminology title="Cloudflare key-value store holding pseudonymous consent logs" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology>.
 
 :::info
 CookieGate hosts your consent banners, policy route, and consent log API. Your website itself continues hosting its own pages and starts or stops optional scripts in response to CookieGate's consent callbacks.
