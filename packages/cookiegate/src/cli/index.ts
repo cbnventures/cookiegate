@@ -18,6 +18,7 @@ import {
   runInit,
   runLogsExport,
   runLogsList,
+  runLogsShown,
   runLogsSummary,
   runSettingsEdit,
   runSettingsShow,
@@ -459,6 +460,8 @@ export function createProgram(): Cli_Index_Program {
     .option('--no-dismissible', 'Require a choice with a blocking backdrop')
     .option('--show-location', 'Display coarse country and region codes')
     .option('--no-show-location', 'Hide location')
+    .option('--log-banner-shown', 'Count banner views so "logs shown" can compare them with choices')
+    .option('--no-log-banner-shown', 'Stop counting banner views')
     .option('--consent-max-age-days <days>', 'Days a saved choice stays valid before the banner asks again', parseInteger)
     .option('--reject-all <mode>', 'Shorthand for both Reject all placements (always, as-required, preferences-only)', parseRejectAllMode)
     .option('--reject-all-first-screen <placement>', 'Reject all on the first screen (always, as-required, never)', parseRejectAllPlacement)
@@ -503,6 +506,8 @@ export function createProgram(): Cli_Index_Program {
     .option('--no-dismissible', 'Require a choice with a blocking backdrop')
     .option('--show-location', 'Display coarse country and region codes')
     .option('--no-show-location', 'Hide location')
+    .option('--log-banner-shown', 'Count banner views so "logs shown" can compare them with choices')
+    .option('--no-log-banner-shown', 'Stop counting banner views')
     .option('--consent-max-age-days <days>', 'Days a saved choice stays valid before the banner asks again', parseInteger)
     .option('--reject-all <mode>', 'Shorthand for both Reject all placements (always, as-required, preferences-only)', parseRejectAllMode)
     .option('--reject-all-first-screen <placement>', 'Reject all on the first screen (always, as-required, never)', parseRejectAllPlacement)
@@ -634,6 +639,28 @@ export function createProgram(): Cli_Index_Program {
 
     return;
   });
+
+  logsCommand
+    .command('shown')
+    .description('Show banner views, choices, and views with no choice by week')
+    .option('-c, --config <path>', 'Path to config.json')
+    .option('-w, --worker <name>', 'Named XDG worker folder')
+    .option('--file <path>', 'Local JSON file with { events: [...], records: [...] }')
+    .option('--endpoint <url>', 'Live CookieGate Worker HTTPS URL (defaults to settings.base_domain, else the last workers.dev deploy)')
+    .option('--token <token>', 'Admin Bearer token (or set COOKIEGATE_ADMIN_TOKEN)')
+    .option('--banner-id <id>', 'Filter by banner ID')
+    .option('--from <date>', 'Filter from date (YYYY-MM-DD or ISO-8601)')
+    .option('--to <date>', 'Filter to date (YYYY-MM-DD or ISO-8601)')
+    .action(async (options) => {
+      const configPath: Cli_Index_OptionalString = (options['file'] === undefined) ? resolveCommandConfig(options) : undefined;
+
+      await runLogsShown({
+        ...options,
+        config: configPath,
+      });
+
+      return;
+    });
 
   attachLogFilterOptions(
     logsCommand

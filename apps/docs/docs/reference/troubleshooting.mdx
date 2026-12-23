@@ -46,17 +46,24 @@ If `npx cookiegate deploy` says `Cloudflare API token needs these permissions:`,
 
 ## Banner Does Not Appear or CORS Fails
 
-`/v1/banners/:id/config` and `POST /v1/consent` only allow origins listed in that banner's `allowed_origins` array.
+`/v1/banners/:id/config`, `POST /v1/consent`, and `POST /v1/banner-shown` only allow origins listed in that banner's `allowed_origins` array.
 
 - Check that the scheme, hostname, and port match your site's `window.location.origin` exactly (for example `https://docs.example.com` or `http://localhost:3000`, with no trailing slash).
 - Confirm `data-banner-id` on your `<script>` tag matches an `id` in `config.json`, then re-run `npx cookiegate deploy`.
 
 ## `npx cookiegate logs` Returns `401 Unauthorized`
 
-`GET /v1/admin/consents` checks `Authorization: Bearer <token>` against the Worker's `ADMIN_TOKEN` secret.
+`GET /v1/admin/consents` and `GET /v1/admin/banner-shown` check `Authorization: Bearer <token>` against the Worker's `ADMIN_TOKEN` secret.
 
 - Verify `COOKIEGATE_ADMIN_TOKEN` is set in the `.env` next to the active `config.json`, or as a shell variable.
 - Re-run `npx cookiegate deploy` so the Worker's `ADMIN_TOKEN` secret matches your local `COOKIEGATE_ADMIN_TOKEN`.
+
+## Consent or Banner View Requests Return `429 Too Many Requests`
+
+The Worker limits each visitor (one IPv4 address, or one IPv6 /64 network) to 300 requests per minute across `POST /v1/consent` and `POST /v1/banner-shown` (see [Rate Limiting](/docs/reference/architecture/#rate-limiting)).
+
+- The banner keeps working for the visitor, but choices sent while limited aren't added to your consent log, and banner views aren't counted.
+- If real visitors hit the limit, check for a script or test tool sending repeated requests from their network. Many people behind one shared address can also reach the limit.
 
 ## Optional Tags Stay Off After Clicking Accept All
 

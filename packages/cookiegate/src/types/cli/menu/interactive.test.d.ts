@@ -22,6 +22,7 @@ export type Cli_Menu_InteractiveTest_ConfigIoModule = typeof import('../../../cl
 export type Cli_Menu_InteractiveTest_DeployModule = typeof import('../../../cli/commands/deploy.js');
 export type Cli_Menu_InteractiveTest_FetchMock = MockInstance<typeof globalThis.fetch>;
 export type Cli_Menu_InteractiveTest_StdoutSpy = MockInstance;
+export type Cli_Menu_InteractiveTest_FetchInput = Parameters<typeof globalThis.fetch>[0];
 export type Cli_Menu_InteractiveTest_PromptAnswers = (string | number | boolean)[];
 export type Cli_Menu_InteractiveTest_RealPrompts = typeof prompts;
 export type Cli_Menu_InteractiveTest_PromptsModule = {

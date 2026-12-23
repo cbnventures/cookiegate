@@ -5,6 +5,7 @@ import type {
   Shared_BannerDesign,
   Shared_BannerPosition,
   Shared_BannerPreset,
+  Shared_BannerShownWeek,
   Shared_BannerTheme,
   Shared_ConsentLogFilters,
   Shared_ConsentMethod,
@@ -71,6 +72,7 @@ export type Cli_Menu_Interactive_Tags = Shared_ConsentTag[];
 export type Cli_Menu_Interactive_OptionalTag = Shared_ConsentTag | undefined;
 export type Cli_Menu_Interactive_Records = Shared_ConsentRecord[];
 export type Cli_Menu_Interactive_Summary = Shared_ConsentSummary;
+export type Cli_Menu_Interactive_ShownWeeks = Shared_BannerShownWeek[];
 export type Cli_Menu_Interactive_Filters = Shared_ConsentLogFilters;
 export type Cli_Menu_Interactive_StringList = string[];
 export type Cli_Menu_Interactive_PromptQuestions = PromptObject | PromptObject[];

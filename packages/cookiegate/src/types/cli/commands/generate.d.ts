@@ -11,6 +11,15 @@ import type {
 export type Cli_Commands_Generate_BundleDirectory = string;
 
 /**
+ * Generate - Resolve Rate Limit Namespace Id.
+ *
+ * @since UNRELEASED
+ */
+export type Cli_Commands_Generate_ResolveRateLimitNamespaceId_WorkerName = string;
+export type Cli_Commands_Generate_ResolveRateLimitNamespaceId_Returns = string;
+export type Cli_Commands_Generate_ResolveRateLimitNamespaceId_Hash = number;
+
+/**
  * Generate - Get Wrangler Toml Path.
  *
  * @since 1.0.0

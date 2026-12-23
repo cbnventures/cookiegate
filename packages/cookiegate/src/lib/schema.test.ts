@@ -361,6 +361,29 @@ describe('CookieGate multi-banner schema', () => {
     return;
   });
 
+  it('keeps log_banner_shown off unless a banner opts in, and accepts only booleans', () => {
+    const withoutFlag: Lib_SchemaTest_RawBanner = { ...createDefaultBanner() };
+
+    Reflect.deleteProperty(withoutFlag, 'log_banner_shown');
+
+    expect(parseConfig({ banners: [withoutFlag] })['banners'].map((banner) => banner['log_banner_shown'])).toEqual([false]);
+
+    expect(createDefaultBanner()['log_banner_shown']).toBe(false);
+
+    expect(parseConfig({
+      banners: [createDefaultBanner({ log_banner_shown: true })],
+    })['banners'].map((banner) => banner['log_banner_shown'])).toEqual([true]);
+
+    expect(() => parseConfig({
+      banners: [{
+        ...withoutFlag,
+        log_banner_shown: 'yes',
+      }],
+    })).toThrow();
+
+    return;
+  });
+
   it('ships config.sample.json with the strict preset and its opt-in values', () => {
     const sampleConfig: Lib_SchemaTest_Config = parseConfig(JSON.parse(readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..', 'config.sample.json'), 'utf-8')));
 

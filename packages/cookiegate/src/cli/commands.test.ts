@@ -20,6 +20,7 @@ import {
 
 import { createDefaultConfig } from '../lib/schema.js';
 import {
+  formatBannerShownTable,
   formatConsentTable,
   loadConfigFile,
   runBannerAdd,
@@ -29,6 +30,7 @@ import {
   runInit,
   runLogsExport,
   runLogsList,
+  runLogsShown,
   runLogsSummary,
   runSettingsEdit,
   runSettingsShow,
@@ -46,8 +48,10 @@ import type {
   Cli_CommandsTest_OptionalRecords,
   Cli_CommandsTest_OptionalString,
   Cli_CommandsTest_OptionalSummary,
+  Cli_CommandsTest_OptionalWeeks,
   Cli_CommandsTest_Preset,
   Cli_CommandsTest_Records,
+  Cli_CommandsTest_ShownRecord,
   Cli_CommandsTest_String,
   Cli_CommandsTest_StringList,
   Cli_CommandsTest_Unknown,
@@ -662,6 +666,187 @@ describe('CookieGate CLI commands', () => {
     const dataLine: Cli_CommandsTest_String = tableLines[3] ?? '';
 
     expect(headerLine.indexOf('|', 26)).toBe(dataLine.indexOf('|', 26));
+
+    return;
+  });
+
+  it('turns log_banner_shown on and off through banner add and edit', async () => {
+    const dir: Cli_CommandsTest_String = await mkdtemp(join(tmpdir(), 'cookiegate-shown-flag-'));
+
+    tempDirs.push(dir);
+
+    const configPath: Cli_CommandsTest_String = join(dir, 'config.json');
+
+    await runInit({ output: configPath });
+
+    const added: Cli_CommandsTest_OptionalConfig = await runBannerAdd({
+      config: configPath,
+      id: 'counted',
+      name: 'Counted',
+      entityName: 'Example Organization',
+      privacyUrl: 'https://example.com/privacy',
+      logBannerShown: true,
+    });
+
+    if (added === undefined) {
+      throw new Error('banner add failed.');
+    }
+
+    expect(added['banners'].map((banner) => [
+      banner['id'],
+      banner['log_banner_shown'],
+    ])).toEqual([
+      [
+        'main-site',
+        false,
+      ],
+      [
+        'counted',
+        true,
+      ],
+    ]);
+
+    const edited: Cli_CommandsTest_OptionalConfig = await runBannerEdit({
+      config: configPath,
+      id: 'counted',
+      logBannerShown: false,
+    });
+
+    if (edited === undefined) {
+      throw new Error('banner edit failed.');
+    }
+
+    expect(edited['banners'].map((banner) => banner['log_banner_shown'])).toEqual([
+      false,
+      false,
+    ]);
+
+    return;
+  });
+
+  it('reports banner shown vs chosen vs no choice by week from a local file or a live Worker', async () => {
+    const dir: Cli_CommandsTest_String = await mkdtemp(join(tmpdir(), 'cookiegate-shown-'));
+
+    tempDirs.push(dir);
+
+    const shownPath: Cli_CommandsTest_String = join(dir, 'shown.json');
+    const shownEvent: Cli_CommandsTest_ShownRecord = {
+      event: 'banner_shown',
+      banner_id: 'main-site',
+      consent_id: '11111111-1111-4111-8111-111111111111',
+      recorded_at: '2026-12-08T10:00:00.000Z',
+      policy_version: '2026-12-12',
+      page_path: '/',
+      country: 'DE',
+      region: '',
+    };
+
+    await writeFile(shownPath, JSON.stringify({
+      events: [
+        shownEvent,
+        {
+          ...shownEvent,
+          consent_id: '22222222-2222-4222-8222-222222222222',
+        },
+        {
+          ...shownEvent,
+          banner_id: 'docs-site',
+          consent_id: '33333333-3333-4333-8333-333333333333',
+        },
+      ],
+      records: [{
+        id: 'r1',
+        banner_id: 'main-site',
+        consent_id: '11111111-1111-4111-8111-111111111111',
+        recorded_at: '2026-12-08T10:00:10.000Z',
+        method: 'accept-all',
+        reason: '',
+        policy_version: '2026-12-12',
+        country: 'DE',
+        region: '',
+        choices: { google_analytics: true },
+      }],
+    }), 'utf8');
+
+    const stdout: Cli_CommandsTest_WarnSpy = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+    const weeks: Cli_CommandsTest_OptionalWeeks = await runLogsShown({
+      file: shownPath,
+      bannerId: 'main-site',
+    });
+
+    expect(weeks).toEqual([{
+      week: '2026-12-07',
+      shown: 2,
+      chosen: 1,
+      no_choice: 1,
+      no_choice_pct: 50,
+    }]);
+
+    const printed: Cli_CommandsTest_String = stdout.mock.calls.map((call) => String(call[0])).join('');
+
+    expect(printed).toContain('2026-12-07');
+
+    expect(printed).toContain('50%');
+
+    expect(formatBannerShownTable([])).toContain('--log-banner-shown');
+
+    const eventsOnlyPath: Cli_CommandsTest_String = join(dir, 'events-only.json');
+
+    await writeFile(eventsOnlyPath, JSON.stringify({ events: [shownEvent] }), 'utf8');
+
+    const eventsOnly: Cli_CommandsTest_OptionalWeeks = await runLogsShown({ file: eventsOnlyPath });
+
+    expect(eventsOnly).toBeUndefined();
+
+    expect(process.exitCode).toBe(1);
+
+    process.exitCode = undefined;
+
+    const fetchMock: Cli_CommandsTest_FetchMock = vi.fn(async () => new Response(JSON.stringify({
+      weeks: [{
+        week: '2026-12-14',
+        shown: 4,
+        chosen: 3,
+        no_choice: 1,
+        no_choice_pct: 25,
+      }],
+      events: [],
+      total: 4,
+    }), { status: 200 }));
+
+    vi.stubGlobal('fetch', fetchMock);
+
+    const liveWeeks: Cli_CommandsTest_OptionalWeeks = await runLogsShown({
+      endpoint: 'https://consent.example.com/',
+      token: 'live-token',
+      bannerId: 'main-site',
+      from: '2026-12-01',
+    });
+
+    expect(liveWeeks).toEqual([{
+      week: '2026-12-14',
+      shown: 4,
+      chosen: 3,
+      no_choice: 1,
+      no_choice_pct: 25,
+    }]);
+
+    expect(fetchMock).toHaveBeenCalledWith('https://consent.example.com/v1/admin/banner-shown?banner_id=main-site&from=2026-12-01', {
+      headers: {
+        Authorization: 'Bearer live-token',
+      },
+    });
+
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 401 })));
+
+    const failed: Cli_CommandsTest_OptionalWeeks = await runLogsShown({
+      endpoint: 'https://consent.example.com',
+      token: 'bad',
+    });
+
+    expect(failed).toBeUndefined();
+
+    expect(process.exitCode).toBe(1);
 
     return;
   });

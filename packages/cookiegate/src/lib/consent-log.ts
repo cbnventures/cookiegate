@@ -111,7 +111,7 @@ function isHexChar(ch: Lib_ConsentLog_String): Lib_ConsentLog_Boolean {
  *
  * @since 1.0.0
  */
-function isValidUuidV4(value: Lib_ConsentLog_String): Lib_ConsentLog_Boolean {
+export function isValidUuidV4(value: Lib_ConsentLog_String): Lib_ConsentLog_Boolean {
   if (value.length !== 36) {
     return false;
   }
@@ -171,7 +171,7 @@ function isValidUuidV4(value: Lib_ConsentLog_String): Lib_ConsentLog_Boolean {
  *
  * @since 1.0.0
  */
-function isDateOnlyString(value: Lib_ConsentLog_String): Lib_ConsentLog_Boolean {
+export function isDateOnlyString(value: Lib_ConsentLog_String): Lib_ConsentLog_Boolean {
   if (value.length !== 10) {
     return false;
   }
@@ -401,7 +401,7 @@ export function resolveRecordedAt(
  *
  * @since 1.0.0
  */
-function roundPercentage(
+export function roundPercentage(
   part: Lib_ConsentLog_ComputeConsentSummary_Count,
   total: Lib_ConsentLog_ComputeConsentSummary_Count,
 ): Lib_ConsentLog_ComputeConsentSummary_Count {
@@ -520,7 +520,7 @@ export function computeConsentSummary(
  *
  * @since 1.0.0
  */
-function parseDateBound(
+export function parseDateBound(
   value: Lib_ConsentLog_OptionalString,
   isEnd: Lib_ConsentLog_Boolean,
 ): Lib_ConsentLog_FilterConsentRecords_BoundMs {

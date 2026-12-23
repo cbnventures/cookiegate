@@ -5,6 +5,8 @@ import type {
   Shared_BannerDesign,
   Shared_BannerPosition,
   Shared_BannerPreset,
+  Shared_BannerShownRecord,
+  Shared_BannerShownWeek,
   Shared_BannerTheme,
   Shared_ConsentChoiceValue,
   Shared_ConsentLogFilters,
@@ -119,6 +121,7 @@ export type Cli_Commands_BannerAddOptions = {
   preset?: Shared_BannerPreset | undefined;
   dismissible?: boolean | undefined;
   showLocation?: boolean | undefined;
+  logBannerShown?: boolean | undefined;
   consentMaxAgeDays?: number | undefined;
   rejectAll?: Shared_RejectAllMode | undefined;
   rejectAllRegions?: string | undefined;
@@ -148,6 +151,7 @@ export type Cli_Commands_BannerEditOptions = {
   preset?: Shared_BannerPreset | undefined;
   dismissible?: boolean | undefined;
   showLocation?: boolean | undefined;
+  logBannerShown?: boolean | undefined;
   consentMaxAgeDays?: number | undefined;
   rejectAll?: Shared_RejectAllMode | undefined;
   rejectAllRegions?: string | undefined;
@@ -207,3 +211,16 @@ export type Cli_Commands_LogsOptions = {
   id?: string | undefined;
   output?: string | undefined;
 };
+
+export type Cli_Commands_ShownRecords = Shared_BannerShownRecord[];
+export type Cli_Commands_ShownWeeks = Shared_BannerShownWeek[];
+export type Cli_Commands_ShownWeeksPromise = Promise<Shared_BannerShownWeek[]>;
+export type Cli_Commands_OptionalShownWeeksPromise = Promise<Shared_BannerShownWeek[] | undefined>;
+export type Cli_Commands_AdminSource = {
+  base: string;
+  token: string;
+};
+export type Cli_Commands_OptionalAdminSource = Cli_Commands_AdminSource | undefined;
+export type Cli_Commands_OptionalAdminSourcePromise = Promise<Cli_Commands_AdminSource | undefined>;
+export type Cli_Commands_FormatRow = (cells: string[]) => string;
+export type Cli_Commands_UrlSearchParams = URLSearchParams;

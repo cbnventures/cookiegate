@@ -39,12 +39,12 @@ When a bucket exceeds `settings.max_records` (default `20000`), pruning drops ex
 | `choices`        | Map of configured tag keys to `true`, `false`, or `null`.                                      |
 
 :::info
-`POST /v1/consent` rejects unrecognized payload keys. IP addresses, email addresses, user-agent headers, and visited page URLs are never collected or written to KV.
+`POST /v1/consent` rejects unrecognized payload keys. IP addresses, email addresses, and user-agent headers are never written to KV. Full page URLs are not stored either. If you turn on the banner view count below, it stores the page path only.
 :::
 
 ## Authentication with `ADMIN_TOKEN`
 
-`GET /v1/admin/consents` requires `Authorization: Bearer <token>` matching the Worker's `ADMIN_TOKEN` secret.
+`GET /v1/admin/consents` and `GET /v1/admin/banner-shown` require `Authorization: Bearer <token>` matching the Worker's `ADMIN_TOKEN` secret.
 
 - `npx cookiegate deploy` syncs `COOKIEGATE_ADMIN_TOKEN` from your active `.env` file to the Worker's `ADMIN_TOKEN` secret automatically.
 - `npx cookiegate logs` reads `COOKIEGATE_ADMIN_TOKEN` from the `.env` next to the active `config.json`, then the shell (the `.env` next to the active `config.json` wins; a shell variable is used only when that `.env` doesn't have the key), and defaults `--endpoint` to `https://<settings.base_domain>` (or, without a custom domain, the workers.dev URL saved by the last deploy), so you rarely need to pass `--token` or `--endpoint` on the command line.
@@ -69,7 +69,7 @@ The summary breaks decisions into three groups:
 
 ## Filtering and Listing Records
 
-All three `logs` subcommands (`summary`, `list`, and `export`) accept identical filter flags:
+`logs summary`, `logs list`, and `logs export` accept the same filter flags:
 
 ```bash
 npx cookiegate logs list --worker main \
@@ -94,3 +94,59 @@ npx cookiegate logs export --worker main \
 ```
 
 Any cell starting with spreadsheet formula characters (`=`, `+`, `-`, `@`, tab, or newline) is prefixed with a single quote before RFC 4180 quoting so exported files open safely in Excel, Numbers, and Google Sheets.
+
+## Counting Banner Views
+
+Consent records only show visitors who made a choice. To see how many visitors saw the banner and left without choosing, turn on `log_banner_shown` for a banner. It is off by default, and you set it with a flag or in `config.json` (the interactive menu doesn't ask about it).
+
+```bash
+npx cookiegate banner edit --worker main --id main-site --log-banner-shown
+npx cookiegate deploy --worker main
+```
+
+When it is on, the banner sends a `banner_shown` event the first time its first screen appears to a visitor without a saved choice, at most once per full page load. It doesn't send one after a choice, when Global Privacy Control (GPC) already applied the default, on pages listed in `disabledUrls`, or when the browser reports automation (`navigator.webdriver`).
+
+| Field            | Description                                                                                                                                                                    |
+|------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `event`          | Always `banner_shown`.                                                                                                                                                         |
+| `banner_id`      | Banner slug that was shown.                                                                                                                                                    |
+| `consent_id`     | Random UUID v4. It is the one saved with the region default if there is one, otherwise it is made in memory when the banner appears. A choice on the same page view reuses it. |
+| `recorded_at`    | ISO-8601 UTC timestamp (client timestamp within 24 hours of server time, else server UTC).                                                                                     |
+| `policy_version` | Active `policy_version` string.                                                                                                                                                |
+| `page_path`      | Path of the page, such as `/pricing/`. Query strings and `#` fragments are never sent.                                                                                         |
+| `country`        | Coarse two-letter Cloudflare country code (empty when unavailable).                                                                                                            |
+| `region`         | Coarse Cloudflare region code (empty when unavailable).                                                                                                                        |
+
+Each event is its own KV key (`banner_shown:<banner_id>:<consent_id>`) with the same expiration as consent records (`settings.log_retention_days`), so busy pages never overwrite each other. `settings.max_records` doesn't limit these events.
+
+:::warning
+Every counted view is one KV write, and it shares your Cloudflare KV write quota with consent records. If the quota runs out, new consent records stop being saved too. On a busy site, check your plan's limits first. The Worker's built-in per-visitor limit (see [Rate Limiting](/docs/reference/architecture/#rate-limiting)) rejects requests from one address once they pass the limit, but a determined script, or requests spread across many addresses, can still use up your KV write quota or push older records out.
+:::
+
+### Weekly Report
+
+```bash
+npx cookiegate logs shown --worker main --banner-id main-site --from 2026-12-01
+```
+
+The report groups views by week (starting Monday, UTC):
+
+- **Shown** — Page views where the banner appeared.
+- **Chose** — Views followed by Accept all, Reject all, or saved own choices on the same page view. Automatic region or GPC defaults don't count as a choice.
+- **No choice** — Shown minus Chose, with its percentage.
+
+The interactive menu shows the same report under **Consent Logs → Banner Views by Week** when you connect to a live Worker. It uses only the banner ID and date filters. For an offline backup, pass `--file ./shown.json` with `{ "events": [...], "records": [...] }`: take `events` from `GET /v1/admin/banner-shown?include=events` and `records` from `GET /v1/admin/consents`.
+
+:::note
+A view and a choice are linked only within one page view, because the event never saves the ID in the browser. A visitor who sees the banner on one page and chooses on the next counts as one "No choice" view plus one "Chose" view. With a blocking banner (`dismissible: false`), visitors can't move to another page without choosing, so this rarely happens.
+:::
+
+When a banner's consent records reach `settings.max_records`, the oldest are trimmed, but banner views are not. On a very busy banner, older weeks can then show fewer choices and more "No choice" views than really happened. Compare recent weeks, or raise `settings.max_records`. The report reads every stored view for the banner each time, so on a banner with a very large number of views it can hit Cloudflare Worker limits; pass `--banner-id` to keep each run to one banner.
+
+### Privacy Considerations
+
+- **No new storage** — The event sets no cookie and adds nothing to `localStorage` or other browser storage. In opt-in regions, CookieGate already saves a random ID with the automatic region default before a choice, as it did before this setting existed; the event reuses that ID.
+- **Linked, not anonymous** — The event carries no IP address, user agent, or cookies. When the visitor then makes a choice, the view is linked to their consent record through the same ID, so treat the data as pseudonymous rather than anonymous.
+- **Page paths** — The path is stored as is. If your URLs can contain personal details, such as an email address, an order number, or a reset token in the path, add those pages to `disabledUrls` or leave this setting off.
+- **Sent before consent** — The event is sent before the visitor chooses. Whether that's allowed where you operate is your call. In the EU and UK, sending information from a visitor's device for statistics may fall under the ePrivacy cookie rules even without cookies, and counting banner views isn't strictly needed to run your site. Check with your privacy counsel before turning it on for visitors there.
+- **Tell visitors** — If you turn it on, describe it in your privacy policy: a count of banner views, the page path, coarse location, and how long you keep it (`settings.log_retention_days`).

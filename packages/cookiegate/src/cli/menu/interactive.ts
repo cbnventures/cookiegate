@@ -41,9 +41,11 @@ import {
 import {
   buildSnippetText,
   collectTagKeys,
+  formatBannerShownTable,
   formatConsentTable,
   formatError,
   formatSummaryText,
+  loadBannerShownWeeks,
   loadConfigFile,
   loadConsentRecords,
   saveConfigFile,
@@ -97,6 +99,7 @@ import type {
   Cli_Menu_Interactive_RejectAllConfig,
   Cli_Menu_Interactive_RejectAllPlacement,
   Cli_Menu_Interactive_RejectAllPlacements,
+  Cli_Menu_Interactive_ShownWeeks,
   Cli_Menu_Interactive_String,
   Cli_Menu_Interactive_StringList,
   Cli_Menu_Interactive_Summary,
@@ -1429,6 +1432,10 @@ async function runConsentLogViewer(options: Cli_Menu_Interactive_Options): Cli_M
           value: 'export',
         },
         {
+          title: 'Banner Views by Week',
+          value: 'shown',
+        },
+        {
           title: chalk.dim('Go back'),
           value: 'back',
         },
@@ -1672,6 +1679,38 @@ async function runConsentLogViewer(options: Cli_Menu_Interactive_Options): Cli_M
         await writeFile(target, csv, 'utf8');
 
         Logger.info(`Exported ${filtered.length} record(s) to ${target}.`);
+      }
+    }
+
+    if (action === 'shown') {
+      if (file !== undefined) {
+        Logger.warn('Banner Views by Week needs a live Worker. For a local file, run "npx cookiegate logs shown --file <path>". The file must contain { events: [...], records: [...] }.');
+        continue;
+      }
+
+      if (
+        filters['method'] !== undefined
+        || filters['reason'] !== undefined
+        || filters['tag'] !== undefined
+        || filters['country'] !== undefined
+        || filters['consentIdPrefix'] !== undefined
+      ) {
+        Logger.warn('This report uses only the banner ID and date filters.');
+      }
+
+      try {
+        const weeks: Cli_Menu_Interactive_ShownWeeks = await loadBannerShownWeeks({
+          config: options['config'],
+          endpoint,
+          token,
+          bannerId: filters['bannerId'],
+          from: filters['from'],
+          to: filters['to'],
+        });
+
+        process.stdout.write(`\n${formatBannerShownTable(weeks)}`);
+      } catch (error) {
+        Logger.error(`Unable to load banner views: ${formatError(error)}`);
       }
     }
   }

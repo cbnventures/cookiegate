@@ -55,6 +55,7 @@
       "unknown_region_mode": "opt-in",
       "dismissible": true,
       "show_location": false,
+      "log_banner_shown": false,
       "consent_max_age_days": 365,
       "reject_all": {
         "first_screen": "always",

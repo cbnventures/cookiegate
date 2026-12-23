@@ -22,7 +22,11 @@ import {
 
 import { createDefaultConfig } from '../../lib/schema.js';
 import { loadConfigSync, saveConfigSync } from './config-io.js';
-import { generateWranglerToml, getWranglerTomlPath } from './generate.js';
+import {
+  generateWranglerToml,
+  getWranglerTomlPath,
+  resolveRateLimitNamespaceId,
+} from './generate.js';
 
 import type {
   Cli_Commands_GenerateTest_Config,
@@ -95,6 +99,41 @@ describe('CookieGate wrangler.toml and Worker bundle generator', () => {
     expect(workerJs).toContain('createWorker');
 
     expect(workerJs).toContain('export default createWorker(config);');
+
+    return;
+  });
+
+  it('binds one shared CONSENT_RATE_LIMITER (300 per 60 seconds) with a stable namespace_id per worker name', () => {
+    const configPath: Cli_Commands_GenerateTest_String = join(tempDir, 'config.json');
+    const baseConfig: Cli_Commands_GenerateTest_Config = createDefaultConfig();
+
+    saveConfigSync(configPath, baseConfig);
+
+    generateWranglerToml(configPath, getWranglerTomlPath(configPath), 'acc-123');
+
+    const toml: Cli_Commands_GenerateTest_String = readFileSync(getWranglerTomlPath(configPath), 'utf-8');
+
+    expect(toml).toContain([
+      '[[ratelimits]]',
+      'name = "CONSENT_RATE_LIMITER"',
+      `namespace_id = "${resolveRateLimitNamespaceId('cookiegate')}"`,
+      '',
+      '  [ratelimits.simple]',
+      '  limit = 300',
+      '  period = 60',
+    ].join('\n'));
+
+    expect(toml).not.toContain('[[kv_namespaces]]');
+
+    const namespaceId: Cli_Commands_GenerateTest_String = resolveRateLimitNamespaceId('cookiegate');
+
+    expect(namespaceId).toHaveLength(9);
+
+    expect(String(Number(namespaceId))).toBe(namespaceId);
+
+    expect(resolveRateLimitNamespaceId('cookiegate')).toBe(namespaceId);
+
+    expect(resolveRateLimitNamespaceId('cookiegate-docs')).not.toBe(namespaceId);
 
     return;
   });

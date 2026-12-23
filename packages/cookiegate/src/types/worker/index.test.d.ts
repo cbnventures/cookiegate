@@ -12,6 +12,7 @@ export type Worker_IndexTest_Config = Shared_CookieGateConfig;
 export type Worker_IndexTest_Response = Response;
 export type Worker_IndexTest_String = string;
 export type Worker_IndexTest_Number = number;
+export type Worker_IndexTest_Boolean = boolean;
 export type Worker_IndexTest_NullableString = string | null;
 export type Worker_IndexTest_StringList = string[];
 export type Worker_IndexTest_ScriptBlock = {
@@ -33,8 +34,45 @@ export type Worker_IndexTest_GeoCases = Worker_IndexTest_GeoCase[];
 export type Worker_IndexTest_Request = Request;
 export type Worker_IndexTest_Record = Shared_ConsentRecord;
 export type Worker_IndexTest_KvStore = Map<string, string>;
+export type Worker_IndexTest_KvMetadata = unknown;
+export type Worker_IndexTest_KvMetadataStore = Map<string, unknown>;
+export type Worker_IndexTest_KvPutOptions = {
+  expirationTtl?: number;
+  metadata?: unknown;
+} | undefined;
+export type Worker_IndexTest_KvPutCall = {
+  key: string;
+  value: string;
+  options: Worker_IndexTest_KvPutOptions;
+};
+export type Worker_IndexTest_KvPutCalls = Worker_IndexTest_KvPutCall[];
+export type Worker_IndexTest_OptionalKvPutCall = Worker_IndexTest_KvPutCall | undefined;
+export type Worker_IndexTest_ResponsePromise = Promise<Response>;
+export type Worker_IndexTest_RateLimitOptions = {
+  key: string;
+};
+export type Worker_IndexTest_RateLimitOutcomePromise = Promise<{
+  success: boolean;
+}>;
+export type Worker_IndexTest_RateLimiter = {
+  limit: (options: Worker_IndexTest_RateLimitOptions) => Worker_IndexTest_RateLimitOutcomePromise;
+};
+export type Worker_IndexTest_LimitedEnv = {
+  CONSENT_LOGS?: KVNamespace;
+  ADMIN_TOKEN?: string;
+  CONSENT_RATE_LIMITER?: Worker_IndexTest_RateLimiter;
+};
+export type Worker_IndexTest_StringPromise = Promise<string>;
+export type Worker_IndexTest_KeyFor = (ip: string) => Promise<string>;
+export type Worker_IndexTest_PostFromIp = (path: string, body: string, ip: string | null, env: Worker_IndexTest_LimitedEnv) => Promise<Response>;
+export type Worker_IndexTest_PostShown = (body: Record<string, unknown>, origin?: string | null) => Promise<Response>;
+export type Worker_IndexTest_Env = {
+  CONSENT_LOGS: KVNamespace;
+  ADMIN_TOKEN: string;
+};
 export type Worker_IndexTest_KvKeyEntry = {
   name: string;
+  metadata?: unknown;
 };
 export type Worker_IndexTest_KvKeyList = Worker_IndexTest_KvKeyEntry[];
 export type Worker_IndexTest_KvListOptions = {
@@ -50,12 +88,14 @@ export type Worker_IndexTest_KvListResultPromise = Promise<Worker_IndexTest_KvLi
 export type Worker_IndexTest_KvNamespace = KVNamespace;
 export type Worker_IndexTest_MockKv = {
   get: (key: Worker_IndexTest_String) => Worker_IndexTest_NullableStringPromise;
-  put: (key: Worker_IndexTest_String, value: Worker_IndexTest_String) => Worker_IndexTest_VoidPromise;
+  put: (key: Worker_IndexTest_String, value: Worker_IndexTest_String, options?: Worker_IndexTest_KvPutOptions) => Worker_IndexTest_VoidPromise;
   list: (options?: Worker_IndexTest_KvListOptions) => Worker_IndexTest_KvListResultPromise;
+  puts?: Worker_IndexTest_KvPutCalls;
 };
 export type Worker_IndexTest_WorkerHandler = {
   fetch: (request: Worker_IndexTest_Request, env?: {
     CONSENT_LOGS?: Worker_IndexTest_KvNamespace | undefined;
     ADMIN_TOKEN?: Worker_IndexTest_String | undefined;
+    CONSENT_RATE_LIMITER?: Worker_IndexTest_RateLimiter | undefined;
   }) => Promise<Worker_IndexTest_Response>;
 };

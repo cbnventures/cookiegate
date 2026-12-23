@@ -31,7 +31,7 @@ Optional tracking starts off by default, <Terminology title="Browser privacy hea
 1. Hosts multiple site banners from one Worker deployment so you manage origins, copy, and policy versions in one place.
 2. Keeps optional tracking tags (such as Google Analytics and Microsoft Clarity) off by default and applies saved choices per tag.
 3. Honors <Terminology title="Browser privacy header signaling no tracking or sale" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> (`Sec-GPC: 1`) automatically without extra browser scripts.
-4. Stores anonymous consent records in your own <Terminology title="Cloudflare key-value store holding anonymous consent logs" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> namespace without collecting IP addresses, emails, user agents, or page URLs.
+4. Stores anonymous consent records in your own <Terminology title="Cloudflare key-value store holding anonymous consent logs" to="/docs/reference/terminology#cloudflare-and-deploy">Cloudflare KV</Terminology> namespace without storing IP addresses, emails, user agents, or page URLs (the optional banner view count stores the page path only).
 5. Deploys with a single `npx cookiegate deploy` command that provisions KV storage, attaches your custom domain (or a free workers.dev address), and syncs `ADMIN_TOKEN` with zero manual `wrangler.toml` editing.
 
 ## Key Capabilities

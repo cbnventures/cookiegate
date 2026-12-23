@@ -91,6 +91,13 @@ describe('Wrangler types', () => {
 
     expect(fallbackConfig).toContain('binding = "CONSENT_LOGS"');
 
+    expect(fallbackConfig).toContain([
+      '[[ratelimits]]',
+      'name = "CONSENT_RATE_LIMITER"',
+    ].join('\n'));
+
+    expect(fallbackConfig).toContain('period = 60');
+
     return;
   });
 

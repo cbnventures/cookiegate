@@ -294,6 +294,7 @@ export type Shared_BannerDefinition = {
   'unknown_region_mode': Shared_BannerDefinition_UnknownRegionMode;
   'dismissible': boolean;
   'show_location': boolean;
+  'log_banner_shown': boolean;
   'consent_max_age_days': Shared_BannerDefinition_ConsentMaxAgeDays;
   'reject_all': Shared_BannerDefinition_RejectAll;
   'reject_all_regions'?: Shared_BannerDefinition_RejectAllRegions | undefined;
@@ -434,6 +435,64 @@ export type Shared_ConsentRecord = {
   'country': Shared_ConsentRecord_Country;
   'region': Shared_ConsentRecord_Region;
   'choices': Shared_ConsentRecord_Choices;
+};
+
+/**
+ * Shared - Banner Shown Submission.
+ *
+ * @since UNRELEASED
+ */
+export type Shared_BannerShownSubmission_BannerId = string;
+export type Shared_BannerShownSubmission_ConsentId = string;
+export type Shared_BannerShownSubmission_RecordedAt = string;
+export type Shared_BannerShownSubmission_PolicyVersion = string;
+export type Shared_BannerShownSubmission_PagePath = string;
+export type Shared_BannerShownSubmission = {
+  'event': 'banner_shown';
+  'banner_id': Shared_BannerShownSubmission_BannerId;
+  'consent_id': Shared_BannerShownSubmission_ConsentId;
+  'recorded_at'?: Shared_BannerShownSubmission_RecordedAt | undefined;
+  'policy_version': Shared_BannerShownSubmission_PolicyVersion;
+  'page_path': Shared_BannerShownSubmission_PagePath;
+};
+
+/**
+ * Shared - Banner Shown Record.
+ *
+ * @since UNRELEASED
+ */
+export type Shared_BannerShownRecord_BannerId = string;
+export type Shared_BannerShownRecord_ConsentId = string;
+export type Shared_BannerShownRecord_RecordedAt = string;
+export type Shared_BannerShownRecord_PolicyVersion = string;
+export type Shared_BannerShownRecord_PagePath = string;
+export type Shared_BannerShownRecord_Country = string;
+export type Shared_BannerShownRecord_Region = string;
+export type Shared_BannerShownRecord = {
+  'event': 'banner_shown';
+  'banner_id': Shared_BannerShownRecord_BannerId;
+  'consent_id': Shared_BannerShownRecord_ConsentId;
+  'recorded_at': Shared_BannerShownRecord_RecordedAt;
+  'policy_version': Shared_BannerShownRecord_PolicyVersion;
+  'page_path': Shared_BannerShownRecord_PagePath;
+  'country': Shared_BannerShownRecord_Country;
+  'region': Shared_BannerShownRecord_Region;
+};
+
+/**
+ * Shared - Banner Shown Week.
+ *
+ * @since UNRELEASED
+ */
+export type Shared_BannerShownWeek_Week = string;
+export type Shared_BannerShownWeek_Count = number;
+export type Shared_BannerShownWeek_Pct = number;
+export type Shared_BannerShownWeek = {
+  'week': Shared_BannerShownWeek_Week;
+  'shown': Shared_BannerShownWeek_Count;
+  'chosen': Shared_BannerShownWeek_Count;
+  'no_choice': Shared_BannerShownWeek_Count;
+  'no_choice_pct': Shared_BannerShownWeek_Pct;
 };
 
 /**

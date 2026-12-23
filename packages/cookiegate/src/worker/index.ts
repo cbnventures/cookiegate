@@ -1,4 +1,10 @@
 import {
+  bannerShownRecordSchema,
+  computeBannerShownWeekly,
+  filterBannerShownRecords,
+  parseBannerShownSubmission,
+} from '../lib/banner-shown.js';
+import {
   computeConsentSummary,
   exportConsentRecordsCsv,
   filterConsentRecords,
@@ -26,7 +32,10 @@ import { landingPage } from './landing/page.js';
 import { policyMarkdownRendererSource } from './policy-markdown.js';
 
 import type {
+  Worker_Index_ArrayBuffer,
   Worker_Index_Banner,
+  Worker_Index_BodyReader,
+  Worker_Index_BodyReadResult,
   Worker_Index_Boolean,
   Worker_Index_BuiltinLocale,
   Worker_Index_Cf,
@@ -44,7 +53,14 @@ import type {
   Worker_Index_Number,
   Worker_Index_OptionalBanner,
   Worker_Index_OptionalConfig,
+  Worker_Index_OptionalKvNamespace,
+  Worker_Index_OptionalRateLimiter,
+  Worker_Index_OptionalRateLimitOutcome,
+  Worker_Index_OptionalResponse,
+  Worker_Index_OptionalResponsePromise,
+  Worker_Index_OptionalShownSubmission,
   Worker_Index_OptionalString,
+  Worker_Index_OptionalStringPromise,
   Worker_Index_OptionalSubmission,
   Worker_Index_OptionalTranslation,
   Worker_Index_Origin,
@@ -56,13 +72,20 @@ import type {
   Worker_Index_Request,
   Worker_Index_Response,
   Worker_Index_ResponsePromise,
+  Worker_Index_ShownFilters,
+  Worker_Index_ShownRecord,
+  Worker_Index_ShownRecordParse,
+  Worker_Index_ShownRecords,
+  Worker_Index_ShownRecordsPromise,
   Worker_Index_State,
   Worker_Index_String,
   Worker_Index_StringList,
+  Worker_Index_StringPromise,
   Worker_Index_StringSet,
   Worker_Index_Summary,
   Worker_Index_TextEncoder,
   Worker_Index_Uint8Array,
+  Worker_Index_Uint8ArrayList,
   Worker_Index_Unknown,
   Worker_Index_Url,
 } from '../types/worker/index.d.ts';
@@ -544,6 +567,7 @@ function handleBannerConfigGet(
     policy_version: banner['policy_version'],
     dismissible: banner['dismissible'],
     show_location: banner['show_location'],
+    log_banner_shown: banner['log_banner_shown'],
     consent_max_age_days: banner['consent_max_age_days'],
     reject_all: rejectAll,
     default_mode: banner['default_mode'],
@@ -744,6 +768,520 @@ async function handleConsentPost(
 }
 
 /**
+ * Index - Hash Visitor Key.
+ *
+ * Hashes the visitor's IP address with SHA-256 so the rate limiter never sees,
+ * logs, or stores the raw address.
+ *
+ * @param {Worker_Index_String} value - Value.
+ *
+ * @returns {Worker_Index_StringPromise}
+ *
+ * @since UNRELEASED
+ */
+async function hashVisitorKey(value: Worker_Index_String): Worker_Index_StringPromise {
+  const digest: Worker_Index_ArrayBuffer = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
+
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+/**
+ * Index - Normalize Visitor IP.
+ *
+ * Keeps IPv4 addresses whole and reduces IPv6 addresses to their /64 network,
+ * because one device can rotate through many addresses inside its own /64.
+ *
+ * @param {Worker_Index_String} ip - Ip.
+ *
+ * @returns {Worker_Index_String}
+ *
+ * @since UNRELEASED
+ */
+function normalizeVisitorIp(ip: Worker_Index_String): Worker_Index_String {
+  const lower: Worker_Index_String = ip.trim().toLowerCase();
+
+  if (lower.includes(':') === false || lower.includes('.') === true) {
+    return lower;
+  }
+
+  const halves: Worker_Index_StringList = lower.split('::');
+  const head: Worker_Index_StringList = (halves[0] !== undefined && halves[0] !== '') ? halves[0].split(':') : [];
+  const tail: Worker_Index_StringList = (halves[1] !== undefined && halves[1] !== '') ? halves[1].split(':') : [];
+  const missing: Worker_Index_Number = Math.max(0, 8 - head.length - tail.length);
+  const groups: Worker_Index_StringList = (halves.length > 1) ? [
+    ...head,
+    ...Array.from({ length: missing }, () => '0'),
+    ...tail,
+  ] : head;
+
+  return groups
+    .slice(0, 4)
+    .map((group) => Number.parseInt(group, 16).toString(16))
+    .join(':')
+    .concat('::/64');
+}
+
+/**
+ * Index - Guard Consent Post.
+ *
+ * Refuses origins no banner allows, then applies the shared CONSENT_RATE_LIMITER
+ * and returns a 429 when the visitor is over the limit. Fails open when the
+ * binding, the visitor IP, or the limiter is unavailable.
+ *
+ * @param {Worker_Index_Request} request - Request.
+ * @param {Worker_Index_Env}     env     - Env.
+ * @param {Worker_Index_Config}  config  - Config.
+ * @param {Worker_Index_Origin}  origin  - Origin.
+ *
+ * @returns {Worker_Index_OptionalResponsePromise}
+ *
+ * @since UNRELEASED
+ */
+async function guardConsentPost(
+  request: Worker_Index_Request,
+  env: Worker_Index_Env,
+  config: Worker_Index_Config,
+  origin: Worker_Index_Origin,
+): Worker_Index_OptionalResponsePromise {
+  // Other websites must not be able to spend a visitor's quota.
+  if (isAllowedOriginAnyBanner(origin, config) === false || origin === null) {
+    return Response.json({
+      status: 'error',
+      message: 'Origin not allowed',
+    }, {
+      status: 403,
+    });
+  }
+
+  const limiter: Worker_Index_OptionalRateLimiter = (env !== undefined) ? env['CONSENT_RATE_LIMITER'] : undefined;
+  const ip: Worker_Index_Origin = request['headers'].get('CF-Connecting-IP');
+
+  if (
+    limiter === undefined
+    || ip === null
+    || ip.trim() === ''
+  ) {
+    return undefined;
+  }
+
+  let outcome: Worker_Index_OptionalRateLimitOutcome = undefined;
+
+  try {
+    outcome = await limiter.limit({ key: await hashVisitorKey(normalizeVisitorIp(ip)) });
+  } catch {
+    return undefined;
+  }
+
+  if (outcome['success'] === true) {
+    return undefined;
+  }
+
+  return Response.json({
+    status: 'error',
+    message: 'Too many requests',
+  }, {
+    status: 429,
+    headers: {
+      'Access-Control-Allow-Origin': origin,
+      'Retry-After': '60',
+      'Vary': 'Origin',
+      'X-Content-Type-Options': 'nosniff',
+    },
+  });
+}
+
+/**
+ * Index - Max Banner Shown Body Bytes.
+ *
+ * Largest banner_shown request body the Worker reads; a valid event is far
+ * smaller, so anything bigger is rejected before parsing.
+ *
+ * @since UNRELEASED
+ */
+const MAX_BANNER_SHOWN_BODY_BYTES: Worker_Index_Number = 2048;
+
+/**
+ * Index - Banner Shown Key Prefix.
+ *
+ * KV key prefix for banner_shown events. Each event gets its own key, so
+ * concurrent page views never overwrite each other.
+ *
+ * @since UNRELEASED
+ */
+const BANNER_SHOWN_KEY_PREFIX: Worker_Index_String = 'banner_shown:';
+
+/**
+ * Index - Read Body With Limit.
+ *
+ * Reads a request body as UTF-8 text but stops and returns undefined as soon as
+ * it passes maxBytes, so a large chunked upload is never fully buffered.
+ *
+ * @param {Worker_Index_Request} request  - Request.
+ * @param {Worker_Index_Number}  maxBytes - Max bytes.
+ *
+ * @returns {Worker_Index_OptionalStringPromise}
+ *
+ * @since UNRELEASED
+ */
+async function readBodyWithLimit(request: Worker_Index_Request, maxBytes: Worker_Index_Number): Worker_Index_OptionalStringPromise {
+  if (request['body'] === null) {
+    return '';
+  }
+
+  const reader: Worker_Index_BodyReader = request['body'].getReader();
+  const chunks: Worker_Index_Uint8ArrayList = [];
+
+  let total: Worker_Index_Number = 0;
+  let done: Worker_Index_Boolean = false;
+
+  while (done === false) {
+    const result: Worker_Index_BodyReadResult = await reader.read();
+
+    if (result['done'] === true) {
+      done = true;
+
+      continue;
+    }
+
+    total += result['value'].byteLength;
+
+    if (total > maxBytes) {
+      await reader.cancel();
+
+      return undefined;
+    }
+
+    chunks.push(result['value']);
+  }
+
+  const merged: Worker_Index_Uint8Array = new Uint8Array(total);
+
+  let offset: Worker_Index_Number = 0;
+
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  return new TextDecoder().decode(merged);
+}
+
+/**
+ * Index - Handle Banner Shown Post.
+ *
+ * Validates origin and a strict anonymous banner_shown payload, then stores it
+ * as KV key metadata when log_banner_shown is on. Takes text/plain bodies so a
+ * keepalive request needs no CORS preflight.
+ *
+ * @param {Worker_Index_Request} request - Request.
+ * @param {Worker_Index_Env}     env     - Env.
+ * @param {Worker_Index_Config}  config  - Config.
+ * @param {Worker_Index_Origin}  origin  - Origin.
+ *
+ * @returns {Worker_Index_ResponsePromise}
+ *
+ * @since UNRELEASED
+ */
+async function handleBannerShownPost(
+  request: Worker_Index_Request,
+  env: Worker_Index_Env,
+  config: Worker_Index_Config,
+  origin: Worker_Index_Origin,
+): Worker_Index_ResponsePromise {
+  if (isAllowedOriginAnyBanner(origin, config) === false) {
+    return Response.json({
+      status: 'error',
+      message: 'Origin not allowed',
+    }, {
+      status: 403,
+    });
+  }
+
+  const declaredLength: Worker_Index_Number = Number(request['headers'].get('Content-Length') ?? '0');
+
+  if (Number.isFinite(declaredLength) === true && declaredLength > MAX_BANNER_SHOWN_BODY_BYTES) {
+    return Response.json({
+      status: 'error',
+      message: 'Payload too large',
+    }, {
+      status: 413,
+    });
+  }
+
+  const rawText: Worker_Index_OptionalString = await readBodyWithLimit(request, MAX_BANNER_SHOWN_BODY_BYTES);
+
+  if (rawText === undefined) {
+    return Response.json({
+      status: 'error',
+      message: 'Payload too large',
+    }, {
+      status: 413,
+    });
+  }
+
+  let rawBody: Worker_Index_Unknown = undefined;
+
+  try {
+    rawBody = JSON.parse(rawText);
+  } catch {
+    return Response.json({
+      status: 'error',
+      message: 'Invalid JSON payload',
+    }, {
+      status: 400,
+    });
+  }
+
+  const rawBannerId: Worker_Index_Unknown = (
+    rawBody !== null
+    && typeof rawBody === 'object'
+  ) ? Reflect.get(rawBody, 'banner_id') : undefined;
+
+  if (typeof rawBannerId !== 'string' || rawBannerId.trim() === '') {
+    return Response.json({
+      status: 'error',
+      message: 'Missing banner_id',
+    }, {
+      status: 400,
+    });
+  }
+
+  const banner: Worker_Index_OptionalBanner = findBannerById(config, rawBannerId);
+
+  if (banner === undefined) {
+    return Response.json({
+      status: 'error',
+      message: 'Banner not found',
+    }, {
+      status: 404,
+    });
+  }
+
+  if (isAllowedOriginForBanner(origin, banner) === false || origin === null) {
+    return Response.json({
+      status: 'error',
+      message: 'Origin not allowed',
+    }, {
+      status: 403,
+    });
+  }
+
+  let payload: Worker_Index_OptionalShownSubmission = undefined;
+
+  try {
+    payload = parseBannerShownSubmission(rawBody);
+  } catch {
+    return Response.json({
+      status: 'error',
+      message: 'Invalid banner_shown payload',
+    }, {
+      status: 400,
+    });
+  }
+
+  if (payload['policy_version'] !== banner['policy_version']) {
+    return Response.json({
+      status: 'error',
+      message: 'Policy version mismatch',
+    }, {
+      status: 400,
+    });
+  }
+
+  const corsHeaders: Worker_Index_Headers = {
+    'Access-Control-Allow-Origin': origin,
+    'Vary': 'Origin',
+    'X-Content-Type-Options': 'nosniff',
+  };
+
+  let logged: Worker_Index_Boolean = false;
+
+  if (
+    banner['log_banner_shown'] === true
+    && env !== undefined
+    && env['CONSENT_LOGS'] !== undefined
+  ) {
+    const geo: Worker_Index_Geo = detectGeo(request);
+    const record: Worker_Index_ShownRecord = {
+      event: 'banner_shown',
+      banner_id: payload['banner_id'],
+      consent_id: payload['consent_id'],
+      recorded_at: resolveRecordedAt(payload['recorded_at'], new Date()),
+      policy_version: payload['policy_version'],
+      page_path: payload['page_path'],
+      country: geo['country'],
+      region: geo['region'],
+    };
+
+    try {
+      await env['CONSENT_LOGS'].put(`${BANNER_SHOWN_KEY_PREFIX}${record['banner_id']}:${record['consent_id']}`, '', {
+        expirationTtl: config['settings']['log_retention_days'] * 86400,
+        metadata: record,
+      });
+      logged = true;
+    } catch {
+      // A failed count (quota or metadata limit) must never turn into an error for the visitor.
+      logged = false;
+    }
+  }
+
+  return Response.json({
+    ok: true,
+    logged,
+  }, {
+    status: 202,
+    headers: corsHeaders,
+  });
+}
+
+/**
+ * Index - List Banner Shown Records From Kv.
+ *
+ * Reads banner_shown events from KV key metadata under the banner_shown: prefix,
+ * so a report costs list calls only and never one get per event. Malformed
+ * entries are ignored so admin queries remain resilient.
+ *
+ * @param {Worker_Index_KvNamespace}    kv       - Kv.
+ * @param {Worker_Index_OptionalString} bannerId - Banner id.
+ *
+ * @returns {Worker_Index_ShownRecordsPromise}
+ *
+ * @since UNRELEASED
+ */
+async function listBannerShownRecordsFromKv(kv: Worker_Index_KvNamespace, bannerId: Worker_Index_OptionalString): Worker_Index_ShownRecordsPromise {
+  const records: Worker_Index_ShownRecords = [];
+  const prefix: Worker_Index_String = (bannerId !== undefined && isValidBannerId(bannerId) === true) ? `${BANNER_SHOWN_KEY_PREFIX}${bannerId}:` : BANNER_SHOWN_KEY_PREFIX;
+
+  let cursor: Worker_Index_OptionalString = undefined;
+  let complete: Worker_Index_Boolean = false;
+
+  while (complete === false) {
+    const page: Worker_Index_KvListResult = await kv.list({
+      prefix,
+      ...((cursor !== undefined) ? { cursor } : {}),
+    }) as Worker_Index_KvListResult;
+
+    for (const key of page['keys']) {
+      const parsed: Worker_Index_ShownRecordParse = bannerShownRecordSchema.safeParse(key['metadata']);
+
+      if (parsed['success'] === true) {
+        records.push(parsed['data']);
+      }
+    }
+
+    complete = page['list_complete'] === true;
+    cursor = page['cursor'];
+  }
+
+  return records;
+}
+
+/**
+ * Index - Authorize Admin.
+ *
+ * Checks the admin Bearer token with a constant-time comparison and returns an
+ * error response when access is denied, or undefined when the caller may proceed.
+ *
+ * @param {Worker_Index_Request} request - Request.
+ * @param {Worker_Index_Env}     env     - Env.
+ *
+ * @returns {Worker_Index_OptionalResponse}
+ *
+ * @since UNRELEASED
+ */
+function authorizeAdmin(request: Worker_Index_Request, env: Worker_Index_Env): Worker_Index_OptionalResponse {
+  const adminToken: Worker_Index_OptionalString = (env !== undefined) ? env['ADMIN_TOKEN'] : undefined;
+
+  if (adminToken === undefined || adminToken.trim() === '') {
+    return Response.json({
+      status: 'error',
+      message: 'ADMIN_TOKEN is not configured',
+    }, {
+      status: 503,
+      headers: {
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff',
+      },
+    });
+  }
+
+  const authHeader: Worker_Index_Origin = request['headers'].get('Authorization');
+  const providedToken: Worker_Index_String = (authHeader !== null && authHeader.startsWith('Bearer ') === true) ? authHeader.slice('Bearer '.length).trim() : '';
+
+  if (providedToken === '' || constantTimeEqual(providedToken, adminToken.trim()) === false) {
+    return Response.json({
+      status: 'error',
+      message: 'Unauthorized',
+    }, {
+      status: 401,
+      headers: {
+        'Cache-Control': 'no-store',
+        'WWW-Authenticate': 'Bearer',
+        'X-Content-Type-Options': 'nosniff',
+      },
+    });
+  }
+
+  return undefined;
+}
+
+/**
+ * Index - Handle Admin Banner Shown Get.
+ *
+ * Authenticates the caller, then returns banner_shown events within retention
+ * plus the weekly shown vs chosen vs no-choice report, filtered by banner_id,
+ * from, and to.
+ *
+ * @param {Worker_Index_Request} request - Request.
+ * @param {Worker_Index_Env}     env     - Env.
+ * @param {Worker_Index_Config}  config  - Config.
+ * @param {Worker_Index_Url}     url     - Url.
+ *
+ * @returns {Worker_Index_ResponsePromise}
+ *
+ * @since UNRELEASED
+ */
+async function handleAdminBannerShownGet(
+  request: Worker_Index_Request,
+  env: Worker_Index_Env,
+  config: Worker_Index_Config,
+  url: Worker_Index_Url,
+): Worker_Index_ResponsePromise {
+  const denied: Worker_Index_OptionalResponse = authorizeAdmin(request, env);
+
+  if (denied !== undefined) {
+    return denied;
+  }
+
+  const now: Worker_Index_Date = new Date();
+  const cutoffMs: Worker_Index_Number = now.getTime() - (config['settings']['log_retention_days'] * 86400000);
+  const kv: Worker_Index_OptionalKvNamespace = (env !== undefined) ? env['CONSENT_LOGS'] : undefined;
+  const filters: Worker_Index_ShownFilters = {
+    bannerId: url.searchParams.get('banner_id') ?? undefined,
+    from: url.searchParams.get('from') ?? undefined,
+    to: url.searchParams.get('to') ?? undefined,
+  };
+  const shownRecords: Worker_Index_ShownRecords = (kv !== undefined) ? await listBannerShownRecordsFromKv(kv, filters['bannerId']) : [];
+  const consentRecords: Worker_Index_Records = (kv !== undefined) ? await listConsentRecordsFromKv(kv) : [];
+  const events: Worker_Index_ShownRecords = filterBannerShownRecords(shownRecords, filters)
+    .filter((record) => Date.parse(record['recorded_at']) >= cutoffMs)
+    .sort((left, right) => Date.parse(right['recorded_at']) - Date.parse(left['recorded_at']));
+  const includeEvents: Worker_Index_Boolean = url.searchParams.get('include') === 'events';
+
+  return Response.json({
+    weeks: computeBannerShownWeekly(events, consentRecords),
+    total: events.length,
+    ...((includeEvents === true) ? { events } : {}),
+  }, {
+    status: 200,
+    headers: {
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+    },
+  });
+}
+
+/**
  * Index - List Consent Records From Kv.
  *
  * Reads all consent records stored under the consent_bucket: prefix in KV.
@@ -817,36 +1355,10 @@ async function handleAdminConsentsGet(
   config: Worker_Index_Config,
   url: Worker_Index_Url,
 ): Worker_Index_ResponsePromise {
-  const adminToken: Worker_Index_OptionalString = (env !== undefined) ? env['ADMIN_TOKEN'] : undefined;
+  const denied: Worker_Index_OptionalResponse = authorizeAdmin(request, env);
 
-  if (adminToken === undefined || adminToken.trim() === '') {
-    return Response.json({
-      status: 'error',
-      message: 'ADMIN_TOKEN is not configured',
-    }, {
-      status: 503,
-      headers: {
-        'Cache-Control': 'no-store',
-        'X-Content-Type-Options': 'nosniff',
-      },
-    });
-  }
-
-  const authHeader: Worker_Index_Origin = request['headers'].get('Authorization');
-  const providedToken: Worker_Index_String = (authHeader !== null && authHeader.startsWith('Bearer ') === true) ? authHeader.slice('Bearer '.length).trim() : '';
-
-  if (providedToken === '' || constantTimeEqual(providedToken, adminToken.trim()) === false) {
-    return Response.json({
-      status: 'error',
-      message: 'Unauthorized',
-    }, {
-      status: 401,
-      headers: {
-        'Cache-Control': 'no-store',
-        'WWW-Authenticate': 'Bearer',
-        'X-Content-Type-Options': 'nosniff',
-      },
-    });
+  if (denied !== undefined) {
+    return denied;
   }
 
   const now: Worker_Index_Date = new Date();
@@ -1109,6 +1621,12 @@ export function createWorker(rawConfig?: Worker_Index_Unknown): Worker_Index_Han
         }
 
         if (request['method'] === 'POST') {
+          const limited: Worker_Index_OptionalResponse = await guardConsentPost(request, env, config, origin);
+
+          if (limited !== undefined) {
+            return limited;
+          }
+
           return handleConsentPost(request, env, config, origin);
         }
 
@@ -1119,6 +1637,61 @@ export function createWorker(rawConfig?: Worker_Index_Unknown): Worker_Index_Han
           status: 405,
           headers: { Allow: 'POST, OPTIONS' },
         });
+      }
+
+      if (url.pathname === '/v1/banner-shown') {
+        if (request['method'] === 'OPTIONS') {
+          if (isAllowedOriginAnyBanner(origin, config) === false || origin === null) {
+            return Response.json({
+              status: 'error',
+              message: 'Origin not allowed',
+            }, {
+              status: 403,
+            });
+          }
+
+          return new Response(null, {
+            status: 204,
+            headers: {
+              'Access-Control-Allow-Origin': origin,
+              'Access-Control-Allow-Methods': 'POST, OPTIONS',
+              'Access-Control-Allow-Headers': 'Content-Type',
+              'Vary': 'Origin',
+            },
+          });
+        }
+
+        if (request['method'] === 'POST') {
+          const limited: Worker_Index_OptionalResponse = await guardConsentPost(request, env, config, origin);
+
+          if (limited !== undefined) {
+            return limited;
+          }
+
+          return handleBannerShownPost(request, env, config, origin);
+        }
+
+        return Response.json({
+          status: 'error',
+          message: 'Method not allowed',
+        }, {
+          status: 405,
+          headers: { Allow: 'POST, OPTIONS' },
+        });
+      }
+
+      if (url.pathname === '/v1/admin/banner-shown') {
+        if (request['method'] !== 'GET') {
+          return Response.json({
+            status: 'error',
+            message: 'Method not allowed',
+          }, {
+            status: 405,
+            headers: { Allow: 'GET' },
+          });
+        }
+
+        return handleAdminBannerShownGet(request, env, config, url);
       }
 
       if (url.pathname === '/v1/admin/consents') {

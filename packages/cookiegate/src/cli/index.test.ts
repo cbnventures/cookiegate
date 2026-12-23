@@ -124,6 +124,37 @@ describe('CookieGate CLI entry point', () => {
       'edit',
     ]);
 
+    const shownFlagSubcommands: Cli_IndexTest_StringList = ((bannerCommand !== undefined) ? bannerCommand.commands : [])
+      .filter((cmd) => {
+        const longs: Cli_IndexTest_StringList = cmd.options.map((option) => option.long ?? '');
+
+        return longs.includes('--log-banner-shown') && longs.includes('--no-log-banner-shown');
+      })
+      .map((cmd) => cmd.name());
+
+    expect(shownFlagSubcommands).toEqual([
+      'add',
+      'edit',
+    ]);
+
+    const logsCommand: Cli_IndexTest_OptionalProgram = program.commands.find((cmd) => cmd.name() === 'logs');
+    const shownCommand: Cli_IndexTest_OptionalProgram = ((logsCommand !== undefined) ? logsCommand.commands : []).find((cmd) => cmd.name() === 'shown');
+
+    if (shownCommand === undefined) {
+      throw new Error('Missing logs shown command.');
+    }
+
+    expect(shownCommand.options.map((option) => option.long)).toEqual([
+      '--config',
+      '--worker',
+      '--file',
+      '--endpoint',
+      '--token',
+      '--banner-id',
+      '--from',
+      '--to',
+    ]);
+
     return;
   });
 

@@ -44,19 +44,32 @@ Because Wrangler bundles the static JSON import directly into the Worker script,
 
 Every deployed CookieGate <Terminology title="Your CookieGate deployment running on Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> exposes public banner routes and one Bearer-authenticated admin endpoint:
 
-| Method | Path                             | Purpose                                                                                                                       |
-|--------|----------------------------------|-------------------------------------------------------------------------------------------------------------------------------|
-| `GET`  | `/`                              | Serve the minimal Worker status landing page (`HEAD` is also supported).                                                      |
-| `GET`  | `/health`                        | Return `{ ok: true, service: "cookiegate", banner_count }` for uptime checks.                                                 |
-| `GET`  | `/v1/banner.js`                  | Serve the zero-dependency Shadow DOM banner script (`Cache-Control: public, max-age=300`).                                    |
-| `GET`  | `/v1/banners/:id/config`         | Return public banner config, coarse Cloudflare country/region, `requires_opt_in`, and `requires_reject_all` with strict CORS. |
-| `GET`  | `/v1/config?banner_id=:id`       | Query-parameter alias for `/v1/banners/:id/config`.                                                                           |
-| `GET`  | `/v1/banners/:id/privacy-policy` | Render a standalone HTML policy page (Markdown when `last_updated` is set) or `302` redirect to `privacy_policy_url`.         |
-| `POST` | `/v1/consent`                    | Validate origin, policy version, GPC rules, and payload, then write a `ConsentRecord` to KV.                                  |
-| `GET`  | `/v1/admin/consents`             | Return filtered JSON summary + records or CSV when authorized with `Authorization: Bearer <token>`.                           |
+| Method | Path                             | Purpose                                                                                                                                                  |
+|--------|----------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `GET`  | `/`                              | Serve the minimal Worker status landing page (`HEAD` is also supported).                                                                                 |
+| `GET`  | `/health`                        | Return `{ ok: true, service: "cookiegate", banner_count }` for uptime checks.                                                                            |
+| `GET`  | `/v1/banner.js`                  | Serve the zero-dependency Shadow DOM banner script (`Cache-Control: public, max-age=300`).                                                               |
+| `GET`  | `/v1/banners/:id/config`         | Return public banner config, coarse Cloudflare country/region, `requires_opt_in`, and `requires_reject_all` with strict CORS.                            |
+| `GET`  | `/v1/config?banner_id=:id`       | Query-parameter alias for `/v1/banners/:id/config`.                                                                                                      |
+| `GET`  | `/v1/banners/:id/privacy-policy` | Render a standalone HTML policy page (Markdown when `last_updated` is set) or `302` redirect to `privacy_policy_url`.                                    |
+| `POST` | `/v1/consent`                    | Validate origin, policy version, GPC rules, and payload, then write a `ConsentRecord` to KV.                                                             |
+| `GET`  | `/v1/admin/consents`             | Return filtered JSON summary + records or CSV when authorized with `Authorization: Bearer <token>`.                                                      |
+| `POST` | `/v1/banner-shown`               | Validate origin and a `banner_shown` event, then store it in KV when the banner sets `log_banner_shown: true`.                                           |
+| `GET`  | `/v1/admin/banner-shown`         | Return weekly shown, chose, and no-choice counts and a total (add `?include=events` for each view) when authorized with `Authorization: Bearer <token>`. |
 
 ## Origin and Privacy Boundaries
 
-- **Strict origin allowlists** — `/v1/banners/:id/config` and `POST /v1/consent` check the `Origin` header against the banner's `allowed_origins` list (`https://` or `http://localhost`).
-- **No page URLs in requests** — Setting `referrerpolicy="no-referrer"` on the `<script>` tag keeps visited URLs out of Worker logs, and `POST /v1/consent` rejects any unexpected JSON keys.
+- **Strict origin allowlists** — `/v1/banners/:id/config`, `POST /v1/consent`, and `POST /v1/banner-shown` check the `Origin` header against the banner's `allowed_origins` list (`https://` or `http://localhost`).
+- **No page URLs in requests** — Setting `referrerpolicy="no-referrer"` on the `<script>` tag keeps visited URLs out of Worker logs, and `POST /v1/consent` rejects any unexpected JSON keys. The one exception is opt-in: with `log_banner_shown: true`, `POST /v1/banner-shown` stores the page path (never the query string or fragment).
+- **Per-visitor rate limit** — `POST /v1/consent` and `POST /v1/banner-shown` share one limit of 300 requests per minute for each visitor (one IPv4 address, or one IPv6 /64 network), and refuse disallowed origins before counting (see [Rate Limiting](#rate-limiting)).
 - **Shadow DOM isolation** — `/v1/banner.js` renders inside an isolated <Terminology title="Browser isolation boundary keeping site CSS off the banner" to="/docs/reference/terminology#banners-and-consent">Shadow DOM</Terminology> root with host-synced `data-cg-theme` attributes, inherited `--cg-*` CSS custom properties, and explicit `::part(...)` hooks. Optional `stylesheets` URLs are validated fail-closed (`https:` or same-origin/localhost `http:` only), and `customCss` is inserted strictly via `textContent`.
+
+## Rate Limiting
+
+`npx cookiegate deploy` adds a Cloudflare Workers Rate Limiting binding named `CONSENT_RATE_LIMITER` to the generated `wrangler.toml`. It allows 300 requests per 60 seconds for each visitor (one IPv4 address, or one IPv6 /64 network), counted together across `POST /v1/consent` and `POST /v1/banner-shown`. Requests from origins that no banner allows are refused with `403` before they count. Preflight (`OPTIONS`) requests, banner configs, `/v1/banner.js`, and admin endpoints aren't limited.
+
+- **Over the limit** — The Worker answers `429 Too Many Requests` with `Retry-After: 60` and saves nothing. The banner doesn't wait for this response. The visitor's choice is still saved in their browser and applied on the page, but it isn't added to your consent log, and a limited banner view isn't counted.
+- **No raw IP address stored** — The Worker reads `CF-Connecting-IP` only to build the limit key. It hashes the address with SHA-256 before passing it to the limiter, and never logs or stores it.
+- **Approximate by design** — The limit applies separately in each Cloudflare location and the counts are approximate, so a visitor can sometimes send more than 300. Visitors who share one address, such as an office or mobile network, share one limit; 300 per minute leaves room for that.
+- **No limit, no failure** — If the binding is missing, the request has no `CF-Connecting-IP` header, or the limiter returns an error, the Worker accepts the request as usual. The repository's `npm run dev` also runs without the binding. To add the limit to an existing Worker, update CookieGate and run `npx cookiegate deploy`.
+- **Separate counts per Worker** — The binding's `namespace_id` comes from `settings.worker_name`, so each CookieGate Worker on your account keeps its own counts.

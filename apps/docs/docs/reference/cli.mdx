@@ -69,6 +69,7 @@ Every direct command accepts `-c, --config <path>` or `-w, --worker <name>` (exc
 | `npx cookiegate logs summary`              | Print 30-day consent summary counts and percentages.                                                              |
 | `npx cookiegate logs list`                 | Render filtered consent records as a terminal table.                                                              |
 | `npx cookiegate logs export`               | Export filtered consent records as formula-safe CSV (`-o, --output`).                                             |
+| `npx cookiegate logs shown`                | Show banner views vs. choices by week (needs `log_banner_shown`; accepts `--banner-id`, `--from`, `--to`).        |
 
 `worker migrate` moves the old `config.json`, `.env`, `wrangler.toml`, and `.wrangler` together. If the target folder already has a `config.json` or `.env`, it moves nothing and leaves every old file where it is, so a `config.json` never ends up apart from its `.env`. It names the files it left and why, for example `Left config.json, .env, wrangler.toml and .wrangler in "~/.config/cookiegate" because "~/.config/cookiegate/main" already has a config.json.`
 
@@ -99,6 +100,7 @@ Every direct command accepts `-c, --config <path>` or `-w, --worker <name>` (exc
 | `--position <position>`                            | Placement: `bottom-bar`, `bottom-left`, `bottom-right`, or `center`.                                                  |
 | `--dismissible` / `--no-dismissible`               | Allow closing without deciding, or require a choice in a blocking `<dialog>` modal backdrop.                          |
 | `--show-location` / `--no-show-location`           | Show or hide coarse Cloudflare country and region codes in the prompt.                                                |
+| `--log-banner-shown` / `--no-log-banner-shown`     | Count or stop counting page views that show the banner, for `logs shown`. Off by default.                             |
 | `--reject-all <mode>`                              | Shorthand for both Reject all placements: `always`, `as-required`, or `preferences-only`.                             |
 | `--reject-all-first-screen <placement>`            | Reject all on the first screen: `always`, `as-required`, or `never`. Overrides `--reject-all`.                        |
 | `--reject-all-preferences <placement>`             | Reject all inside Preferences: `always`, `as-required`, or `never`. Overrides `--reject-all`.                         |
@@ -132,3 +134,5 @@ Every direct command accepts `-c, --config <path>` or `-w, --worker <name>` (exc
 | `--country <code>`    | Filter by coarse ISO country or country-region code (`US`, `US-CA`, `DE`).                                                    |
 | `--id <prefix>`       | Match records whose anonymous `consent_id` starts with the given prefix.                                                      |
 | `-o, --output <path>` | Write CSV output to a file (`logs export` only).                                                                              |
+
+`logs shown` accepts `--file`, `--endpoint`, `--token`, `--banner-id`, `--from`, and `--to`. Its `--file` takes `{ "events": [...], "records": [...] }`.

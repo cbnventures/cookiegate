@@ -15,23 +15,40 @@ import handler, { createWorker } from './index.js';
 import { policyMarkdownRendererSource } from './policy-markdown.js';
 
 import type {
+  Worker_IndexTest_Boolean,
   Worker_IndexTest_Config,
+  Worker_IndexTest_Env,
   Worker_IndexTest_GeoCases,
   Worker_IndexTest_JsonBody,
+  Worker_IndexTest_KeyFor,
   Worker_IndexTest_KvKeyList,
   Worker_IndexTest_KvListOptions,
+  Worker_IndexTest_KvListResult,
   Worker_IndexTest_KvListResultPromise,
+  Worker_IndexTest_KvMetadata,
+  Worker_IndexTest_KvMetadataStore,
   Worker_IndexTest_KvNamespace,
+  Worker_IndexTest_KvPutCalls,
+  Worker_IndexTest_KvPutOptions,
   Worker_IndexTest_KvStore,
+  Worker_IndexTest_LimitedEnv,
   Worker_IndexTest_MockKv,
   Worker_IndexTest_NullableString,
   Worker_IndexTest_NullableStringPromise,
   Worker_IndexTest_Number,
+  Worker_IndexTest_OptionalKvPutCall,
+  Worker_IndexTest_PostFromIp,
+  Worker_IndexTest_PostShown,
+  Worker_IndexTest_RateLimiter,
+  Worker_IndexTest_RateLimitOptions,
+  Worker_IndexTest_RateLimitOutcomePromise,
   Worker_IndexTest_Request,
   Worker_IndexTest_Response,
+  Worker_IndexTest_ResponsePromise,
   Worker_IndexTest_ScriptBlocks,
   Worker_IndexTest_String,
   Worker_IndexTest_StringList,
+  Worker_IndexTest_StringPromise,
   Worker_IndexTest_VoidPromise,
   Worker_IndexTest_WorkerHandler,
 } from '../types/worker/index.test.d.ts';
@@ -48,11 +65,24 @@ import type {
  */
 function createMockKv(): Worker_IndexTest_MockKv {
   const store: Worker_IndexTest_KvStore = new Map();
+  const metadataStore: Worker_IndexTest_KvMetadataStore = new Map();
+  const puts: Worker_IndexTest_KvPutCalls = [];
 
   return {
+    puts,
     get: async (key: Worker_IndexTest_String): Worker_IndexTest_NullableStringPromise => store.get(key) ?? null,
-    put: async (key: Worker_IndexTest_String, value: Worker_IndexTest_String): Worker_IndexTest_VoidPromise => {
+    put: async (key: Worker_IndexTest_String, value: Worker_IndexTest_String, options?: Worker_IndexTest_KvPutOptions): Worker_IndexTest_VoidPromise => {
       store.set(key, value);
+
+      puts.push({
+        key,
+        value,
+        options,
+      });
+
+      if (options !== undefined && options['metadata'] !== undefined) {
+        metadataStore.set(key, options['metadata']);
+      }
 
       return;
     },
@@ -62,7 +92,12 @@ function createMockKv(): Worker_IndexTest_MockKv {
 
       for (const name of store.keys()) {
         if (name.startsWith(prefix) === true) {
-          keys.push({ name });
+          const metadata: Worker_IndexTest_KvMetadata = metadataStore.get(name);
+
+          keys.push((metadata !== undefined) ? {
+            name,
+            metadata,
+          } : { name });
         }
       }
 
@@ -957,6 +992,611 @@ describe('CookieGate multi-banner Worker handler', () => {
     expect(adminBody['total']).toBe(4);
 
     expect(getCalls).toBeLessThanOrEqual(2);
+
+    return;
+  });
+
+  it('records anonymous banner_shown events only for opted-in banners and allowed origins', async () => {
+    const shownWorker: Worker_IndexTest_WorkerHandler = createWorker({
+      ...createDefaultConfig(),
+      settings: {
+        ...createDefaultConfig()['settings'],
+        log_retention_days: 30,
+      },
+      banners: [
+        createDefaultBanner({
+          id: 'main-site',
+          allowed_origins: ['https://example.com'],
+          log_banner_shown: true,
+        }),
+        createDefaultBanner({
+          id: 'quiet-site',
+          allowed_origins: ['https://quiet.example.com'],
+        }),
+      ],
+    });
+    const mockKv: Worker_IndexTest_MockKv = createMockKv();
+    const env: Worker_IndexTest_Env = {
+      CONSENT_LOGS: mockKv as Worker_IndexTest_KvNamespace,
+      ADMIN_TOKEN: 'secret-admin-token',
+    };
+    const consentId: Worker_IndexTest_String = '11111111-1111-4111-8111-111111111111';
+    const payload: Worker_IndexTest_JsonBody = {
+      event: 'banner_shown',
+      banner_id: 'main-site',
+      consent_id: consentId,
+      policy_version: '2026-12-12',
+      page_path: '/pricing/',
+    };
+
+    /**
+     * Index - Post Shown.
+     *
+     * Sends a banner_shown request from a chosen origin with Cloudflare geo set,
+     * so each check below varies only the payload or origin.
+     *
+     * @param {Worker_IndexTest_JsonBody}       body     - Body.
+     * @param {Worker_IndexTest_NullableString} [origin] - Origin.
+     *
+     * @returns {Worker_IndexTest_ResponsePromise}
+     *
+     * @since UNRELEASED
+     */
+    const postShown: Worker_IndexTest_PostShown = async (body: Worker_IndexTest_JsonBody, origin: Worker_IndexTest_NullableString = 'https://example.com'): Worker_IndexTest_ResponsePromise => {
+      const req: Worker_IndexTest_Request = new Request('https://consent.example.com/v1/banner-shown', {
+        method: 'POST',
+        headers: {
+          ...((origin !== null) ? { Origin: origin } : {}),
+          'Content-Type': 'text/plain;charset=UTF-8',
+        },
+        body: JSON.stringify(body),
+      });
+
+      Object.defineProperty(req, 'cf', {
+        value: {
+          country: 'de',
+          regionCode: 'be',
+        },
+      });
+
+      return shownWorker.fetch(req, env);
+    };
+
+    expect((await postShown(payload, 'https://evil.example'))['status']).toBe(403);
+
+    expect((await postShown(payload, null))['status']).toBe(403);
+
+    expect((await postShown({
+      ...payload,
+      email: 'user@example.com',
+    }))['status']).toBe(400);
+
+    expect((await postShown({
+      ...payload,
+      page_path: '/search?q=secret',
+    }))['status']).toBe(400);
+
+    expect((await postShown({
+      ...payload,
+      policy_version: 'old',
+    }))['status']).toBe(400);
+
+    expect((await postShown({
+      ...payload,
+      banner_id: 'nope',
+    }))['status']).toBe(404);
+
+    const oversized: Worker_IndexTest_Response = await shownWorker.fetch(new Request('https://consent.example.com/v1/banner-shown', {
+      method: 'POST',
+      headers: { Origin: 'https://example.com' },
+      body: 'x'.repeat(5000),
+    }), env);
+
+    expect(oversized['status']).toBe(413);
+
+    const chunkedOversized: Worker_IndexTest_Response = await shownWorker.fetch(new Request('https://consent.example.com/v1/banner-shown', {
+      method: 'POST',
+      headers: { Origin: 'https://example.com' },
+      body: new ReadableStream({
+        start(controller) {
+          for (let i: Worker_IndexTest_Number = 0; i < 10; i += 1) {
+            controller.enqueue(new TextEncoder().encode('x'.repeat(1000)));
+          }
+
+          controller.close();
+
+          return;
+        },
+      }),
+      duplex: 'half',
+    } as RequestInit), env);
+
+    expect(chunkedOversized['status']).toBe(413);
+
+    const strangerOversized: Worker_IndexTest_Response = await shownWorker.fetch(new Request('https://consent.example.com/v1/banner-shown', {
+      method: 'POST',
+      headers: { Origin: 'https://evil.example' },
+      body: 'x'.repeat(5000),
+    }), env);
+
+    expect(strangerOversized['status']).toBe(403);
+
+    expect(mockKv['puts']).toHaveLength(0);
+
+    const failingKv: Worker_IndexTest_MockKv = {
+      ...createMockKv(),
+      put: async (): Worker_IndexTest_VoidPromise => Promise.reject(new Error('KV metadata too large')),
+    };
+    const failedPut: Worker_IndexTest_Response = await shownWorker.fetch(new Request('https://consent.example.com/v1/banner-shown', {
+      method: 'POST',
+      headers: { Origin: 'https://example.com' },
+      body: JSON.stringify(payload),
+    }), {
+      ...env,
+      CONSENT_LOGS: failingKv as Worker_IndexTest_KvNamespace,
+    });
+
+    expect(failedPut['status']).toBe(202);
+
+    expect(await failedPut.json()).toEqual({
+      ok: true,
+      logged: false,
+    });
+
+    const okRes: Worker_IndexTest_Response = await postShown(payload);
+    const okBody: Worker_IndexTest_JsonBody = await okRes.json();
+
+    expect(okRes['status']).toBe(202);
+
+    expect(okRes['headers'].get('Access-Control-Allow-Origin')).toBe('https://example.com');
+
+    expect(okBody).toEqual({
+      ok: true,
+      logged: true,
+    });
+
+    expect(mockKv['puts']).toHaveLength(1);
+
+    const put: Worker_IndexTest_OptionalKvPutCall = (mockKv['puts'] ?? [])[0];
+
+    if (put === undefined || put['options'] === undefined) {
+      throw new Error('Expected one KV put with options.');
+    }
+
+    expect(put['key']).toBe(`banner_shown:main-site:${consentId}`);
+
+    expect(put['value']).toBe('');
+
+    expect(put['options']['expirationTtl']).toBe(30 * 86400);
+
+    expect(put['options']['metadata']).toMatchObject({
+      event: 'banner_shown',
+      banner_id: 'main-site',
+      consent_id: consentId,
+      policy_version: '2026-12-12',
+      page_path: '/pricing/',
+      country: 'DE',
+      region: 'BE',
+    });
+
+    expect(JSON.stringify(put['options']['metadata']).length).toBeLessThan(1024);
+
+    const quietReq: Worker_IndexTest_Request = new Request('https://consent.example.com/v1/banner-shown', {
+      method: 'POST',
+      headers: { Origin: 'https://quiet.example.com' },
+      body: JSON.stringify({
+        ...payload,
+        banner_id: 'quiet-site',
+      }),
+    });
+    const quietRes: Worker_IndexTest_Response = await shownWorker.fetch(quietReq, env);
+
+    expect(quietRes['status']).toBe(202);
+
+    expect(await quietRes.json()).toEqual({
+      ok: true,
+      logged: false,
+    });
+
+    expect(mockKv['puts']).toHaveLength(1);
+
+    const preflight: Worker_IndexTest_Response = await shownWorker.fetch(new Request('https://consent.example.com/v1/banner-shown', {
+      method: 'OPTIONS',
+      headers: { Origin: 'https://example.com' },
+    }));
+
+    expect(preflight['status']).toBe(204);
+
+    const wrongMethod: Worker_IndexTest_Response = await shownWorker.fetch(new Request('https://consent.example.com/v1/banner-shown'));
+
+    expect(wrongMethod['status']).toBe(405);
+
+    const configBody: Worker_IndexTest_JsonBody = await (await shownWorker.fetch(new Request('https://consent.example.com/v1/banners/main-site/config?v=2'))).json();
+    const quietConfigBody: Worker_IndexTest_JsonBody = await (await shownWorker.fetch(new Request('https://consent.example.com/v1/banners/quiet-site/config?v=2'))).json();
+
+    expect(configBody['log_banner_shown']).toBe(true);
+
+    expect(quietConfigBody['log_banner_shown']).toBe(false);
+
+    return;
+  });
+
+  it('serves an authenticated weekly shown vs chosen vs no-choice report', async () => {
+    const shownWorker: Worker_IndexTest_WorkerHandler = createWorker({
+      ...createDefaultConfig(),
+      banners: [createDefaultBanner({
+        id: 'main-site',
+        allowed_origins: ['https://example.com'],
+        log_banner_shown: true,
+      })],
+    });
+    const mockKv: Worker_IndexTest_MockKv = createMockKv();
+    const env: Worker_IndexTest_Env = {
+      CONSENT_LOGS: mockKv as Worker_IndexTest_KvNamespace,
+      ADMIN_TOKEN: 'secret-admin-token',
+    };
+    const chosenId: Worker_IndexTest_String = '11111111-1111-4111-8111-111111111111';
+    const leftId: Worker_IndexTest_String = '22222222-2222-4222-8222-222222222222';
+    const regionId: Worker_IndexTest_String = '33333333-3333-4333-8333-333333333333';
+
+    for (const consentId of [
+      chosenId,
+      leftId,
+      regionId,
+    ]) {
+      const res: Worker_IndexTest_Response = await shownWorker.fetch(new Request('https://consent.example.com/v1/banner-shown', {
+        method: 'POST',
+        headers: { Origin: 'https://example.com' },
+        body: JSON.stringify({
+          event: 'banner_shown',
+          banner_id: 'main-site',
+          consent_id: consentId,
+          policy_version: '2026-12-12',
+          page_path: '/',
+        }),
+      }), env);
+
+      expect(res['status']).toBe(202);
+    }
+
+    for (const choice of [
+      {
+        consent_id: chosenId,
+        method: 'reject-all',
+        reason: '',
+      },
+      {
+        consent_id: regionId,
+        method: 'default',
+        reason: 'region',
+      },
+    ]) {
+      const res: Worker_IndexTest_Response = await shownWorker.fetch(new Request('https://consent.example.com/v1/consent', {
+        method: 'POST',
+        headers: {
+          'Origin': 'https://example.com',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          banner_id: 'main-site',
+          policy_version: '2026-12-12',
+          choices: {
+            google_analytics: false,
+            microsoft_clarity: false,
+          },
+          ...choice,
+        }),
+      }), env);
+
+      expect(res['status']).toBe(201);
+    }
+
+    const unauthorized: Worker_IndexTest_Response = await shownWorker.fetch(new Request('https://consent.example.com/v1/admin/banner-shown', {
+      headers: { Authorization: 'Bearer wrong' },
+    }), env);
+
+    expect(unauthorized['status']).toBe(401);
+
+    const reportRes: Worker_IndexTest_Response = await shownWorker.fetch(new Request('https://consent.example.com/v1/admin/banner-shown?banner_id=main-site', {
+      headers: { Authorization: 'Bearer secret-admin-token' },
+    }), env);
+    const report: Worker_IndexTest_JsonBody = await reportRes.json();
+
+    expect(reportRes['status']).toBe(200);
+
+    expect(reportRes['headers'].get('Cache-Control')).toBe('no-store');
+
+    expect(report['total']).toBe(3);
+
+    expect(report['weeks']).toEqual([expect.objectContaining({
+      shown: 3,
+      chosen: 1,
+      no_choice: 2,
+      no_choice_pct: 66.7,
+    })]);
+
+    expect(report['events']).toBeUndefined();
+
+    const listPrefixes: Worker_IndexTest_StringList = [];
+    const trackedEnv: Worker_IndexTest_Env = {
+      ...env,
+      CONSENT_LOGS: {
+        ...mockKv,
+        list: async (options?: Worker_IndexTest_KvListOptions): Worker_IndexTest_KvListResultPromise => {
+          listPrefixes.push((options !== undefined && options['prefix'] !== undefined) ? options['prefix'] : '');
+
+          return mockKv.list(options);
+        },
+      } as Worker_IndexTest_KvNamespace,
+    };
+    const withEvents: Worker_IndexTest_JsonBody = await (await shownWorker.fetch(new Request('https://consent.example.com/v1/admin/banner-shown?banner_id=main-site&include=events', {
+      headers: { Authorization: 'Bearer secret-admin-token' },
+    }), trackedEnv)).json();
+
+    expect(Array.isArray(withEvents['events'])).toBe(true);
+
+    expect(withEvents['events']).toHaveLength(3);
+
+    expect(listPrefixes).toContain('banner_shown:main-site:');
+
+    expect(listPrefixes).not.toContain('banner_shown:');
+
+    const otherBanner: Worker_IndexTest_JsonBody = await (await shownWorker.fetch(new Request('https://consent.example.com/v1/admin/banner-shown?banner_id=other', {
+      headers: { Authorization: 'Bearer secret-admin-token' },
+    }), env)).json();
+
+    expect(otherBanner['total']).toBe(0);
+
+    expect(otherBanner['weeks']).toEqual([]);
+
+    return;
+  });
+
+  it('rate limits consent and banner_shown posts per visitor with one shared limiter keyed by a hashed IP', async () => {
+    const shownWorker: Worker_IndexTest_WorkerHandler = createWorker({
+      ...createDefaultConfig(),
+      banners: [createDefaultBanner({
+        id: 'main-site',
+        allowed_origins: ['https://example.com'],
+        log_banner_shown: true,
+      })],
+    });
+    const keys: Worker_IndexTest_StringList = [];
+    let allow: Worker_IndexTest_Boolean = false;
+    const limiter: Worker_IndexTest_RateLimiter = {
+      limit: async (options: Worker_IndexTest_RateLimitOptions): Worker_IndexTest_RateLimitOutcomePromise => {
+        keys.push(options['key']);
+
+        return { success: allow };
+      },
+    };
+    const mockKv: Worker_IndexTest_MockKv = createMockKv();
+    const env: Worker_IndexTest_LimitedEnv = {
+      CONSENT_LOGS: mockKv as Worker_IndexTest_KvNamespace,
+      ADMIN_TOKEN: 'secret-admin-token',
+      CONSENT_RATE_LIMITER: limiter,
+    };
+    const consentBody: Worker_IndexTest_String = JSON.stringify({
+      banner_id: 'main-site',
+      consent_id: '11111111-1111-4111-8111-111111111111',
+      method: 'reject-all',
+      reason: '',
+      policy_version: '2026-12-12',
+      choices: {
+        google_analytics: false,
+        microsoft_clarity: false,
+      },
+    });
+    const shownBody: Worker_IndexTest_String = JSON.stringify({
+      event: 'banner_shown',
+      banner_id: 'main-site',
+      consent_id: '11111111-1111-4111-8111-111111111111',
+      policy_version: '2026-12-12',
+      page_path: '/',
+    });
+
+    /**
+     * Index - Post From IP.
+     *
+     * Sends a POST from the allowed origin with a CF-Connecting-IP header, so each
+     * check below varies only the route, body, and visitor address.
+     *
+     * @param {Worker_IndexTest_String}         path       - Path.
+     * @param {Worker_IndexTest_String}         body       - Body.
+     * @param {Worker_IndexTest_NullableString} ip         - Ip.
+     * @param {Worker_IndexTest_LimitedEnv}     limitedEnv - Limited env.
+     *
+     * @returns {Worker_IndexTest_ResponsePromise}
+     *
+     * @since UNRELEASED
+     */
+    const postFromIp: Worker_IndexTest_PostFromIp = async (path: Worker_IndexTest_String, body: Worker_IndexTest_String, ip: Worker_IndexTest_NullableString, limitedEnv: Worker_IndexTest_LimitedEnv): Worker_IndexTest_ResponsePromise => shownWorker.fetch(new Request(`https://consent.example.com${path}`, {
+      method: 'POST',
+      headers: {
+        'Origin': 'https://example.com',
+        'Content-Type': 'application/json',
+        ...((ip !== null) ? { 'CF-Connecting-IP': ip } : {}),
+      },
+      body,
+    }), limitedEnv);
+
+    const limitedConsent: Worker_IndexTest_Response = await postFromIp('/v1/consent', consentBody, '203.0.113.7', env);
+    const limitedShown: Worker_IndexTest_Response = await postFromIp('/v1/banner-shown', shownBody, '203.0.113.7', env);
+
+    expect(limitedConsent['status']).toBe(429);
+
+    expect(limitedShown['status']).toBe(429);
+
+    expect(limitedConsent['headers'].get('Retry-After')).toBe('60');
+
+    expect(limitedConsent['headers'].get('Access-Control-Allow-Origin')).toBe('https://example.com');
+
+    expect(mockKv['puts']).toHaveLength(0);
+
+    expect(keys).toHaveLength(2);
+
+    expect(keys[0]).toBe(keys[1]);
+
+    expect(keys[0]).toHaveLength(64);
+
+    expect([...(keys[0] ?? '')].every((character) => '0123456789abcdef'.includes(character))).toBe(true);
+
+    expect(keys.some((key) => key.includes('203.0.113.7'))).toBe(false);
+
+    // The limit runs before the body is read, so even a malformed body is limited.
+    expect((await postFromIp('/v1/consent', 'not json', '203.0.113.7', env))['status']).toBe(429);
+
+    expect((await postFromIp('/v1/banner-shown', 'not json', '203.0.113.7', env))['status']).toBe(429);
+
+    // Each visitor has their own bucket; IPv6 addresses in one /64 share one.
+
+    /**
+     * Index - Key For.
+     *
+     * Sends one consent post from the given address and returns the limit key the
+     * Worker used, so addresses can be compared by their buckets.
+     *
+     * @param {Worker_IndexTest_String} ip - Ip.
+     *
+     * @returns {Worker_IndexTest_StringPromise}
+     *
+     * @since UNRELEASED
+     */
+    const keyFor: Worker_IndexTest_KeyFor = async (ip: Worker_IndexTest_String): Worker_IndexTest_StringPromise => {
+      await postFromIp('/v1/consent', consentBody, ip, env);
+
+      return keys.at(-1) ?? '';
+    };
+    const firstKey: Worker_IndexTest_String = await keyFor('203.0.113.7');
+
+    expect(await keyFor('198.51.100.9')).not.toBe(firstKey);
+
+    const v6Key: Worker_IndexTest_String = await keyFor('2001:db8:1:2::1');
+
+    expect(await keyFor('2001:0db8:0001:0002:aaaa:bbbb:cccc:5')).toBe(v6Key);
+
+    expect(await keyFor('2001:DB8:1:2:ffff::')).toBe(v6Key);
+
+    expect(await keyFor('2001:db8:1:3::1')).not.toBe(v6Key);
+
+    expect(await keyFor('::ffff:203.0.113.7')).not.toBe(await keyFor('::ffff:203.0.113.8'));
+
+    // Other websites can't spend a visitor's quota: a disallowed origin is refused before the limiter runs.
+    const keysBeforeStranger: Worker_IndexTest_Number = keys.length;
+    const stranger: Worker_IndexTest_Response = await shownWorker.fetch(new Request('https://consent.example.com/v1/consent', {
+      method: 'POST',
+      headers: {
+        'Origin': 'https://evil.example',
+        'CF-Connecting-IP': '203.0.113.7',
+      },
+      body: consentBody,
+    }), env);
+
+    expect(stranger['status']).toBe(403);
+
+    expect(stranger['headers'].get('Access-Control-Allow-Origin')).toBeNull();
+
+    expect(keys).toHaveLength(keysBeforeStranger);
+
+    allow = true;
+
+    expect((await postFromIp('/v1/consent', consentBody, '203.0.113.7', env))['status']).toBe(201);
+
+    expect((await postFromIp('/v1/banner-shown', shownBody, '203.0.113.7', env))['status']).toBe(202);
+
+    allow = false;
+
+    const callsBefore: Worker_IndexTest_Number = keys.length;
+    const noIp: Worker_IndexTest_Response = await postFromIp('/v1/consent', consentBody, null, env);
+
+    expect(noIp['status']).toBe(201);
+
+    expect(keys).toHaveLength(callsBefore);
+
+    const preflight: Worker_IndexTest_Response = await shownWorker.fetch(new Request('https://consent.example.com/v1/consent', {
+      method: 'OPTIONS',
+      headers: {
+        'Origin': 'https://example.com',
+        'CF-Connecting-IP': '203.0.113.7',
+      },
+    }), env);
+
+    expect(preflight['status']).toBe(204);
+
+    expect(keys).toHaveLength(callsBefore);
+
+    const throwingEnv: Worker_IndexTest_LimitedEnv = {
+      ...env,
+      CONSENT_RATE_LIMITER: {
+        limit: async (): Worker_IndexTest_RateLimitOutcomePromise => Promise.reject(new Error('limiter unavailable')),
+      },
+    };
+
+    expect((await postFromIp('/v1/consent', consentBody, '203.0.113.7', throwingEnv))['status']).toBe(201);
+
+    const unboundEnv: Worker_IndexTest_LimitedEnv = {
+      CONSENT_LOGS: mockKv as Worker_IndexTest_KvNamespace,
+      ADMIN_TOKEN: 'secret-admin-token',
+    };
+
+    expect((await postFromIp('/v1/consent', consentBody, '203.0.113.7', unboundEnv))['status']).toBe(201);
+
+    return;
+  });
+
+  it('follows KV list cursors so the banner views report counts every page of keys', async () => {
+    const shownWorker: Worker_IndexTest_WorkerHandler = createWorker({
+      ...createDefaultConfig(),
+      banners: [createDefaultBanner({
+        id: 'main-site',
+        allowed_origins: ['https://example.com'],
+        log_banner_shown: true,
+      })],
+    });
+    const baseKv: Worker_IndexTest_MockKv = createMockKv();
+    const pagedKv: Worker_IndexTest_MockKv = {
+      ...baseKv,
+      list: async (options?: Worker_IndexTest_KvListOptions): Worker_IndexTest_KvListResultPromise => {
+        const all: Worker_IndexTest_KvListResult = await baseKv.list(options);
+        const start: Worker_IndexTest_Number = (options !== undefined && options['cursor'] !== undefined) ? Number(options['cursor']) : 0;
+        const keys: Worker_IndexTest_KvKeyList = all['keys'].slice(start, start + 1);
+        const complete: Worker_IndexTest_Boolean = start + 1 >= all['keys'].length;
+
+        return {
+          keys,
+          list_complete: complete,
+          ...((complete === false) ? { cursor: String(start + 1) } : {}),
+        };
+      },
+    };
+    const env: Worker_IndexTest_Env = {
+      CONSENT_LOGS: pagedKv as Worker_IndexTest_KvNamespace,
+      ADMIN_TOKEN: 'secret-admin-token',
+    };
+
+    for (const consentId of [
+      '11111111-1111-4111-8111-111111111111',
+      '22222222-2222-4222-8222-222222222222',
+      '33333333-3333-4333-8333-333333333333',
+    ]) {
+      await shownWorker.fetch(new Request('https://consent.example.com/v1/banner-shown', {
+        method: 'POST',
+        headers: { Origin: 'https://example.com' },
+        body: JSON.stringify({
+          event: 'banner_shown',
+          banner_id: 'main-site',
+          consent_id: consentId,
+          policy_version: '2026-12-12',
+          page_path: '/',
+        }),
+      }), env);
+    }
+
+    const report: Worker_IndexTest_JsonBody = await (await shownWorker.fetch(new Request('https://consent.example.com/v1/admin/banner-shown', {
+      headers: { Authorization: 'Bearer secret-admin-token' },
+    }), env)).json();
+
+    expect(report['total']).toBe(3);
 
     return;
   });

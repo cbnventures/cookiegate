@@ -3150,5 +3150,154 @@ describe('CookieGate banner script', () => {
     return;
   });
 
+  it.each([
+    'fresh',
+    'fresh-mandatory',
+    'region',
+    'off',
+    'stored',
+    'gpc',
+    'webdriver',
+    'dismissed',
+    'reset',
+    'storage-cleared',
+    'blocked-route',
+    'gpc-reset',
+    'rate-limited',
+  ])('sends one anonymous banner_shown event per page view only when allowed (%s)', async (scenario) => {
+    const script: Worker_BannerScriptTest_Script = renderBannerScript('https://consent.example.com');
+
+    await runInNewContext(String.raw`
+      (async function () {
+        const tree = () => ({
+          childNodes: [],
+          get firstChild() { return this.childNodes[0]; },
+          appendChild(n) { this.childNodes.push(n); },
+          removeChild(n) { this.childNodes.splice(this.childNodes.indexOf(n),1); },
+          setAttribute(k,v) { this[k]=v; },
+          getAttribute(k) { return this[k] ?? null; },
+          addEventListener(k,v) { this[k]=v; },
+          focus() {},
+          attachShadow() { return shadow; },
+          showModal() { this.modal=true; },
+          close() {},
+        });
+        const shadow = tree();
+        const nodes = node => [node, ...node.childNodes.flatMap(nodes)];
+        const action = key => nodes(shadow).find(n => n['data-cg-action']===key);
+        const config = {
+          id:'test', policy_version:'1', banner:{}, tags:[{key:'google_analytics'}],
+          honor_gpc:true, requires_opt_in:scenario==='region', country:'US', region:'NY',
+          reject_all:'always', dismissible:scenario!=='fresh-mandatory',
+          log_banner_shown:scenario!=='off'
+        };
+        const requests = [];
+        const location = new URL('https://site.test/pricing/plans?email=me%40example.com#top');
+        const navigator = {globalPrivacyControl:scenario==='gpc' || scenario==='gpc-reset', webdriver:scenario==='webdriver'};
+        const events = {};
+        const window = {
+          location, history:{pushState() {}, replaceState() {}}, addEventListener(k,v) { events[k]=v; },
+          CookieGateOptions:scenario==='blocked-route' ? {disabledUrls:['/pricing/plans']} : {}
+        };
+        const document = {
+          currentScript:{getAttribute:k => k==='data-banner-id'?'test':null},
+          createElement:tag => Object.assign(tree(),{tag}),
+          createTextNode:textContent => Object.assign(tree(),{textContent}),
+          body:tree(), addEventListener(){}, removeEventListener(){},
+          querySelectorAll(){return [];}
+        };
+        let saved = ['stored','reset','storage-cleared'].includes(scenario) ? JSON.stringify({consent_id:'abc',policy_version:'1',decided:true,decided_at:new Date().toISOString(),choices:{google_analytics:true}}) : null;
+        const writes = [];
+        const localStorage = {getItem:()=>saved,setItem:(k,v)=>{writes.push(v);saved=v;},removeItem:()=>{saved=null;}};
+        const fetch = async (url,opts) => {
+          requests.push([url,opts]);
+          // A rate-limited Worker answers 429; the banner must behave exactly the same for the visitor.
+          if (scenario==='rate-limited' && opts && opts.method==='POST') return {ok:false,status:429,json:async()=>({status:'error',message:'Too many requests'})};
+          return {ok:true,json:async()=>config};
+        };
+        ${script}
+        const api = window.CookieGate;
+        await new Promise(resolve=>setTimeout(resolve,0));
+        const shownRequests = () => requests.filter(([url])=>url==='https://consent.example.com/v1/banner-shown');
+        const consentPosts = () => requests.filter(([url])=>url==='https://consent.example.com/v1/consent').map(([,opts])=>JSON.parse(opts.body));
+        if (scenario==='gpc-reset') {
+          // GPC applied the default before any view was sent; a reset with GPC switched off must not count a new view.
+          navigator.globalPrivacyControl = false;
+          config.honor_gpc = false;
+          api.resetConsent();
+          expect(nodes(shadow).some(n => n['data-cg-action']==='accept-all')).toBe(true);
+          expect(shownRequests()).toHaveLength(0);
+          return;
+        }
+        if (scenario==='reset' || scenario==='storage-cleared') {
+          // A saved choice was made earlier; clearing it must never resend that choice's ID as a new view.
+          if (scenario==='reset') api.resetConsent();
+          else { saved = null; events.storage({key:null}); }
+          expect(nodes(shadow).some(n => n['data-cg-action']==='accept-all')).toBe(true);
+          expect(shownRequests()).toHaveLength(0);
+          return;
+        }
+        if (scenario==='blocked-route') {
+          // Pages listed in disabledUrls still show the banner, but their path is never sent.
+          expect(nodes(shadow).some(n => n['data-cg-action']==='accept-all')).toBe(true);
+          api.refresh();
+          expect(shownRequests()).toHaveLength(0);
+          return;
+        }
+        if (scenario==='dismissed') {
+          expect(shownRequests()).toHaveLength(1);
+          action('dismiss').click();
+          api.openPreferences();
+          api.refresh();
+          expect(shownRequests()).toHaveLength(1);
+          return;
+        }
+        if (['off','stored','gpc','webdriver'].includes(scenario)) {
+          api.openPreferences();
+          api.refresh();
+          expect(shownRequests()).toHaveLength(0);
+          return;
+        }
+        expect(shownRequests()).toHaveLength(1);
+        const [url, opts] = shownRequests()[0];
+        expect(opts.method).toBe('POST');
+        expect(opts.keepalive).toBe(true);
+        expect(opts.credentials).toBe('omit');
+        expect(opts.referrerPolicy).toBe('no-referrer');
+        expect(opts.headers['Content-Type']).toBe('text/plain;charset=UTF-8');
+        const body = JSON.parse(opts.body);
+        expect(Object.keys(body).sort()).toEqual(['banner_id','consent_id','event','page_path','policy_version','recorded_at']);
+        expect(body).toMatchObject({event:'banner_shown', banner_id:'test', policy_version:'1', page_path:'/pricing/plans'});
+        expect(body.consent_id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+        if (scenario==='region') {
+          expect(consentPosts()).toMatchObject([{method:'default', reason:'region', consent_id:body.consent_id}]);
+        } else {
+          // Nothing is stored before a choice; the ID lives in memory only.
+          expect(writes).toHaveLength(0);
+          expect(saved).toBeNull();
+        }
+        api.openPreferences();
+        api.refresh();
+        expect(shownRequests()).toHaveLength(1);
+        action('reject-all').click();
+        expect(consentPosts().at(-1)).toMatchObject({method:'reject-all', consent_id:body.consent_id});
+        expect(JSON.parse(saved).consent_id).toBe(body.consent_id);
+        await new Promise(resolve=>setTimeout(resolve,0));
+        expect(api.getState().decided).toBe(true);
+        expect(api.getState().status).toBe('ready');
+        expect(nodes(shadow).some(n => n['data-cg-action']==='accept-all')).toBe(false);
+        api.openPreferences();
+        expect(shownRequests()).toHaveLength(1);
+      })();
+    `, {
+      expect,
+      URL,
+      setTimeout,
+      scenario,
+    });
+
+    return;
+  });
+
   return;
 });

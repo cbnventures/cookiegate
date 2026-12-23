@@ -41,6 +41,7 @@ import type {
   Cli_Menu_InteractiveTest_ConfigIoModule,
   Cli_Menu_InteractiveTest_DeployModule,
   Cli_Menu_InteractiveTest_EnvSnapshot,
+  Cli_Menu_InteractiveTest_FetchInput,
   Cli_Menu_InteractiveTest_FetchMock,
   Cli_Menu_InteractiveTest_LoggerSpy,
   Cli_Menu_InteractiveTest_OptionalBanner,
@@ -1143,6 +1144,75 @@ describe('CookieGate interactive TUI', () => {
         Authorization: 'Bearer tui-admin',
       },
     });
+
+    return;
+  });
+
+  it('shows banner views by week from the live Worker and explains the command for a local file', async () => {
+    const dir: Cli_Menu_InteractiveTest_String = await mkdtemp(join(tmpdir(), 'cookiegate-tui-shown-'));
+
+    tempDirs.push(dir);
+
+    const configPath: Cli_Menu_InteractiveTest_String = join(dir, 'config.json');
+    const logPath: Cli_Menu_InteractiveTest_String = join(dir, 'consents.json');
+    const fetchMock: Cli_Menu_InteractiveTest_FetchMock = vi.fn(async (input: Cli_Menu_InteractiveTest_FetchInput) => {
+      if (String(input).includes('/v1/admin/banner-shown') === true) {
+        return new Response(JSON.stringify({
+          weeks: [{
+            week: '2026-12-14',
+            shown: 8,
+            chosen: 6,
+            no_choice: 2,
+            no_choice_pct: 25,
+          }],
+          events: [],
+          total: 8,
+        }), { status: 200 });
+      }
+
+      return new Response(JSON.stringify({ records: [] }), { status: 200 });
+    });
+    const writeSpy: Cli_Menu_InteractiveTest_StdoutSpy = vi.spyOn(process.stdout, 'write').mockReturnValue(true);
+    const warnSpy: Cli_Menu_InteractiveTest_LoggerSpy = vi.spyOn(Logger, 'warn').mockImplementation(() => undefined);
+
+    await writeFile(configPath, `${JSON.stringify(createDefaultConfig(), null, 2)}\n`, 'utf8');
+
+    await writeFile(logPath, '[]', 'utf8');
+
+    vi.stubGlobal('fetch', fetchMock);
+
+    prompts.inject([
+      'logs',
+      'endpoint',
+      'https://consent.example.com',
+      'tui-admin',
+      'banner',
+      'main-site',
+      'country',
+      'DE',
+      'shown',
+      'back',
+      'logs',
+      'file',
+      logPath,
+      'shown',
+      'back',
+      'exit',
+    ]);
+
+    await expect(runTui({ config: configPath })).resolves.toBeUndefined();
+
+    expect(fetchMock).toHaveBeenCalledWith('https://consent.example.com/v1/admin/banner-shown?banner_id=main-site', {
+      headers: {
+        Authorization: 'Bearer tui-admin',
+      },
+    });
+
+    expect(writeSpy.mock.calls.some((call) => String(call[0]).includes('2026-12-14'))).toBe(true);
+
+    expect(warnSpy.mock.calls.some((call) => String(call[0]).includes('npx cookiegate logs shown --file'))).toBe(true);
+
+    expect(warnSpy.mock.calls.some((call) => String(call[0]).includes('only the banner ID and date filters'))).toBe(true);
 
     return;
   });

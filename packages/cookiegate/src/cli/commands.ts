@@ -10,6 +10,12 @@ import prompts from 'prompts';
 import { ZodError } from 'zod';
 
 import {
+  bannerShownRecordsSchema,
+  bannerShownWeeksSchema,
+  computeBannerShownWeekly,
+  filterBannerShownRecords,
+} from '../lib/banner-shown.js';
+import {
   computeConsentSummary,
   consentRecordsSchema,
   exportConsentRecordsCsv,
@@ -50,16 +56,20 @@ import type {
   Cli_Commands_Design,
   Cli_Commands_EmbeddedPolicy,
   Cli_Commands_Filters,
+  Cli_Commands_FormatRow,
   Cli_Commands_InitOptions,
   Cli_Commands_LogsOptions,
   Cli_Commands_Number,
   Cli_Commands_NumberList,
+  Cli_Commands_OptionalAdminSource,
+  Cli_Commands_OptionalAdminSourcePromise,
   Cli_Commands_OptionalBanner,
   Cli_Commands_OptionalBannersPromise,
   Cli_Commands_OptionalConfigPromise,
   Cli_Commands_OptionalPromptResult,
   Cli_Commands_OptionalPromptResultPromise,
   Cli_Commands_OptionalRecordsPromise,
+  Cli_Commands_OptionalShownWeeksPromise,
   Cli_Commands_OptionalString,
   Cli_Commands_OptionalStringPromise,
   Cli_Commands_OptionalSummaryPromise,
@@ -81,6 +91,9 @@ import type {
   Cli_Commands_Response,
   Cli_Commands_SettingsEditOptions,
   Cli_Commands_SettingsShowOptions,
+  Cli_Commands_ShownRecords,
+  Cli_Commands_ShownWeeks,
+  Cli_Commands_ShownWeeksPromise,
   Cli_Commands_SnippetOptions,
   Cli_Commands_String,
   Cli_Commands_StringList,
@@ -92,6 +105,7 @@ import type {
   Cli_Commands_Theme,
   Cli_Commands_Unknown,
   Cli_Commands_UnknownRegionMode,
+  Cli_Commands_UrlSearchParams,
   Cli_Commands_ValidateOptions,
 } from '../types/cli/commands.d.ts';
 
@@ -758,6 +772,7 @@ export async function runBannerAdd(options: Cli_Commands_BannerAddOptions): Cli_
       ...((options['unknownRegionMode'] !== undefined) ? { unknown_region_mode: options['unknownRegionMode'] } : {}),
       ...((options['dismissible'] !== undefined) ? { dismissible: options['dismissible'] } : {}),
       ...((options['showLocation'] !== undefined) ? { show_location: options['showLocation'] } : {}),
+      ...((options['logBannerShown'] !== undefined) ? { log_banner_shown: options['logBannerShown'] } : {}),
       ...((options['consentMaxAgeDays'] !== undefined) ? { consent_max_age_days: options['consentMaxAgeDays'] } : {}),
       reject_all: resolveRejectAllOptions(undefined, options['preset'] ?? 'strict', options),
       ...((rejectAllRegions.length > 0) ? { reject_all_regions: rejectAllRegions } : {}),
@@ -910,6 +925,7 @@ export async function runBannerEdit(options: Cli_Commands_BannerEditOptions): Cl
       ...((options['unknownRegionMode'] !== undefined) ? { unknown_region_mode: options['unknownRegionMode'] } : {}),
       ...((options['dismissible'] !== undefined) ? { dismissible: options['dismissible'] } : {}),
       ...((options['showLocation'] !== undefined) ? { show_location: options['showLocation'] } : {}),
+      ...((options['logBannerShown'] !== undefined) ? { log_banner_shown: options['logBannerShown'] } : {}),
       ...((options['consentMaxAgeDays'] !== undefined) ? { consent_max_age_days: options['consentMaxAgeDays'] } : {}),
       reject_all: resolveRejectAllOptions((options['preset'] !== undefined && options['preset'] !== existing['preset']) ? undefined : existing['reject_all'], options['preset'] ?? existing['preset'], options),
       ...((options['rejectAllRegions'] !== undefined) ? { reject_all_regions: parseRegionList(options['rejectAllRegions']) } : {}),
@@ -1152,6 +1168,49 @@ export async function loadConsentRecords(options: Cli_Commands_LogsOptions): Cli
     throw new Error('JSON file must contain an array of consent records or { records: [...] }.');
   }
 
+  const source: Cli_Commands_OptionalAdminSource = await resolveAdminSource(options);
+
+  if (source === undefined) {
+    throw new Error('Specify --file <path> or --endpoint <https://...>.');
+  }
+
+  const res: Cli_Commands_Response = await fetch(`${source['base']}/v1/admin/consents`, {
+    headers: {
+      Authorization: `Bearer ${source['token']}`,
+    },
+  });
+
+  if (res.ok === false) {
+    throw new Error(`Worker returned HTTP ${res.status} for /v1/admin/consents.`);
+  }
+
+  const body: Cli_Commands_Unknown = await res.json();
+
+  if (
+    body !== null
+    && typeof body === 'object'
+    && Array.isArray(Reflect.get(body, 'records')) === true
+  ) {
+    return consentRecordsSchema.parse(Reflect.get(body, 'records'));
+  }
+
+  throw new Error('Unexpected response format from /v1/admin/consents.');
+}
+
+/**
+ * Commands - Resolve Admin Source.
+ *
+ * Resolves the live Worker base URL (from --endpoint, else the config's default
+ * endpoint) and the admin token (from --token, else COOKIEGATE_ADMIN_TOKEN).
+ * Returns undefined when no endpoint is available.
+ *
+ * @param {Cli_Commands_LogsOptions} options - Options.
+ *
+ * @returns {Cli_Commands_OptionalAdminSourcePromise}
+ *
+ * @since UNRELEASED
+ */
+async function resolveAdminSource(options: Cli_Commands_LogsOptions): Cli_Commands_OptionalAdminSourcePromise {
   let resolvedEndpoint: Cli_Commands_OptionalString = options['endpoint'];
 
   if (
@@ -1188,30 +1247,175 @@ export async function loadConsentRecords(options: Cli_Commands_LogsOptions): Cli
       base = base.slice(0, -1);
     }
 
-    const res: Cli_Commands_Response = await fetch(`${base}/v1/admin/consents`, {
-      headers: {
-        Authorization: `Bearer ${token.trim()}`,
-      },
-    });
-
-    if (res.ok === false) {
-      throw new Error(`Worker returned HTTP ${res.status} for /v1/admin/consents.`);
-    }
-
-    const body: Cli_Commands_Unknown = await res.json();
-
-    if (
-      body !== null
-      && typeof body === 'object'
-      && Array.isArray(Reflect.get(body, 'records')) === true
-    ) {
-      return consentRecordsSchema.parse(Reflect.get(body, 'records'));
-    }
-
-    throw new Error('Unexpected response format from /v1/admin/consents.');
+    return {
+      base,
+      token: token.trim(),
+    };
   }
 
-  throw new Error('Specify --file <path> or --endpoint <https://...>.');
+  return undefined;
+}
+
+/**
+ * Commands - Load Banner Shown Weeks.
+ *
+ * Loads the weekly shown vs chosen vs no-choice report from a local JSON file
+ * ({ events: [...], records: [...] }) or a live Worker's authenticated
+ * /v1/admin/banner-shown endpoint, filtered by banner and date range.
+ *
+ * @param {Cli_Commands_LogsOptions} options - Options.
+ *
+ * @returns {Cli_Commands_ShownWeeksPromise}
+ *
+ * @since UNRELEASED
+ */
+export async function loadBannerShownWeeks(options: Cli_Commands_LogsOptions): Cli_Commands_ShownWeeksPromise {
+  const filters: Cli_Commands_Filters = {
+    bannerId: options['bannerId'],
+    from: options['from'],
+    to: options['to'],
+  };
+
+  if (options['file'] !== undefined && options['file'].trim() !== '') {
+    const parsed: Cli_Commands_Unknown = JSON.parse(await readFile(resolve(options['file']), 'utf8'));
+    const rawEvents: Cli_Commands_Unknown = (parsed !== null && typeof parsed === 'object') ? Reflect.get(parsed, 'events') : undefined;
+    const rawRecords: Cli_Commands_Unknown = (parsed !== null && typeof parsed === 'object') ? Reflect.get(parsed, 'records') : undefined;
+
+    if (Array.isArray(rawEvents) === false || Array.isArray(rawRecords) === false) {
+      throw new Error('JSON file must contain { events: [...], records: [...] }.');
+    }
+
+    const events: Cli_Commands_ShownRecords = filterBannerShownRecords(bannerShownRecordsSchema.parse(rawEvents), filters);
+    const records: Cli_Commands_Records = consentRecordsSchema.parse(rawRecords);
+
+    return computeBannerShownWeekly(events, records);
+  }
+
+  const source: Cli_Commands_OptionalAdminSource = await resolveAdminSource(options);
+
+  if (source === undefined) {
+    throw new Error('Specify --file <path> or --endpoint <https://...>.');
+  }
+
+  const query: Cli_Commands_UrlSearchParams = new URLSearchParams();
+
+  if (filters['bannerId'] !== undefined && filters['bannerId'].trim() !== '') {
+    query.set('banner_id', filters['bannerId'].trim());
+  }
+
+  if (filters['from'] !== undefined && filters['from'].trim() !== '') {
+    query.set('from', filters['from'].trim());
+  }
+
+  if (filters['to'] !== undefined && filters['to'].trim() !== '') {
+    query.set('to', filters['to'].trim());
+  }
+
+  const queryString: Cli_Commands_String = query.toString();
+  const querySuffix: Cli_Commands_String = (queryString !== '') ? `?${queryString}` : '';
+  const res: Cli_Commands_Response = await fetch(`${source['base']}/v1/admin/banner-shown${querySuffix}`, {
+    headers: {
+      Authorization: `Bearer ${source['token']}`,
+    },
+  });
+
+  if (res.ok === false) {
+    throw new Error(`Worker returned HTTP ${res.status} for /v1/admin/banner-shown.`);
+  }
+
+  const body: Cli_Commands_Unknown = await res.json();
+  const weeks: Cli_Commands_Unknown = (body !== null && typeof body === 'object') ? Reflect.get(body, 'weeks') : undefined;
+
+  if (Array.isArray(weeks) === true) {
+    return bannerShownWeeksSchema.parse(weeks);
+  }
+
+  throw new Error('Unexpected response format from /v1/admin/banner-shown.');
+}
+
+/**
+ * Commands - Format Banner Shown Table.
+ *
+ * Renders the weekly banner shown report: how many page views showed the
+ * banner, how many of those ended with a choice, and how many left without one.
+ *
+ * @param {Cli_Commands_ShownWeeks} weeks - Weeks.
+ *
+ * @returns {Cli_Commands_String}
+ *
+ * @since UNRELEASED
+ */
+export function formatBannerShownTable(weeks: Cli_Commands_ShownWeeks): Cli_Commands_String {
+  if (weeks.length === 0) {
+    return 'No banner views found. Check the banner ID and dates. To start counting, run "npx cookiegate banner edit --id <id> --log-banner-shown", then deploy.\n';
+  }
+
+  const headers: Cli_Commands_StringList = [
+    'Week of (Mon, UTC)',
+    'Shown',
+    'Chose',
+    'No choice',
+    'No choice %',
+  ];
+  const rows: Cli_Commands_TableRows = weeks.map((week) => [
+    week['week'],
+    String(week['shown']),
+    String(week['chosen']),
+    String(week['no_choice']),
+    `${week['no_choice_pct']}%`,
+  ]);
+  const widths: Cli_Commands_NumberList = headers.map((header, index) => Math.max(header.length, ...rows.map((row) => (row[index] ?? '').length)));
+  /**
+   * Commands - Format Banner Shown Table - Format Row.
+   *
+   * Pads the week column on the right and the number columns on the left so
+   * counts line up under their headers.
+   *
+   * @param {Cli_Commands_StringList} cells - Cells.
+   *
+   * @returns {Cli_Commands_String}
+   *
+   * @since UNRELEASED
+   */
+  const formatRow: Cli_Commands_FormatRow = (cells: Cli_Commands_StringList): Cli_Commands_String => cells
+    .map((cell, index) => ((index === 0) ? cell.padEnd(widths[index] ?? cell.length) : cell.padStart(widths[index] ?? cell.length)))
+    .join(' | ');
+  const lines: Cli_Commands_StringList = [
+    'Banner views and choices by week',
+    'A choice counts only when it happens on the same page view as the banner.',
+    formatRow(headers),
+    widths.map((width) => '-'.repeat(width)).join('-+-'),
+    ...rows.map(formatRow),
+  ];
+
+  return `${lines.join('\n')}\n`;
+}
+
+/**
+ * Commands - Run Logs Shown.
+ *
+ * Loads and prints the weekly banner shown vs chosen vs no-choice report.
+ * Returns the weeks or undefined when loading fails.
+ *
+ * @param {Cli_Commands_LogsOptions} options - Options.
+ *
+ * @returns {Cli_Commands_OptionalShownWeeksPromise}
+ *
+ * @since UNRELEASED
+ */
+export async function runLogsShown(options: Cli_Commands_LogsOptions): Cli_Commands_OptionalShownWeeksPromise {
+  try {
+    const weeks: Cli_Commands_ShownWeeks = await loadBannerShownWeeks(options);
+
+    process.stdout.write(formatBannerShownTable(weeks));
+
+    return weeks;
+  } catch (error) {
+    Logger.error(`Unable to load banner views: ${formatError(error)}`);
+    process.exitCode = 1;
+
+    return undefined;
+  }
 }
 
 /**

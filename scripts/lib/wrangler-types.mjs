@@ -83,6 +83,14 @@ export function buildFallbackWranglerConfig() {
     'binding = "CONSENT_LOGS"',
     `id = "${PLACEHOLDER_KV_NAMESPACE_ID}"`,
     '',
+    '[[ratelimits]]',
+    'name = "CONSENT_RATE_LIMITER"',
+    'namespace_id = "1001"',
+    '',
+    '  [ratelimits.simple]',
+    '  limit = 300',
+    '  period = 60',
+    '',
   ].join('\n');
 }
 

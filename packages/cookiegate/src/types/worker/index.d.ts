@@ -1,5 +1,9 @@
+import type { ZodSafeParseResult } from 'zod';
+
 import type {
   Shared_BannerDefinition,
+  Shared_BannerShownRecord,
+  Shared_BannerShownSubmission,
   Shared_BannerTranslation,
   Shared_BuiltinLocaleBundle,
   Shared_ConsentLogFilters,
@@ -21,7 +25,24 @@ import type {
 export type Worker_Index_Env = {
   CONSENT_LOGS?: KVNamespace | undefined;
   ADMIN_TOKEN?: string | undefined;
+  CONSENT_RATE_LIMITER?: Worker_Index_RateLimiter | undefined;
 } | undefined;
+
+export type Worker_Index_RateLimiter = {
+  limit: (options: {
+    key: string;
+  }) => Promise<{
+    success: boolean;
+  }>;
+};
+export type Worker_Index_RateLimitOutcome = {
+  success: boolean;
+};
+export type Worker_Index_OptionalRateLimiter = Worker_Index_RateLimiter | undefined;
+export type Worker_Index_OptionalRateLimitOutcome = Worker_Index_RateLimitOutcome | undefined;
+export type Worker_Index_OptionalResponsePromise = Promise<Response | undefined>;
+export type Worker_Index_StringPromise = Promise<string>;
+export type Worker_Index_ArrayBuffer = ArrayBuffer;
 
 export type Worker_Index_Geo = {
   country: string;
@@ -68,9 +89,26 @@ export type Worker_Index_TextEncoder = TextEncoder;
 export type Worker_Index_KvNamespace = KVNamespace;
 export type Worker_Index_Uint8Array = Uint8Array;
 export type Worker_Index_Date = Date;
+export type Worker_Index_OptionalKvNamespace = KVNamespace | undefined;
+export type Worker_Index_OptionalStringPromise = Promise<string | undefined>;
+export type Worker_Index_BodyReader = ReadableStreamDefaultReader<Uint8Array>;
+export type Worker_Index_BodyReadResult = ReadableStreamReadResult<Uint8Array>;
+export type Worker_Index_Uint8ArrayList = Uint8Array[];
+export type Worker_Index_OptionalResponse = Response | undefined;
+export type Worker_Index_OptionalShownSubmission = Shared_BannerShownSubmission | undefined;
+export type Worker_Index_ShownRecord = Shared_BannerShownRecord;
+export type Worker_Index_ShownRecords = Shared_BannerShownRecord[];
+export type Worker_Index_ShownRecordsPromise = Promise<Shared_BannerShownRecord[]>;
+export type Worker_Index_ShownRecordParse = ZodSafeParseResult<Shared_BannerShownRecord>;
+export type Worker_Index_ShownFilters = {
+  bannerId?: string | undefined;
+  from?: string | undefined;
+  to?: string | undefined;
+};
 export type Worker_Index_KvListResult = {
   keys: {
     name: string;
+    metadata?: unknown;
   }[];
   list_complete: boolean;
   cursor?: string | undefined;

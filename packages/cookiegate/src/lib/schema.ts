@@ -878,6 +878,7 @@ export const bannerDefinitionSchema = z.object({
   ]).optional(),
   dismissible: z.boolean().optional(),
   show_location: z.boolean().default(false),
+  log_banner_shown: z.boolean().default(false),
   consent_max_age_days: z.number().int().positive().default(defaultConsentMaxAgeDays),
   reject_all: z.union([
     z.enum([
@@ -1281,6 +1282,7 @@ export function createDefaultBanner(overrides: Lib_Schema_CreateDefaultBanner_Ov
     unknown_region_mode: presetValues['unknown_region_mode'],
     dismissible: presetValues['dismissible'],
     show_location: false,
+    log_banner_shown: false,
     consent_max_age_days: defaultConsentMaxAgeDays,
     reject_all: { ...presetValues['reject_all'] },
     opt_out_default_on: presetValues['opt_out_default_on'],

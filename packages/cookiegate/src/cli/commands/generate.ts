@@ -29,6 +29,9 @@ import type {
   Cli_Commands_Generate_GenerateWranglerToml_WorkerEntryRelativePath,
   Cli_Commands_Generate_GetWranglerTomlPath_ConfigPath,
   Cli_Commands_Generate_GetWranglerTomlPath_Returns,
+  Cli_Commands_Generate_ResolveRateLimitNamespaceId_Hash,
+  Cli_Commands_Generate_ResolveRateLimitNamespaceId_Returns,
+  Cli_Commands_Generate_ResolveRateLimitNamespaceId_WorkerName,
 } from '../../types/cli/commands/generate.d.ts';
 
 /**
@@ -40,6 +43,29 @@ import type {
  * @since 1.0.0
  */
 export const BUNDLE_DIRECTORY: Cli_Commands_Generate_BundleDirectory = '.wrangler/cookiegate';
+
+/**
+ * Generate - Resolve Rate Limit Namespace ID.
+ *
+ * Turns the Worker name into a stable 9-digit namespace_id (polynomial hash), so
+ * each CookieGate Worker on an account keeps its own rate-limit counters.
+ *
+ * @param {Cli_Commands_Generate_ResolveRateLimitNamespaceId_WorkerName} workerName - Worker name.
+ *
+ * @returns {Cli_Commands_Generate_ResolveRateLimitNamespaceId_Returns}
+ *
+ * @since UNRELEASED
+ */
+export function resolveRateLimitNamespaceId(workerName: Cli_Commands_Generate_ResolveRateLimitNamespaceId_WorkerName): Cli_Commands_Generate_ResolveRateLimitNamespaceId_Returns {
+  let hash: Cli_Commands_Generate_ResolveRateLimitNamespaceId_Hash = 7;
+
+  for (let i: Cli_Commands_Generate_ResolveRateLimitNamespaceId_Hash = 0; i < workerName.length; i += 1) {
+    // Stays below 2^53, so every step is exact.
+    hash = ((hash * 131) + workerName.charCodeAt(i)) % 2147483647;
+  }
+
+  return String(100000000 + (hash % 900000000));
+}
 
 /**
  * Generate - Get Wrangler Toml Path.
@@ -136,6 +162,19 @@ export function generateWranglerToml(
   lines.push('#### Config ####');
   lines.push('################');
   lines.push(`# The config ships inside the Worker from ${BUNDLE_DIRECTORY}/config.json, not as [vars].`);
+
+  lines.push('');
+  lines.push('#####################');
+  lines.push('#### Rate Limits ####');
+  lines.push('#####################');
+  lines.push('# One shared per-visitor limit for POST /v1/consent and POST /v1/banner-shown.');
+  lines.push('[[ratelimits]]');
+  lines.push('name = "CONSENT_RATE_LIMITER"');
+  lines.push(`namespace_id = ${JSON.stringify(resolveRateLimitNamespaceId(settings['worker_name']))}`);
+  lines.push('');
+  lines.push('  [ratelimits.simple]');
+  lines.push('  limit = 300');
+  lines.push('  period = 60');
 
   if (kvNamespaceId !== undefined) {
     lines.push('');

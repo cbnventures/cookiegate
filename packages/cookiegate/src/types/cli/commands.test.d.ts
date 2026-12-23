@@ -3,6 +3,8 @@ import type { MockInstance } from 'vitest';
 import type {
   Shared_BannerDefinition,
   Shared_BannerPreset,
+  Shared_BannerShownRecord,
+  Shared_BannerShownWeek,
   Shared_ConsentRecord,
   Shared_ConsentSummary,
   Shared_CookieGateConfig,
@@ -28,3 +30,5 @@ export type Cli_CommandsTest_WarnSpy = MockInstance;
 export type Cli_CommandsTest_FetchMock = MockInstance<typeof globalThis.fetch>;
 export type Cli_CommandsTest_Unknown = unknown;
 export type Cli_CommandsTest_Preset = Shared_BannerPreset;
+export type Cli_CommandsTest_ShownRecord = Shared_BannerShownRecord;
+export type Cli_CommandsTest_OptionalWeeks = Shared_BannerShownWeek[] | undefined;
