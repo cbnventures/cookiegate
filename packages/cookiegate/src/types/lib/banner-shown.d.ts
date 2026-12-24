@@ -8,7 +8,7 @@ import type {
 /**
  * Banner Shown.
  *
- * @since UNRELEASED
+ * @since 2.2.0
  */
 export type Lib_BannerShown_MaxPagePathLength = number;
 export type Lib_BannerShown_Boolean = boolean;

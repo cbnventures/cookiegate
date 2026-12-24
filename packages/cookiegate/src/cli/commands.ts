@@ -1212,7 +1212,7 @@ export async function loadConsentRecords(options: Cli_Commands_LogsOptions): Cli
  *
  * @returns {Cli_Commands_OptionalAdminSourcePromise}
  *
- * @since UNRELEASED
+ * @since 2.2.0
  */
 async function resolveAdminSource(options: Cli_Commands_LogsOptions): Cli_Commands_OptionalAdminSourcePromise {
   let resolvedEndpoint: Cli_Commands_OptionalString = options['endpoint'];
@@ -1271,7 +1271,7 @@ async function resolveAdminSource(options: Cli_Commands_LogsOptions): Cli_Comman
  *
  * @returns {Cli_Commands_ShownWeeksPromise}
  *
- * @since UNRELEASED
+ * @since 2.2.0
  */
 export async function loadBannerShownWeeks(options: Cli_Commands_LogsOptions): Cli_Commands_ShownWeeksPromise {
   const filters: Cli_Commands_Filters = {
@@ -1347,7 +1347,7 @@ export async function loadBannerShownWeeks(options: Cli_Commands_LogsOptions): C
  *
  * @returns {Cli_Commands_String}
  *
- * @since UNRELEASED
+ * @since 2.2.0
  */
 export function formatBannerShownTable(weeks: Cli_Commands_ShownWeeks): Cli_Commands_String {
   if (weeks.length === 0) {
@@ -1379,7 +1379,7 @@ export function formatBannerShownTable(weeks: Cli_Commands_ShownWeeks): Cli_Comm
    *
    * @returns {Cli_Commands_String}
    *
-   * @since UNRELEASED
+   * @since 2.2.0
    */
   const formatRow: Cli_Commands_FormatRow = (cells: Cli_Commands_StringList): Cli_Commands_String => cells
     .map((cell, index) => ((index === 0) ? cell.padEnd(widths[index] ?? cell.length) : cell.padStart(widths[index] ?? cell.length)))
@@ -1405,7 +1405,7 @@ export function formatBannerShownTable(weeks: Cli_Commands_ShownWeeks): Cli_Comm
  *
  * @returns {Cli_Commands_OptionalShownWeeksPromise}
  *
- * @since UNRELEASED
+ * @since 2.2.0
  */
 export async function runLogsShown(options: Cli_Commands_LogsOptions): Cli_Commands_OptionalShownWeeksPromise {
   try {

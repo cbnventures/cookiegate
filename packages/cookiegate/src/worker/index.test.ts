@@ -121,7 +121,7 @@ function createMockKv(): Worker_IndexTest_MockKv {
  *
  * @returns {Worker_IndexTest_Request}
  *
- * @since UNRELEASED
+ * @since 2.2.0
  */
 function usVisitor(request: Worker_IndexTest_Request): Worker_IndexTest_Request {
   Object.defineProperty(request, 'cf', {
@@ -1074,7 +1074,7 @@ describe('CookieGate multi-banner Worker handler', () => {
      *
      * @returns {Worker_IndexTest_ResponsePromise}
      *
-     * @since UNRELEASED
+     * @since 2.2.0
      */
     const postShown: Worker_IndexTest_PostShown = async (body: Worker_IndexTest_JsonBody, origin: Worker_IndexTest_NullableString = 'https://example.com'): Worker_IndexTest_ResponsePromise => {
       const req: Worker_IndexTest_Request = new Request('https://consent.example.com/v1/banner-shown', {
@@ -1506,7 +1506,7 @@ describe('CookieGate multi-banner Worker handler', () => {
      *
      * @returns {Worker_IndexTest_ResponsePromise}
      *
-     * @since UNRELEASED
+     * @since 2.2.0
      */
     const postFromIp: Worker_IndexTest_PostFromIp = async (path: Worker_IndexTest_String, body: Worker_IndexTest_String, ip: Worker_IndexTest_NullableString, limitedEnv: Worker_IndexTest_LimitedEnv): Worker_IndexTest_ResponsePromise => shownWorker.fetch(usVisitor(new Request(`https://consent.example.com${path}`, {
       method: 'POST',
@@ -1558,7 +1558,7 @@ describe('CookieGate multi-banner Worker handler', () => {
      *
      * @returns {Worker_IndexTest_StringPromise}
      *
-     * @since UNRELEASED
+     * @since 2.2.0
      */
     const keyFor: Worker_IndexTest_KeyFor = async (ip: Worker_IndexTest_String): Worker_IndexTest_StringPromise => {
       await postFromIp('/v1/consent', consentBody, ip, env);

@@ -443,7 +443,7 @@ export type Shared_ConsentRecord = {
 /**
  * Shared - Banner Shown Submission.
  *
- * @since UNRELEASED
+ * @since 2.2.0
  */
 export type Shared_BannerShownSubmission_BannerId = string;
 export type Shared_BannerShownSubmission_ConsentId = string;
@@ -462,7 +462,7 @@ export type Shared_BannerShownSubmission = {
 /**
  * Shared - Banner Shown Record.
  *
- * @since UNRELEASED
+ * @since 2.2.0
  */
 export type Shared_BannerShownRecord_BannerId = string;
 export type Shared_BannerShownRecord_ConsentId = string;
@@ -485,7 +485,7 @@ export type Shared_BannerShownRecord = {
 /**
  * Shared - Banner Shown Week.
  *
- * @since UNRELEASED
+ * @since 2.2.0
  */
 export type Shared_BannerShownWeek_Week = string;
 export type Shared_BannerShownWeek_Count = number;

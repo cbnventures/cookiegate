@@ -38,7 +38,7 @@ import type {
  * Longest page path accepted on a banner_shown event, so a stored event fits
  * comfortably inside Cloudflare KV key metadata.
  *
- * @since UNRELEASED
+ * @since 2.2.0
  */
 const MAX_PAGE_PATH_LENGTH: Lib_BannerShown_MaxPagePathLength = 256;
 
@@ -53,7 +53,7 @@ const MAX_PAGE_PATH_LENGTH: Lib_BannerShown_MaxPagePathLength = 256;
  *
  * @returns {Lib_BannerShown_Boolean}
  *
- * @since UNRELEASED
+ * @since 2.2.0
  */
 function isSafePagePath(value: Lib_BannerShown_String): Lib_BannerShown_Boolean {
   if (
@@ -87,7 +87,7 @@ function isSafePagePath(value: Lib_BannerShown_String): Lib_BannerShown_Boolean 
  * Strictly validates pseudonymous banner_shown events sent by the embedded banner.
  * Extra keys (such as IP, email, or user-agent) are rejected unconditionally.
  *
- * @since UNRELEASED
+ * @since 2.2.0
  */
 export const bannerShownSubmissionSchema = z.object({
   event: z.literal('banner_shown'),
@@ -110,7 +110,7 @@ export const bannerShownSubmissionSchema = z.object({
  * Validates stored banner_shown events loaded from local JSON exports or
  * fetched from a live Worker's /v1/admin/banner-shown endpoint.
  *
- * @since UNRELEASED
+ * @since 2.2.0
  */
 export const bannerShownRecordSchema = z.object({
   event: z.literal('banner_shown'),
@@ -129,7 +129,7 @@ export const bannerShownRecordSchema = z.object({
  * Validates an array of stored banner_shown events before the weekly report
  * counts them, so malformed rows fail loudly instead of skewing the numbers.
  *
- * @since UNRELEASED
+ * @since 2.2.0
  */
 export const bannerShownRecordsSchema = z.array(bannerShownRecordSchema);
 
@@ -139,7 +139,7 @@ export const bannerShownRecordsSchema = z.array(bannerShownRecordSchema);
  * Validates the weekly shown vs chosen vs no-choice report returned by a live
  * Worker's /v1/admin/banner-shown endpoint before the CLI prints it.
  *
- * @since UNRELEASED
+ * @since 2.2.0
  */
 export const bannerShownWeeksSchema = z.array(z.object({
   week: z.string().refine(isDateOnlyString, {
@@ -161,7 +161,7 @@ export const bannerShownWeeksSchema = z.array(z.object({
  *
  * @returns {Lib_BannerShown_ParseBannerShownSubmission_Returns}
  *
- * @since UNRELEASED
+ * @since 2.2.0
  */
 export function parseBannerShownSubmission(input: Lib_BannerShown_ParseBannerShownSubmission_Input): Lib_BannerShown_ParseBannerShownSubmission_Returns {
   return bannerShownSubmissionSchema.parse(input);
@@ -177,7 +177,7 @@ export function parseBannerShownSubmission(input: Lib_BannerShown_ParseBannerSho
  *
  * @returns {Lib_BannerShown_ResolveIsoWeekStart_Returns}
  *
- * @since UNRELEASED
+ * @since 2.2.0
  */
 export function resolveIsoWeekStart(timestamp: Lib_BannerShown_String): Lib_BannerShown_ResolveIsoWeekStart_Returns {
   const ms: Lib_BannerShown_Number = Date.parse(timestamp);
@@ -204,7 +204,7 @@ export function resolveIsoWeekStart(timestamp: Lib_BannerShown_String): Lib_Bann
  *
  * @returns {Lib_BannerShown_FilterBannerShownRecords_Returns}
  *
- * @since UNRELEASED
+ * @since 2.2.0
  */
 export function filterBannerShownRecords(
   records: Lib_BannerShown_FilterBannerShownRecords_Records,
@@ -260,7 +260,7 @@ export function filterBannerShownRecords(
  *
  * @returns {Lib_BannerShown_ComputeBannerShownWeekly_Returns}
  *
- * @since UNRELEASED
+ * @since 2.2.0
  */
 export function computeBannerShownWeekly(
   shownRecords: Lib_BannerShown_ComputeBannerShownWeekly_ShownRecords,

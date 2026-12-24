@@ -1069,7 +1069,7 @@ export function isValidWorkerName(value: Lib_Schema_IsValidWorkerName_Value): Li
  * Longest time banner views may be kept: 13 months. Weekly counts need only a
  * few weeks of raw views, so a longer window is not proportionate.
  *
- * @since UNRELEASED
+ * @since 2.2.0
  */
 export const MAX_BANNER_SHOWN_RETENTION_DAYS: Lib_Schema_MaxBannerShownRetentionDays = 395;
 

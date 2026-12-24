@@ -13,7 +13,7 @@ export type Cli_Commands_Generate_BundleDirectory = string;
 /**
  * Generate - Resolve Rate Limit Namespace Id.
  *
- * @since UNRELEASED
+ * @since 2.2.0
  */
 export type Cli_Commands_Generate_ResolveRateLimitNamespaceId_WorkerName = string;
 export type Cli_Commands_Generate_ResolveRateLimitNamespaceId_Returns = string;

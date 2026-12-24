@@ -42,7 +42,7 @@ describe('CookieGate banner-shown utilities', () => {
    *
    * @returns {Lib_BannerShownTest_ShownRecord}
    *
-   * @since UNRELEASED
+   * @since 2.2.0
    */
   function shown(consentId: Lib_BannerShownTest_String, recordedAt: Lib_BannerShownTest_String, bannerId: Lib_BannerShownTest_String = 'main-site'): Lib_BannerShownTest_ShownRecord {
     return {
@@ -70,7 +70,7 @@ describe('CookieGate banner-shown utilities', () => {
    *
    * @returns {Lib_BannerShownTest_ConsentRecord}
    *
-   * @since UNRELEASED
+   * @since 2.2.0
    */
   function choice(
     consentId: Lib_BannerShownTest_String,

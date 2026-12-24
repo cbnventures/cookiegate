@@ -54,7 +54,7 @@ export const BUNDLE_DIRECTORY: Cli_Commands_Generate_BundleDirectory = '.wrangle
  *
  * @returns {Cli_Commands_Generate_ResolveRateLimitNamespaceId_Returns}
  *
- * @since UNRELEASED
+ * @since 2.2.0
  */
 export function resolveRateLimitNamespaceId(workerName: Cli_Commands_Generate_ResolveRateLimitNamespaceId_WorkerName): Cli_Commands_Generate_ResolveRateLimitNamespaceId_Returns {
   let hash: Cli_Commands_Generate_ResolveRateLimitNamespaceId_Hash = 7;

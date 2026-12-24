@@ -778,7 +778,7 @@ async function handleConsentPost(
  *
  * @returns {Worker_Index_StringPromise}
  *
- * @since UNRELEASED
+ * @since 2.2.0
  */
 async function hashVisitorKey(value: Worker_Index_String): Worker_Index_StringPromise {
   const digest: Worker_Index_ArrayBuffer = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
@@ -796,7 +796,7 @@ async function hashVisitorKey(value: Worker_Index_String): Worker_Index_StringPr
  *
  * @returns {Worker_Index_String}
  *
- * @since UNRELEASED
+ * @since 2.2.0
  */
 function normalizeVisitorIp(ip: Worker_Index_String): Worker_Index_String {
   const lower: Worker_Index_String = ip.trim().toLowerCase();
@@ -836,7 +836,7 @@ function normalizeVisitorIp(ip: Worker_Index_String): Worker_Index_String {
  *
  * @returns {Worker_Index_OptionalResponsePromise}
  *
- * @since UNRELEASED
+ * @since 2.2.0
  */
 async function guardConsentPost(
   request: Worker_Index_Request,
@@ -897,7 +897,7 @@ async function guardConsentPost(
  * Largest banner_shown request body the Worker reads; a valid event is far
  * smaller, so anything bigger is rejected before parsing.
  *
- * @since UNRELEASED
+ * @since 2.2.0
  */
 const MAX_BANNER_SHOWN_BODY_BYTES: Worker_Index_Number = 2048;
 
@@ -907,7 +907,7 @@ const MAX_BANNER_SHOWN_BODY_BYTES: Worker_Index_Number = 2048;
  * KV key prefix for banner_shown events. Each event gets its own key, so
  * concurrent page views never overwrite each other.
  *
- * @since UNRELEASED
+ * @since 2.2.0
  */
 const BANNER_SHOWN_KEY_PREFIX: Worker_Index_String = 'banner_shown:';
 
@@ -922,7 +922,7 @@ const BANNER_SHOWN_KEY_PREFIX: Worker_Index_String = 'banner_shown:';
  *
  * @returns {Worker_Index_OptionalStringPromise}
  *
- * @since UNRELEASED
+ * @since 2.2.0
  */
 async function readBodyWithLimit(request: Worker_Index_Request, maxBytes: Worker_Index_Number): Worker_Index_OptionalStringPromise {
   if (request['body'] === null) {
@@ -981,7 +981,7 @@ async function readBodyWithLimit(request: Worker_Index_Request, maxBytes: Worker
  *
  * @returns {Worker_Index_ResponsePromise}
  *
- * @since UNRELEASED
+ * @since 2.2.0
  */
 async function handleBannerShownPost(
   request: Worker_Index_Request,
@@ -1156,7 +1156,7 @@ async function handleBannerShownPost(
  *
  * @returns {Worker_Index_ShownRecordsPromise}
  *
- * @since UNRELEASED
+ * @since 2.2.0
  */
 async function listBannerShownRecordsFromKv(kv: Worker_Index_KvNamespace, bannerId: Worker_Index_OptionalString): Worker_Index_ShownRecordsPromise {
   const records: Worker_Index_ShownRecords = [];
@@ -1197,7 +1197,7 @@ async function listBannerShownRecordsFromKv(kv: Worker_Index_KvNamespace, banner
  *
  * @returns {Worker_Index_OptionalResponse}
  *
- * @since UNRELEASED
+ * @since 2.2.0
  */
 function authorizeAdmin(request: Worker_Index_Request, env: Worker_Index_Env): Worker_Index_OptionalResponse {
   const adminToken: Worker_Index_OptionalString = (env !== undefined) ? env['ADMIN_TOKEN'] : undefined;
@@ -1249,7 +1249,7 @@ function authorizeAdmin(request: Worker_Index_Request, env: Worker_Index_Env): W
  *
  * @returns {Worker_Index_ResponsePromise}
  *
- * @since UNRELEASED
+ * @since 2.2.0
  */
 async function handleAdminBannerShownGet(
   request: Worker_Index_Request,

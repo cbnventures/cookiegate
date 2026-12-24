@@ -8,7 +8,7 @@ import type {
 /**
  * Banner Shown Test.
  *
- * @since UNRELEASED
+ * @since 2.2.0
  */
 export type Lib_BannerShownTest_String = string;
 export type Lib_BannerShownTest_Submission = Shared_BannerShownSubmission;
