@@ -62,6 +62,8 @@ When `honor_gpc` is `true` (the default), CookieGate checks both the browser's `
 - An active <Terminology title="Browser privacy header signaling no tracking or sale" to="/docs/reference/terminology#privacy-and-compliance">Global Privacy Control</Terminology> signal keeps every optional tag off, even if the browser holds an earlier saved acceptance.
 - Consent records written while GPC is active record `method: "default"` and `reason: "gpc"` so audits clearly distinguish GPC blocks from manual rejections.
 
+`honor_gpc_regions` (optional) limits GPC to some regions. With `honor_gpc: false` and `"honor_gpc_regions": ["US-CT"]`, visitors from Connecticut get the handling above, and other visitors are not affected. A country code such as `US` also covers `US-CT`. When the location is missing or unknown, the Worker honors GPC under `unknown_region_mode: "opt-in"` and ignores it under `"opt-out"`. With `honor_gpc: true`, GPC applies everywhere and the list is ignored.
+
 ## Optional Tracking Tags
 
 By default, every starter banner creates two individual tracking tags:

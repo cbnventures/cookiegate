@@ -69,7 +69,7 @@ Clicking **Preferences** expands flat per-tag toggles for each configured tracki
 
 Clicking **Privacy Policy** opens the rendered Markdown policy inside a scrollable modal with its `last_updated` date and a fixed header **Close** button.
 
-The modal renders headings, bullet lists, `**bold**`, `_italic_`, HTTPS links, email links (`mailto:` with a plain address; these open the visitor's email app instead of a new tab), `` `inline code` ``, and pipe tables (a header row, then a `| --- |` row; colons such as `:---:` align a column). Wide tables scroll sideways on narrow screens. A table can have up to 32 columns and 300 rows; past that, the extra lines show as plain text. HTML tags, anything inside inline code, and links with any other scheme or with extras such as `?subject=` show as plain text.
+The modal renders headings, bullet lists, `**bold**`, `_italic_`, HTTPS links, safe same-origin root-relative links (such as `/privacy-policy/`), email links (`mailto:` with a plain address; these open the visitor's email app instead of a new tab), `` `inline code` ``, and pipe tables (a header row, then a `| --- |` row; colons such as `:---:` align a column). Wide tables scroll sideways on narrow screens. A table can have up to 32 columns and 300 rows; past that, the extra lines show as plain text. HTML tags, anything inside inline code, protocol-relative paths (`//...`), links with any other scheme, and `mailto:` links with extras such as `?subject=` show as plain text.
 
 <img src={policyModalPreview} alt="CookieGate embedded Markdown privacy policy modal preview" width={1280} height={800} style={{maxWidth: '100%', height: 'auto'}} />
 
@@ -163,7 +163,7 @@ npx cookiegate banner edit --id main-site \
 Every banner requires at least one of `privacy_policy_url` or `embedded_privacy_policy`.
 
 - **External URL (`privacy_policy_url`)** — Must be an `https://` URL. Visiting `/v1/banners/:id/privacy-policy` returns a `302` redirect to that URL when no embedded policy is set.
-- **Embedded Markdown (`embedded_privacy_policy`)** — Provide `{ title, body, last_updated }` with a `YYYY-MM-DD` calendar date. CookieGate renders the policy inside the banner modal and serves a light/dark-aware HTML page at `/v1/banners/:id/privacy-policy` that renders the same Markdown. Without `last_updated`, both show the policy as plain text.
+- **Embedded Markdown (`embedded_privacy_policy`)** — Provide `{ title, body, last_updated }` with a `YYYY-MM-DD` calendar date so CookieGate renders the policy in the banner modal and at `/v1/banners/:id/privacy-policy` (without `last_updated`, both show plain text). Safe root-relative links work only in the banner modal and stay plain text on the standalone Worker page.
 
 :::tip
 Updating `last_updated` refreshes the date shown in the modal without resetting saved choices. Change `policy_version` when returning visitors need to decide again.

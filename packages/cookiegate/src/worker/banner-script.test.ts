@@ -3128,8 +3128,181 @@ describe('CookieGate banner script', () => {
     return;
   });
 
+  it('renders safe same-origin root-relative Markdown links in the embedded policy modal and rejects unsafe paths and origins', async () => {
+    const script: Worker_BannerScriptTest_Script = renderBannerScript('https://consent.example.com');
+
+    await runInNewContext(String.raw`
+      (async function () {
+        const makeNode = () => ({
+          childNodes: [],
+          get firstChild() { return this.childNodes[0]; },
+          appendChild(n) { this.childNodes.push(n); },
+          removeChild(n) { this.childNodes.splice(this.childNodes.indexOf(n), 1); },
+          setAttribute(k, v) { this[k] = v; },
+          getAttribute(k) { return this[k] ?? null; },
+          addEventListener(k, v) { this[k] = v; },
+          focus() { this.focused = true; },
+          showModal() { this.modal = true; },
+          close() {},
+        });
+        const nodes = (node) => [node, ...node.childNodes.flatMap(nodes)];
+        const text = (node) => (typeof node.textContent === 'string' ? node.textContent : '') + node.childNodes.map(text).join('');
+        const kids = (node, tag) => node.childNodes.filter((n) => n.tag === tag);
+
+        const openPolicy = async (markdown, opts = {}) => {
+          const mode = opts.mode ?? 'option';
+          const location = opts.location ?? new URL('https://bsl.cbnventures.io/');
+          const origin = Object.prototype.hasOwnProperty.call(opts, 'origin') ? opts.origin : location.origin;
+          const shadow = makeNode();
+          const host = makeNode();
+          host.attachShadow = () => shadow;
+          const policyScriptEl = mode === 'declarative' ? {
+            tagName: 'SCRIPT',
+            getAttribute: (k) => (k === 'type' ? 'application/json' : null),
+            textContent: JSON.stringify({
+              title: 'Website Privacy Addendum',
+              lastUpdated: '2026-12-25',
+              markdown,
+            }),
+          } : null;
+          const window = {
+            origin,
+            location,
+            addEventListener() {},
+            CookieGateOptions: mode === 'option' ? { policy: { title: 'Website Privacy Addendum', markdown } } : {},
+          };
+          const document = {
+            documentElement: makeNode(),
+            currentScript: {
+              getAttribute: (k) => {
+                if (k === 'data-banner-id') return 'test';
+                if (k === 'data-policy-element' && mode === 'declarative') return 'cookiegate-policy';
+                return null;
+              },
+            },
+            getElementById: (id) => (id === 'cookiegate-policy' ? policyScriptEl : null),
+            createElement: (tag) => (tag === 'div' && !host.used ? (host.used = true, host) : Object.assign(makeNode(), { tag })),
+            createTextNode: (textContent) => Object.assign(makeNode(), { textContent }),
+            body: makeNode(),
+            addEventListener() {},
+            removeEventListener() {},
+            querySelectorAll() { return []; },
+          };
+          const localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+          const fetch = async () => ({
+            ok: true,
+            json: async () => ({
+              id: 'test',
+              entity_name: 'CBN Ventures LLC',
+              policy_version: '2026-12-25',
+              dismissible: true,
+              banner: { title: 'Your privacy choices', description: 'Review optional cookies.' },
+              tags: [{ key: 'google_analytics', label: 'Google Analytics', description: 'Analytics.' }],
+              honor_gpc: true,
+              requires_opt_in: true,
+              country: 'US',
+              region: 'NY',
+              ...(mode === 'config' ? {
+                embedded_privacy_policy: {
+                  title: 'Website Privacy Addendum',
+                  last_updated: '2026-12-25',
+                  body: markdown,
+                },
+              } : {}),
+            }),
+          });
+          const navigator = {};
+          ${script}
+          await new Promise((resolve) => setTimeout(resolve, 0));
+          const button = nodes(shadow).find((n) => n['data-cg-action'] === 'open-policy');
+          button.click();
+          const body = nodes(shadow).find((n) => typeof n.class === 'string' && n.class.split(' ').includes('cg-modal-body'));
+          return { all: nodes(shadow), body, links: nodes(shadow).filter((n) => n.tag === 'a') };
+        };
+
+        // 1. Exact live bsl.cbnventures.io regression across declarative JSON script, CookieGateOptions.policy, and Worker config embedded policy.
+        const bslParagraph = 'This Addendum covers the website only. The Branded Short Links app has its own [App Privacy Policy Addendum](/privacy-policy/), which this Addendum does not change.';
+        for (const mode of ['declarative', 'option', 'config']) {
+          const rendered = await openPolicy(bslParagraph, { mode });
+          expect(rendered.links.map((n) => [n.href, n.target, n.rel, n.className, n.textContent])).toEqual([
+            ['https://bsl.cbnventures.io/privacy-policy/', '_blank', 'noopener noreferrer', 'cg-link', 'App Privacy Policy Addendum'],
+          ]);
+          const para = kids(rendered.body, 'p').find((n) => text(n).includes('This Addendum covers the website only.'));
+          expect(text(para)).toBe('This Addendum covers the website only. The Branded Short Links app has its own App Privacy Policy Addendum, which this Addendum does not change.');
+        }
+
+        // 2. Root-relative links work alongside https:// and mailto:, query/hash, lists, tables, bold/italic, and inline code.
+        const mixed = await openPolicy([
+          'Read [App Privacy Policy Addendum](/privacy-policy/), [Docs](/docs/privacy?tab=1#section), [General Policy](https://www.cbnventures.io/privacy/), or [privacy@cbnventures.io](mailto:privacy@cbnventures.io).',
+          '',
+          '- **Important:** See [Home](/) and _also_ ' + '\x60[raw](/privacy-policy/)\x60' + '.',
+          '',
+          '| Policy | Link |',
+          '| --- | --- |',
+          '| App | [App Policy](/privacy-policy/?ref=table#top) |',
+        ].join('\n'));
+        expect(mixed.links.map((n) => [n.href, n.target, n.rel, n.className, n.textContent])).toEqual([
+          ['https://bsl.cbnventures.io/privacy-policy/', '_blank', 'noopener noreferrer', 'cg-link', 'App Privacy Policy Addendum'],
+          ['https://bsl.cbnventures.io/docs/privacy?tab=1#section', '_blank', 'noopener noreferrer', 'cg-link', 'Docs'],
+          ['https://www.cbnventures.io/privacy/', '_blank', 'noopener noreferrer', 'cg-link', 'General Policy'],
+          ['mailto:privacy@cbnventures.io', undefined, 'noopener noreferrer', 'cg-link', 'privacy@cbnventures.io'],
+          ['https://bsl.cbnventures.io/', '_blank', 'noopener noreferrer', 'cg-link', 'Home'],
+          ['https://bsl.cbnventures.io/privacy-policy/?ref=table#top', '_blank', 'noopener noreferrer', 'cg-link', 'App Policy'],
+        ]);
+        expect(mixed.all.filter((n) => n.tag === 'code').map((n) => n.textContent)).toEqual(['[raw](/privacy-policy/)']);
+
+        // 3. Rejects protocol-relative, backslash, whitespace, control characters, dot-segment protocol tricks, and unsafe schemes.
+        const unsafe = [
+          '[proto](//evil.com)',
+          '[triple](///evil.com)',
+          '[bslash](/\\evil.com)',
+          '[midbslash](/foo\\bar)',
+          '[dotproto](/.//evil.com)',
+          '[dotdotproto](/..//evil.com)',
+          '[space](/foo bar)',
+          '[tab](/foo\tbar)',
+          '[nul](/foo\x00bar)',
+          '[ctrl](/foo\x1fbar)',
+          '[del](/foo\x7fbar)',
+          '[js](javascript:alert(1))',
+          '[data](data:text/html,hi)',
+          '[http](http://example.com/privacy)',
+          '[creds](//user:pass@evil.com)',
+        ];
+        const rejected = await openPolicy(unsafe.join(' '));
+        expect(rejected.links).toEqual([]);
+        expect(kids(rejected.body, 'p').map(text)).toEqual([unsafe.join(' ')]);
+
+        // 4. Rejects root-relative links on opaque, sandboxed-iframe, mismatched, missing, or non-http(s) origins.
+        for (const badOrigin of ['null', 'file://']) {
+          const opaque = await openPolicy('[App](/privacy-policy/) and [External](https://example.com/)', {
+            location: { href: badOrigin === 'null' ? 'about:blank' : 'file:///index.html', origin: badOrigin },
+          });
+          expect(opaque.links.map((n) => n.href)).toEqual(['https://example.com/']);
+          expect(text(opaque.body)).toContain('[App](/privacy-policy/)');
+        }
+        for (const sandboxOrigin of ['null', 'https://other.example.com', undefined]) {
+          const sandboxed = await openPolicy('[App](/privacy-policy/) and [External](https://example.com/)', {
+            location: new URL('https://bsl.cbnventures.io/'),
+            origin: sandboxOrigin,
+          });
+          expect(sandboxed.links.map((n) => n.href)).toEqual(['https://example.com/']);
+          expect(text(sandboxed.body)).toContain('[App](/privacy-policy/)');
+        }
+      })()
+    `, {
+      URL,
+      setTimeout,
+      expect,
+    });
+
+    return;
+  });
+
   it('styles policy tables and inline code from the existing theme tokens with a horizontal scroll wrapper', () => {
     const script: Worker_BannerScriptTest_Script = renderBannerScript('https://consent.example.com');
+
+    expect(script).toContain('.cg-modal-body { overflow-y: auto; flex: 1 1 auto; font-size: 14px; line-height: 1.65; color: var(--cg-muted, var(--_cg-muted)); margin-top: 7px; margin-inline: -6px; padding-block: 5px; padding-inline: 6px 10px; scroll-padding-block: 8px; }');
 
     expect(script).toContain('.cg-modal-body .cg-table-wrap { overflow-x: auto; overscroll-behavior-x: contain; margin: 0 0 12px; border: 1px solid var(--cg-border, var(--_cg-border));');
 

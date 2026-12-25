@@ -107,7 +107,7 @@ npx cookiegate deploy --worker main
 When it is on, the banner sends a `banner_shown` event the first time its first screen appears to a visitor without a saved choice, at most once per full page load. It only does this where the banner runs in opt-out mode. It doesn't send one:
 
 - Where visitors must opt in (`default_mode: "opt-in"` or a code in `opt_in_regions`), or when the location is unknown and falls back to opt-in. The Worker checks the location again and drops any event from those visitors, so counts only cover opt-out regions. With the `strict` preset every visitor opts in, so nothing is counted, and `validate`, `banner add`, and `banner edit` warn you.
-- After a choice, or when Global Privacy Control (GPC) already applied the default. The Worker also drops events that arrive with `Sec-GPC: 1` when `honor_gpc` is on.
+- After a choice, or when Global Privacy Control (GPC) already applied the default. The Worker also drops events that arrive with `Sec-GPC: 1` when `honor_gpc` is on, or, with `honor_gpc_regions` set, when the visitor is in a listed region or at an unknown location under `unknown_region_mode: "opt-in"`.
 - On pages listed in `disabledUrls`, or when the browser reports automation (`navigator.webdriver`).
 
 | Field            | Description                                                                                                                                          |

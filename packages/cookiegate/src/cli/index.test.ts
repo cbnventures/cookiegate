@@ -209,6 +209,93 @@ describe('CookieGate CLI entry point', () => {
     return;
   });
 
+  it('sets and clears honor_gpc_regions with --honor-gpc-regions on banner add and edit', async () => {
+    const program: Cli_IndexTest_Program = createProgram();
+    const bannerCommand: Cli_IndexTest_OptionalProgram = program.commands.find((cmd) => cmd.name() === 'banner');
+    const gpcRegionSubcommands: Cli_IndexTest_StringList = ((bannerCommand !== undefined) ? bannerCommand.commands : [])
+      .filter((cmd) => cmd.options.some((option) => option.long === '--honor-gpc-regions'))
+      .map((cmd) => cmd.name());
+
+    expect(gpcRegionSubcommands).toEqual([
+      'add',
+      'edit',
+    ]);
+
+    await main([
+      'node',
+      'cookiegate',
+      'worker',
+      'create',
+      'gpc-edge',
+    ]);
+
+    const workerConfigPath: Cli_IndexTest_String = join(tempRoot, 'xdg', 'cookiegate', 'gpc-edge', 'config.json');
+
+    await main([
+      'node',
+      'cookiegate',
+      'banner',
+      'edit',
+      '--worker',
+      'gpc-edge',
+      '--id',
+      'main-site',
+      '--no-honor-gpc',
+      '--honor-gpc-regions',
+      'US-CT',
+    ]);
+
+    expect(JSON.parse(readFileSync(workerConfigPath, 'utf-8'))['banners'][0]).toMatchObject({
+      honor_gpc: false,
+      honor_gpc_regions: ['US-CT'],
+    });
+
+    await main([
+      'node',
+      'cookiegate',
+      'banner',
+      'add',
+      '--worker',
+      'gpc-edge',
+      '--id',
+      'second-site',
+      '--name',
+      'Second Site',
+      '--entity-name',
+      'Example Organization',
+      '--no-honor-gpc',
+      '--honor-gpc-regions',
+      'US-CT,US-CO',
+    ]);
+
+    expect(JSON.parse(readFileSync(workerConfigPath, 'utf-8'))['banners'][1]).toMatchObject({
+      honor_gpc: false,
+      honor_gpc_regions: [
+        'US-CT',
+        'US-CO',
+      ],
+    });
+
+    await main([
+      'node',
+      'cookiegate',
+      'banner',
+      'edit',
+      '--worker',
+      'gpc-edge',
+      '--id',
+      'main-site',
+      '--honor-gpc-regions',
+      '',
+    ]);
+
+    expect('honor_gpc_regions' in JSON.parse(readFileSync(workerConfigPath, 'utf-8'))['banners'][0]).toBe(false);
+
+    expect(process.exitCode).toBeUndefined();
+
+    return;
+  });
+
   it('opens the interactive menu when invoked with no subcommand', async () => {
     prompts.inject(['exit']);
 

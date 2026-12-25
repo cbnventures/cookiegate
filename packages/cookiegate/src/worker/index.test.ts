@@ -21,6 +21,9 @@ import type {
   Worker_IndexTest_Config,
   Worker_IndexTest_Env,
   Worker_IndexTest_GeoCases,
+  Worker_IndexTest_GpcCases,
+  Worker_IndexTest_GpcConsentCases,
+  Worker_IndexTest_JsonBodies,
   Worker_IndexTest_JsonBody,
   Worker_IndexTest_KeyFor,
   Worker_IndexTest_KvKeyList,
@@ -447,6 +450,153 @@ describe('CookieGate multi-banner Worker handler', () => {
     return;
   });
 
+  it('returns honor_gpc for the visitor location from honor_gpc and honor_gpc_regions, keeping gpc_detected as the raw header', async () => {
+    const gpcWorker: Worker_IndexTest_WorkerHandler = createWorker({
+      ...createDefaultConfig(),
+      banners: [
+        createDefaultBanner({
+          id: 'everywhere',
+          honor_gpc: true,
+        }),
+        createDefaultBanner({
+          id: 'everywhere-list',
+          honor_gpc: true,
+          honor_gpc_regions: ['US-CT'],
+        }),
+        createDefaultBanner({
+          id: 'nowhere',
+          honor_gpc: false,
+        }),
+        createDefaultBanner({
+          id: 'connecticut',
+          honor_gpc: false,
+          honor_gpc_regions: ['US-CT'],
+          unknown_region_mode: 'opt-out',
+        }),
+        createDefaultBanner({
+          id: 'connecticut-fail-closed',
+          honor_gpc: false,
+          honor_gpc_regions: ['US-CT'],
+          unknown_region_mode: 'opt-in',
+        }),
+      ],
+    });
+    const cases: Worker_IndexTest_GpcCases = [
+      {
+        bannerId: 'everywhere',
+        country: 'US',
+        regionCode: 'NY',
+        honorGpc: true,
+      },
+      {
+        bannerId: 'everywhere-list',
+        country: 'US',
+        regionCode: 'NY',
+        honorGpc: true,
+      },
+      {
+        bannerId: 'nowhere',
+        country: 'US',
+        regionCode: 'CT',
+        honorGpc: false,
+      },
+      {
+        bannerId: 'connecticut',
+        country: 'US',
+        regionCode: 'CT',
+        honorGpc: true,
+      },
+      {
+        bannerId: 'connecticut',
+        country: 'US',
+        regionCode: 'NY',
+        honorGpc: false,
+      },
+      {
+        bannerId: 'connecticut',
+        country: 'DE',
+        regionCode: 'BE',
+        honorGpc: false,
+      },
+      {
+        bannerId: 'connecticut',
+        country: 'US',
+        regionCode: '',
+        honorGpc: false,
+      },
+      {
+        bannerId: 'connecticut',
+        country: 'XX',
+        regionCode: '',
+        honorGpc: false,
+      },
+      {
+        bannerId: 'connecticut-fail-closed',
+        country: 'US',
+        regionCode: 'CT',
+        honorGpc: true,
+      },
+      {
+        bannerId: 'connecticut-fail-closed',
+        country: 'US',
+        regionCode: 'NY',
+        honorGpc: false,
+      },
+      {
+        bannerId: 'connecticut-fail-closed',
+        country: 'US',
+        regionCode: '',
+        honorGpc: true,
+      },
+    ];
+
+    for (const gpcCase of cases) {
+      const req: Worker_IndexTest_Request = new Request(`https://consent.example.com/v1/banners/${gpcCase['bannerId']}/config?v=2`, {
+        headers: { 'Sec-GPC': '1' },
+      });
+
+      Object.defineProperty(req, 'cf', {
+        value: {
+          country: gpcCase['country'],
+          regionCode: gpcCase['regionCode'],
+        },
+      });
+
+      const res: Worker_IndexTest_Response = await gpcWorker.fetch(req);
+      const body: Worker_IndexTest_JsonBody = await res.json();
+
+      expect(res['status']).toBe(200);
+
+      expect(body['gpc_detected']).toBe(true);
+
+      expect({
+        ...gpcCase,
+        honorGpc: body['honor_gpc'],
+      }).toEqual(gpcCase);
+    }
+
+    const noGeoOpenBody: Worker_IndexTest_JsonBody = await (await gpcWorker.fetch(new Request('https://consent.example.com/v1/banners/connecticut/config?v=2'))).json();
+    const noGeoClosedBody: Worker_IndexTest_JsonBody = await (await gpcWorker.fetch(new Request('https://consent.example.com/v1/banners/connecticut-fail-closed/config?v=2'))).json();
+
+    expect([
+      noGeoOpenBody['honor_gpc'],
+      noGeoOpenBody['gpc_detected'],
+    ]).toEqual([
+      false,
+      false,
+    ]);
+
+    expect([
+      noGeoClosedBody['honor_gpc'],
+      noGeoClosedBody['gpc_detected'],
+    ]).toEqual([
+      true,
+      false,
+    ]);
+
+    return;
+  });
+
   it('serves escaped embedded privacy policy HTML or 302 redirects to privacy_policy_url', async () => {
     const embeddedRes: Worker_IndexTest_Response = await multiBannerWorker.fetch(
       new Request('https://consent.example.com/v1/banners/docs-site/privacy-policy'),
@@ -746,6 +896,98 @@ describe('CookieGate multi-banner Worker handler', () => {
     expect(plainHtml).toContain('<p># Not rendered</p>');
 
     expect(plainRes['headers'].get('Content-Security-Policy')).not.toContain('script-src');
+
+    return;
+  });
+
+  it('keeps root-relative Markdown links as plain text on the standalone Worker policy page while rendering https and mailto links', async () => {
+    const markdownBody: Worker_IndexTest_String = [
+      'This Addendum covers the website only. The Branded Short Links app has its own [App Privacy Policy Addendum](/privacy-policy/), which this Addendum does not change.',
+      '',
+      'Also see [Docs](/docs/privacy?tab=1#section), [Home](/), [Proto](//evil.com), [General Policy](https://www.cbnventures.io/privacy/), and [privacy@cbnventures.io](mailto:privacy@cbnventures.io).',
+      '',
+      '- [List <b>Link</b>](/privacy-policy/)',
+      '',
+      '| Policy | Link |',
+      '| --- | --- |',
+      '| App | [Table Link](/privacy-policy/) |',
+    ].join('\n');
+    const pageWorker: Worker_IndexTest_WorkerHandler = createWorker({
+      ...createDefaultConfig(),
+      banners: [createDefaultBanner({
+        id: 'worker-policy',
+        privacy_policy_url: undefined,
+        embedded_privacy_policy: {
+          title: 'Website Privacy Addendum',
+          last_updated: '2026-12-25',
+          body: markdownBody,
+        },
+      })],
+    });
+    const res: Worker_IndexTest_Response = await pageWorker.fetch(
+      new Request('https://crumbs.cbnventures.io/v1/banners/worker-policy/privacy-policy'),
+    );
+    const html: Worker_IndexTest_String = await res.text();
+
+    expect(res['status']).toBe(200);
+
+    expect(html).toContain('[App Privacy Policy Addendum](/privacy-policy/)');
+
+    expect(html).toContain('[List &lt;b&gt;Link&lt;/b&gt;](/privacy-policy/)');
+
+    expect(html).not.toContain('<a ');
+
+    const scripts: Worker_IndexTest_ScriptBlocks = html.split('<script').slice(1).map((part) => ({
+      attributes: part.slice(0, part.indexOf('>')),
+      content: part.slice(part.indexOf('>') + 1, part.indexOf('</script>')),
+    }));
+    const sourceJson: Worker_IndexTest_String = (scripts[0] !== undefined) ? scripts[0]['content'] : '';
+    const pageScript: Worker_IndexTest_String = (scripts[1] !== undefined) ? scripts[1]['content'] : '';
+
+    runInNewContext(String.raw`
+      (function () {
+        const makeNode = (tag) => ({
+          tag,
+          childNodes: [],
+          get firstChild() { return this.childNodes[0]; },
+          appendChild(n) { this.childNodes.push(n); return n; },
+          removeChild(n) { this.childNodes.splice(this.childNodes.indexOf(n), 1); return n; },
+          setAttribute(k, v) { this[k] = v; },
+          getAttribute(k) { return this[k] ?? null; },
+        });
+        const nodes = (node) => [node, ...node.childNodes.flatMap(nodes)];
+        const text = (node) => (typeof node.textContent === 'string' ? node.textContent : '') + node.childNodes.map(text).join('');
+        const article = makeNode('article');
+        const source = Object.assign(makeNode('script'), { textContent: sourceJson });
+        const document = {
+          getElementById: (id) => (id === 'cg-policy' ? article : id === 'cg-policy-source' ? source : null),
+          createElement: (tag) => makeNode(tag),
+          createTextNode: (textContent) => Object.assign(makeNode(undefined), { textContent }),
+        };
+        const window = { origin: 'https://crumbs.cbnventures.io', location: new URL('https://crumbs.cbnventures.io/v1/banners/worker-policy/privacy-policy') };
+        const run = new Function('document', 'window', pageScript);
+        run(document, window);
+
+        const all = nodes(article);
+        expect(all.filter((n) => n.tag === 'a').map((n) => [n.href, n.target, n.textContent])).toEqual([
+          ['https://www.cbnventures.io/privacy/', '_blank', 'General Policy'],
+          ['mailto:privacy@cbnventures.io', undefined, 'privacy@cbnventures.io'],
+        ]);
+        expect(all.some((n) => n.tag === 'b')).toBe(false);
+        const fullText = text(article);
+        expect(fullText).toContain('[App Privacy Policy Addendum](/privacy-policy/)');
+        expect(fullText).toContain('[Docs](/docs/privacy?tab=1#section)');
+        expect(fullText).toContain('[Home](/)');
+        expect(fullText).toContain('[Proto](//evil.com)');
+        expect(fullText).toContain('[List <b>Link</b>](/privacy-policy/)');
+        expect(fullText).toContain('[Table Link](/privacy-policy/)');
+      })()
+    `, {
+      URL,
+      sourceJson,
+      pageScript,
+      expect,
+    });
 
     return;
   });
@@ -1956,6 +2198,363 @@ describe('CookieGate multi-banner Worker handler', () => {
     );
 
     expect(gpcRejectRes['status']).toBe(201);
+
+    return;
+  });
+
+  it('rejects affirmative consent under Sec-GPC: 1 only where honor_gpc_regions honors GPC, and still accepts the GPC default and Reject all there', async () => {
+    const regionWorker: Worker_IndexTest_WorkerHandler = createWorker({
+      ...createDefaultConfig(),
+      banners: [createDefaultBanner({
+        id: 'docs',
+        allowed_origins: ['https://docs.example.com'],
+        default_mode: 'opt-out',
+        unknown_region_mode: 'opt-out',
+        honor_gpc: false,
+        honor_gpc_regions: ['US-CT'],
+      })],
+    });
+    const cases: Worker_IndexTest_GpcConsentCases = [
+      {
+        regionCode: 'CT',
+        gpc: true,
+        method: 'accept-all',
+        reason: '',
+        choices: {
+          google_analytics: true,
+          microsoft_clarity: true,
+        },
+        status: 400,
+      },
+      {
+        regionCode: 'CT',
+        gpc: true,
+        method: 'custom',
+        reason: 'not-all-accepted',
+        choices: {
+          google_analytics: true,
+          microsoft_clarity: false,
+        },
+        status: 400,
+      },
+      {
+        regionCode: 'CT',
+        gpc: true,
+        method: 'default',
+        reason: 'gpc',
+        choices: {
+          google_analytics: false,
+          microsoft_clarity: false,
+        },
+        status: 201,
+      },
+      {
+        regionCode: 'CT',
+        gpc: true,
+        method: 'reject-all',
+        reason: '',
+        choices: {
+          google_analytics: false,
+          microsoft_clarity: false,
+        },
+        status: 201,
+      },
+      {
+        regionCode: 'CT',
+        gpc: false,
+        method: 'accept-all',
+        reason: '',
+        choices: {
+          google_analytics: true,
+          microsoft_clarity: true,
+        },
+        status: 201,
+      },
+      {
+        regionCode: 'NY',
+        gpc: true,
+        method: 'accept-all',
+        reason: '',
+        choices: {
+          google_analytics: true,
+          microsoft_clarity: true,
+        },
+        status: 201,
+      },
+    ];
+
+    for (const consentCase of cases) {
+      const req: Worker_IndexTest_Request = new Request('https://consent.example.com/v1/consent', {
+        method: 'POST',
+        headers: (consentCase['gpc'] === true) ? {
+          'Origin': 'https://docs.example.com',
+          'Content-Type': 'application/json',
+          'Sec-GPC': '1',
+        } : {
+          'Origin': 'https://docs.example.com',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          banner_id: 'docs',
+          consent_id: '11111111-1111-4111-8111-111111111111',
+          method: consentCase['method'],
+          reason: consentCase['reason'],
+          policy_version: '2026-12-12',
+          choices: consentCase['choices'],
+        }),
+      });
+
+      Object.defineProperty(req, 'cf', {
+        value: {
+          country: 'US',
+          regionCode: consentCase['regionCode'],
+        },
+      });
+
+      const res: Worker_IndexTest_Response = await regionWorker.fetch(req);
+      const body: Worker_IndexTest_JsonBody = await res.json();
+
+      expect({
+        ...consentCase,
+        status: res['status'],
+      }).toEqual(consentCase);
+
+      if (consentCase['status'] === 400) {
+        expect(body['message']).toBe('Affirmative consent rejected while Global Privacy Control is active');
+      }
+    }
+
+    return;
+  });
+
+  it('stores no banner view under Sec-GPC: 1 where honor_gpc_regions honors GPC and keeps counting elsewhere', async () => {
+    const env: Worker_IndexTest_Env = {
+      CONSENT_LOGS: createMockKv() as Worker_IndexTest_KvNamespace,
+      ADMIN_TOKEN: 'secret-admin-token',
+    };
+    const regionWorker: Worker_IndexTest_WorkerHandler = createWorker({
+      ...createDefaultConfig(),
+      banners: [createDefaultBanner({
+        id: 'docs',
+        allowed_origins: ['https://docs.example.com'],
+        log_banner_shown: true,
+        default_mode: 'opt-out',
+        unknown_region_mode: 'opt-out',
+        honor_gpc: false,
+        honor_gpc_regions: ['US-CT'],
+      })],
+    });
+
+    for (const view of [
+      {
+        regionCode: 'CT',
+        gpc: true,
+        consentId: '11111111-1111-4111-8111-111111111111',
+        logged: false,
+      },
+      {
+        regionCode: 'CT',
+        gpc: false,
+        consentId: '22222222-2222-4222-8222-222222222222',
+        logged: true,
+      },
+      {
+        regionCode: 'NY',
+        gpc: true,
+        consentId: '33333333-3333-4333-8333-333333333333',
+        logged: true,
+      },
+    ]) {
+      const req: Worker_IndexTest_Request = new Request('https://consent.example.com/v1/banner-shown', {
+        method: 'POST',
+        headers: (view['gpc'] === true) ? {
+          'Origin': 'https://docs.example.com',
+          'Sec-GPC': '1',
+        } : { Origin: 'https://docs.example.com' },
+        body: JSON.stringify({
+          event: 'banner_shown',
+          banner_id: 'docs',
+          consent_id: view['consentId'],
+          policy_version: '2026-12-12',
+        }),
+      });
+
+      Object.defineProperty(req, 'cf', {
+        value: {
+          country: 'US',
+          regionCode: view['regionCode'],
+        },
+      });
+
+      expect(await (await regionWorker.fetch(req, env)).json()).toEqual({
+        ok: true,
+        logged: view['logged'],
+      });
+    }
+
+    return;
+  });
+
+  it('runs the banner script on the Worker answer: Connecticut GPC holds a saved Accept off with locked switches, logs a fresh visit as the GPC default, and the Accept applies again once GPC is off', async () => {
+    const regionWorker: Worker_IndexTest_WorkerHandler = createWorker({
+      ...createDefaultConfig(),
+      banners: [createDefaultBanner({
+        id: 'docs',
+        allowed_origins: ['https://docs.example.com'],
+        preset: 'permissive',
+        default_mode: 'opt-out',
+        opt_out_default_on: true,
+        unknown_region_mode: 'opt-out',
+        honor_gpc: false,
+        honor_gpc_regions: ['US-CT'],
+      })],
+    });
+    const configs: Worker_IndexTest_JsonBodies = {};
+
+    for (const visit of [
+      {
+        key: 'connecticutGpc',
+        regionCode: 'CT',
+        gpc: true,
+      },
+      {
+        key: 'connecticutNoGpc',
+        regionCode: 'CT',
+        gpc: false,
+      },
+      {
+        key: 'newYorkGpc',
+        regionCode: 'NY',
+        gpc: true,
+      },
+    ]) {
+      const req: Worker_IndexTest_Request = new Request('https://consent.example.com/v1/banners/docs/config?v=2', {
+        headers: (visit['gpc'] === true) ? {
+          'Origin': 'https://docs.example.com',
+          'Sec-GPC': '1',
+        } : { Origin: 'https://docs.example.com' },
+      });
+
+      Object.defineProperty(req, 'cf', {
+        value: {
+          country: 'US',
+          regionCode: visit['regionCode'],
+        },
+      });
+
+      Reflect.set(configs, visit['key'], await (await regionWorker.fetch(req)).json());
+    }
+
+    const script: Worker_IndexTest_String = renderBannerScript('https://consent.example.com');
+
+    await runInNewContext(String.raw`
+      (async function () {
+        let saved = null;
+        const localStorage = {
+          getItem: () => saved,
+          setItem: (key, value) => { saved = value; },
+          removeItem: () => { saved = null; },
+        };
+        const visit = async (config, signal) => {
+          const tree = () => ({
+            childNodes: [],
+            get firstChild() { return this.childNodes[0]; },
+            appendChild(n) { this.childNodes.push(n); return n; },
+            removeChild(n) { this.childNodes.splice(this.childNodes.indexOf(n), 1); return n; },
+            setAttribute(k, v) { this[k] = v; },
+            getAttribute(k) { return this[k] ?? null; },
+            addEventListener(k, v) { this[k] = v; },
+            focus() { this.focused = true; shadow.activeElement = this; },
+            attachShadow() { return shadow; },
+            showModal() { this.modal = true; },
+            close() {},
+          });
+          const shadow = tree();
+          const nodes = (node) => [node, ...node.childNodes.flatMap(nodes)];
+          const requests = [];
+          const navigator = { globalPrivacyControl: signal };
+          const window = {
+            location: new URL('https://docs.example.com/guide'),
+            history: { pushState() {}, replaceState() {} },
+            addEventListener() {},
+            CookieGateOptions: {},
+          };
+          const document = {
+            currentScript: { getAttribute: (k) => (k === 'data-banner-id' ? 'docs' : null) },
+            createElement: (tag) => Object.assign(tree(), { tag }),
+            createTextNode: (textContent) => Object.assign(tree(), { textContent }),
+            body: tree(),
+            addEventListener() {},
+            removeEventListener() {},
+            querySelectorAll() { return []; },
+          };
+          const fetch = async (url, opts) => {
+            requests.push([url, opts]);
+            return { ok: true, json: async () => JSON.parse(JSON.stringify(config)) };
+          };
+          ${script}
+          await new Promise((resolve) => setTimeout(resolve, 0));
+          return {
+            api: window.CookieGate,
+            action: (key) => nodes(shadow).find((n) => n['data-cg-action'] === key),
+            inputs: () => nodes(shadow).filter((n) => n.tag === 'input'),
+            posts: () => requests.filter(([, opts]) => opts && opts.method === 'POST').map(([, opts]) => JSON.parse(opts.body)),
+          };
+        };
+        const allOff = { google_analytics: false, microsoft_clarity: false };
+        const allOn = { google_analytics: true, microsoft_clarity: true };
+
+        expect([connecticutGpc.honor_gpc, connecticutNoGpc.honor_gpc, newYorkGpc.honor_gpc]).toEqual([true, true, false]);
+
+        // A fresh Connecticut visit with GPC is logged once as the GPC default, with every tag off and every switch locked.
+        const fresh = await visit(connecticutGpc, true);
+        expect(fresh.api.getState().gpc).toBe(true);
+        expect(fresh.api.getConsent()).toEqual(allOff);
+        expect(fresh.posts()).toMatchObject([{ method: 'default', reason: 'gpc', choices: allOff }]);
+        fresh.api.openPreferences();
+        expect(fresh.inputs()).toHaveLength(2);
+        expect(fresh.inputs().every((n) => n.disabled === true)).toBe(true);
+        expect(fresh.action('save').disabled).toBe(true);
+
+        // An Accept saved before GPC is held off while GPC is on, and nothing new is logged or saved.
+        const accepted = JSON.stringify({ consent_id: '82b7286a-04fc-45e2-9e0d-56e09391f4f1', policy_version: connecticutGpc.policy_version, decided: true, decided_at: new Date().toISOString(), choices: allOn });
+        saved = accepted;
+        const held = await visit(connecticutGpc, true);
+        expect(held.api.getState().gpc).toBe(true);
+        expect(held.api.getConsent()).toEqual(allOff);
+        held.api.openPreferences();
+        expect(held.inputs().every((n) => n.disabled === true)).toBe(true);
+        expect(held.action('accept-all').disabled).toBe(true);
+        expect(held.action('save').disabled).toBe(true);
+        held.action('accept-all').click();
+        held.action('save').click();
+        expect(held.posts()).toEqual([]);
+        expect(saved).toBe(accepted);
+
+        // With GPC off, the same saved Accept applies again.
+        const restored = await visit(connecticutNoGpc, false);
+        expect(restored.api.getState().gpc).toBe(false);
+        expect(restored.api.getConsent()).toEqual(allOn);
+        expect(restored.posts()).toEqual([]);
+
+        // Outside Connecticut GPC is not honored: the saved Accept applies, and a fresh visit starts on as before.
+        const elsewhere = await visit(newYorkGpc, true);
+        expect(elsewhere.api.getState().gpc).toBe(false);
+        expect(elsewhere.api.getConsent()).toEqual(allOn);
+        saved = null;
+        const freshElsewhere = await visit(newYorkGpc, true);
+        expect(freshElsewhere.api.getState().gpc).toBe(false);
+        expect(freshElsewhere.api.getConsent()).toEqual(allOn);
+        expect(freshElsewhere.posts()).toEqual([]);
+      })()
+    `, {
+      URL,
+      setTimeout,
+      expect,
+      connecticutGpc: configs['connecticutGpc'],
+      connecticutNoGpc: configs['connecticutNoGpc'],
+      newYorkGpc: configs['newYorkGpc'],
+    });
 
     return;
   });

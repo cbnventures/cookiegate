@@ -1,3 +1,5 @@
+import type { PassThrough } from 'node:stream';
+
 import type prompts from 'prompts';
 import type { MockInstance } from 'vitest';
 
@@ -33,3 +35,7 @@ export type Cli_Menu_InteractiveTest_PromptMenu = {
   titles: string[];
 };
 export type Cli_Menu_InteractiveTest_PromptMenus = Cli_Menu_InteractiveTest_PromptMenu[];
+export type Cli_Menu_InteractiveTest_OptionalPromptObject = prompts.PromptObject | undefined;
+export type Cli_Menu_InteractiveTest_PassThrough = PassThrough;
+export type Cli_Menu_InteractiveTest_Unknown = unknown;
+export type Cli_Menu_InteractiveTest_UnknownPromise = Promise<unknown>;

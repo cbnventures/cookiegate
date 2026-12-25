@@ -393,6 +393,192 @@ describe('CookieGate CLI commands', () => {
     return;
   });
 
+  it('sets, clears, validates, and warns about honor_gpc_regions through banner add and edit', async () => {
+    const dir: Cli_CommandsTest_String = await mkdtemp(join(tmpdir(), 'cookiegate-cli-gpc-regions-'));
+
+    tempDirs.push(dir);
+
+    const configPath: Cli_CommandsTest_String = join(dir, 'config.json');
+
+    await runInit({ output: configPath });
+
+    const warnSpy: Cli_CommandsTest_WarnSpy = vi.spyOn(Logger, 'warn');
+    const scoped: Cli_CommandsTest_OptionalConfig = await runBannerEdit({
+      config: configPath,
+      id: 'main-site',
+      honorGpc: false,
+      honorGpcRegions: 'US-CT, us-co,',
+    });
+
+    expect(scoped).toMatchObject({
+      banners: [{
+        honor_gpc: false,
+        honor_gpc_regions: [
+          'US-CT',
+          'us-co',
+        ],
+      }],
+    });
+
+    expect(warnSpy).toHaveBeenCalledWith('Banner "main-site": honor_gpc is disabled, so Global Privacy Control signals are honored only in honor_gpc_regions (US-CT, us-co). Ignoring them elsewhere may violate CCPA/CPRA and other US state privacy laws.');
+
+    const savedScoped: Cli_CommandsTest_Config = JSON.parse(await readFile(configPath, 'utf8')) as Cli_CommandsTest_Config;
+
+    expect(savedScoped).toMatchObject({
+      banners: [{
+        honor_gpc_regions: [
+          'US-CT',
+          'us-co',
+        ],
+      }],
+    });
+
+    const untouched: Cli_CommandsTest_OptionalConfig = await runBannerEdit({
+      config: configPath,
+      id: 'main-site',
+      name: 'Renamed',
+    });
+
+    expect(untouched).toMatchObject({
+      banners: [{
+        name: 'Renamed',
+        honor_gpc: false,
+        honor_gpc_regions: [
+          'US-CT',
+          'us-co',
+        ],
+      }],
+    });
+
+    const invalid: Cli_CommandsTest_OptionalConfig = await runBannerEdit({
+      config: configPath,
+      id: 'main-site',
+      honorGpcRegions: 'Connecticut',
+    });
+
+    expect(invalid).toBeUndefined();
+
+    expect(process.exitCode).toBe(1);
+
+    process.exitCode = undefined;
+
+    const cleared: Cli_CommandsTest_OptionalConfig = await runBannerEdit({
+      config: configPath,
+      id: 'main-site',
+      honorGpcRegions: '',
+    });
+
+    expect(cleared).toHaveProperty([
+      'banners',
+      0,
+      'honor_gpc',
+    ], false);
+
+    expect(cleared).not.toHaveProperty([
+      'banners',
+      0,
+      'honor_gpc_regions',
+    ]);
+
+    warnSpy.mockClear();
+
+    const added: Cli_CommandsTest_OptionalConfig = await runBannerAdd({
+      config: configPath,
+      id: 'everywhere',
+      name: 'Everywhere',
+      entityName: 'Example Organization',
+      honorGpcRegions: 'US-CT',
+    });
+
+    expect(added).toHaveProperty([
+      'banners',
+      1,
+      'honor_gpc_regions',
+    ], ['US-CT']);
+
+    expect(added).toHaveProperty([
+      'banners',
+      1,
+      'honor_gpc',
+    ], true);
+
+    expect(warnSpy).toHaveBeenCalledWith('Banner "everywhere": honor_gpc_regions is ignored because honor_gpc is true, which honors Global Privacy Control everywhere. Set honor_gpc to false to honor it only in those regions.');
+
+    const addedBlank: Cli_CommandsTest_OptionalConfig = await runBannerAdd({
+      config: configPath,
+      id: 'no-list',
+      name: 'No List',
+      entityName: 'Example Organization',
+      honorGpc: false,
+      honorGpcRegions: ' , ',
+    });
+
+    expect(addedBlank).toHaveProperty([
+      'banners',
+      2,
+      'honor_gpc',
+    ], false);
+
+    expect(addedBlank).not.toHaveProperty([
+      'banners',
+      2,
+      'honor_gpc_regions',
+    ]);
+
+    return;
+  });
+
+  it('keeps honor_gpc_regions when banner edit switches presets, with honor_gpc back on and a warning unless --no-honor-gpc is repeated', async () => {
+    const dir: Cli_CommandsTest_String = await mkdtemp(join(tmpdir(), 'cookiegate-cli-gpc-preset-'));
+
+    tempDirs.push(dir);
+
+    const configPath: Cli_CommandsTest_String = join(dir, 'config.json');
+
+    await runInit({ output: configPath });
+
+    await runBannerEdit({
+      config: configPath,
+      id: 'main-site',
+      honorGpc: false,
+      honorGpcRegions: 'US-CT',
+    });
+
+    const warnSpy: Cli_CommandsTest_WarnSpy = vi.spyOn(Logger, 'warn');
+    const switched: Cli_CommandsTest_OptionalConfig = await runBannerEdit({
+      config: configPath,
+      id: 'main-site',
+      preset: 'balanced',
+    });
+
+    expect(switched).toMatchObject({
+      banners: [{
+        preset: 'balanced',
+        honor_gpc: true,
+        honor_gpc_regions: ['US-CT'],
+      }],
+    });
+
+    expect(warnSpy).toHaveBeenCalledWith('Banner "main-site": honor_gpc_regions is ignored because honor_gpc is true, which honors Global Privacy Control everywhere. Set honor_gpc to false to honor it only in those regions.');
+
+    const kept: Cli_CommandsTest_OptionalConfig = await runBannerEdit({
+      config: configPath,
+      id: 'main-site',
+      preset: 'permissive',
+      honorGpc: false,
+    });
+
+    expect(kept).toMatchObject({
+      banners: [{
+        preset: 'permissive',
+        honor_gpc: false,
+        honor_gpc_regions: ['US-CT'],
+      }],
+    });
+
+    return;
+  });
+
   it('sets reject_all placements with --reject-all-first-screen, --reject-all-preferences, and the --reject-all shorthand', async () => {
     const dir: Cli_CommandsTest_String = await mkdtemp(join(tmpdir(), 'cookiegate-cli-reject-placement-'));
 

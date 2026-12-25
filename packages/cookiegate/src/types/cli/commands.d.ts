@@ -136,6 +136,7 @@ export type Cli_Commands_BannerAddOptions = {
   defaultMode?: Shared_DefaultMode | undefined;
   optOutDefaultOn?: boolean | undefined;
   honorGpc?: boolean | undefined;
+  honorGpcRegions?: string | undefined;
   theme?: Shared_BannerTheme | undefined;
   design?: Shared_BannerDesign | undefined;
   position?: Shared_BannerPosition | undefined;
@@ -166,6 +167,7 @@ export type Cli_Commands_BannerEditOptions = {
   defaultMode?: Shared_DefaultMode | undefined;
   optOutDefaultOn?: boolean | undefined;
   honorGpc?: boolean | undefined;
+  honorGpcRegions?: string | undefined;
   theme?: Shared_BannerTheme | undefined;
   design?: Shared_BannerDesign | undefined;
   position?: Shared_BannerPosition | undefined;

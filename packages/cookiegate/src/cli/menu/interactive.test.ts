@@ -13,6 +13,7 @@ import {
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { PassThrough } from 'node:stream';
 import { stripVTControlCharacters } from 'node:util';
 
 import { Logger } from '@cbnventures/nova/toolkit';
@@ -45,7 +46,9 @@ import type {
   Cli_Menu_InteractiveTest_FetchMock,
   Cli_Menu_InteractiveTest_LoggerSpy,
   Cli_Menu_InteractiveTest_OptionalBanner,
+  Cli_Menu_InteractiveTest_OptionalPromptObject,
   Cli_Menu_InteractiveTest_OptionalString,
+  Cli_Menu_InteractiveTest_PassThrough,
   Cli_Menu_InteractiveTest_PromptAnswers,
   Cli_Menu_InteractiveTest_PromptMenus,
   Cli_Menu_InteractiveTest_PromptsModule,
@@ -53,6 +56,8 @@ import type {
   Cli_Menu_InteractiveTest_StdoutSpy,
   Cli_Menu_InteractiveTest_String,
   Cli_Menu_InteractiveTest_StringList,
+  Cli_Menu_InteractiveTest_Unknown,
+  Cli_Menu_InteractiveTest_UnknownPromise,
 } from '../../types/cli/menu/interactive.test.d.ts';
 
 vi.mock('../commands/config-io.js', async (importOriginal) => {
@@ -535,6 +540,250 @@ describe('CookieGate interactive TUI', () => {
       false,
       true,
     ]);
+
+    return;
+  });
+
+  it('asks for honor_gpc_regions only when honor_gpc is off, saves the listed codes, and clears them when left blank', async () => {
+    const dir: Cli_Menu_InteractiveTest_String = await mkdtemp(join(tmpdir(), 'cookiegate-tui-gpc-regions-'));
+
+    tempDirs.push(dir);
+
+    const configPath: Cli_Menu_InteractiveTest_String = join(dir, 'config.json');
+    const modifyAnswers: Cli_Menu_InteractiveTest_PromptAnswers = [
+      'modify',
+      'main-site',
+      'Main Website',
+      'Example Organization',
+      'auto',
+      'docs-native',
+      'bottom-right',
+      'https://example.com/privacy',
+      '',
+      '',
+      '2026-12-12',
+      'https://example.com',
+      'strict',
+      'opt-out',
+      'opt-out',
+      true,
+      false,
+      365,
+      'always',
+      'always',
+      false,
+      false,
+    ];
+    const modifyTail: Cli_Menu_InteractiveTest_PromptAnswers = ['google_analytics, microsoft_clarity'];
+
+    await writeFile(configPath, `${JSON.stringify(createDefaultConfig(), null, 2)}\n`, 'utf8');
+
+    prompts.inject([
+      'banners',
+      'create',
+      'ct-site',
+      'CT Site',
+      'Example Organization',
+      'auto',
+      'docs-native',
+      'bottom-right',
+      'https://ct.example.com',
+      'https://ct.example.com/privacy',
+      '',
+      '',
+      '2026-12-12',
+      'balanced',
+      'opt-out',
+      'opt-out',
+      true,
+      false,
+      365,
+      'always',
+      'always',
+      false,
+      false,
+      'US-CT, us-co',
+      'google_analytics',
+      ...modifyAnswers,
+      'US-CT',
+      ...modifyTail,
+      'back',
+      'exit',
+    ]);
+
+    await expect(runTui({ config: configPath })).resolves.toBeUndefined();
+
+    const scopedConfig: Cli_Menu_InteractiveTest_Config = JSON.parse(await readFile(configPath, 'utf8')) as Cli_Menu_InteractiveTest_Config;
+
+    expect(scopedConfig['banners'].map((banner) => [
+      banner['honor_gpc'],
+      banner['honor_gpc_regions'],
+    ])).toEqual([
+      [
+        false,
+        ['US-CT'],
+      ],
+      [
+        false,
+        [
+          'US-CT',
+          'us-co',
+        ],
+      ],
+    ]);
+
+    const warnSpy: Cli_Menu_InteractiveTest_LoggerSpy = vi.spyOn(Logger, 'warn');
+
+    prompts.inject([
+      'banners',
+      ...modifyAnswers,
+      '',
+      ...modifyTail,
+      'modify',
+      'ct-site',
+      'CT Site',
+      'Example Organization',
+      'auto',
+      'docs-native',
+      'bottom-right',
+      'https://ct.example.com/privacy',
+      '',
+      '',
+      '2026-12-12',
+      'https://ct.example.com',
+      'balanced',
+      'opt-out',
+      'opt-out',
+      true,
+      false,
+      365,
+      'always',
+      'always',
+      false,
+      true,
+      'google_analytics',
+      'back',
+      'exit',
+    ]);
+
+    await expect(runTui({ config: configPath })).resolves.toBeUndefined();
+
+    const editedConfig: Cli_Menu_InteractiveTest_Config = JSON.parse(await readFile(configPath, 'utf8')) as Cli_Menu_InteractiveTest_Config;
+
+    expect(editedConfig['banners'].map((banner) => [
+      banner['honor_gpc'],
+      'honor_gpc_regions' in banner,
+      banner['tags'].map((tag) => tag['key']),
+    ])).toEqual([
+      [
+        false,
+        false,
+        [
+          'google_analytics',
+          'microsoft_clarity',
+        ],
+      ],
+      [
+        true,
+        true,
+        ['google_analytics'],
+      ],
+    ]);
+
+    expect(warnSpy).toHaveBeenCalledWith('Banner "ct-site": honor_gpc_regions is ignored because honor_gpc is true, which honors Global Privacy Control everywhere. Set honor_gpc to false to honor it only in those regions.');
+
+    return;
+  });
+
+  it('prefills the honor_gpc_regions edit prompt as editable text, so Enter keeps the saved list and clearing the field removes it', async () => {
+    const dir: Cli_Menu_InteractiveTest_String = await mkdtemp(join(tmpdir(), 'cookiegate-tui-gpc-prefill-'));
+
+    tempDirs.push(dir);
+
+    const configPath: Cli_Menu_InteractiveTest_String = join(dir, 'config.json');
+    const baseConfig: Cli_Menu_InteractiveTest_Config = createDefaultConfig();
+
+    await writeFile(configPath, `${JSON.stringify({
+      ...baseConfig,
+      banners: baseConfig['banners'].map((banner) => ({
+        ...banner,
+        honor_gpc: false,
+        honor_gpc_regions: [
+          'US-CT',
+          'US-CO',
+        ],
+      })),
+    }, null, 2)}\n`, 'utf8');
+
+    vi.mocked(prompts).mockClear();
+
+    prompts.inject([
+      'banners',
+      'modify',
+      'main-site',
+      'Main Website',
+      'Example Organization',
+      'auto',
+      'docs-native',
+      'bottom-right',
+      'https://example.com/privacy',
+      '',
+      '',
+      '2026-12-12',
+      'https://example.com',
+      'strict',
+      'opt-in',
+      'opt-in',
+      true,
+      false,
+      365,
+      'always',
+      'always',
+      false,
+      false,
+      'US-CT, US-CO',
+      'google_analytics, microsoft_clarity',
+      'back',
+      'exit',
+    ]);
+
+    await expect(runTui({ config: configPath })).resolves.toBeUndefined();
+
+    const regionPrompt: Cli_Menu_InteractiveTest_OptionalPromptObject = vi.mocked(prompts).mock.calls
+      .flatMap((call) => [call[0]].flat())
+      .find((question) => question['name'] === 'honor_gpc_regions');
+
+    if (regionPrompt === undefined) {
+      throw new Error('Missing honor_gpc_regions prompt.');
+    }
+
+    const keptInput: Cli_Menu_InteractiveTest_PassThrough = new PassThrough();
+
+    // @types/prompts declares the text element as void, but it returns the answer promise.
+    const kept: Cli_Menu_InteractiveTest_UnknownPromise = (Reflect.apply(prompts.prompts.text, prompts.prompts, [{
+      ...regionPrompt,
+      type: 'text',
+      stdin: keptInput,
+      stdout: new PassThrough(),
+    }]) as Cli_Menu_InteractiveTest_Unknown) as Cli_Menu_InteractiveTest_UnknownPromise;
+
+    keptInput.write('\r');
+
+    expect(await kept).toBe('US-CT, US-CO');
+
+    const clearedInput: Cli_Menu_InteractiveTest_PassThrough = new PassThrough();
+    const cleared: Cli_Menu_InteractiveTest_UnknownPromise = (Reflect.apply(prompts.prompts.text, prompts.prompts, [{
+      ...regionPrompt,
+      type: 'text',
+      stdin: clearedInput,
+      stdout: new PassThrough(),
+    }]) as Cli_Menu_InteractiveTest_Unknown) as Cli_Menu_InteractiveTest_UnknownPromise;
+
+    clearedInput.write('\x7f'.repeat('US-CT, US-CO'.length));
+
+    clearedInput.write('\r');
+
+    expect(await cleared).toBe('');
 
     return;
   });

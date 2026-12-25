@@ -244,7 +244,6 @@ const config: DocusaurusNovaConfig = {
         privacyPolicy: {
           path: 'src/pages/website-privacy.mdx',
           title: 'Website Privacy Addendum',
-          lastUpdated: '2026-12-22',
         },
       },
 

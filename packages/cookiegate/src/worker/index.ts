@@ -20,6 +20,7 @@ import {
 import {
   createDefaultConfig,
   findBannerById,
+  honorsGpc,
   isValidBannerId,
   parseConfig,
   requiresOptIn,
@@ -575,7 +576,7 @@ function handleBannerConfigGet(
     unknown_region_mode: banner['unknown_region_mode'],
     opt_out_default_on: banner['opt_out_default_on'],
     gpc_detected: request['headers'].get('Sec-GPC') === '1',
-    honor_gpc: banner['honor_gpc'],
+    honor_gpc: honorsGpc(geo['country'], geo['region'], banner),
     theme: banner['theme'],
     design: banner['design'],
     position: banner['position'],
@@ -685,8 +686,10 @@ async function handleConsentPost(
     });
   }
 
+  const geo: Worker_Index_Geo = detectGeo(request);
+
   if (
-    banner['honor_gpc'] === true
+    honorsGpc(geo['country'], geo['region'], banner) === true
     && request['headers'].get('Sec-GPC') === '1'
     && (
       payload['method'] === 'accept-all'
@@ -701,7 +704,6 @@ async function handleConsentPost(
     });
   }
 
-  const geo: Worker_Index_Geo = detectGeo(request);
   const now: Worker_Index_Date = new Date();
   const recordedAt: Worker_Index_String = resolveRecordedAt(payload['recorded_at'], now);
   const id: Worker_Index_String = crypto.randomUUID();
@@ -1103,7 +1105,7 @@ async function handleBannerShownPost(
   const inOptInRegion: Worker_Index_Boolean = requiresOptIn(geo['country'], geo['region'], banner);
 
   // Global Privacy Control already applied the default, so the visitor is never counted, even from an old cached script.
-  const gpcApplies: Worker_Index_Boolean = banner['honor_gpc'] === true && request['headers'].get('Sec-GPC') === '1';
+  const gpcApplies: Worker_Index_Boolean = honorsGpc(geo['country'], geo['region'], banner) === true && request['headers'].get('Sec-GPC') === '1';
 
   if (
     banner['log_banner_shown'] === true

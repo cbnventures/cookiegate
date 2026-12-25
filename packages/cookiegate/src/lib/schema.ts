@@ -5,6 +5,7 @@ import { PATTERN_CLOUDFLARE_ACCOUNT_ID, PATTERN_DNS_LABEL } from './regex.js';
 import type {
   Lib_Schema_BannerPresets,
   Lib_Schema_CollectBannerWarnings_Banner,
+  Lib_Schema_CollectBannerWarnings_HonorGpcRegions,
   Lib_Schema_CollectBannerWarnings_MatchingOrigin,
   Lib_Schema_CollectBannerWarnings_PolicyUrl,
   Lib_Schema_CollectBannerWarnings_RejectAll,
@@ -30,6 +31,15 @@ import type {
   Lib_Schema_FindRegionsOutsideOptIn_OptInSet,
   Lib_Schema_FindRegionsOutsideOptIn_RejectAllRegions,
   Lib_Schema_FindRegionsOutsideOptIn_Returns,
+  Lib_Schema_HonorsGpc_Banner,
+  Lib_Schema_HonorsGpc_CombinedCode,
+  Lib_Schema_HonorsGpc_Country,
+  Lib_Schema_HonorsGpc_HonorGpcRegions,
+  Lib_Schema_HonorsGpc_NormalizedCountry,
+  Lib_Schema_HonorsGpc_NormalizedRegion,
+  Lib_Schema_HonorsGpc_Region,
+  Lib_Schema_HonorsGpc_RegionSet,
+  Lib_Schema_HonorsGpc_Returns,
   Lib_Schema_IsValidBannerId_Returns,
   Lib_Schema_IsValidBannerId_Value,
   Lib_Schema_IsValidBaseDomain_Labels,
@@ -594,6 +604,18 @@ const regionCodeSchema = z.string().refine(isValidRegionCode, {
 });
 
 /**
+ * Schema - Known Region Code Schema.
+ *
+ * Validates honor_gpc_regions entries like regionCodeSchema and also requires a
+ * real ISO country, so a typo such as CT for US-CT is rejected, not ignored.
+ *
+ * @since 2.3.0
+ */
+const knownRegionCodeSchema = z.string().refine((value) => isValidRegionCode(value) === true && countryCodes.includes((value.split('-')[0] ?? '').toUpperCase()) === true, {
+  message: 'Must be a valid ISO country or country-region code (for example, DE or CA-QC).',
+});
+
+/**
  * Schema - Embedded Privacy Policy Schema.
  *
  * Validates an inline privacy policy title, Markdown or plain-text body, and
@@ -898,6 +920,7 @@ export const bannerDefinitionSchema = z.object({
   }).optional(),
   opt_out_default_on: z.boolean().optional(),
   honor_gpc: z.boolean().optional(),
+  honor_gpc_regions: z.array(knownRegionCodeSchema).optional(),
   theme: z.enum([
     'auto',
     'light',
@@ -1348,9 +1371,19 @@ export function collectBannerWarnings(banner: Lib_Schema_CollectBannerWarnings_B
     );
   }
 
-  if (banner['honor_gpc'] === false) {
+  const honorGpcRegions: Lib_Schema_CollectBannerWarnings_HonorGpcRegions = banner['honor_gpc_regions'] ?? [];
+
+  if (banner['honor_gpc'] === false && honorGpcRegions.length > 0) {
+    warnings.push(
+      `Banner "${banner['id']}": honor_gpc is disabled, so Global Privacy Control signals are honored only in honor_gpc_regions (${honorGpcRegions.join(', ')}). Ignoring them elsewhere may violate CCPA/CPRA and other US state privacy laws.`,
+    );
+  } else if (banner['honor_gpc'] === false) {
     warnings.push(
       `Banner "${banner['id']}": honor_gpc is disabled. Ignoring Global Privacy Control signals may violate CCPA/CPRA and other US state privacy laws.`,
+    );
+  } else if (honorGpcRegions.length > 0) {
+    warnings.push(
+      `Banner "${banner['id']}": honor_gpc_regions is ignored because honor_gpc is true, which honors Global Privacy Control everywhere. Set honor_gpc to false to honor it only in those regions.`,
     );
   }
 
@@ -1665,4 +1698,67 @@ export function requiresRejectAll(
   }
 
   return regionSet.has(combinedCode) || regionSet.has(normalizedCountry);
+}
+
+/**
+ * Schema - Honors Gpc.
+ *
+ * Honors Global Privacy Control everywhere when honor_gpc is true, otherwise
+ * only in honor_gpc_regions, where a country code covers its subdivisions. With
+ * a list, an unknown location honors it unless unknown_region_mode is "opt-out".
+ *
+ * @param {Lib_Schema_HonorsGpc_Country} country - Country.
+ * @param {Lib_Schema_HonorsGpc_Region}  region  - Region.
+ * @param {Lib_Schema_HonorsGpc_Banner}  banner  - Banner.
+ *
+ * @returns {Lib_Schema_HonorsGpc_Returns}
+ *
+ * @since 2.3.0
+ */
+export function honorsGpc(
+  country: Lib_Schema_HonorsGpc_Country,
+  region: Lib_Schema_HonorsGpc_Region,
+  banner: Lib_Schema_HonorsGpc_Banner,
+): Lib_Schema_HonorsGpc_Returns {
+  if (banner['honor_gpc'] === true) {
+    return true;
+  }
+
+  const honorGpcRegions: Lib_Schema_HonorsGpc_HonorGpcRegions = banner['honor_gpc_regions'] ?? [];
+
+  if (honorGpcRegions.length === 0) {
+    return false;
+  }
+
+  const normalizedCountry: Lib_Schema_HonorsGpc_NormalizedCountry = (country ?? '').trim().toUpperCase();
+
+  if (
+    normalizedCountry.length !== 2
+    || isValidRegionCode(normalizedCountry) === false
+    || countryCodes.includes(normalizedCountry) === false
+  ) {
+    return banner['unknown_region_mode'] !== 'opt-out';
+  }
+
+  const normalizedRegion: Lib_Schema_HonorsGpc_NormalizedRegion = (region ?? '').trim().toUpperCase();
+  const combinedCode: Lib_Schema_HonorsGpc_CombinedCode = (normalizedRegion !== '') ? `${normalizedCountry}-${normalizedRegion}` : normalizedCountry;
+  const regionSet: Lib_Schema_HonorsGpc_RegionSet = new Set(
+    honorGpcRegions.map((entry) => entry.trim().toUpperCase()),
+  );
+
+  if (regionSet.has(normalizedCountry) === true) {
+    return true;
+  }
+
+  if (
+    (
+      normalizedRegion === ''
+      || isValidRegionCode(combinedCode) === false
+    )
+    && [...regionSet].some((code) => code.startsWith(`${normalizedCountry}-`)) === true
+  ) {
+    return banner['unknown_region_mode'] !== 'opt-out';
+  }
+
+  return regionSet.has(combinedCode);
 }

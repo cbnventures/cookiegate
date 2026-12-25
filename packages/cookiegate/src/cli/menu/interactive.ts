@@ -104,10 +104,12 @@ import type {
   Cli_Menu_Interactive_StringList,
   Cli_Menu_Interactive_Summary,
   Cli_Menu_Interactive_Tags,
+  Cli_Menu_Interactive_TextPromptState,
   Cli_Menu_Interactive_Theme,
   Cli_Menu_Interactive_Unknown,
   Cli_Menu_Interactive_UnknownRegionMode,
   Cli_Menu_Interactive_ValidationResult,
+  Cli_Menu_Interactive_Void,
   Cli_Menu_Interactive_VoidPromise,
 } from '../../types/cli/menu/interactive.d.ts';
 
@@ -608,6 +610,12 @@ async function runManageBannersMenu(configPath: Cli_Menu_Interactive_String): Cl
           initial: true,
         },
         {
+          type: (_prev: Cli_Menu_Interactive_Unknown, values: Cli_Menu_Interactive_PromptResult): Cli_Menu_Interactive_OptionalPromptType => ((values['honor_gpc'] === false) ? 'text' : null),
+          name: 'honor_gpc_regions',
+          message: 'Honor GPC only in these regions (comma-separated, blank for none):',
+          initial: '',
+        },
+        {
           type: 'text',
           name: 'tags',
           message: 'Tag keys (comma-separated):',
@@ -653,6 +661,7 @@ async function runManageBannersMenu(configPath: Cli_Menu_Interactive_String): Cl
       });
 
       const createdRejectAllRegions: Cli_Menu_Interactive_StringList = parseCommaList((typeof created['reject_all_regions'] === 'string') ? created['reject_all_regions'] : '');
+      const createdHonorGpcRegions: Cli_Menu_Interactive_StringList = parseCommaList((typeof created['honor_gpc_regions'] === 'string') ? created['honor_gpc_regions'] : '');
       const banner: Cli_Menu_Interactive_Banner = createDefaultBanner({
         id: created['id'].trim(),
         name: (typeof created['name'] === 'string') ? created['name'].trim() : 'New Site',
@@ -681,6 +690,7 @@ async function runManageBannersMenu(configPath: Cli_Menu_Interactive_String): Cl
         unknown_region_mode: (created['unknown_region_mode'] as Cli_Menu_Interactive_UnknownRegionMode) ?? 'opt-in',
         opt_out_default_on: created['opt_out_default_on'] === true,
         honor_gpc: created['honor_gpc'] !== false,
+        ...((createdHonorGpcRegions.length > 0) ? { honor_gpc_regions: createdHonorGpcRegions } : {}),
         ...((createdTags.length > 0) ? { tags: createdTags } : {}),
       });
 
@@ -764,6 +774,7 @@ async function runManageBannersMenu(configPath: Cli_Menu_Interactive_String): Cl
       const currentUpdated: Cli_Menu_Interactive_String = (current['embedded_privacy_policy'] === undefined) ? '' : (current['embedded_privacy_policy']['last_updated'] ?? '');
       const currentEmbeddedTitle: Cli_Menu_Interactive_String = (current['embedded_privacy_policy'] !== undefined) ? current['embedded_privacy_policy']['title'] : '';
       const currentEmbeddedBody: Cli_Menu_Interactive_String = (current['embedded_privacy_policy'] !== undefined) ? current['embedded_privacy_policy']['body'] : '';
+      const currentHonorGpcRegions: Cli_Menu_Interactive_String = (current['honor_gpc_regions'] ?? []).join(', ');
       const edited: Cli_Menu_Interactive_OptionalPromptResult = await askPrompts([
         {
           type: 'text',
@@ -999,6 +1010,21 @@ async function runManageBannersMenu(configPath: Cli_Menu_Interactive_String): Cl
           initial: current['honor_gpc'],
         },
         {
+          type: (_prev: Cli_Menu_Interactive_Unknown, values: Cli_Menu_Interactive_PromptResult): Cli_Menu_Interactive_OptionalPromptType => ((values['honor_gpc'] === false) ? 'text' : null),
+          name: 'honor_gpc_regions',
+          message: 'Honor GPC only in these regions (comma-separated, blank for none):',
+          initial: '',
+          onRender(this: Cli_Menu_Interactive_TextPromptState): Cli_Menu_Interactive_Void {
+            // prompts submits `initial` for an empty answer, so the saved list is prefilled as editable text to let a blank answer clear it.
+            if (this['firstRender'] === true) {
+              Reflect.set(this, 'value', currentHonorGpcRegions);
+              Reflect.set(this, 'cursor', currentHonorGpcRegions.length);
+            }
+
+            return;
+          },
+        },
+        {
           type: 'text',
           name: 'tags',
           message: 'Tag keys (comma-separated):',
@@ -1081,6 +1107,16 @@ async function runManageBannersMenu(configPath: Cli_Menu_Interactive_String): Cl
           Reflect.set(updatedBanner, 'reject_all_regions', editedRejectAllRegions);
         } else {
           Reflect.deleteProperty(updatedBanner, 'reject_all_regions');
+        }
+      }
+
+      if (typeof edited['honor_gpc_regions'] === 'string') {
+        const editedHonorGpcRegions: Cli_Menu_Interactive_StringList = parseCommaList(edited['honor_gpc_regions']);
+
+        if (editedHonorGpcRegions.length > 0) {
+          Reflect.set(updatedBanner, 'honor_gpc_regions', editedHonorGpcRegions);
+        } else {
+          Reflect.deleteProperty(updatedBanner, 'honor_gpc_regions');
         }
       }
 

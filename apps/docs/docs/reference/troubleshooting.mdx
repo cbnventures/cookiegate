@@ -69,7 +69,7 @@ The Worker limits each visitor (one IPv4 address, or one IPv6 /64 network) to 30
 
 Two built-in privacy protections intentionally override stored acceptance:
 
-- **Global Privacy Control** — If the browser sends `navigator.globalPrivacyControl === true` or `Sec-GPC: 1` and `honor_gpc` is `true`, CookieGate keeps optional tags off.
+- **Global Privacy Control** — If the browser sends `navigator.globalPrivacyControl === true` or `Sec-GPC: 1` and `honor_gpc` is `true` (or, with `honor_gpc_regions` set, the visitor is in a listed region or at an unknown location under `unknown_region_mode: "opt-in"`), CookieGate keeps optional tags off.
 - **Excluded URLs** — If the current route matches an entry in `window.CookieGateOptions.disabledUrls`, optional tags remain off locally until the visitor navigates to an allowed route.
 
 ## Custom SPA Router Does Not Re-Check `disabledUrls`

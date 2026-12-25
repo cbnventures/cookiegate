@@ -44,18 +44,18 @@ Because Wrangler bundles the static JSON import directly into the Worker script,
 
 Every deployed CookieGate <Terminology title="Your CookieGate deployment running on Cloudflare Workers" to="/docs/reference/terminology#cloudflare-and-deploy">Worker</Terminology> exposes public banner routes and one Bearer-authenticated admin endpoint:
 
-| Method | Path                             | Purpose                                                                                                                                                  |
-|--------|----------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `GET`  | `/`                              | Serve the minimal Worker status landing page (`HEAD` is also supported).                                                                                 |
-| `GET`  | `/health`                        | Return `{ ok: true, service: "cookiegate", banner_count }` for uptime checks.                                                                            |
-| `GET`  | `/v1/banner.js`                  | Serve the zero-dependency Shadow DOM banner script (`Cache-Control: public, max-age=300`).                                                               |
-| `GET`  | `/v1/banners/:id/config`         | Return public banner config, coarse Cloudflare country/region, `requires_opt_in`, and `requires_reject_all` with strict CORS.                            |
-| `GET`  | `/v1/config?banner_id=:id`       | Query-parameter alias for `/v1/banners/:id/config`.                                                                                                      |
-| `GET`  | `/v1/banners/:id/privacy-policy` | Render a standalone HTML policy page (Markdown when `last_updated` is set) or `302` redirect to `privacy_policy_url`.                                    |
-| `POST` | `/v1/consent`                    | Validate origin, policy version, GPC rules, and payload, then write a `ConsentRecord` to KV.                                                             |
-| `GET`  | `/v1/admin/consents`             | Return filtered JSON summary + records or CSV when authorized with `Authorization: Bearer <token>`.                                                      |
-| `POST` | `/v1/banner-shown`               | Validate origin and a `banner_shown` event, then store it in KV when the banner sets `log_banner_shown: true` and the visitor isn't in an opt-in region. |
-| `GET`  | `/v1/admin/banner-shown`         | Return weekly shown, chose, and no-choice counts and a total (add `?include=events` for each view) when authorized with `Authorization: Bearer <token>`. |
+| Method | Path                             | Purpose                                                                                                                                                                          |
+|--------|----------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `GET`  | `/`                              | Serve the minimal Worker status landing page (`HEAD` is also supported).                                                                                                         |
+| `GET`  | `/health`                        | Return `{ ok: true, service: "cookiegate", banner_count }` for uptime checks.                                                                                                    |
+| `GET`  | `/v1/banner.js`                  | Serve the zero-dependency Shadow DOM banner script (`Cache-Control: public, max-age=300`).                                                                                       |
+| `GET`  | `/v1/banners/:id/config`         | Return public banner config with strict CORS, plus coarse Cloudflare country/region and the `requires_opt_in`, `requires_reject_all`, and `honor_gpc` results for that location. |
+| `GET`  | `/v1/config?banner_id=:id`       | Query-parameter alias for `/v1/banners/:id/config`.                                                                                                                              |
+| `GET`  | `/v1/banners/:id/privacy-policy` | Render a standalone HTML policy page (Markdown when `last_updated` is set) or `302` redirect to `privacy_policy_url`.                                                            |
+| `POST` | `/v1/consent`                    | Validate origin, policy version, GPC rules, and payload, then write a `ConsentRecord` to KV.                                                                                     |
+| `GET`  | `/v1/admin/consents`             | Return filtered JSON summary + records or CSV when authorized with `Authorization: Bearer <token>`.                                                                              |
+| `POST` | `/v1/banner-shown`               | Validate origin and a `banner_shown` event, then store it in KV when the banner sets `log_banner_shown: true` and the visitor isn't in an opt-in region.                         |
+| `GET`  | `/v1/admin/banner-shown`         | Return weekly shown, chose, and no-choice counts and a total (add `?include=events` for each view) when authorized with `Authorization: Bearer <token>`.                         |
 
 ## Origin and Privacy Boundaries
 

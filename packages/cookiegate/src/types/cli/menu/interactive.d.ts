@@ -83,3 +83,9 @@ export type Cli_Menu_Interactive_Unknown = unknown;
 export type Cli_Menu_Interactive_Date = Date;
 export type Cli_Menu_Interactive_ValidationResult = boolean | string;
 export type Cli_Menu_Interactive_OptionalPromptType = 'confirm' | 'text' | null;
+export type Cli_Menu_Interactive_Void = void;
+export type Cli_Menu_Interactive_TextPromptState = {
+  'firstRender': boolean;
+  'value': string;
+  'cursor': number;
+};

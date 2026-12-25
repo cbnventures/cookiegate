@@ -33,6 +33,23 @@ export type Worker_IndexTest_GeoCase = {
   'requiresRejectAll': boolean;
 };
 export type Worker_IndexTest_GeoCases = Worker_IndexTest_GeoCase[];
+export type Worker_IndexTest_GpcCase = {
+  'bannerId': string;
+  'country': string;
+  'regionCode': string;
+  'honorGpc': boolean;
+};
+export type Worker_IndexTest_GpcCases = Worker_IndexTest_GpcCase[];
+export type Worker_IndexTest_GpcConsentCase = {
+  'regionCode': string;
+  'gpc': boolean;
+  'method': string;
+  'reason': string;
+  'choices': Record<string, boolean>;
+  'status': number;
+};
+export type Worker_IndexTest_GpcConsentCases = Worker_IndexTest_GpcConsentCase[];
+export type Worker_IndexTest_JsonBodies = Record<string, Worker_IndexTest_JsonBody>;
 export type Worker_IndexTest_Request = Request;
 export type Worker_IndexTest_Record = Shared_ConsentRecord;
 export type Worker_IndexTest_KvStore = Map<string, string>;

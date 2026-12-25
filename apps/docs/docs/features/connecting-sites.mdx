@@ -59,7 +59,7 @@ Keep `referrerpolicy="no-referrer"` on static and dynamically inserted script ta
 
 `window.CookieGateOptions` accepts presentation overrides (`theme`, `design`, `position`, `dismissible`, and `showLocation`) alongside `locale`, `translations`, `policy`, `stylesheets`, `customCss`, `styleMode`, `disabledUrls`, `legacyScripts`, and `onChange`. Invalid values fall back to your banner's server configuration.
 
-Compliance and security rules (`allowed_origins`, `policy_version`, `consent_max_age_days`, `preset`, `default_mode`, `opt_in_regions`, `opt_out_default_on`, `reject_all`, `reject_all_regions`, `honor_gpc`, `unknown_region_mode`, `tags`, and `entity_name`) remain strictly admin-only in `config.json`.
+Compliance and security rules (`allowed_origins`, `policy_version`, `consent_max_age_days`, `preset`, `default_mode`, `opt_in_regions`, `opt_out_default_on`, `reject_all`, `reject_all_regions`, `honor_gpc`, `honor_gpc_regions`, `unknown_region_mode`, `tags`, and `entity_name`) remain strictly admin-only in `config.json`.
 
 ## Handling Consent Changes
 
@@ -130,7 +130,8 @@ Pass privacy policy Markdown from your site bundle into CookieGate's modal in ei
 ></script>
 ```
 
-- Supported syntax includes ATX (`#`) and Setext (`===` / `---`) headings, paragraphs, bullet lists, `**bold**` and `_italic_` text, `` `inline code` ``, pipe tables, absolute `https://` links, and `mailto:` email links with a plain address (no `?subject=` or other extras).
+- Supported syntax includes ATX (`#`) and Setext (`===` / `---`) headings, paragraphs, bullet lists, `**bold**` and `_italic_` text, `` `inline code` ``, pipe tables, absolute `https://` links, safe same-origin root-relative links (such as `/privacy-policy/`), and `mailto:` email links with a plain address (no `?subject=` or other extras).
+- Root-relative links resolve against your site's origin and open in a new tab inside the banner modal, while the standalone Worker policy page (`/v1/banners/:id/privacy-policy`) leaves them as plain text so they never point at the Worker origin. Protocol-relative paths (`//...`), backslashes, whitespace, and control characters stay plain text.
 - Leading YAML front matter is stripped automatically, and raw HTML or MDX tags render as escaped plain text.
 - If `lastUpdated` is provided, it must be a valid `YYYY-MM-DD` calendar date.
 

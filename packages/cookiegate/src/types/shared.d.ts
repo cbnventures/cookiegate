@@ -275,6 +275,8 @@ export type Shared_BannerDefinition_RejectAllRegion = string;
 export type Shared_BannerDefinition_RejectAllRegions = Shared_BannerDefinition_RejectAllRegion[];
 export type Shared_BannerDefinition_OptOutDefaultOn = boolean;
 export type Shared_BannerDefinition_HonorGpc = boolean;
+export type Shared_BannerDefinition_HonorGpcRegion = string;
+export type Shared_BannerDefinition_HonorGpcRegions = Shared_BannerDefinition_HonorGpcRegion[];
 export type Shared_BannerDefinition_Theme = Shared_BannerTheme;
 export type Shared_BannerDefinition_Design = Shared_BannerDesign;
 export type Shared_BannerDefinition_Position = Shared_BannerPosition;
@@ -301,6 +303,7 @@ export type Shared_BannerDefinition = {
   'reject_all_regions'?: Shared_BannerDefinition_RejectAllRegions | undefined;
   'opt_out_default_on': Shared_BannerDefinition_OptOutDefaultOn;
   'honor_gpc': Shared_BannerDefinition_HonorGpc;
+  'honor_gpc_regions'?: Shared_BannerDefinition_HonorGpcRegions | undefined;
   'theme': Shared_BannerDefinition_Theme;
   'design': Shared_BannerDefinition_Design;
   'position': Shared_BannerDefinition_Position;

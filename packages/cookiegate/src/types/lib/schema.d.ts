@@ -98,6 +98,7 @@ export type Lib_Schema_CollectBannerWarnings_Warning = string;
 export type Lib_Schema_CollectBannerWarnings_Warnings = Lib_Schema_CollectBannerWarnings_Warning[];
 export type Lib_Schema_CollectBannerWarnings_Returns = Lib_Schema_CollectBannerWarnings_Warnings;
 export type Lib_Schema_CollectBannerWarnings_RejectAll = Shared_RejectAllConfig;
+export type Lib_Schema_CollectBannerWarnings_HonorGpcRegions = string[];
 export type Lib_Schema_CollectBannerWarnings_PolicyUrl = URL;
 export type Lib_Schema_CollectBannerWarnings_MatchingOrigin = string | undefined;
 export type Lib_Schema_CreateDefaultConfig_Returns = Shared_CookieGateConfig;
@@ -162,6 +163,21 @@ export type Lib_Schema_RequiresRejectAll_NormalizedCountry = string;
 export type Lib_Schema_RequiresRejectAll_NormalizedRegion = string;
 export type Lib_Schema_RequiresRejectAll_CombinedCode = string;
 export type Lib_Schema_RequiresRejectAll_RegionSet = Set<string>;
+
+/**
+ * Schema - Honors Gpc.
+ *
+ * @since 2.3.0
+ */
+export type Lib_Schema_HonorsGpc_Country = string | undefined;
+export type Lib_Schema_HonorsGpc_Region = string | undefined;
+export type Lib_Schema_HonorsGpc_Banner = Shared_BannerDefinition;
+export type Lib_Schema_HonorsGpc_Returns = boolean;
+export type Lib_Schema_HonorsGpc_HonorGpcRegions = string[];
+export type Lib_Schema_HonorsGpc_NormalizedCountry = string;
+export type Lib_Schema_HonorsGpc_NormalizedRegion = string;
+export type Lib_Schema_HonorsGpc_CombinedCode = string;
+export type Lib_Schema_HonorsGpc_RegionSet = Set<string>;
 
 /**
  * Schema - Collect Config Warnings.

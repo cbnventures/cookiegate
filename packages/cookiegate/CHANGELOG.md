@@ -1,5 +1,13 @@
 # cookiegate
 
+## 2.3.0 - 2026-12-25
+
+### FIXED
+- Render safe same-origin root-relative Markdown links (such as `[App Privacy Policy Addendum](/privacy-policy/)`) inside the embedded privacy policy modal instead of leaving them as raw text. Links resolve against the host site's origin and open in a new tab like `https://` links. Protocol-relative paths (`//...`), backslashes, whitespace, control characters, and opaque or non-HTTP(S) origins stay plain text, and the standalone Worker policy page at `/v1/banners/:id/privacy-policy` keeps root-relative links as plain text so they never point at the Worker origin.
+
+### ADDED
+- Honor Global Privacy Control (GPC) only in the regions you list. Set `honor_gpc_regions` on a banner to ISO country or country-region codes such as `US-CT` and turn `honor_gpc` off (`npx cookiegate banner edit --id <id> --no-honor-gpc --honor-gpc-regions US-CT`, or the interactive menu). Visitors in those regions whose browser sends GPC get the same handling as `honor_gpc: true`: every optional tag stays off with its switch locked, an earlier Accept is set aside until GPC is turned off, and a visitor without a saved choice is logged as `method: "default"`, `reason: "gpc"`. Other visitors are not affected. A country code such as `US` also covers `US-CT`. When the location is unknown, `unknown_region_mode` decides: `"opt-in"` honors GPC and `"opt-out"` doesn't. With `honor_gpc: true`, GPC still applies everywhere and the CLI warns that the list is ignored. The list is empty by default, and setting it doesn't ask returning visitors again.
+
 ## 2.2.0 - 2026-12-24
 
 ### ADDED

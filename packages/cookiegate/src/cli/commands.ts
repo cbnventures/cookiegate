@@ -169,8 +169,8 @@ export async function loadConfigFile(configPath: Cli_Commands_String): Cli_Comma
 /**
  * Commands - Parse Region List.
  *
- * Splits a comma-separated --reject-all-regions value into trimmed codes.
- * An empty list tells banner edit to remove reject_all_regions.
+ * Splits a comma-separated --reject-all-regions or --honor-gpc-regions value
+ * into trimmed codes. An empty list tells banner edit to remove the field.
  *
  * @param {Cli_Commands_String} raw - Raw.
  *
@@ -755,6 +755,7 @@ export async function runBannerAdd(options: Cli_Commands_BannerAddOptions): Cli_
     }
 
     const rejectAllRegions: Cli_Commands_StringList = parseRegionList(options['rejectAllRegions'] ?? '');
+    const honorGpcRegions: Cli_Commands_StringList = parseRegionList(options['honorGpcRegions'] ?? '');
     const newBanner: Cli_Commands_Banner = createDefaultBanner({
       id: options['id'],
       name: options['name'],
@@ -779,6 +780,7 @@ export async function runBannerAdd(options: Cli_Commands_BannerAddOptions): Cli_
       ...((rejectAllRegions.length > 0) ? { reject_all_regions: rejectAllRegions } : {}),
       ...((options['optOutDefaultOn'] !== undefined) ? { opt_out_default_on: options['optOutDefaultOn'] } : {}),
       ...((options['honorGpc'] !== undefined) ? { honor_gpc: options['honorGpc'] } : {}),
+      ...((honorGpcRegions.length > 0) ? { honor_gpc_regions: honorGpcRegions } : {}),
       ...((options['theme'] !== undefined) ? { theme: options['theme'] } : {}),
       design: options['design'] ?? 'docs-native',
       position: options['position'] ?? 'bottom-right',
@@ -933,6 +935,7 @@ export async function runBannerEdit(options: Cli_Commands_BannerEditOptions): Cl
       ...((options['rejectAllRegions'] !== undefined) ? { reject_all_regions: parseRegionList(options['rejectAllRegions']) } : {}),
       ...((options['optOutDefaultOn'] !== undefined) ? { opt_out_default_on: options['optOutDefaultOn'] } : {}),
       ...((options['honorGpc'] !== undefined) ? { honor_gpc: options['honorGpc'] } : {}),
+      ...((options['honorGpcRegions'] !== undefined) ? { honor_gpc_regions: parseRegionList(options['honorGpcRegions']) } : {}),
       ...((options['theme'] !== undefined) ? { theme: options['theme'] } : {}),
       ...((options['design'] !== undefined) ? { design: options['design'] } : {}),
       ...((options['position'] !== undefined) ? { position: options['position'] } : {}),
@@ -946,6 +949,14 @@ export async function runBannerEdit(options: Cli_Commands_BannerEditOptions): Cl
       && updatedBanner['reject_all_regions'].length === 0
     ) {
       Reflect.deleteProperty(updatedBanner, 'reject_all_regions');
+    }
+
+    if (
+      options['honorGpcRegions'] !== undefined
+      && updatedBanner['honor_gpc_regions'] !== undefined
+      && updatedBanner['honor_gpc_regions'].length === 0
+    ) {
+      Reflect.deleteProperty(updatedBanner, 'honor_gpc_regions');
     }
 
     const updated: Cli_Commands_Config = await saveConfigFile(configPath, {

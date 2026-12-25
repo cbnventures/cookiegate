@@ -15,6 +15,7 @@ import {
   createDefaultConfig,
   defaultOptInRegions,
   findBannerById,
+  honorsGpc,
   isValidLocaleTag,
   isValidTagKey,
   parseConfig,
@@ -35,6 +36,7 @@ import type {
   Lib_SchemaTest_RawBanners,
   Lib_SchemaTest_RawConfig,
   Lib_SchemaTest_StripResult,
+  Lib_SchemaTest_Warning,
   Lib_SchemaTest_Warnings,
 } from '../types/lib/schema.test.d.ts';
 
@@ -1054,6 +1056,246 @@ describe('CookieGate multi-banner schema', () => {
     expect(requiresRejectAll('US', 'CA', optInMode)).toBe(false);
 
     expect(requiresRejectAll('DE', '', optInMode)).toBe(true);
+
+    return;
+  });
+
+  it('accepts honor_gpc_regions as valid codes outside opt_in_regions, allows an empty list, and adds no default', () => {
+    const parsedDefaults: Lib_SchemaTest_Config = parseConfig(createDefaultConfig());
+
+    expect(parsedDefaults['banners'].some((banner) => 'honor_gpc_regions' in banner)).toBe(false);
+
+    const listed: Lib_SchemaTest_Config = parseConfig({
+      banners: [createDefaultBanner({
+        honor_gpc: false,
+        honor_gpc_regions: [
+          'US-CT',
+          'us-ca',
+          'DE',
+        ],
+      })],
+    });
+
+    expect(listed).toMatchObject({
+      banners: [{
+        honor_gpc: false,
+        honor_gpc_regions: [
+          'US-CT',
+          'us-ca',
+          'DE',
+        ],
+      }],
+    });
+
+    const empty: Lib_SchemaTest_Config = parseConfig({
+      banners: [createDefaultBanner({
+        honor_gpc: false,
+        honor_gpc_regions: [],
+      })],
+    });
+
+    expect(empty).toMatchObject({
+      banners: [{
+        honor_gpc_regions: [],
+      }],
+    });
+
+    expect(() => parseConfig({
+      banners: [createDefaultBanner({
+        honor_gpc: false,
+        honor_gpc_regions: ['Connecticut'],
+      })],
+    })).toThrow('Must be a valid ISO country or country-region code');
+
+    for (const unknownCountry of [
+      'CT',
+      'UK',
+      'XX-CT',
+    ]) {
+      expect(() => parseConfig({
+        banners: [createDefaultBanner({
+          honor_gpc: false,
+          honor_gpc_regions: [unknownCountry],
+        })],
+      })).toThrow('Must be a valid ISO country or country-region code');
+    }
+
+    expect(() => parseConfig({
+      banners: [{
+        ...createDefaultBanner({ honor_gpc: false }),
+        honor_gpc_regions: 'US-CT',
+      }],
+    })).toThrow();
+
+    return;
+  });
+
+  it('honors GPC everywhere with honor_gpc, only in honor_gpc_regions without it, and lets unknown_region_mode decide unknown locations', () => {
+    const everywhere: Lib_SchemaTest_Banner = createDefaultBanner({ honor_gpc: true });
+    const everywhereWithList: Lib_SchemaTest_Banner = createDefaultBanner({
+      honor_gpc: true,
+      honor_gpc_regions: ['US-CT'],
+    });
+
+    expect(honorsGpc('US', 'CT', everywhere)).toBe(true);
+
+    expect(honorsGpc('DE', '', everywhere)).toBe(true);
+
+    expect(honorsGpc(undefined, undefined, everywhere)).toBe(true);
+
+    expect(honorsGpc('US', 'NY', everywhereWithList)).toBe(true);
+
+    expect(honorsGpc('XX', '', everywhereWithList)).toBe(true);
+
+    const nowhere: Lib_SchemaTest_Banner = createDefaultBanner({ honor_gpc: false });
+    const emptyList: Lib_SchemaTest_Banner = createDefaultBanner({
+      honor_gpc: false,
+      honor_gpc_regions: [],
+    });
+
+    expect(nowhere['unknown_region_mode']).toBe('opt-in');
+
+    expect(honorsGpc('US', 'CT', nowhere)).toBe(false);
+
+    expect(honorsGpc('XX', '', nowhere)).toBe(false);
+
+    expect(honorsGpc(undefined, undefined, nowhere)).toBe(false);
+
+    expect(honorsGpc('US', 'CT', emptyList)).toBe(false);
+
+    expect(honorsGpc('XX', '', emptyList)).toBe(false);
+
+    const connecticut: Lib_SchemaTest_Banner = createDefaultBanner({
+      honor_gpc: false,
+      honor_gpc_regions: ['us-ct'],
+      unknown_region_mode: 'opt-out',
+    });
+
+    expect(honorsGpc('US', 'CT', connecticut)).toBe(true);
+
+    expect(honorsGpc(' us ', ' ct ', connecticut)).toBe(true);
+
+    expect(honorsGpc('US', 'NY', connecticut)).toBe(false);
+
+    expect(honorsGpc('DE', '', connecticut)).toBe(false);
+
+    expect(honorsGpc('CA', 'QC', connecticut)).toBe(false);
+
+    expect(honorsGpc('US', '', connecticut)).toBe(false);
+
+    expect(honorsGpc('US', 'C@T', connecticut)).toBe(false);
+
+    expect(honorsGpc('XX', '', connecticut)).toBe(false);
+
+    expect(honorsGpc('', '', connecticut)).toBe(false);
+
+    expect(honorsGpc(undefined, undefined, connecticut)).toBe(false);
+
+    const connecticutFailClosed: Lib_SchemaTest_Banner = createDefaultBanner({
+      honor_gpc: false,
+      honor_gpc_regions: ['US-CT'],
+      unknown_region_mode: 'opt-in',
+    });
+
+    expect(honorsGpc('US', 'CT', connecticutFailClosed)).toBe(true);
+
+    expect(honorsGpc('US', 'NY', connecticutFailClosed)).toBe(false);
+
+    expect(honorsGpc('DE', '', connecticutFailClosed)).toBe(false);
+
+    expect(honorsGpc('US', '', connecticutFailClosed)).toBe(true);
+
+    expect(honorsGpc('US', 'C@T', connecticutFailClosed)).toBe(true);
+
+    expect(honorsGpc('XX', '', connecticutFailClosed)).toBe(true);
+
+    expect(honorsGpc('unknown', '', connecticutFailClosed)).toBe(true);
+
+    expect(honorsGpc(undefined, undefined, connecticutFailClosed)).toBe(true);
+
+    const wholeCountry: Lib_SchemaTest_Banner = createDefaultBanner({
+      honor_gpc: false,
+      honor_gpc_regions: ['US'],
+      unknown_region_mode: 'opt-out',
+    });
+
+    expect(honorsGpc('US', 'CT', wholeCountry)).toBe(true);
+
+    expect(honorsGpc('US', 'NY', wholeCountry)).toBe(true);
+
+    expect(honorsGpc('US', '', wholeCountry)).toBe(true);
+
+    expect(honorsGpc('CA', 'ON', wholeCountry)).toBe(false);
+
+    expect(honorsGpc('XX', '', wholeCountry)).toBe(false);
+
+    const countryAndState: Lib_SchemaTest_Banner = createDefaultBanner({
+      honor_gpc: false,
+      honor_gpc_regions: [
+        'US',
+        'US-CT',
+      ],
+      unknown_region_mode: 'opt-out',
+    });
+
+    expect(honorsGpc('US', '', countryAndState)).toBe(true);
+
+    expect(honorsGpc('US', 'C@T', countryAndState)).toBe(true);
+
+    expect(honorsGpc('US', 'NY', countryAndState)).toBe(true);
+
+    expect(honorsGpc('CA', '', countryAndState)).toBe(false);
+
+    const wholeCountryFailClosed: Lib_SchemaTest_Banner = createDefaultBanner({
+      honor_gpc: false,
+      honor_gpc_regions: ['US'],
+      unknown_region_mode: 'opt-in',
+    });
+
+    expect(honorsGpc('XX', '', wholeCountryFailClosed)).toBe(true);
+
+    expect(honorsGpc(undefined, undefined, wholeCountryFailClosed)).toBe(true);
+
+    expect(honorsGpc('DE', '', wholeCountryFailClosed)).toBe(false);
+
+    return;
+  });
+
+  it('warns when honor_gpc_regions is ignored and names the regions when honor_gpc is off', () => {
+    const disabledWarning: Lib_SchemaTest_Warning = 'Banner "main-site": honor_gpc is disabled. Ignoring Global Privacy Control signals may violate CCPA/CPRA and other US state privacy laws.';
+    const strict: Lib_SchemaTest_Warnings = collectBannerWarnings(createDefaultBanner({ preset: 'strict' }));
+    const ignored: Lib_SchemaTest_Warnings = collectBannerWarnings(createDefaultBanner({
+      honor_gpc: true,
+      honor_gpc_regions: ['US-CT'],
+    }));
+    const emptyIgnored: Lib_SchemaTest_Warnings = collectBannerWarnings(createDefaultBanner({
+      honor_gpc: true,
+      honor_gpc_regions: [],
+    }));
+    const scoped: Lib_SchemaTest_Warnings = collectBannerWarnings(createDefaultBanner({
+      honor_gpc: false,
+      honor_gpc_regions: [
+        'US-CT',
+        'US-CA',
+      ],
+    }));
+    const disabled: Lib_SchemaTest_Warnings = collectBannerWarnings(createDefaultBanner({ honor_gpc: false }));
+    const disabledEmpty: Lib_SchemaTest_Warnings = collectBannerWarnings(createDefaultBanner({
+      honor_gpc: false,
+      honor_gpc_regions: [],
+    }));
+
+    expect(strict.filter((warning) => warning.includes('honor_gpc'))).toEqual([]);
+
+    expect(ignored.filter((warning) => warning.includes('honor_gpc'))).toEqual(['Banner "main-site": honor_gpc_regions is ignored because honor_gpc is true, which honors Global Privacy Control everywhere. Set honor_gpc to false to honor it only in those regions.']);
+
+    expect(emptyIgnored.filter((warning) => warning.includes('honor_gpc'))).toEqual([]);
+
+    expect(scoped.filter((warning) => warning.includes('honor_gpc'))).toEqual(['Banner "main-site": honor_gpc is disabled, so Global Privacy Control signals are honored only in honor_gpc_regions (US-CT, US-CA). Ignoring them elsewhere may violate CCPA/CPRA and other US state privacy laws.']);
+
+    expect(disabled.filter((warning) => warning.includes('honor_gpc'))).toEqual([disabledWarning]);
+
+    expect(disabledEmpty.filter((warning) => warning.includes('honor_gpc'))).toEqual([disabledWarning]);
 
     return;
   });

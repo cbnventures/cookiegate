@@ -77,37 +77,38 @@ Every direct command accepts `-c, --config <path>` or `-w, --worker <name>` (exc
 
 ## Banner Flags (`banner add` and `banner edit`)
 
-| Flag                                                     | Description                                                                                                           |
-|----------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------|
-| `--id <id>`                                              | Unique lowercase banner slug (required).                                                                              |
-| `--name <name>`                                          | Internal display name shown in the CLI and interactive menu.                                                          |
-| `--entity-name <name>`                                   | Organization name shown on the hosted privacy policy page.                                                            |
-| `--privacy-url <url>`                                    | External `https://` privacy policy URL.                                                                               |
-| `--embedded-policy-title <title>`                        | Title for an inline Markdown privacy policy.                                                                          |
-| `--embedded-policy-updated <date>`                       | Calendar date (`YYYY-MM-DD`) for an inline Markdown privacy policy.                                                   |
-| `--embedded-policy-body <body>`                          | Markdown body for an inline privacy policy.                                                                           |
-| `--policy-version <version>`                             | Version string saved with decisions; bump to re-prompt returning visitors.                                            |
-| `--consent-max-age-days <days>`                          | Days a saved choice stays valid before the banner asks again (default `365`).                                         |
-| `--origin <origin>`                                      | Allowed origin for `banner add` (repeatable).                                                                         |
-| `--add-origin <origin>`                                  | Add an allowed origin in `banner edit` (repeatable).                                                                  |
-| `--remove-origin <origin>`                               | Remove an allowed origin in `banner edit` (repeatable).                                                               |
-| `--preset <preset>`                                      | Starter privacy preset: `strict` (default), `balanced`, `permissive`, or `custom`.                                    |
-| `--opt-out-default-on` / `--no-opt-out-default-on`       | Enable or disable automatic starts on eligible opt-out visits. Defaults to off.                                       |
-| `--default-mode <mode>`                                  | Consent mode: `opt-in` or `opt-out`.                                                                                  |
-| `--unknown-region-mode <mode>`                           | Fallback when location is unknown: `opt-in` (fail closed) or `opt-out`.                                               |
-| `--theme <theme>`                                        | Default color scheme: `auto`, `light`, or `dark`.                                                                     |
-| `--design <design>`                                      | Visual preset: `minimal-bar`, `floating-card`, `frosted-glass`, or `docs-native`.                                     |
-| `--position <position>`                                  | Placement: `bottom-bar`, `bottom-left`, `bottom-right`, or `center`.                                                  |
-| `--dismissible` / `--no-dismissible`                     | Allow closing without deciding, or require a choice in a blocking `<dialog>` modal backdrop.                          |
-| `--show-location` / `--no-show-location`                 | Show or hide coarse Cloudflare country and region codes in the prompt.                                                |
-| `--log-banner-shown` / `--no-log-banner-shown`           | Count or stop counting page views that show the banner, for `logs shown`. Off by default.                             |
-| `--log-banner-shown-path` / `--no-log-banner-shown-path` | Store or stop storing the page path with each banner view. Off by default.                                            |
-| `--reject-all <mode>`                                    | Shorthand for both Reject all placements: `always`, `as-required`, or `preferences-only`.                             |
-| `--reject-all-first-screen <placement>`                  | Reject all on the first screen: `always`, `as-required`, or `never`. Overrides `--reject-all`.                        |
-| `--reject-all-preferences <placement>`                   | Reject all inside Preferences: `always`, `as-required`, or `never`. Overrides `--reject-all`.                         |
-| `--reject-all-regions <codes>`                           | Comma-separated opt-in regions where `as-required` shows Reject all. In `banner edit`, pass `""` to remove the limit. |
-| `--honor-gpc` / `--no-honor-gpc`                         | Honor or ignore Global Privacy Control (`Sec-GPC: 1`) signals.                                                        |
-| `--tags <keys>`                                          | Comma-separated optional tracking tag keys (`banner add` and `banner edit`).                                          |
+| Flag                                                     | Description                                                                                                                                               |
+|----------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `--id <id>`                                              | Unique lowercase banner slug (required).                                                                                                                  |
+| `--name <name>`                                          | Internal display name shown in the CLI and interactive menu.                                                                                              |
+| `--entity-name <name>`                                   | Organization name shown on the hosted privacy policy page.                                                                                                |
+| `--privacy-url <url>`                                    | External `https://` privacy policy URL.                                                                                                                   |
+| `--embedded-policy-title <title>`                        | Title for an inline Markdown privacy policy.                                                                                                              |
+| `--embedded-policy-updated <date>`                       | Calendar date (`YYYY-MM-DD`) for an inline Markdown privacy policy.                                                                                       |
+| `--embedded-policy-body <body>`                          | Markdown body for an inline privacy policy.                                                                                                               |
+| `--policy-version <version>`                             | Version string saved with decisions; bump to re-prompt returning visitors.                                                                                |
+| `--consent-max-age-days <days>`                          | Days a saved choice stays valid before the banner asks again (default `365`).                                                                             |
+| `--origin <origin>`                                      | Allowed origin for `banner add` (repeatable).                                                                                                             |
+| `--add-origin <origin>`                                  | Add an allowed origin in `banner edit` (repeatable).                                                                                                      |
+| `--remove-origin <origin>`                               | Remove an allowed origin in `banner edit` (repeatable).                                                                                                   |
+| `--preset <preset>`                                      | Starter privacy preset: `strict` (default), `balanced`, `permissive`, or `custom`.                                                                        |
+| `--opt-out-default-on` / `--no-opt-out-default-on`       | Enable or disable automatic starts on eligible opt-out visits. Defaults to off.                                                                           |
+| `--default-mode <mode>`                                  | Consent mode: `opt-in` or `opt-out`.                                                                                                                      |
+| `--unknown-region-mode <mode>`                           | Fallback when location is unknown: `opt-in` (fail closed) or `opt-out`.                                                                                   |
+| `--theme <theme>`                                        | Default color scheme: `auto`, `light`, or `dark`.                                                                                                         |
+| `--design <design>`                                      | Visual preset: `minimal-bar`, `floating-card`, `frosted-glass`, or `docs-native`.                                                                         |
+| `--position <position>`                                  | Placement: `bottom-bar`, `bottom-left`, `bottom-right`, or `center`.                                                                                      |
+| `--dismissible` / `--no-dismissible`                     | Allow closing without deciding, or require a choice in a blocking `<dialog>` modal backdrop.                                                              |
+| `--show-location` / `--no-show-location`                 | Show or hide coarse Cloudflare country and region codes in the prompt.                                                                                    |
+| `--log-banner-shown` / `--no-log-banner-shown`           | Count or stop counting page views that show the banner, for `logs shown`. Off by default.                                                                 |
+| `--log-banner-shown-path` / `--no-log-banner-shown-path` | Store or stop storing the page path with each banner view. Off by default.                                                                                |
+| `--reject-all <mode>`                                    | Shorthand for both Reject all placements: `always`, `as-required`, or `preferences-only`.                                                                 |
+| `--reject-all-first-screen <placement>`                  | Reject all on the first screen: `always`, `as-required`, or `never`. Overrides `--reject-all`.                                                            |
+| `--reject-all-preferences <placement>`                   | Reject all inside Preferences: `always`, `as-required`, or `never`. Overrides `--reject-all`.                                                             |
+| `--reject-all-regions <codes>`                           | Comma-separated opt-in regions where `as-required` shows Reject all. In `banner edit`, pass `""` to remove the limit.                                     |
+| `--honor-gpc` / `--no-honor-gpc`                         | Honor or ignore Global Privacy Control (`Sec-GPC: 1`) signals.                                                                                            |
+| `--honor-gpc-regions <codes>`                            | Comma-separated regions where Global Privacy Control is honored when `honor_gpc` is off, such as `US-CT`. In `banner edit`, pass `""` to remove the list. |
+| `--tags <keys>`                                          | Comma-separated optional tracking tag keys (`banner add` and `banner edit`).                                                                              |
 
 ## Settings Flags (`settings edit`)
 
