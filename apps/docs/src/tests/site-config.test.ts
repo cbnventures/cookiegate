@@ -21,8 +21,8 @@ describe('CookieGate docs configuration', () => {
       endpoint: 'https://crumbs.cbnventures.io',
       bannerId: 'cookiegate',
       privacyPolicy: {
-        path: 'src/pages/website-privacy.mdx',
-        title: 'Website Privacy Addendum',
+        path: 'src/pages/privacy.mdx',
+        title: 'Privacy Policy Addendum',
       },
     });
 

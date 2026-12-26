@@ -1,0 +1,5 @@
+# Legacy website privacy route.
+/website-privacy /privacy/ 301
+/website-privacy/ /privacy/ 301
+/:locale/website-privacy /:locale/privacy/ 301
+/:locale/website-privacy/ /:locale/privacy/ 301

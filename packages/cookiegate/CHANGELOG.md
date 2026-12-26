@@ -1,5 +1,11 @@
 # cookiegate
 
+## 2.3.1 - 2026-12-26
+
+### UPDATED
+- Nova and Docusaurus Preset Nova to 0.70.2.
+- The documentation site now publishes unified Terms of Use (/terms/) and Privacy Policy (/privacy/) addendum pages, links to them from the footer and cookie banner, and redirects /website-privacy/ to /privacy/.
+
 ## 2.3.0 - 2026-12-25
 
 ### FIXED
