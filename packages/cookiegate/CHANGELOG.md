@@ -1,5 +1,11 @@
 # cookiegate
 
+## 2.3.2 - 2027-01-01
+
+### UPDATED
+- Nova and Docusaurus Preset Nova to 0.71.1.
+- The documentation site uses refreshed logos, favicons, and brand artwork.
+
 ## 2.3.1 - 2026-12-26
 
 ### UPDATED
