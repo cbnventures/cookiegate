@@ -12,6 +12,7 @@ import type {
 export type Worker_IndexTest_Config = Shared_CookieGateConfig;
 export type Worker_IndexTest_Banner = Shared_BannerDefinition;
 export type Worker_IndexTest_Response = Response;
+export type Worker_IndexTest_ResponseList = Response[];
 export type Worker_IndexTest_String = string;
 export type Worker_IndexTest_Number = number;
 export type Worker_IndexTest_Boolean = boolean;
@@ -22,7 +23,9 @@ export type Worker_IndexTest_ScriptBlock = {
   'content': string;
 };
 export type Worker_IndexTest_ScriptBlocks = Worker_IndexTest_ScriptBlock[];
-export type Worker_IndexTest_NullableStringPromise = Promise<string | null>;
+export type Worker_IndexTest_KvGetKey = string | string[];
+export type Worker_IndexTest_KvGetPromise = Promise<string | null | Map<string, string | null>>;
+export type Worker_IndexTest_Headers = Headers;
 export type Worker_IndexTest_VoidPromise = Promise<void>;
 export type Worker_IndexTest_JsonBody = Record<string, unknown>;
 export type Worker_IndexTest_GeoCase = {
@@ -106,7 +109,7 @@ export type Worker_IndexTest_KvListResult = {
 export type Worker_IndexTest_KvListResultPromise = Promise<Worker_IndexTest_KvListResult>;
 export type Worker_IndexTest_KvNamespace = KVNamespace;
 export type Worker_IndexTest_MockKv = {
-  get: (key: Worker_IndexTest_String) => Worker_IndexTest_NullableStringPromise;
+  get: (key: Worker_IndexTest_KvGetKey) => Worker_IndexTest_KvGetPromise;
   put: (key: Worker_IndexTest_String, value: Worker_IndexTest_String, options?: Worker_IndexTest_KvPutOptions) => Worker_IndexTest_VoidPromise;
   list: (options?: Worker_IndexTest_KvListOptions) => Worker_IndexTest_KvListResultPromise;
   puts?: Worker_IndexTest_KvPutCalls;

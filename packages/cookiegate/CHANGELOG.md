@@ -1,5 +1,11 @@
 # cookiegate
 
+## 2.3.3 - 2027-01-02
+
+### FIXED
+- Store each consent log record under its own KV key to prevent concurrent write races while keeping legacy bucket records readable.
+- Cap /v1/consent request bodies at 16 KiB and reject larger payloads with HTTP 413.
+
 ## 2.3.2 - 2027-01-01
 
 ### UPDATED

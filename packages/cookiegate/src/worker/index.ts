@@ -6,6 +6,7 @@ import {
 } from '../lib/banner-shown.js';
 import {
   computeConsentSummary,
+  consentRecordSchema,
   exportConsentRecordsCsv,
   filterConsentRecords,
   parseConsentSubmission,
@@ -41,6 +42,7 @@ import type {
   Worker_Index_BuiltinLocale,
   Worker_Index_Cf,
   Worker_Index_Config,
+  Worker_Index_ConsentRecordParse,
   Worker_Index_Date,
   Worker_Index_EmbeddedPolicy,
   Worker_Index_Env,
@@ -50,6 +52,7 @@ import type {
   Worker_Index_Headers,
   Worker_Index_KvListResult,
   Worker_Index_KvNamespace,
+  Worker_Index_KvReads,
   Worker_Index_Method,
   Worker_Index_Number,
   Worker_Index_OptionalBanner,
@@ -65,9 +68,11 @@ import type {
   Worker_Index_OptionalSubmission,
   Worker_Index_OptionalTranslation,
   Worker_Index_Origin,
+  Worker_Index_PruneOptions,
   Worker_Index_Reason,
   Worker_Index_Record,
   Worker_Index_Records,
+  Worker_Index_RecordsByBanner,
   Worker_Index_RecordsPromise,
   Worker_Index_RejectAllResponse,
   Worker_Index_Request,
@@ -89,6 +94,7 @@ import type {
   Worker_Index_Uint8ArrayList,
   Worker_Index_Unknown,
   Worker_Index_Url,
+  Worker_Index_Void,
 } from '../types/worker/index.d.ts';
 
 /**
@@ -595,6 +601,36 @@ function handleBannerConfigGet(
 }
 
 /**
+ * Index - Max Consent Body Bytes.
+ *
+ * Bounds reads before parsing. Consent submissions contain identifiers
+ * and a small mapping of tag keys to choices.
+ *
+ * @since 2.3.3
+ */
+const MAX_CONSENT_BODY_BYTES: Worker_Index_Number = 16384;
+
+/**
+ * Index - Consent Record Key Prefix.
+ *
+ * Separates individually stored consent records from legacy banner buckets
+ * and the banner view counters in the same KV namespace.
+ *
+ * @since 2.3.3
+ */
+const CONSENT_RECORD_KEY_PREFIX: Worker_Index_String = 'consent_record:';
+
+/**
+ * Index - Max Consent Metadata Bytes.
+ *
+ * Ordinary consent records fit in the KV metadata returned by list calls.
+ * Larger records keep their full content in the value alone.
+ *
+ * @since 2.3.3
+ */
+const MAX_CONSENT_METADATA_BYTES: Worker_Index_Number = 1024;
+
+/**
  * Index - Handle Consent Post.
  *
  * Validates banner_id, per-banner origin, and strict consent payload, then
@@ -618,7 +654,24 @@ async function handleConsentPost(
   let rawBody: Worker_Index_Unknown = undefined;
 
   try {
-    rawBody = await request.json();
+    const declaredLength: Worker_Index_Number = Number(request['headers'].get('Content-Length') ?? '0');
+    const rawText: Worker_Index_OptionalString = (declaredLength > MAX_CONSENT_BODY_BYTES) ? undefined : await readBodyWithLimit(request, MAX_CONSENT_BODY_BYTES);
+
+    if (rawText === undefined) {
+      return Response.json({
+        status: 'error',
+        message: 'Payload too large',
+      }, {
+        status: 413,
+        headers: (origin === null) ? {} : {
+          'Access-Control-Allow-Origin': origin,
+          'Vary': 'Origin',
+          'X-Content-Type-Options': 'nosniff',
+        },
+      });
+    }
+
+    rawBody = JSON.parse(rawText);
   } catch {
     return Response.json({
       status: 'error',
@@ -723,35 +776,13 @@ async function handleConsentPost(
   let logged: Worker_Index_Boolean = false;
 
   if (env !== undefined && env['CONSENT_LOGS'] !== undefined) {
-    const bucketKey: Worker_Index_String = `consent_bucket:${payload['banner_id']}`;
-    const existingRaw: Worker_Index_Origin = await env['CONSENT_LOGS'].get(bucketKey);
-
-    let existingRecords: Worker_Index_Records = [];
-
-    if (existingRaw !== null) {
-      try {
-        const parsedExisting: Worker_Index_Unknown = JSON.parse(existingRaw);
-
-        if (Array.isArray(parsedExisting) === true) {
-          existingRecords = parsedExisting as Worker_Index_Records;
-        }
-      } catch {
-        existingRecords = [];
-      }
-    }
-
-    const prunedBucket: Worker_Index_Records = pruneConsentRecords([
-      record,
-      ...existingRecords,
-    ], {
-      maxRecords: config['settings']['max_records'],
-      retentionDays: config['settings']['log_retention_days'],
-      now,
-    });
     const ttlSeconds: Worker_Index_Number = config['settings']['log_retention_days'] * 86400;
+    const recordJson: Worker_Index_String = JSON.stringify(record);
+    const fitsMetadata: Worker_Index_Boolean = new TextEncoder().encode(recordJson).byteLength <= MAX_CONSENT_METADATA_BYTES;
 
-    await env['CONSENT_LOGS'].put(bucketKey, JSON.stringify(prunedBucket), {
+    await env['CONSENT_LOGS'].put(`${CONSENT_RECORD_KEY_PREFIX}${record['banner_id']}:${id}`, (fitsMetadata === true) ? '' : recordJson, {
       expirationTtl: ttlSeconds,
+      ...((fitsMetadata === true) ? { metadata: record } : {}),
     });
     logged = true;
   }
@@ -1274,7 +1305,11 @@ async function handleAdminBannerShownGet(
     to: url.searchParams.get('to') ?? undefined,
   };
   const shownRecords: Worker_Index_ShownRecords = (kv !== undefined) ? await listBannerShownRecordsFromKv(kv, filters['bannerId']) : [];
-  const consentRecords: Worker_Index_Records = (kv !== undefined) ? await listConsentRecordsFromKv(kv) : [];
+  const consentRecords: Worker_Index_Records = (kv !== undefined) ? await listConsentRecordsFromKv(kv, {
+    maxRecords: config['settings']['max_records'],
+    retentionDays: config['settings']['log_retention_days'],
+    now,
+  }, filters['bannerId']) : [];
   const events: Worker_Index_ShownRecords = filterBannerShownRecords(shownRecords, filters)
     .filter((record) => Date.parse(record['recorded_at']) >= cutoffMs)
     .sort((left, right) => Date.parse(right['recorded_at']) - Date.parse(left['recorded_at']))
@@ -1305,54 +1340,141 @@ async function handleAdminBannerShownGet(
 /**
  * Index - List Consent Records From Kv.
  *
- * Reads all consent records stored under the consent_bucket: prefix in KV.
- * Malformed entries are ignored so admin queries remain resilient.
+ * Reads current and legacy records while applying the per-banner report cap.
+ * Only large records and older buckets need reads beyond the key listing.
  *
- * @param {Worker_Index_KvNamespace} kv - Kv.
+ * @param {Worker_Index_KvNamespace}    kv         - Kv.
+ * @param {Worker_Index_PruneOptions}   options    - Options.
+ * @param {Worker_Index_OptionalString} [bannerId] - Banner id.
  *
  * @returns {Worker_Index_RecordsPromise}
  *
  * @since 1.0.0
  */
-async function listConsentRecordsFromKv(kv: Worker_Index_KvNamespace): Worker_Index_RecordsPromise {
-  const records: Worker_Index_Records = [];
+async function listConsentRecordsFromKv(kv: Worker_Index_KvNamespace, options: Worker_Index_PruneOptions, bannerId?: Worker_Index_OptionalString): Worker_Index_RecordsPromise {
+  const targetBannerId: Worker_Index_OptionalString = (bannerId !== undefined && bannerId !== '') ? bannerId : undefined;
 
-  let cursor: Worker_Index_OptionalString = undefined;
-  let complete: Worker_Index_Boolean = false;
-
-  while (complete === false) {
-    const page: Worker_Index_KvListResult = await kv.list({
-      prefix: 'consent_bucket:',
-      ...((cursor !== undefined) ? { cursor } : {}),
-    }) as Worker_Index_KvListResult;
-
-    for (const key of page['keys']) {
-      const raw: Worker_Index_Origin = await kv.get(key['name']);
-
-      if (raw === null) {
-        continue;
-      }
-
-      try {
-        const parsed: Worker_Index_Unknown = JSON.parse(raw);
-
-        if (Array.isArray(parsed) === true) {
-          for (const entry of parsed as Worker_Index_Records) {
-            if (typeof entry['consent_id'] === 'string' && typeof entry['recorded_at'] === 'string') {
-              records.push(entry);
-            }
-          }
-        }
-      } catch {
-        // Skip malformed bucket entries.
-      }
-    }
-
-    complete = page['list_complete'] === true;
-    cursor = page['cursor'];
+  if (targetBannerId !== undefined && isValidBannerId(targetBannerId) === false) {
+    return [];
   }
 
-  return records;
+  const byBanner: Worker_Index_RecordsByBanner = new Map();
+  const legacyPrefix: Worker_Index_String = 'consent_bucket:';
+
+  for (const prefix of [
+    CONSENT_RECORD_KEY_PREFIX,
+    legacyPrefix,
+  ]) {
+    let cursor: Worker_Index_OptionalString = undefined;
+    let complete: Worker_Index_Boolean = false;
+
+    while (complete === false) {
+      const keySuffix: Worker_Index_String = (prefix === CONSENT_RECORD_KEY_PREFIX) ? ':' : '';
+      const keyPrefix: Worker_Index_String = (targetBannerId === undefined) ? prefix : `${prefix}${targetBannerId}${keySuffix}`;
+      const page: Worker_Index_KvListResult = await kv.list({
+        prefix: keyPrefix,
+        ...((cursor !== undefined) ? { cursor } : {}),
+      }) as Worker_Index_KvListResult;
+      const records: Worker_Index_Records = [];
+
+      if (prefix === CONSENT_RECORD_KEY_PREFIX) {
+        const keys: Worker_Index_StringList = [];
+        const reads: Worker_Index_KvReads = [];
+
+        for (const key of page['keys']) {
+          if (key['metadata'] === undefined || key['metadata'] === null) {
+            keys.push(key['name']);
+
+            continue;
+          }
+
+          const result: Worker_Index_ConsentRecordParse = consentRecordSchema.safeParse(key['metadata']);
+
+          if (result['success'] === true) {
+            records.push(result['data']);
+          }
+        }
+
+        for (let index: Worker_Index_Number = 0; index < keys.length; index += 100) {
+          reads.push(kv.get(keys.slice(index, index + 100)));
+        }
+
+        for (const values of await Promise.all(reads)) {
+          for (const raw of values.values()) {
+            appendConsentRecords(records, raw);
+          }
+        }
+      } else {
+        for (const key of page['keys']) {
+          if (targetBannerId === undefined || key['name'] === keyPrefix) {
+            appendConsentRecords(records, await kv.get(key['name']));
+          }
+        }
+      }
+
+      const touchedBanners: Worker_Index_StringSet = new Set();
+
+      for (const record of records) {
+        const id: Worker_Index_String = record['banner_id'];
+        const group: Worker_Index_Records = byBanner.get(id) ?? [];
+
+        group.push(record);
+
+        byBanner.set(id, group);
+
+        touchedBanners.add(id);
+      }
+
+      for (const id of touchedBanners) {
+        const group: Worker_Index_Records = byBanner.get(id) ?? [];
+
+        if (group.length > options['maxRecords']) {
+          byBanner.set(id, pruneConsentRecords(group, options));
+        }
+      }
+
+      complete = page['list_complete'] === true;
+      cursor = page['cursor'];
+    }
+  }
+
+  return Array.from(byBanner.values()).flatMap((records) => pruneConsentRecords(records, options));
+}
+
+/**
+ * Index - Append Consent Records.
+ *
+ * Decodes a record or an older array of records. Skips invalid entries
+ * without losing other valid records in the same legacy bucket. Older arrays
+ * may carry extra fields, which are omitted from the current export format.
+ *
+ * @param {Worker_Index_Records} records - Records.
+ * @param {Worker_Index_Origin}  raw     - Raw.
+ *
+ * @returns {Worker_Index_Void}
+ *
+ * @since 2.3.3
+ */
+function appendConsentRecords(records: Worker_Index_Records, raw: Worker_Index_Origin): Worker_Index_Void {
+  if (raw === null) {
+    return;
+  }
+
+  try {
+    const parsed: Worker_Index_Unknown = JSON.parse(raw);
+
+    for (const entry of (Array.isArray(parsed) === true) ? parsed : [parsed]) {
+      const result: Worker_Index_ConsentRecordParse = (Array.isArray(parsed) === true) ? consentRecordSchema.strip().safeParse(entry) : consentRecordSchema.safeParse(entry);
+
+      if (result['success'] === true) {
+        records.push(result['data']);
+      }
+    }
+  } catch {
+    // Ignore malformed persisted JSON.
+  }
+
+  return;
 }
 
 /**
@@ -1383,12 +1505,14 @@ async function handleAdminConsentsGet(
   }
 
   const now: Worker_Index_Date = new Date();
-  const rawRecords: Worker_Index_Records = (env !== undefined && env['CONSENT_LOGS'] !== undefined) ? await listConsentRecordsFromKv(env['CONSENT_LOGS']) : [];
-  const prunedRecords: Worker_Index_Records = pruneConsentRecords(rawRecords, {
+  const pruneOptions: Worker_Index_PruneOptions = {
     maxRecords: config['settings']['max_records'],
     retentionDays: config['settings']['log_retention_days'],
     now,
-  });
+  };
+  const requestedBannerId: Worker_Index_OptionalString = url.searchParams.get('banner_id') ?? undefined;
+  const rawRecords: Worker_Index_Records = (env !== undefined && env['CONSENT_LOGS'] !== undefined) ? await listConsentRecordsFromKv(env['CONSENT_LOGS'], pruneOptions, requestedBannerId) : [];
+  const prunedRecords: Worker_Index_Records = pruneConsentRecords(rawRecords, pruneOptions);
 
   const methodParam: Worker_Index_Origin = url.searchParams.get('method');
   const reasonParam: Worker_Index_Origin = url.searchParams.get('reason');
@@ -1404,7 +1528,7 @@ async function handleAdminConsentsGet(
     || reasonParam === 'asked-again'
     || reasonParam === 'not-all-accepted';
   const filters: Worker_Index_Filters = {
-    bannerId: url.searchParams.get('banner_id') ?? undefined,
+    bannerId: requestedBannerId,
     from: url.searchParams.get('from') ?? undefined,
     to: url.searchParams.get('to') ?? undefined,
     method: (isValidMethod === true) ? methodParam as Worker_Index_Method : undefined,

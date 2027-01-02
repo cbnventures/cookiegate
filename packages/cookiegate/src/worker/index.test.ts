@@ -23,9 +23,12 @@ import type {
   Worker_IndexTest_GeoCases,
   Worker_IndexTest_GpcCases,
   Worker_IndexTest_GpcConsentCases,
+  Worker_IndexTest_Headers,
   Worker_IndexTest_JsonBodies,
   Worker_IndexTest_JsonBody,
   Worker_IndexTest_KeyFor,
+  Worker_IndexTest_KvGetKey,
+  Worker_IndexTest_KvGetPromise,
   Worker_IndexTest_KvKeyList,
   Worker_IndexTest_KvListOptions,
   Worker_IndexTest_KvListResult,
@@ -39,7 +42,6 @@ import type {
   Worker_IndexTest_LimitedEnv,
   Worker_IndexTest_MockKv,
   Worker_IndexTest_NullableString,
-  Worker_IndexTest_NullableStringPromise,
   Worker_IndexTest_Number,
   Worker_IndexTest_OptionalKvPutCall,
   Worker_IndexTest_PostFromIp,
@@ -49,6 +51,7 @@ import type {
   Worker_IndexTest_RateLimitOutcomePromise,
   Worker_IndexTest_Request,
   Worker_IndexTest_Response,
+  Worker_IndexTest_ResponseList,
   Worker_IndexTest_ResponsePromise,
   Worker_IndexTest_ScriptBlocks,
   Worker_IndexTest_String,
@@ -75,7 +78,10 @@ function createMockKv(): Worker_IndexTest_MockKv {
 
   return {
     puts,
-    get: async (key: Worker_IndexTest_String): Worker_IndexTest_NullableStringPromise => store.get(key) ?? null,
+    get: async (key: Worker_IndexTest_KvGetKey): Worker_IndexTest_KvGetPromise => (typeof key === 'string') ? store.get(key) ?? null : new Map(key.map((name) => [
+      name,
+      store.get(name) ?? null,
+    ])),
     put: async (key: Worker_IndexTest_String, value: Worker_IndexTest_String, options?: Worker_IndexTest_KvPutOptions): Worker_IndexTest_VoidPromise => {
       store.set(key, value);
 
@@ -1066,7 +1072,7 @@ describe('CookieGate multi-banner Worker handler', () => {
           google_analytics: true,
           microsoft_clarity: false,
         },
-      }),
+      }).padStart(16384),
     });
 
     Object.defineProperty(validReq, 'cf', {
@@ -1193,12 +1199,16 @@ describe('CookieGate multi-banner Worker handler', () => {
     return;
   });
 
-  it('stores consent logs in bounded per-banner KV buckets instead of 1 KV get per record', async () => {
+  it('keeps concurrent consent records and reads them in bounded KV batches', async () => {
     let getCalls: Worker_IndexTest_Number = 0;
     const baseKv: Worker_IndexTest_MockKv = createMockKv();
     const trackedKv: Worker_IndexTest_MockKv = {
-      get: async (key: Worker_IndexTest_String): Worker_IndexTest_NullableStringPromise => {
+      get: async (key: Worker_IndexTest_KvGetKey): Worker_IndexTest_KvGetPromise => {
         getCalls += 1;
+
+        if (Array.isArray(key) === true) {
+          expect(key.length).toBeLessThanOrEqual(100);
+        }
 
         return baseKv.get(key);
       },
@@ -1207,39 +1217,61 @@ describe('CookieGate multi-banner Worker handler', () => {
     };
     const kvBinding: Worker_IndexTest_KvNamespace = trackedKv as Worker_IndexTest_KvNamespace;
 
-    for (const consentId of [
+    const responses: Worker_IndexTest_ResponseList = await Promise.all([
       '11111111-1111-4111-8111-111111111111',
       '22222222-2222-4222-8222-222222222222',
       '33333333-3333-4333-8333-333333333333',
       '44444444-4444-4444-8444-444444444444',
-    ]) {
-      const postRes: Worker_IndexTest_Response = await multiBannerWorker.fetch(
-        new Request('https://consent.example.com/v1/consent', {
-          method: 'POST',
-          headers: {
-            'Origin': 'https://example.com',
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            banner_id: 'main-site',
-            consent_id: consentId,
-            method: 'accept-all',
-            reason: '',
-            policy_version: '2026-12-12',
-            choices: {
-              google_analytics: true,
-              microsoft_clarity: true,
-            },
-          }),
-        }),
-        {
-          CONSENT_LOGS: kvBinding,
-          ADMIN_TOKEN: 'secret-admin-token',
+    ].map(async (consentId) => multiBannerWorker.fetch(
+      new Request('https://consent.example.com/v1/consent', {
+        method: 'POST',
+        headers: {
+          'Origin': 'https://example.com',
+          'Content-Type': 'application/json',
         },
-      );
+        body: JSON.stringify({
+          banner_id: 'main-site',
+          consent_id: consentId,
+          method: 'accept-all',
+          reason: '',
+          policy_version: '2026-12-12',
+          choices: {
+            google_analytics: true,
+            microsoft_clarity: true,
+          },
+        }),
+      }),
+      {
+        CONSENT_LOGS: kvBinding,
+        ADMIN_TOKEN: 'secret-admin-token',
+      },
+    )));
 
+    for (const postRes of responses) {
       expect(postRes['status']).toBe(201);
     }
+
+    const firstResponse: Worker_IndexTest_JsonBody = await responses[0]!.json();
+    const firstRecord: Worker_IndexTest_JsonBody = firstResponse['record'] as Worker_IndexTest_JsonBody;
+
+    await trackedKv.put('consent_bucket:main-site', JSON.stringify([
+      null,
+      {
+        ...firstRecord,
+        id: '55555555-5555-4555-8555-555555555555',
+        consent_id: '55555555-5555-4555-8555-555555555555',
+        legacy_source: 'banner',
+      },
+    ]));
+
+    // A record over the KV metadata limit is kept in its value.
+    await Promise.all(Array.from({ length: 101 }, async (_unused, index) => trackedKv.put(
+      `consent_record:main-site:large-${String(index)}`,
+      JSON.stringify({
+        ...firstRecord,
+        id: `large-${String(index)}`,
+      }),
+    )));
 
     getCalls = 0;
 
@@ -1256,9 +1288,62 @@ describe('CookieGate multi-banner Worker handler', () => {
 
     expect(adminRes['status']).toBe(200);
 
-    expect(adminBody['total']).toBe(4);
+    expect(adminBody['total']).toBe(106);
 
-    expect(getCalls).toBeLessThanOrEqual(2);
+    expect(getCalls).toBe(3);
+
+    const emptyFilterRes: Worker_IndexTest_Response = await multiBannerWorker.fetch(
+      new Request('https://consent.example.com/v1/admin/consents?banner_id=', {
+        headers: { Authorization: 'Bearer secret-admin-token' },
+      }),
+      {
+        CONSENT_LOGS: kvBinding,
+        ADMIN_TOKEN: 'secret-admin-token',
+      },
+    );
+    const emptyFilterBody: Worker_IndexTest_JsonBody = await emptyFilterRes.json();
+
+    expect(emptyFilterRes['status']).toBe(200);
+
+    expect(emptyFilterBody['total']).toBe(106);
+
+    return;
+  });
+
+  it('rejects oversized consent bodies with and without a declared size', async () => {
+    const mockKv: Worker_IndexTest_MockKv = createMockKv();
+
+    for (const declaredLength of [
+      '16385',
+      '10',
+      undefined,
+    ]) {
+      const headers: Worker_IndexTest_Headers = new Headers({ Origin: 'https://example.com' });
+
+      if (declaredLength !== undefined) {
+        headers.set('Content-Length', declaredLength);
+      }
+
+      const response: Worker_IndexTest_Response = await multiBannerWorker.fetch(new Request('https://consent.example.com/v1/consent', {
+        method: 'POST',
+        headers,
+        body: new Blob([
+          ' '.repeat(16383),
+          '{}',
+        ]).stream(),
+        duplex: 'half',
+      } as RequestInit), {
+        CONSENT_LOGS: mockKv as Worker_IndexTest_KvNamespace,
+      });
+
+      expect(response['status']).toBe(413);
+
+      expect(response['headers'].get('Access-Control-Allow-Origin')).toBe('https://example.com');
+
+      expect(response['headers'].get('X-Content-Type-Options')).toBe('nosniff');
+    }
+
+    expect(mockKv['puts']).toHaveLength(0);
 
     return;
   });
